@@ -11,6 +11,8 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
+from datafinder_examples_tests.sql_compare import normalize_sql, sql_equivalent
+
 
 def _normalize_missing(values: np.ndarray) -> np.ndarray:
     """Normalize any missing-value marker (None, NaN, pd.NA, NaT, ...) to None.
@@ -77,21 +79,50 @@ class TestExpectation:
     approximate: bool = False
     # The type of each column, in the names of the model, when the values the spec expects do not say it (a column with no value).
     expected_types: list[str] | None = None
+    # Keyed by backend name — SQL that must be structurally equivalent to the actual SQL: table aliases, output
+    # column names, identifier quoting/case and the default schema are ignored (see sql_compare).
+    equivalent_sql: dict[str, str] = field(default_factory=dict)
+    # Keyed by backend name — a real difference from the expectation that is understood but not yet fixed. The
+    # checks still run: they are expected to fail (reported as xfail) and a pass is an error, so the entry is
+    # removed as soon as the gap is closed.
+    known_gaps: dict[str, str] = field(default_factory=dict)
+    # Where the expectation came from, e.g. the legend-engine test file and function it was ported from. An expectation with a source carries
+    # what it expects itself, and with no columns and rows it is a SQL-only one: the query is built and its SQL checked, but not executed.
+    source: str = ""
 
     def checks(self) -> Checks:
-        if self.expected_columns is None or self.expected_result is None:
+        if (self.expected_columns is None or self.expected_result is None) and not self.source:
             from datafinder_examples_tests import spec_files
             return spec_files.checks(self)
-        return Checks(self.expected_columns, self.expected_result, sql_contains=self.expected_sql, sql_not_contains=self.unexpected_sql,
+        return Checks(self.expected_columns or [], self.expected_result if self.expected_result is not None else np.empty((0, 0)),
+                      sql_contains=self.expected_sql, sql_not_contains=self.unexpected_sql,
                       skip=self.skip_backends, approximate=self.approximate)
 
     def run(self, finder: Any, backend: str | None = None) -> None:
         checks = self.checks()
         if backend and backend in checks.skip:
             pytest.skip(checks.skip[backend])
+        if backend and backend in self.known_gaps:
+            try:
+                self._check(finder, backend)
+            except Exception:
+                pytest.xfail(self.known_gaps[backend])
+            pytest.fail(f"[{self.name}] now passes: remove its known_gaps entry ({self.known_gaps[backend]})")
+        self._check(finder, backend)
+
+    def _check(self, finder: Any, backend: str | None) -> None:
+        checks = self.checks()
         result = self.query(finder)
-        if backend and (backend in checks.sql_files or backend in checks.sql_contains or backend in checks.sql_not_contains):
+        if backend and (backend in checks.sql_files or backend in checks.sql_contains or backend in checks.sql_not_contains
+                        or backend in self.equivalent_sql):
             actual_sql = result.to_sql()
+            if backend in self.equivalent_sql:
+                expected = self.equivalent_sql[backend]
+                assert sql_equivalent(actual_sql, expected), (
+                    f"[{self.name}] SQL not equivalent.\n"
+                    f"Expected: {expected}\n  normalized: {normalize_sql(expected)}\n"
+                    f"Actual:   {actual_sql}\n  normalized: {normalize_sql(actual_sql)}"
+                )
             if backend in checks.sql_files:
                 self._assert_sql(checks.sql_files[backend], actual_sql)
             if backend in checks.sql_contains:
@@ -108,6 +139,8 @@ class TestExpectation:
                     f"Unwanted fragment: {fragment}\n"
                     f"Actual SQL: {actual_sql}"
                 )
+        if self.expected_result is None and self.source:
+            return
         df = result.to_pandas()
         assert list(df.columns) == checks.columns, (
             f"[{self.name}] Column mismatch.\n"
