@@ -1,0 +1,13 @@
+{
+  "name": "testSubAggregationWithJoinStringsOrderBy",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name(), f.employees().first_name().join(\"^\", order_by=[f.employees().last_name().ascending()])])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},"name":"join"},"args":["^"],"kwargs":{"order_by":{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}]}}}]}],"kwargs":{}},
+  "result": "testSubAggregationWithJoinStringsOrderBy.csv",
+  "source": "functions/tests/projection/testAggregation.pure::testSubAggregationWithJoinStringsOrderBy",
+  "legend_sql": "testSubAggregationWithJoinStringsOrderBy.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the aggregate is grouped by the root explicitly, which returns the same rows; and Legend orders the employees in a subselect before it joins their names, where the finder orders them inside the join"
+  }
+}
