@@ -1,0 +1,13 @@
+{
+  "name": "testFilterBeforeAndAfterGroupBy",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_filter_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"name\"), f.age().sum().alias(\"age\")], f.firm().address().name().eq(\"New York\")).group_by(f.first_name()).filter(lambda r: (r.name != \"Hello\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"alias"},"args":["age"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["New York"],"kwargs":{}}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"binary","op":"!=","left":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"name"},"right":"Hello"}}],"kwargs":{}},
+  "result": "testFilterBeforeAndAfterGroupBy.csv",
+  "source": "functions/tests/testFilters.pure::testFilterBeforeAndAfterGroupBy",
+  "legend_sql": "testFilterBeforeAndAfterGroupBy.legend.sql",
+  "known_gaps": {
+    "duckdb": "a class mapping ~filter is a query here, which is read as a derived table; Legend adds its condition to the WHERE of the query that reads the class, so the finder has one more level of subselect, which keeps the same rows"
+  }
+}

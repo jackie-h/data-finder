@@ -149,8 +149,8 @@ UNION_JOINED_PER_USE = (
 )
 
 DATE_DIFF_AS_SUBTRACTION = (
-    "Legend writes the days between two dates as datediff(day, a, b); the finder's SQL is Postgres, where it is CAST(b AS DATE) - "
-    "CAST(a AS DATE), which counts the same days"
+    "Legend writes the days between two dates as datediff(day, a, b); the finder's SQL is Postgres, where it is EXTRACT(DAY FROM "
+    "CAST(CAST(b AS DATE) AS TIMESTAMP) - CAST(CAST(a AS DATE) AS TIMESTAMP)), which counts the same days"
 )
 
 PERCENTILE_AS_DOUBLE = (

@@ -1,0 +1,1 @@
+select "root".FIRSTNAME as "name" from personTable as "root" left outer join firmTable as "firmtable_0" on ("firmtable_0".ID = "root".FIRMID) left outer join addressTable as "addresstable_0" on ("addresstable_0".ID = "firmtable_0".ADDRESSID) where "firmtable_0".LEGALNAME = 'Firm X' and "addresstable_0".NAME = 'New York' and "root".FIRSTNAME is distinct from 'Hello'
