@@ -1,0 +1,12 @@
+source,target,testCol1
+String,String,Integer
+Anthony,Fabrice,4
+Anthony,John,4
+Anthony,Oliver,4
+Anthony,Peter,4
+Fabrice,Anthony,2
+Fabrice,Oliver,2
+John,David,2
+John,Oliver,2
+Peter,Anthony,2
+Peter,John,2

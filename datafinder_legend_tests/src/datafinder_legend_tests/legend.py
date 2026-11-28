@@ -122,6 +122,24 @@ VIEW_FILTER_OUTSIDE = (
     "outside the view, on the column of the derived table. A condition on a column of distinct rows keeps the same rows either way"
 )
 
+DISTINCT_OVER_WINDOW_IN_ONE_SELECT = (
+    "Legend writes a window function in a select of its own and takes the distinct of that select outside it; the finder writes both in one "
+    "select, SELECT DISTINCT ... OVER (...), where the window is worked out before the distinct, which keeps the same rows"
+)
+
+EXISTS_FILTER_SUB_SELECT_NOT_DISTINCT = (
+    "Legend reads whether a to-many step that has a filter through another step has a row through a DISTINCT sub-select; the finder's sub-select "
+    "is not DISTINCT, so a parent with several rows that hold is repeated (the data has one, so the rows are the same). The finder is fixed "
+    "in a change that is not merged yet; remove this gap with it"
+)
+
+JOIN_OF_SEVERAL_OPERATIONS = (
+    "Legend's join to the exchange is exchange = name OR (exchange IS NULL AND name IS NULL), which also joins a NULL exchange to a NULL name, "
+    "and it reads the milestoned classification and exchange through derived tables of the rows at the date, with the dates as typed literals; "
+    "a join here is on its key columns, so the finder joins on equality and puts the dates in the ON of each join. The data has no row with a "
+    "NULL exchange beside an exchange of a NULL name, so the rows are the same"
+)
+
 DISTINCT_COUNT_QUALIFIED = (
     "Legend writes count(distinct(\"lastName\")) with the column unqualified; the finder qualifies it with the alias of the derived table "
     "it reads, which is the same column"

@@ -1,0 +1,10 @@
+{
+  "name": "testExistsEmbeddedOnSameTable",
+  "finder": "MyClassFinder",
+  "mapping": "tests/exists/exists_embedded_mapping.md",
+  "query_text": "f.find_all([f.dependencies().name().eq(\"name2\").alias(\"prop\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"dependencies"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["name2"],"kwargs":{}},"name":"alias"},"args":["prop"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testExistsEmbeddedOnSameTable.csv",
+  "source": "functions/tests/projection/testExists.pure::testExistsEmbeddedOnSameTable",
+  "legend_sql": "testExistsEmbeddedOnSameTable.legend.sql"
+}

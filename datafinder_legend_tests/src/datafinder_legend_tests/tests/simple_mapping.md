@@ -77,6 +77,20 @@ Product, Synonym, Account, Order, Interaction and TradeEvent subset).
 |---------------|--------------|---------------|
 | ID | locationTable | PERSONID |
 
+#### Table: placeOfInterestTable → PlaceOfInterest
+
+| Column | Type | Key | Nullable | Property ID |
+|--------|------|-----|----------|-------------|
+| id | INT | PK | N | id |
+| locationId | INT | FK | Y |  |
+| name | VARCHAR |  | Y | name |
+
+#### Association: LocationPlaceOfInterest
+
+| Source Column | Target Table | Target Column |
+|---------------|--------------|---------------|
+| ID | placeOfInterestTable | locationId |
+
 #### Table: accountTable → Account
 
 | Column | Type | Key | Nullable | Property ID |

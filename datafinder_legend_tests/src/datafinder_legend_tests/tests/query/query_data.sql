@@ -114,3 +114,11 @@ insert into PersonTable (id, firstName, lastName, age, addressId, firmId, manage
 insert into PersonTable (id, firstName, lastName, age, addressId, firmId, managerId) values (10, 'New', 'York',35, 7,1,null);
 insert into PersonTable (id, firstName, lastName, age, addressId, firmId, managerId) values (11, 'Elena', 'Firm B',35, 7,3,null);
 insert into PersonTable (id, firstName, lastName, age, addressId, firmId, managerId) values (12, 'Don', 'New York',35, 7,1,null);
+
+Drop table if exists placeOfInterestTable;
+Create Table placeOfInterestTable(id INT, locationId INT, name VARCHAR(200));
+insert into  placeOfInterestTable (id, locationId, name) values (1, 1,'Statue of Liberty');
+insert into  placeOfInterestTable (id, locationId, name) values (2, 1,'Columbus Park');
+insert into  placeOfInterestTable (id, locationId, name) values (3, 2,'Broadway');
+insert into  placeOfInterestTable (id, locationId, name) values (4, 2,'Hoboken City Hall');
+insert into  placeOfInterestTable (id, locationId, name) values (5, 3,'Empire State Building');

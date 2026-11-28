@@ -215,3 +215,20 @@ without enumerations, qualified properties or the properties computed from datab
 | Name              | Source      | Source Property Name | Source Property ID | Source Multiplicity | Target | Target Property Name | Target Property ID | Target Multiplicity | Description |
 |-------------------|-------------|----------------------|--------------------|---------------------|--------|----------------------|--------------------|---------------------|-------------|
 | InteractionTarget | Interaction | Target               | target             | 0..1                | Person |                      |                    | *                   |             |
+
+### Class: PlaceOfInterest
+
+| Name            | Description |
+|-----------------|-------------|
+| PlaceOfInterest |             |
+
+| Property | Id   | Type   | Multiplicity | Key | Description |
+|----------|------|--------|--------------|-----|-------------|
+| Id       | id   | Integer | 1           | Y   |             |
+| Name     | name | String | 1            |     |             |
+
+### Association: LocationPlaceOfInterest
+
+| Name                    | Source   | Source Property Name | Source Property ID | Source Multiplicity | Target          | Target Property Name | Target Property ID | Target Multiplicity | Description |
+|-------------------------|----------|----------------------|--------------------|---------------------|-----------------|----------------------|--------------------|---------------------|-------------|
+| LocationPlaceOfInterest | Location | PlaceOfInterest      | placeOfInterest    | *                   | PlaceOfInterest |                      |                    | 1                   |             |

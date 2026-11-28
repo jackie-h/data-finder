@@ -6,7 +6,7 @@ Mapping: tests/simple_mapping.md.
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import unsupported, QUALIFIED_PROPERTIES, not_supported
+from datafinder_legend_tests.legend import ported, unsupported, QUALIFIED_PROPERTIES, not_supported
 
 _SRC = "functions/tests/projection/testExists.pure"
 
@@ -18,9 +18,6 @@ EXISTS_SPECS = FinderSpec(
         not_supported("testExistsAsQualifier", f"{_SRC}::testExistsAsQualifier",
                     'select "dep_0".mainId is not null as "prop" from main as "root" left outer join (select distinct "dep_1".mainId from dep as "dep_1" where "dep_1".name = \'name2\') as "dep_0" on ("root".id = "dep_0".mainId)',
                     QUALIFIED_PROPERTIES + ' Also:  (hasMatchingDependencies), and the main/dep model is not loaded'),
-        unsupported("testExistsEmbeddedOnSameTable", f"{_SRC}::testExistsEmbeddedOnSameTable",
-                    'select "root".depName = \'name2\' as "prop" from mainDenorm as "root"',
-                    'exists over an embedded to-many on a denormalised table; the main/dep model is not loaded'),
         not_supported("testExistsAsQualifierWithFilter", f"{_SRC}::testExistsAsQualifierWithFilter",
                     'select "dep_0".mainId is not null as "prop" from main as "root" left outer join (select distinct "dep_1".mainId from dep as "dep_1" where "dep_1".otherFilter = 2 and "dep_1".name = \'name2\') as "dep_0" on ("root".id = "dep_0".mainId) where "root".name = \'name3\'',
                     QUALIFIED_PROPERTIES + ' Also: a class mapping ~filter, and the main/dep model is not loaded'),
@@ -40,5 +37,14 @@ PERSON_SPECS = FinderSpec(
         not_supported("testSimpleExists", f"{_SRC}::testSimpleExists",
                     'select concat("root".FIRSTNAME, \' \', "root".LASTNAME) as "a", exists (select 1 from (select "addresstable_0".ID as ID, null as ADDRESSID, "addresstable_0".NAME as "addressTableNAME" from addressTable as "addresstable_0" union all select "firmtable_0".ID as ID, "firmtable_0".ADDRESSID as ADDRESSID, "addresstable_1".NAME as "addressTableNAME" from firmTable as "firmtable_0" left outer join addressTable as "addresstable_1" on ("addresstable_1".ID = "firmtable_0".ADDRESSID)) as "unionalias_0" where ("unionalias_0".ID = "root".FIRMID or "unionalias_0".ID = "root".ADDRESSID) and "unionalias_0"."addressTableNAME" = \'Hoboken\') as "prop" from personTable as "root"',
                     QUALIFIED_PROPERTIES + ' Also: and subtype classes; the main/dep model is not loaded'),
+    ],
+)
+
+
+EXISTS_EMBEDDED_SPECS = FinderSpec(
+    finder_name="MyClassFinder",
+    mapping_file="tests/exists/exists_embedded_mapping.md",
+    expectations=[
+        ported("testExistsEmbeddedOnSameTable", lambda f: f.find_all([f.dependencies().name().eq("name2").alias("prop")])),
     ],
 )

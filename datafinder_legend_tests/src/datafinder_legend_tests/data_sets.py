@@ -58,6 +58,7 @@ _VARIANTS = {
 
 DATA_SETS: dict[str, str] = {
     "tests/simple_mapping.md": "tests/simple_data.sql",
+    "tests/exists/exists_embedded_mapping.md": "tests/exists/exists_data.sql",
     "tests/simple_filter_mapping.md": "tests/simple_data.sql",
     "tests/view/view_mapping.md": "tests/simple_data.sql",
     "tests/view/view_union_mapping.md": "tests/simple_data.sql",

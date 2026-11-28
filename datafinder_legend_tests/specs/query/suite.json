@@ -10,6 +10,7 @@
     "accountTable": "query_accountTable.csv",
     "orderTable": "query_orderTable.csv",
     "tradeTable": "query_tradeTable.csv",
-    "tradeEventTable": "query_tradeEventTable.csv"
+    "tradeEventTable": "query_tradeEventTable.csv",
+    "placeOfInterestTable": "query_placeOfInterestTable.csv"
   }
 }

@@ -35,7 +35,7 @@ OTHERWISE_SPECS = FinderSpec(
         ported("testProjectionOtherwiseDeepTraversal", lambda f: f.find_all([f.bond_details().holder().name()])),
         unsupported("testProjectionOtherwiseNonPrimitive", f"{_SRC}::testProjectionOtherwiseNonPrimitive",
                     'select "root".PRODUCT_NAME as "name", "party_0".name as "holder", "bondclassificationtable_0".type as "type" from PRODUCT_DENORM as "root" left outer join BOND_DETAIL as "bond_detail_0" on ("root".PRODUCT_ID = "bond_detail_0".BOND_ID) left outer join Party as "party_0" on ("bond_detail_0".HOLDERID = "party_0".id) left outer join BondClassificationTable as "bondclassificationtable_0" on ("root".PRODUCT_ID = "bondclassificationtable_0".PRODUCT_ID)',
-                    'this test uses a second mapping, with a join to a classification table'),
+                    'an otherwise embedded mapping (testMappingEmbeddedOtherwise3), with a join to a classification table'),
         not_supported("otherwiseTestQualifierProperty", f"{_SRC}::otherwiseTestQualifierProperty",
                     'select "root".PRODUCT_NAME as "name", case when "bond_detail_0".TYPE like \'5%\' then 5 else 0 end as "duration" from PRODUCT_DENORM as "root" left outer join BOND_DETAIL as "bond_detail_0" on ("root".PRODUCT_ID = "bond_detail_0".BOND_ID) where case when "bond_detail_0".TYPE like \'5%\' then 5 else 0 end = \'5\'',
                     QUALIFIED_PROPERTIES),

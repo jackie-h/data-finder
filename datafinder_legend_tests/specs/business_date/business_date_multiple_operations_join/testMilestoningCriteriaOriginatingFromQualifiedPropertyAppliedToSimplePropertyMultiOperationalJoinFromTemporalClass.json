@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoningCriteriaOriginatingFromQualifiedPropertyAppliedToSimplePropertyMultiOperationalJoinFromTemporalClass",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all([f.id_().alias(\"id\"), f.product(business_date=\"2015-10-16\").classification(business_date=\"9999-12-31\").exchange().name().alias(\"productExchangeNameUsingDateConstantPropagatedFromQP\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["id"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{"business_date":"2015-10-16"}},"name":"classification"},"args":[],"kwargs":{"business_date":"9999-12-31"}},"name":"exchange"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["productExchangeNameUsingDateConstantPropagatedFromQP"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMilestoningCriteriaOriginatingFromQualifiedPropertyAppliedToSimplePropertyMultiOperationalJoinFromTemporalClass.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestoningCriteriaOriginatingFromQualifiedPropertyAppliedToSimplePropertyMultiOperationalJoinFromTemporalClass",
+  "legend_sql": "testMilestoningCriteriaOriginatingFromQualifiedPropertyAppliedToSimplePropertyMultiOperationalJoinFromTemporalClass.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend's join to the exchange is exchange = name OR (exchange IS NULL AND name IS NULL), which also joins a NULL exchange to a NULL name, and it reads the milestoned classification and exchange through derived tables of the rows at the date, with the dates as typed literals; a join here is on its key columns, so the finder joins on equality and puts the dates in the ON of each join. The data has no row with a NULL exchange beside an exchange of a NULL name, so the rows are the same"
+  }
+}

@@ -117,3 +117,11 @@ Drop table if exists salesPersonTable;
 Create Table salesPersonTable(PERSON_ID INT, ACCOUNT_ID INT, NAME VARCHAR(200));
 insert into salesPersonTable (person_id, account_id, name) values (1, 1, 'Peter Smith');
 insert into salesPersonTable (person_id, account_id, name) values (2, 2, 'John Johnson');
+
+Drop table if exists placeOfInterestTable;
+Create Table placeOfInterestTable(id INT, locationId INT, name VARCHAR(200));
+insert into  placeOfInterestTable (id, locationId, name) values (1, 1,'Statue of Liberty');
+insert into  placeOfInterestTable (id, locationId, name) values (2, 1,'Columbus Park');
+insert into  placeOfInterestTable (id, locationId, name) values (3, 2,'Broadway');
+insert into  placeOfInterestTable (id, locationId, name) values (4, 2,'Hoboken City Hall');
+insert into  placeOfInterestTable (id, locationId, name) values (5, 3,'Empire State Building');

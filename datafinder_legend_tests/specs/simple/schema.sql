@@ -28,3 +28,5 @@ DROP TABLE IF EXISTS orderPnlTable;
 CREATE TABLE orderPnlTable (ORDER_ID INT, pnl DOUBLE);
 DROP TABLE IF EXISTS salesPersonTable;
 CREATE TABLE salesPersonTable (PERSON_ID INT, ACCOUNT_ID INT, NAME VARCHAR);
+DROP TABLE IF EXISTS placeOfInterestTable;
+CREATE TABLE placeOfInterestTable (id INT, locationId INT, name VARCHAR);

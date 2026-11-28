@@ -38,6 +38,6 @@ SUB_AGGREGATION_SPECS = FinderSpec(
         ported("testSubAggregationWithDeepAndOverlap_WithColVar", lambda f: f.find_all([f.legal_name().alias("a"), f.employees().last_name().alias("b"), (f.employees().locations().place().count() + 2).alias("c")])),
         unsupported("testDateAggregationWithMax", f"{_SRC}::testDateAggregationWithMax",
                     'select "root".legalName as "legalName", "firmextensiontable_1".aggCol as "birthDateOfOldestEmployee" from firmExtensionTable as "root" left outer join (select "firmextensiontable_2".firmId as firmId, max("persontableextension_0".birthDate) as aggCol from firmExtensionTable as "firmextensiontable_2" left outer join PersonTableExtension as "persontableextension_0" on ("firmextensiontable_2".firmId = "persontableextension_0".FIRMID) group by "firmextensiontable_2".firmId) as "firmextensiontable_1" on ("root".firmId = "firmextensiontable_1".firmId)',
-                    'FirmExtension is not in the model'),
+                    'an embedded mapping whose property is a column of a joined table (FirmExtension.employeesExt(birthdate: @FirmExtension_PersonExtension | PersonTableExtension.birthDate)): embedded mapping with a constant or a join in it'),
     ],
 )

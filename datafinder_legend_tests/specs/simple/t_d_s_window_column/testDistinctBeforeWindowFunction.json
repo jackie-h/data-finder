@@ -1,0 +1,10 @@
+{
+  "name": "testDistinctBeforeWindowFunction",
+  "finder": "InteractionFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.source().first_name().alias(\"source\"), f.target().first_name().alias(\"target\")]).distinct().extend(testCol1=lambda r: r.target.count().over(partition_by=[r.source]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"source"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["source"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"target"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["target"],"kwargs":{}}]}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},"name":"extend"},"args":[],"kwargs":{"testCol1":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"target"},"name":"count"},"args":[],"kwargs":{}},"name":"over"},"args":[],"kwargs":{"partition_by":{"kind":"list","items":[{"kind":"attr","on":{"kind":"param","name":"r"},"name":"source"}]}}}}}},
+  "result": "testDistinctBeforeWindowFunction.csv",
+  "source": "tds/tests/testTDSWindowColumn.pure::testDistinctBeforeWindowFunction",
+  "legend_sql": "testDistinctBeforeWindowFunction.legend.sql"
+}
