@@ -723,6 +723,8 @@ def _column_type(element: RelationalOperationElement) -> str:
             return "BOOLEAN"
         return "DOUBLE"
     if isinstance(element, WindowFunctionOperation):
+        if element.function in (WindowFunction.CUME_DIST, WindowFunction.PERCENT_RANK):
+            return "DOUBLE"
         return _column_type(element.element) if element.element is not None else "BIGINT"
     if isinstance(element, ConstantOperation):
         return _CONSTANT_TYPES.get(type(element), "VARCHAR")
