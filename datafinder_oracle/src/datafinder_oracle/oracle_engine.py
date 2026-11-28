@@ -66,14 +66,9 @@ def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
 
 
 class _Oracle(Oracle):
-    """Oracle as sqlglot writes it, with every identifier quoted: Oracle reads an unquoted name as upper case and a quoted one as it is written, and the SQL we
-    generate quotes the names it gives (``AS "firm_id"``) and not the ones it reads, which DuckDB and Postgres take as one name."""
+    """Oracle as sqlglot writes it, with what Oracle 21c lacks written another way: booleans, LEFT, RIGHT, REPEAT, EXTRACT fields, TRUNC and DATE casts."""
 
     class Generator(OracleGenerator):
-        def __init__(self, **kwargs):
-            kwargs.setdefault("identify", True)
-            super().__init__(**kwargs)
-
         def preprocess(self, expression: exp.Expr) -> exp.Expr:
             return _booleans_as_numbers(super().preprocess(expression))
 
@@ -159,7 +154,7 @@ def _to_oracle_sql(business_date: datetime.date | None, processing_datetime: dat
                          order_by, group_by, limit, validate_sqlglot=False,
                          business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
                          processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, 'oracle')
+    return sql_for_dialect(generic_sql, 'oracle', identify=True)  # Oracle reads an unquoted name as upper case
 
 
 def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ()) -> pa.Table:
@@ -212,7 +207,7 @@ class OracleConnect(QueryRunnerBase):
         connect = _CONNECT
         if connect is None:
             raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        select = sql_for_dialect(view_select_to_string(view), 'oracle')
+        select = sql_for_dialect(view_select_to_string(view), 'oracle', identify=True)
         schema = _quoted(view.schema)
         connection = connect()
         with connection.cursor() as cursor:
