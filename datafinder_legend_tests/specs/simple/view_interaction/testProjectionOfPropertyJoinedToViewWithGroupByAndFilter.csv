@@ -1,0 +1,16 @@
+id,longestInteractionBetweenSourceAndTarget
+String,Integer
+1,6
+2,6
+2,12
+2,14
+3,3
+3,23
+4,11
+5,33
+6,44
+6,55
+6,22
+6,33
+7,44
+7,11

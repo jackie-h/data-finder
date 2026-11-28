@@ -1,0 +1,13 @@
+{
+  "name": "testDistinctOnlyIncludesTopLevelColumns",
+  "finder": "PersonFinder",
+  "mapping": "tests/view/view_distinct_address_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\"), f.address().name().alias(\"address\")], f.first_name().eq(\"John\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["address"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["John"],"kwargs":{}}],"kwargs":{}},
+  "result": "testDistinctOnlyIncludesTopLevelColumns.csv",
+  "source": "tests/query/testView.pure::testDistinctOnlyIncludesTopLevelColumns",
+  "legend_sql": "testDistinctOnlyIncludesTopLevelColumns.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the condition on a property of a view of distinct rows inside the view as well as outside it; the finder writes it once, outside the view, on the column of the derived table. A condition on a column of distinct rows keeps the same rows either way"
+  }
+}

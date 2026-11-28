@@ -1,0 +1,13 @@
+{
+  "name": "testUnionOnViewsMapping",
+  "finder": "OrderPnlFinder",
+  "mapping": "tests/view/view_union_mapping.md",
+  "query_text": "f.find_all([f.order().id_().alias(\"orderId\"), f.pnl().alias(\"pnl\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["orderId"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pnl"},"args":[],"kwargs":{}},"name":"alias"},"args":["pnl"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testUnionOnViewsMapping.csv",
+  "source": "functions/tests/projection/testView.pure::testUnionOnViewsMapping",
+  "legend_sql": "testUnionOnViewsMapping.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

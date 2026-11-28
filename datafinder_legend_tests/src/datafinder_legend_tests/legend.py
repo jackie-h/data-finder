@@ -111,6 +111,17 @@ CLASS_FILTER_AS_QUERY = (
     "that reads the class, so the finder has one more level of subselect, which keeps the same rows"
 )
 
+CLASS_MAPPED_TO_QUERY_OVER_VIEW = (
+    "Legend maps a property to a column of a joined view, and joins the view where the property is read; here a property cannot read a joined "
+    "table, so the class is mapped to a query that joins the view, and the finder reads the class as a derived table with the view inside it. "
+    "The rows are the same"
+)
+
+VIEW_FILTER_OUTSIDE = (
+    "Legend writes the condition on a property of a view of distinct rows inside the view as well as outside it; the finder writes it once, "
+    "outside the view, on the column of the derived table. A condition on a column of distinct rows keeps the same rows either way"
+)
+
 DISTINCT_COUNT_QUALIFIED = (
     "Legend writes count(distinct(\"lastName\")) with the column unqualified; the finder qualifies it with the alias of the derived table "
     "it reads, which is the same column"
@@ -125,6 +136,11 @@ UNION_SETS_BY_NUMBER = (
     "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through "
     "its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the "
     "association names, so its SQL has no padding and no link tables. The rows are the same"
+)
+
+VIEW_ON_VIEW_ALL_COLUMNS = (
+    UNION_SETS_BY_NUMBER + ". Legend's view on a view selects two columns of the view it reads; a set of the finder selects every column of it, "
+    "because the view reads distinct rows, so every column is its key"
 )
 
 UNION_JOINED_PER_USE = (

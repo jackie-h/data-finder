@@ -1,5 +1,5 @@
 -- Test data from legend-engine core_relational relationalSetUp.pure::createTablesAndFillDb
--- Tables: personTable, firmTable, addressTable, locationTable, tradeTable, accountTable, orderTable, tradeEventTable, interactionTable, productSchema.productTable, productSchema.synonymTable
+-- Tables: orderPnlTable, salesPersonTable, personTable, firmTable, addressTable, locationTable, tradeTable, accountTable, orderTable, tradeEventTable, interactionTable, productSchema.productTable, productSchema.synonymTable
 Drop table if exists PersonTable;
 Create Table PersonTable(id INT, firstName VARCHAR(200), lastName VARCHAR(200), age INT, addressId INT, firmId INT, managerId INT);
 insert into PersonTable (id, firstName, lastName, age, addressId, firmId, managerId) values (1, 'Peter', 'Smith',23, 1,1,2);
@@ -105,3 +105,15 @@ insert into tradeEventTable (event_id, trade_id, eventType, eventDate, person_id
 insert into tradeEventTable (event_id, trade_id, eventType, eventDate, person_id) values (3, 1, 'Settle', '2014-12-03', 3);
 insert into tradeEventTable (event_id, trade_id, eventType, eventDate, person_id) values (4, 6, 'New', '2014-12-03', 4);
 insert into tradeEventTable (event_id, trade_id, eventType, eventDate, person_id) values (5, 6, 'Cancel', '2014-12-04', 5);
+
+Drop table if exists orderPnlTable;
+Create Table orderPnlTable(ORDER_ID INT, pnl FLOAT);
+insert into orderPnlTable (ORDER_ID, pnl) values (1, 100);
+insert into orderPnlTable (ORDER_ID, pnl) values (2, 200);
+insert into orderPnlTable (ORDER_ID, pnl) values (3, 0);
+insert into orderPnlTable (ORDER_ID, pnl) values (4, 150);
+
+Drop table if exists salesPersonTable;
+Create Table salesPersonTable(PERSON_ID INT, ACCOUNT_ID INT, NAME VARCHAR(200));
+insert into salesPersonTable (person_id, account_id, name) values (1, 1, 'Peter Smith');
+insert into salesPersonTable (person_id, account_id, name) values (2, 2, 'John Johnson');

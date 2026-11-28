@@ -24,3 +24,7 @@ DROP TABLE IF EXISTS tradeTable;
 CREATE TABLE tradeTable (id INT, prodid INT, accountId INT, quantity DOUBLE, tradeDate DATE, settlementDateTime TIMESTAMP);
 DROP TABLE IF EXISTS tradeEventTable;
 CREATE TABLE tradeEventTable (event_id INT, trade_id INT, eventType VARCHAR, eventDate DATE, person_id INT);
+DROP TABLE IF EXISTS orderPnlTable;
+CREATE TABLE orderPnlTable (ORDER_ID INT, pnl DOUBLE);
+DROP TABLE IF EXISTS salesPersonTable;
+CREATE TABLE salesPersonTable (PERSON_ID INT, ACCOUNT_ID INT, NAME VARCHAR);

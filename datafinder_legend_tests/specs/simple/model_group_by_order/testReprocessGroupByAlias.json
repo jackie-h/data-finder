@@ -1,0 +1,13 @@
+{
+  "name": "testReprocessGroupByAlias",
+  "finder": "OrderFinder",
+  "mapping": "tests/view/view_contact_mapping.md",
+  "query_text": "f.find_all([f.pnl_contact().last_name().alias(\"last name\"), f.pnl_contact().firm().legal_name().alias(\"legal name\"), f.quantity().sum().alias(\"quantity\")]).group_by(f.pnl_contact().last_name(), f.pnl_contact().firm().legal_name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pnl_contact"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["last name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pnl_contact"},"args":[],"kwargs":{}},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["legal name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"alias"},"args":["quantity"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pnl_contact"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pnl_contact"},"args":[],"kwargs":{}},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testReprocessGroupByAlias.csv",
+  "source": "functions/tests/testModelGroupBy.pure::testReprocessGroupByAlias",
+  "legend_sql": "testReprocessGroupByAlias.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend maps a property to a column of a joined view, and joins the view where the property is read; here a property cannot read a joined table, so the class is mapped to a query that joins the view, and the finder reads the class as a derived table with the view inside it. The rows are the same"
+  }
+}

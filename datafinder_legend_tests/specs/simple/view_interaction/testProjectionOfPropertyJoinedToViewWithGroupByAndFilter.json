@@ -1,0 +1,13 @@
+{
+  "name": "testProjectionOfPropertyJoinedToViewWithGroupByAndFilter",
+  "finder": "InteractionFinder",
+  "mapping": "tests/view/view_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.longest_interaction_between_source_and_target()], (f.longest_interaction_between_source_and_target() > 1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"longest_interaction_between_source_and_target"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"longest_interaction_between_source_and_target"},"args":[],"kwargs":{}},"right":1}],"kwargs":{}},
+  "result": "testProjectionOfPropertyJoinedToViewWithGroupByAndFilter.csv",
+  "source": "functions/tests/projection/testView.pure::testProjectionOfPropertyJoinedToViewWithGroupByAndFilter",
+  "legend_sql": "testProjectionOfPropertyJoinedToViewWithGroupByAndFilter.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend maps a property to a column of a joined view, and joins the view where the property is read; here a property cannot read a joined table, so the class is mapped to a query that joins the view, and the finder reads the class as a derived table with the view inside it. The rows are the same"
+  }
+}

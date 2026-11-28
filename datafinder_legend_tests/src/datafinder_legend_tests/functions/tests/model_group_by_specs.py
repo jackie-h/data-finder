@@ -29,9 +29,6 @@ MODEL_GROUP_BY_SPECS = FinderSpec(
         unsupported("testObjectLevelGroupByWTDSLevelGroupByWTDSExtend", f"{_SRC}::testObjectLevelGroupByWTDSLevelGroupByWTDSExtend",
                     'select "persontable_0"."FirstName" as "FirstName", "persontable_0"."Case Column" as "Case Column", listagg("LastName", \',\') as "Joined Last Name" from (select "root".FIRSTNAME as "FirstName", "root".LASTNAME as "LastName", "firmtable_0".LEGALNAME as "FirmName", avg(1.0 * "root".AGE) as "Average Age 1", case when avg(1.0 * "root".AGE) < 10 then 10 else avg(1.0 * "root".AGE) * cast(0.9 as float) end as "Case Column" from personTable as "root" left outer join firmTable as "firmtable_0" on ("firmtable_0".ID = "root".FIRMID) group by "FirstName", "LastName", "FirmName" having "firmtable_0".LEGALNAME = \'Firm X\') as "persontable_0" group by "FirstName", "Case Column"',
                     'a group by over a group by and extend is nested in subselects'),
-        unsupported("testReprocessGroupByAlias", f"{_SRC}::testReprocessGroupByAlias",
-                    'select "salespersontable_0".lastName as "last name", "salespersontable_0".firm_name as "legal name", sum("root".quantity) as "quantity" from orderTable as "root" left outer join (select "salespersontable_0".ACCOUNT_ID as ACCOUNT_ID, "personfirmview_0".lastName as lastName, "personfirmview_0".firm_name as firm_name from salesPersonTable as "salespersontable_0" inner join (select "root".ID as PERSON_ID, "root".LASTNAME as lastName, "firmtable_0".LEGALNAME as firm_name from personTable as "root" left outer join firmTable as "firmtable_0" on ("firmtable_0".ID = "root".FIRMID)) as "personfirmview_0" on ("salespersontable_0".PERSON_ID = "personfirmview_0".PERSON_ID)) as "salespersontable_0" on ("root".accountID = "salespersontable_0".ACCOUNT_ID) group by "last name", "legal name"',
-                    'Order is mapped through a view, which is not supported'),
         ported("testSimple", lambda f: f.find_all([f.product().name(), f.quantity().sum()]).group_by(f.product().name()).order_by(f.product().name().descending())),
         ported("testSimpleOneAggInAnArray", lambda f: f.find_all([f.product().name(), f.quantity().sum()]).group_by(f.product().name()).order_by(f.product().name().descending())),
         ported("testSimpleTwoAggs", lambda f: f.find_all([f.product().name(), f.quantity().sum(), f.quantity().sum() * 2]).group_by(f.product().name()).order_by(f.product().name().descending())),
@@ -136,5 +133,16 @@ ACCOUNT_SPECS = FinderSpec(
     expectations=[
         ported("testAggToManyWithMaxDate", lambda f: f.find_all([f.name(), f.trades().date().max()]).group_by(f.name())),
         ported("testAggToManyWithMinDate", lambda f: f.find_all([f.name(), f.trades().date().min()]).group_by(f.name())),
+    ],
+)
+
+
+MODEL_GROUP_BY_ORDER_SPECS = FinderSpec(
+    finder_name="OrderFinder",
+    mapping_file="tests/view/view_contact_mapping.md",
+    expectations=[
+        ported("testReprocessGroupByAlias",
+               lambda f: f.find_all([f.pnl_contact().last_name().alias("last name"), f.pnl_contact().firm().legal_name().alias("legal name"), f.quantity().sum().alias("quantity")])
+               .group_by(f.pnl_contact().last_name(), f.pnl_contact().firm().legal_name())),
     ],
 )

@@ -1,0 +1,1 @@
+select "root".firstName as "firstName", "root".address as "address" from (select distinct "root".FIRSTNAME as firstName, "addresstable_0".NAME as address from personTable as "root" left outer join addressTable as "addresstable_0" on ("addresstable_0".ID = "root".ADDRESSID) where "root".FIRSTNAME = 'John') as "root" where "root".firstName = 'John'

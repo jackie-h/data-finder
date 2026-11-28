@@ -1,0 +1,10 @@
+{
+  "name": "testViewAllOneSimpleProperty",
+  "finder": "OrderPnlFinder",
+  "mapping": "tests/view/view_mapping.md",
+  "query_text": "f.find_all([f.pnl()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pnl"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testViewAllOneSimpleProperty.csv",
+  "source": "functions/tests/projection/testView.pure::testViewAllOneSimpleProperty",
+  "legend_sql": "testViewAllOneSimpleProperty.legend.sql"
+}

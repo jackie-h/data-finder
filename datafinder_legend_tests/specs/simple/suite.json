@@ -10,6 +10,8 @@
     "accountTable": "simple_accountTable.csv",
     "orderTable": "simple_orderTable.csv",
     "tradeTable": "simple_tradeTable.csv",
-    "tradeEventTable": "simple_tradeEventTable.csv"
+    "tradeEventTable": "simple_tradeEventTable.csv",
+    "orderPnlTable": "simple_orderPnlTable.csv",
+    "salesPersonTable": "simple_salesPersonTable.csv"
   }
 }

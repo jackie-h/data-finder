@@ -1,0 +1,10 @@
+{
+  "name": "testAssnToViewWithGroupBy",
+  "finder": "AccountFinder",
+  "mapping": "tests/view/view_mapping.md",
+  "query_text": "f.find_all([f.name().alias(\"accountName\"), f.account_pnl().pnl().alias(\"pnl\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["accountName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"account_pnl"},"args":[],"kwargs":{}},"name":"pnl"},"args":[],"kwargs":{}},"name":"alias"},"args":["pnl"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testAssnToViewWithGroupBy.csv",
+  "source": "functions/tests/projection/testView.pure::testAssnToViewWithGroupBy",
+  "legend_sql": "testAssnToViewWithGroupBy.legend.sql"
+}

@@ -17,9 +17,6 @@ EMBEDDED_SPECS = FinderSpec(
     finder_name="ProductFinder",
     mapping_file="tests/mapping/embedded/embedded_mapping.md",
     expectations=[
-        unsupported("testDenormMappingOneToManyProjectLambdaSyntaxWithMap", f"{_SRC}::testDenormMappingOneToManyProjectLambdaSyntaxWithMap",
-                    'select "person_firm_denorm_2".PERSON_ADDRESS_NAME as "address" from (select distinct "person_firm_denorm_1".FIRM_LEGALNAME as FIRM_LEGALNAME, "person_firm_denorm_1".FIRM_ID as FIRM_ID from PERSON_FIRM_DENORM as "person_firm_denorm_1") as "root" left outer join PERSON_FIRM_DENORM as "person_firm_denorm_2" on ("root".FIRM_ID = "person_firm_denorm_2".FIRM_ID) order by "address" asc',
-                    "a mapping with a distinct firm view of the person table (the mapping's `~distinct`)"),
         unsupported("testDenormMappingOneToManyProjectWithEnum", f"{_SRC}::testDenormMappingOneToManyProjectWithEnum",
                     'select "root".PERSON_FIRSTNAME as "firstName", "root".PERSON_ADDRESS_TYPE as "address" from PERSON_FIRM_DENORM as "root"',
                     'enumeration mappings (`type` maps integer codes to an enumeration)'),
@@ -65,5 +62,6 @@ EMBEDDED_FIRM_DISTINCT_SPECS = FinderSpec(
     mapping_file="tests/mapping/embedded/denorm_firm_mapping.md",
     expectations=[
         ported("testProjectToEmbedded", lambda f: f.find_all([f.legal_name(), f.employees().address().name().alias("address")]).order_by(f.legal_name().ascending(), f.employees().address().name().ascending())),
+        ported("testDenormMappingOneToManyProjectLambdaSyntaxWithMap", lambda f: f.find_all([f.employees().address().name().alias("address")]).order_by(f.employees().address().name().ascending())),
     ],
 )

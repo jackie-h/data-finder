@@ -58,6 +58,12 @@ _VARIANTS = {
 
 DATA_SETS: dict[str, str] = {
     "tests/simple_mapping.md": "tests/simple_data.sql",
+    "tests/view/view_mapping.md": "tests/simple_data.sql",
+    "tests/view/view_union_mapping.md": "tests/simple_data.sql",
+    "tests/view/view_on_view_union_mapping.md": "tests/simple_data.sql",
+    "tests/view/view_with_joins_mapping.md": "tests/simple_data.sql",
+    "tests/view/view_distinct_address_mapping.md": "tests/simple_data.sql",
+    "tests/view/view_contact_mapping.md": "tests/simple_data.sql",
     "milestoning/tests/business_date_mapping.md": "milestoning/tests/business_date_data.sql",
     "milestoning/tests/business_snapshot_mapping.md": "milestoning/tests/business_snapshot_data.sql",
     "milestoning/tests/embedded_system_mapping.md": "milestoning/tests/embedded_system_data.sql",
@@ -77,4 +83,5 @@ FILE_DATA: dict[str, str] = {
     "functions/tests/testExists.pure": "tests/query/query_data.sql",
     "functions/tests/testSliceTakeLimitDrop.pure": "tests/query/query_data.sql",
     "tests/query/testWithFunction.pure": "tests/query/query_data.sql",
+    "tests/query/testView.pure": "tests/query/query_data.sql",
 }

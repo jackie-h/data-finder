@@ -1,0 +1,13 @@
+{
+  "name": "testViewWithJoinsAndDistinct",
+  "finder": "PersonFinder",
+  "mapping": "tests/view/view_with_joins_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstname\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstname"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testViewWithJoinsAndDistinct.csv",
+  "source": "tests/query/testView.pure::testViewWithJoinsAndDistinct",
+  "legend_sql": "testViewWithJoinsAndDistinct.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend maps a property to a column of a joined view, and joins the view where the property is read; here a property cannot read a joined table, so the class is mapped to a query that joins the view, and the finder reads the class as a derived table with the view inside it. The rows are the same"
+  }
+}
