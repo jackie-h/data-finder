@@ -89,7 +89,7 @@ def test_a_value_is_still_a_constant():
 
 
 _DATE_DIFFS = {
-    "diff_days": "(CAST(t0.B AS DATE) - CAST(t0.A AS DATE))",
+    "diff_days": "EXTRACT(DAY FROM (CAST(CAST(t0.B AS DATE) AS TIMESTAMP) - CAST(CAST(t0.A AS DATE) AS TIMESTAMP)))",
     "diff_months": "((EXTRACT(YEAR FROM CAST(t0.B AS DATE)) - EXTRACT(YEAR FROM CAST(t0.A AS DATE))) * 12 + "
                    "EXTRACT(MONTH FROM CAST(t0.B AS DATE)) - EXTRACT(MONTH FROM CAST(t0.A AS DATE)))",
     "diff_years": "(EXTRACT(YEAR FROM CAST(t0.B AS DATE)) - EXTRACT(YEAR FROM CAST(t0.A AS DATE)))",
@@ -116,7 +116,7 @@ def test_a_datetime_difference_with_a_column(method, unit):
 def test_a_date_difference_with_a_value_has_the_value_as_a_date():
     start, _, _ = _attrs()["date"]
     sql = _sql(start.diff_days(datetime.date(2024, 6, 15)), NoOperation())
-    assert "(CAST('2024-06-15' AS DATE) - CAST(t0.A AS DATE))" in sql
+    assert "EXTRACT(DAY FROM (CAST(CAST('2024-06-15' AS DATE) AS TIMESTAMP) - CAST(CAST(t0.A AS DATE) AS TIMESTAMP)))" in sql
 
 
 def test_a_condition_is_negated_with_a_tilde():
