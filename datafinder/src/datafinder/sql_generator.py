@@ -993,14 +993,15 @@ def register_dialect(name: str, dialect: Any) -> None:
     _DIALECTS[name] = dialect
 
 
-def sql_for_dialect(sql: str, dialect: str) -> str:
-    """The generated SQL as ``dialect`` (a sqlglot dialect: ``duckdb``, ``databricks``, ...) spells it."""
+def sql_for_dialect(sql: str, dialect: str, identify: bool = False) -> str:
+    """The generated SQL as ``dialect`` (a sqlglot dialect: ``duckdb``, ``databricks``, ...) spells it. ``identify`` quotes every identifier, for a database
+    that reads a quoted name as it is written and an unquoted one in one case (PostgreSQL's lower, Oracle's upper), as the SQL quotes the names it gives."""
     if dialect not in _DIALECTS and dialect in _DIALECT_MODULES:
         try:
             importlib.import_module(_DIALECT_MODULES[dialect])  # registers the dialect
         except ImportError:
             pass  # the engine is not installed: sqlglot's own dialect
-    return sqlglot.transpile(sql, read=PgVector, write=_DIALECTS.get(dialect, dialect))[0]
+    return sqlglot.transpile(sql, read=PgVector, write=_DIALECTS.get(dialect, dialect), identify=identify)[0]
 
 
 _DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')

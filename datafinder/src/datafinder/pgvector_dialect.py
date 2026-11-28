@@ -16,4 +16,9 @@ class PgVector(Postgres):
     class Generator(PostgresGenerator):
         TRANSFORMS = {**PostgresGenerator.TRANSFORMS,
                       exp.EuclideanDistance: lambda self, e: self.func("L2_DISTANCE", e.this, e.expression),
-                      exp.DotProduct: lambda self, e: self.func("INNER_PRODUCT", e.this, e.expression)}
+                      exp.DotProduct: lambda self, e: self.func("INNER_PRODUCT", e.this, e.expression),
+                      # PostgreSQL has ROUND(x, n) and the % operator for numeric, not for double precision: the value is cast to DECIMAL
+                      exp.Round: lambda self, e: self.func("ROUND", exp.cast(e.this.copy(), "decimal") if e.args.get("decimals") is not None else e.this, e.args.get("decimals"))}
+
+        def mod_sql(self, expression: exp.Mod) -> str:
+            return self.binary(exp.Mod(this=exp.cast(expression.this.copy(), "decimal"), expression=expression.expression.copy()), "%")
