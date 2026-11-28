@@ -1,5 +1,7 @@
 """What a percentile or a quantile refuses and the type it gives. What it gives is in the finder specs (``finance_group_by_specs``), which run
 against the engines; these are the behaviours that no finder query shows: an error, and the type of a column that has not been read."""
+import types
+
 import pytest
 
 from datafinder import DecimalAttribute, DoubleAttribute, IntegerAttribute, constant
@@ -66,7 +68,7 @@ def test_the_engine_of_a_dialect_is_imported_when_sql_is_written_for_it(monkeypa
         register_dialect("fakedb", "duckdb")
 
     monkeypatch.setitem(sql_generator._DIALECT_MODULES, "fakedb", "fake_engine_module")
-    monkeypatch.setattr(sql_generator.importlib, "import_module", import_module)
+    monkeypatch.setattr(sql_generator, "importlib", types.SimpleNamespace(import_module=import_module))  # not importlib itself: sqlglot imports its dialects with it
     try:
         assert sql_for_dialect("SELECT a ~ 'b' FROM t", "fakedb") == "SELECT REGEXP_MATCHES(a, 'b') FROM t"
         sql_for_dialect("SELECT 1", "fakedb")

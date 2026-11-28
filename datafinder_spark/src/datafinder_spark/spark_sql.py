@@ -69,10 +69,6 @@ class SparkFixes(Generator):
     def extract_sql(self, expression: exp.Extract) -> str:
         part = expression.this.name.upper()
         difference = _unwrapped(expression.expression)
-        if part == "ISODOW":  # Spark spells the ISO day of the week DOW_ISO
-            changed = expression.copy()
-            changed.set("this", exp.var("DOW_ISO"))
-            return super().extract_sql(changed)
         if part == "EPOCH" and isinstance(difference, exp.Sub):  # the seconds between two timestamps, which Spark gives as an interval
             return self.sql(exp.Paren(this=exp.Sub(this=exp.func("UNIX_SECONDS", difference.this.copy()),
                                                    expression=exp.func("UNIX_SECONDS", difference.expression.copy()))))
@@ -117,9 +113,7 @@ class SparkFixes(Generator):
 
 
 def spark_transforms(base: dict) -> dict:
-    """The TRANSFORMS of a Spark generator (``base``) with a percentile left as ``PERCENTILE_CONT(p) WITHIN GROUP (ORDER BY x)``, which Spark has (from
-    3.3) and which is exact (sqlglot writes it as ``PERCENTILE_APPROX(x, p)``, an approximation that has no order), the ordered join of the values, and
-    the order of a SELECT DISTINCT."""
+    """The TRANSFORMS of a Spark generator (``base``) with the ordered join of the values, and the order of a SELECT DISTINCT."""
     group_concat: Callable = base[exp.GroupConcat]
     select: Callable = base[exp.Select]
 
@@ -129,6 +123,5 @@ def spark_transforms(base: dict) -> dict:
         return self.sql(_joined(expression))
 
     return {**base,
-            exp.WithinGroup: lambda self, e: Generator.withingroup_sql(self, e),
             exp.GroupConcat: joined,
             exp.Select: lambda self, e: select(self, _ordered_by_what_it_selects(e))}
