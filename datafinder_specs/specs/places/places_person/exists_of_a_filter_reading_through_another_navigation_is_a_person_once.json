@@ -1,0 +1,17 @@
+{
+  "name": "exists_of_a_filter_reading_through_another_navigation_is_a_person_once",
+  "finder": "PersonFinder",
+  "mapping": "places_mapping.md",
+  "query_text": "f.find_all([f.name()], f.locations().filter(lambda each: each.region().name().eq(\"East\")).exists()).order_by(f.name().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"locations"},"args":[],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["each"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"each"},"name":"region"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["East"],"kwargs":{}}}],"kwargs":{}},"name":"exists"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "exists_of_a_filter_reading_through_another_navigation_is_a_person_once.csv",
+  "sql": {
+    "duckdb": "exists_of_a_filter_reading_through_another_navigation_is_a_person_once.duckdb.sql"
+  },
+  "sql_contains": {
+    "duckdb": "SELECT DISTINCT"
+  },
+  "skip": {
+    "graphql": "The GraphQL finder reads no filters of a navigation"
+  }
+}

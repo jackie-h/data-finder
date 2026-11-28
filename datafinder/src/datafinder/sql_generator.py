@@ -434,7 +434,7 @@ def _filters_reading_through_steps(query: QuerySpecification) -> list[JoinTreeNo
 def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, business_date: datetime.date | None,
                        business_date_to: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
                        processing_datetime_to: datetime.datetime | datetime.date | None) -> OrderedQuerySpecification:
-    """``SELECT <the columns the query reads of the step> FROM <its table> <the steps its filter reads through> WHERE <its filter>``.
+    """``SELECT [DISTINCT] <the columns the query reads of the step> FROM <its table> <the steps its filter reads through> WHERE <its filter>``.
 
     The columns are the ones the join to it is made on, the ones the query reads through it, and the ones the steps below it are
     joined on. In the query the step reads its filter from, the step is the root and the steps below it have no parent above it."""
@@ -495,12 +495,15 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
                 if not below.join.is_target(column):
                     columns.setdefault(column.name, column)
     selected = [Alias(own(column), column.name) for column in columns.values()]
+    # a step the query only asks the existence of: the columns are the join columns, so a parent with several rows that hold is one row
+    only_asked = not refs.get(id(node)) and not any(below.parent is node for below in read.values())
     condition: Operation = reroot(node.join.filter)
     if node.join.filter_kwargs:
         condition = LogicalOperation(condition, LogicalOperator.AND,
                                      _build_join_kwargs_filter(None, node.join.filter_kwargs, node.join.filter_column_map))
     bd, bd_to, pdt, pdt_to = _dates_for_node(node, business_date, business_date_to, processing_datetime, processing_datetime_to)
-    return build_query_specification(bd, pdt, selected, table, condition, business_date_to=bd_to, processing_datetime_to=pdt_to)
+    return build_query_specification(bd, pdt, selected, table, condition, business_date_to=bd_to, processing_datetime_to=pdt_to,
+                                     distinct=only_asked)
 
 
 def _is_below(step: JoinTreeNodeOperation | None, node: JoinTreeNodeOperation) -> bool:

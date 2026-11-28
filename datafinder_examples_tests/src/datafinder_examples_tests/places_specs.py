@@ -77,6 +77,11 @@ def _filter_reading_through_another_navigation(f):
     return f.find_all([f.name(), in_the_east.place()]).order_by(f.name().ascending(), in_the_east.place().ascending())
 
 
+def _exists_of_a_filter_reading_through_another_navigation(f):
+    """Ann has three locations in the East and Bob one: each is a person once, however many of their locations hold."""
+    return f.find_all([f.name()], f.locations().filter(lambda each: each.region().name().eq("East")).exists()).order_by(f.name().ascending())
+
+
 def _filter_reading_through_another_navigation_or_a_column(f):
     busy_or_in_the_west = f.locations().filter(lambda each: each.region().name().eq("West").or_(each.visits() > 3))
     return f.find_all([f.name(), busy_or_in_the_west.place()]).order_by(f.name().ascending())
@@ -94,6 +99,10 @@ PLACES_PERSON_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="the_same_condition_in_the_query_drops_the_person_with_no_location",
             query=_filter_in_the_query_drops_the_person,
+        ),
+        TestExpectation(
+            name="exists_of_a_filter_reading_through_another_navigation_is_a_person_once",
+            query=_exists_of_a_filter_reading_through_another_navigation,
         ),
         TestExpectation(
             name="a_filtered_navigation_that_two_columns_read_is_one_join",
