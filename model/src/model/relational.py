@@ -2259,9 +2259,6 @@ class JoinTreeNodeOperation:
         self.many = many
         # True when the property this step follows can be missing (its lower bound is 0)
         self.optional = optional
-        # The query this step is read from, when it has one of its own and not the table: the steps for the aggregates of aggregates, which read
-        # the inner aggregates of each row of the root from it.
-        self.query: 'OrderedQuerySpecification | None' = None
 
 
 class ColumnWithJoin(RelationalOperationElement):
