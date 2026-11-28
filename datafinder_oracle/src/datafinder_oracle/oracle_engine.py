@@ -1,4 +1,5 @@
 import datetime
+import decimal
 from typing import Any, Callable, Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect, column_types
@@ -84,11 +85,14 @@ class _Oracle(Oracle):
             return self.func("SUBSTR", expression.this, start)
 
         # EXTRACT in Oracle has no QUARTER, WEEK, ISODOW, DOY or EPOCH: TO_CHAR has them as format elements, and an interval has its parts to add up
-        _TO_CHAR_FIELDS = {"QUARTER": "Q", "WEEK": "IW", "ISODOW": "ID", "DOY": "DDD"}
+        _TO_CHAR_FIELDS = {"QUARTER": "Q", "WEEK": "IW", "DOY": "DDD"}
 
         def extract_sql(self, expression: exp.Extract) -> str:
             field = expression.name.upper()
             value = expression.expression
+            if field == "ISODOW":  # Monday is 1: the days since the Monday of the ISO week (TO_CHAR's D depends on the session's territory)
+                day = exp.func("TRUNC", value.copy())  # the date, with no time of day
+                return self.sql(exp.Paren(this=exp.Sub(this=day, expression=exp.func("TRUNC", day.copy(), exp.Literal.string("IW"))) + 1))
             if field in self._TO_CHAR_FIELDS:
                 return self.sql(exp.func("TO_NUMBER", exp.func("TO_CHAR", value.copy(), exp.Literal.string(self._TO_CHAR_FIELDS[field]))))
             if field == "EPOCH":
@@ -118,10 +122,13 @@ class _Oracle(Oracle):
             return self.func("TRUNC", expression.this, exp.Literal.string(self._TRUNC_FORMATS[unit]))
 
         def cast_sql(self, expression: exp.Cast, safe_prefix: str | None = None) -> str:
-            # text as a DATE is read by the session's date format, which has no time: say which format this text is in
-            if expression.to.is_type(exp.DType.DATE) and isinstance(expression.this, exp.Literal) and expression.this.is_string:
-                text = expression.this.name
-                return self.func("TO_DATE", expression.this, exp.Literal.string("YYYY-MM-DD" if len(text) == 10 else "YYYY-MM-DD HH24:MI:SS"))
+            # An Oracle DATE has a time of day, which a cast to DATE keeps: truncate it, so a date is a day as in the other databases. Text as a DATE is read
+            # by the session's date format, which has no time: say which format this text is in.
+            if expression.to.is_type(exp.DType.DATE) and not expression.args.get("_dated"):
+                if isinstance(expression.this, exp.Literal) and expression.this.is_string:
+                    fmt = "YYYY-MM-DD" if len(expression.this.name) == 10 else "YYYY-MM-DD HH24:MI:SS"
+                    return self.func("TRUNC", exp.func("TO_DATE", expression.this, exp.Literal.string(fmt)))
+                return self.func("TRUNC", super().cast_sql(expression, safe_prefix))
             return super().cast_sql(expression, safe_prefix)
 
         def interval_sql(self, expression: exp.Interval) -> str:
@@ -155,10 +162,14 @@ def _to_oracle_sql(business_date: datetime.date | None, processing_datetime: dat
 
 def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ()) -> pa.Table:
     """The rows of a query as an Arrow Table, with the types of the values the driver gave (a column with no value is of no type), except a BOOLEAN column,
-    which Oracle holds as the number 1 or 0."""
+    which Oracle holds as the number 1 or 0, and a DATE column, which the driver gives as datetimes."""
     def column(i: int) -> pa.Array:
         if i < len(types) and types[i] == "BOOLEAN":
             return pa.array([None if row[i] is None else bool(row[i]) for row in rows], pa.bool_())
+        if i < len(types) and types[i] == "DATE" and rows:  # an Oracle DATE has a time, which the driver gives as a datetime
+            return pa.array([None if row[i] is None else row[i].date() if isinstance(row[i], datetime.datetime) else row[i] for row in rows], pa.date32())
+        if i < len(types) and types[i].startswith("DECIMAL") and rows:  # the driver gives a NUMBER as a float or int
+            return pa.array([None if row[i] is None else decimal.Decimal(str(row[i])) for row in rows])
         return pa.array([row[i] for row in rows]) if rows else pa.array([], pa.null())
     return pa.table({name: column(i) for i, name in enumerate(names)})
 
