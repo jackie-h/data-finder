@@ -1,0 +1,11 @@
+{
+  "name": "aggregate_of_an_aggregate_alone_covers_every_employee",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.employees().id_().sum().sum()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "aggregate_of_an_aggregate_alone_covers_every_employee.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no count() yet"
+  }
+}

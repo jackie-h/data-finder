@@ -355,6 +355,54 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
             expected_result=np.array([[None, 1], ["Alice", 2], ["Bob", 1]], dtype=object),
             expected_sql={"duckdb": "GROUP BY t1.name"},
         ),
+        # An aggregate of an aggregate: the inner one is worked out for each employee, over their own reports, and the outer one over the groups
+        # of the query. Alice's reports are Bob (2) and Carol (3), and Bob's is Dave (4): the employee ids each has are summed, 5 and 4, and
+        # Carol and Dave have no reports, so their sum is missing and no group counts it.
+        TestExpectation(
+            name="sum_of_the_sums_of_the_reports_ids_by_manager",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.employees().id_().sum().sum()]
+            ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
+            expected_columns=["Manager Name", "Sum Expression"],
+            # Alice has no manager: her 5 is the first group's. Alice's group is Bob's 4 and Carol's missing sum, and Bob's is Dave's missing sum.
+            expected_result=np.array([[None, 5], ["Alice", 4], ["Bob", None]], dtype=object),
+            # the inner sums are read from a query of their own, grouped by the employee, which each employee is joined to
+            expected_sql={"duckdb": "GROUP BY t3.id) AS t2 ON (t0.id = t2.id)"},
+        ),
+        TestExpectation(
+            name="average_of_the_counts_of_the_reports_by_manager",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.employees().id_().count().average()]
+            ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
+            expected_columns=["Manager Name", "Average Expression"],
+            # the counts are Alice 2, Bob 1, Carol 0 and Dave 0: Alice's group is 2, Alice's reports' (Bob and Carol) is (1 + 0) / 2, Bob's reports' is 0
+            expected_result=np.array([[None, 2.0], ["Alice", 0.5], ["Bob", 0.0]], dtype=object),
+        ),
+        TestExpectation(
+            name="aggregate_of_an_aggregate_alone_covers_every_employee",
+            query=lambda f: f.find_all([f.employees().id_().sum().sum()]),
+            expected_columns=["Sum Expression"],
+            expected_result=np.array([[9]], dtype=object),  # 5 + 4
+        ),
+        TestExpectation(
+            name="join_of_the_joined_names_of_the_reports",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.employees().name().join("*").join("-")]
+            ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
+            expected_columns=["Manager Name", "Join Expression"],
+            # Alice's reports are joined to "Bob*Carol" and Bob's to "Dave", which are in the groups of their manager; a missing text is skipped
+            expected_result=np.array([[None, "Bob*Carol"], ["Alice", "Dave"], ["Bob", None]], dtype=object),
+        ),
+        # The same reports are read two ways in one query: each report is a row (the count), and each employee's reports are summed first
+        # (the maximum of those).
+        TestExpectation(
+            name="an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.employees().id_().count(), f.employees().id_().sum().max()]
+            ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
+            expected_columns=["Manager Name", "Employees Id Count", "Max Expression"],
+            expected_result=np.array([[None, 2, 5], ["Alice", 1, 4], ["Bob", 0, None]], dtype=object),
+        ),
     ],
 )
 

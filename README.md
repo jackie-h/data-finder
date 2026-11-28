@@ -496,6 +496,9 @@ employee the number of their reports, including 0 for those with none:
 EmployeeFinder.find_all([EmployeeFinder.name(), EmployeeFinder.employees().id_().count()])
 ```
 
+An aggregate can be aggregated again over the groups of the query: `employees().age().sum().average()` is the average, over the groups, of each firm's sum
+of its employees' ages (`sum`, `min`, `max`, `average`, `count`, and `join` for text). The inner aggregates are read from a query grouped by the root's key, which the root is joined to.
+
 A query that selects only aggregates over the root's own columns covers every row and is not grouped. Pass `group_by`
 to choose the grouping yourself; it is used as given.
 

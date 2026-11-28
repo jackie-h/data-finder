@@ -1,0 +1,5 @@
+Manager Name,Employees Id Count,Max Expression
+String[0..1],Integer,Integer[0..1]
+,2,5
+Alice,1,4
+Bob,0,

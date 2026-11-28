@@ -395,7 +395,7 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
     table>`` with the table's milestoning at the dates the step uses. Distinct on the join column makes it at most one
     row for a parent, however many rows of the table match. Property values the step was given are conditions of the
     query, on the table's own columns."""
-    query.sub_selects = {}
+    query.sub_selects = {id(node): node.query for node in _joined_nodes(query) if node.query is not None}
     for node in _exists_only_nodes(query):
         key = node.join.keys()[1]
         right = Column(key.name, key.type, node.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
@@ -552,10 +552,86 @@ def build_query_specification(business_date: datetime.date | None, processing_da
         else:
             as_of = build_milestoning_filter_operation(business_date, processing_datetime, table)
 
+    per_root = _PerRootAggregates(table, business_date, business_date_to, processing_datetime, processing_datetime_to)
+    columns = [per_root.rewrite(column) for column in columns]
+    having = per_root.rewrite(having) if having is not None else None
+    order_by = [per_root.rewrite(each) for each in order_by] if order_by else order_by
     query = OrderedQuerySpecification(columns, op, order_by or [], group_by or [], limit, table, distinct, offset, having)
     query.as_of = AsOf(business_date, business_date_to, processing_datetime, processing_datetime_to, as_of)
     _derive_joins(query)
+    per_root.add_to(query)
     return query
+
+
+class _PerRootAggregates:
+    """The aggregates of aggregates of a query, which are worked out in two steps: the inner aggregate for each row of the root, and the outer
+    one over the groups of the query. ``employees().age().sum().average()`` is the average, over the groups, of each firm's sum of its employees' ages.
+
+    The inner aggregates are read from a query of their own, ``SELECT <key>, <the aggregates> FROM <the root> <the steps they read> GROUP BY <key>``,
+    which the root is joined to on its key. The outer aggregate then reads a column of that, as it reads any column through a step, so it is not
+    repeated by the steps the query reads another way."""
+
+    def __init__(self, table: Relation, business_date: datetime.date | None, business_date_to: datetime.date | None,
+                 processing_datetime: datetime.datetime | datetime.date | None,
+                 processing_datetime_to: datetime.datetime | datetime.date | None):
+        self.table = table
+        self.dates = (business_date, business_date_to, processing_datetime, processing_datetime_to)
+        self.inner: dict = {}  # the inner aggregates, by what they are, and the name each has in the query that reads them
+        self.node: JoinTreeNodeOperation | None = None
+
+    def rewrite(self, op: Any) -> Any:
+        """``op`` with each aggregate of an aggregate reading the inner one as a column of the step to its query."""
+        if isinstance(op, AggregateOperation) and isinstance(op.element, AggregateOperation) and op.window is None:
+            copied = copy.copy(op)
+            copied.element = self.__read(op.element)
+            return copied
+        if isinstance(op, (Column, Relation, str, Attribute, ColumnWithJoin)) or not isinstance(op, (RelationalOperationElement, SortOperation)):
+            return op
+        copied = copy.copy(op)
+        for name, value in vars(op).items():
+            if isinstance(value, (RelationalOperationElement, SortOperation)):
+                setattr(copied, name, self.rewrite(value))
+            elif isinstance(value, (list, tuple)):
+                setattr(copied, name, type(value)(self.rewrite(each) for each in value))
+        return copied
+
+    def __read(self, inner: AggregateOperation) -> ColumnWithJoin:
+        if not isinstance(self.table, Table) or len(self.table.primary_key) != 1:
+            raise NotImplementedError("An aggregate of an aggregate is read for each row of a table with one primary key column")
+        if self.node is None:
+            key = self.table.primary_key[0]
+            join = JoinOperation.on_keys("per_root", self.table, key, key, JoinKind.LEFT)
+            self.node = JoinTreeNodeOperation(join, None, False, True)
+        key_of = _aggregate_key(inner)
+        if key_of not in self.inner:
+            self.inner[key_of] = ("aggCol" if not self.inner else f"aggCol_{len(self.inner)}", inner)
+        name, _ = self.inner[key_of]
+        return ColumnWithJoin(Column(name, _column_type(inner), self.table), self.node)
+
+    def add_to(self, query: QuerySpecification) -> None:
+        """Give ``query`` the query the root is joined to."""
+        if self.node is None:
+            return
+        assert isinstance(self.table, Table)
+        key = self.table.primary_key[0]
+        selected = [Alias(key, key.name)] + [Alias(inner, name) for name, inner in self.inner.values()]
+        business_date, business_date_to, processing_datetime, processing_datetime_to = self.dates
+        self.node.query = query.sub_selects[id(self.node)] = build_query_specification(
+            business_date, processing_datetime, selected, self.table, NoOperation(), group_by=[key],
+            business_date_to=business_date_to, processing_datetime_to=processing_datetime_to)
+
+
+def _aggregate_key(op: RelationalOperationElement) -> tuple:
+    """What an aggregate is, to tell the same one from another: its operator and separator, and what it reads, by step and column."""
+    if isinstance(op, AggregateOperation):
+        return ("aggregate", op.operator, op.separator, tuple(_aggregate_key(each.column) for each in op.order_by), _aggregate_key(op.element))
+    if isinstance(op, Attribute):
+        return ("column", id(op.parent()), op.column().name)
+    if isinstance(op, ColumnWithJoin):
+        return ("column", id(op.parent), op.column.name)
+    if isinstance(op, Column):
+        return ("column", None, op.name)
+    return ("other", id(op))
 
 
 def _derive_joins(query: QuerySpecification) -> None:
