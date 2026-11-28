@@ -3,6 +3,8 @@ import decimal
 from typing import Any, Callable, Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect, column_types
+from datafinder.sql_generator import view_select_to_string
+from model.view import View
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from model.relational import Relation
 
@@ -201,21 +203,54 @@ class OracleConnect(QueryRunnerBase):
         query = _to_oracle_sql(business_date, processing_datetime, columns, table, op,
                                order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
                                processing_datetime_to=processing_datetime_to)
+        types = column_types(columns)
+        return _run(connect, query, timeout_ms, types)
+
+    @staticmethod
+    def create_view(view: View) -> None:
+        """Create the view, replacing any of that name. Its schema is a user, made when it is missing, and allowed to read the tables of the others."""
+        connect = _CONNECT
+        if connect is None:
+            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
+        select = sql_for_dialect(view_select_to_string(view), 'oracle')
+        schema = _quoted(view.schema)
         connection = connect()
-        connection.call_timeout = timeout_ms
-        try:
-            with connection.cursor() as cursor:
-                # the SQL has dates and timestamps as text, as ISO 8601 has them, which Oracle reads as the formats of its session say
-                cursor.execute("ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD' NLS_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS.FF'")
-                cursor.execute(query)
-                names = [description[0] for description in cursor.description]
-                rows = cursor.fetchall()
-        except Exception as error:
-            if "DPY-4024" in str(error):  # oracledb's call timeout
-                raise TimeoutError(f"Query exceeded {timeout_ms}ms timeout") from error
-            error.add_note(f"SQL: {query}")
-            raise
-        return OracleOutput(_arrow_table(names, rows, column_types(columns) if len(columns) == len(names) else ()))
+        with connection.cursor() as cursor:
+            cursor.execute(f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {schema} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""")
+            cursor.execute(f"GRANT SELECT ANY TABLE TO {schema}")
+            cursor.execute(f"CREATE OR REPLACE VIEW {schema}.{_quoted(view.name)} AS {select}")
+
+    @staticmethod
+    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+        connect = _CONNECT
+        if connect is None:
+            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
+        query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
+        if order_by:
+            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
+        return _run(connect, query, timeout_ms)
+
+
+def _quoted(identifier: str) -> str:
+    return '"' + identifier.replace('"', '""') + '"'
+
+
+def _run(connect: Callable[[], Any], query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
+    connection = connect()
+    connection.call_timeout = timeout_ms
+    try:
+        with connection.cursor() as cursor:
+            # the SQL has dates and timestamps as text, as ISO 8601 has them, which Oracle reads as the formats of its session say
+            cursor.execute("ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY-MM-DD' NLS_TIMESTAMP_FORMAT = 'YYYY-MM-DD HH24:MI:SS.FF'")
+            cursor.execute(query)
+            names = [description[0] for description in cursor.description]
+            rows = cursor.fetchall()
+    except Exception as error:
+        if "DPY-4024" in str(error):  # oracledb's call timeout
+            raise TimeoutError(f"Query exceeded {timeout_ms}ms timeout") from error
+        error.add_note(f"SQL: {query}")
+        raise
+    return OracleOutput(_arrow_table(names, rows, types if len(types) == len(names) else ()))
 
 
 class OracleOutput(DataFrame):
