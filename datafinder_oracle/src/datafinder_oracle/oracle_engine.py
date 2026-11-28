@@ -124,7 +124,7 @@ class _Oracle(Oracle):
         def cast_sql(self, expression: exp.Cast, safe_prefix: str | None = None) -> str:
             # An Oracle DATE has a time of day, which a cast to DATE keeps: truncate it, so a date is a day as in the other databases. Text as a DATE is read
             # by the session's date format, which has no time: say which format this text is in.
-            if expression.to.is_type(exp.DType.DATE) and not expression.args.get("_dated"):
+            if expression.to.is_type(exp.DType.DATE):
                 if isinstance(expression.this, exp.Literal) and expression.this.is_string:
                     fmt = "YYYY-MM-DD" if len(expression.this.name) == 10 else "YYYY-MM-DD HH24:MI:SS"
                     return self.func("TRUNC", exp.func("TO_DATE", expression.this, exp.Literal.string(fmt)))
