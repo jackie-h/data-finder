@@ -8,6 +8,6 @@
   "source": "functions/tests/projection/testFunction.pure::testDateDiffZeroToOne",
   "legend_sql": "testDateDiffZeroToOne.legend.sql",
   "known_gaps": {
-    "duckdb": "Legend writes the days between two dates as datediff(day, a, b); the finder's SQL is Postgres, where it is CAST(b AS DATE) - CAST(a AS DATE), which counts the same days"
+    "duckdb": "Legend writes the days between two dates as datediff(day, a, b); the finder's SQL is Postgres, where it is EXTRACT(DAY FROM CAST(CAST(b AS DATE) AS TIMESTAMP) - CAST(CAST(a AS DATE) AS TIMESTAMP)), which counts the same days"
   }
 }

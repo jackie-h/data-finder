@@ -175,7 +175,7 @@ def seeded_suite(suite: str) -> Iterator[Path]:
     import duckdb
 
     from datafinder import QueryRunnerBase
-    from datafinder_ibis.ibis_engine import IbisConnect
+    from datafinder_duckdb.duckdb_engine import DuckDbConnect
 
     previous = os.getcwd()
     with tempfile.TemporaryDirectory() as tmp:
@@ -187,7 +187,7 @@ def seeded_suite(suite: str) -> Iterator[Path]:
             finally:
                 connection.close()
             QueryRunnerBase.clear()
-            QueryRunnerBase.register(IbisConnect)
+            QueryRunnerBase.register(DuckDbConnect)
             yield Path(tmp) / "test.db"
         finally:
             os.chdir(previous)

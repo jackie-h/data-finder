@@ -249,13 +249,14 @@ def _order_left_joins(tree: exp.Expr) -> exp.Expr:
 
 # gap reason -> the differences that reason covers, set aside on both statements before comparing
 def _date_diff_days_as_subtraction(tree: exp.Expr) -> exp.Expr:
-    """``datediff(day, a, b)`` is ``CAST(b AS DATE) - CAST(a AS DATE)``: the days from one date to another."""
+    """``datediff(day, a, b)`` is ``EXTRACT(DAY FROM CAST(CAST(b AS DATE) AS TIMESTAMP) - CAST(CAST(a AS DATE) AS TIMESTAMP))``: the days from one date to another."""
     for node in list(tree.find_all(exp.DateDiff)):
         unit = node.this
         if isinstance(unit, exp.Literal) and unit.is_string and unit.name.lower() == 'day':
             start, end = node.args['expression'], node.args['unit']
-            node.replace(exp.Sub(this=exp.Cast(this=end.copy(), to=exp.DataType.build('date')),
-                                 expression=exp.Cast(this=start.copy(), to=exp.DataType.build('date'))))
+            def as_timestamp(date: exp.Expr) -> exp.Expr:
+                return exp.Cast(this=exp.Cast(this=date.copy(), to=exp.DataType.build('date')), to=exp.DataType.build('timestamp'))
+            node.replace(exp.Extract(this=exp.var('DAY'), expression=exp.Sub(this=as_timestamp(end), expression=as_timestamp(start))))
     return tree
 
 
