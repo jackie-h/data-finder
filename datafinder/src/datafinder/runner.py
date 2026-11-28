@@ -12,7 +12,8 @@ from model.naming import to_snake_case
 from model.relational import (
     Alias, JoinKind, JoinOperation, NoOperation, OrderedQuerySpecification, QueryExpression, QuerySpecification, Relation, RelationExistsOperation,
     RelationalOperationElement, SortOperation, Table, TableAlias, UnionOperation, LogicalOperation, LogicalOperator, ConstantOperation,
-    ArithmeticOperation, ScalarFunction, ScalarFunctionOperation, ColumnWithJoin, Column, ComparisonOperation, VECTOR_METRICS)
+    ArithmeticOperation, ScalarFunction, ScalarFunctionOperation, ColumnWithJoin, Column, ComparisonOperation, VECTOR_METRICS,
+    AggregateOperation, CountAllOperation)
 from model.view import View, ViewDefinitionError, contains_aggregate, contains_aggregate_or_window
 
 
@@ -294,6 +295,29 @@ class FinderResult(DataFrame):
             shown[name] = element
         return shown
 
+    def _shown_grouped(self) -> dict[str, RelationalOperationElement] | None:
+        """What this result shows, by the name that reads it, when it groups and nothing comes after the grouping (no distinct, order, offset or
+        limit): a condition on those columns is a HAVING, written over what each column is, a grouping column or an aggregate. Nothing when
+        a column is a window, or is anything but a column, a constant, arithmetic, a function or an aggregate of them."""
+        query = self._query
+        if _stage(query) != 0 or not query.group_by:
+            return None
+        shown: dict[str, RelationalOperationElement] = {}
+        for column in query.columns:
+            element = column
+            while isinstance(element, Alias):
+                element = element.element
+            if not isinstance(element, (Attribute, ColumnWithJoin, Column, ConstantOperation, ArithmeticOperation, ScalarFunctionOperation,
+                                        ComparisonOperation, LogicalOperation, AggregateOperation, CountAllOperation)):
+                return None
+            if contains_aggregate_or_window(element) and not contains_aggregate(element):
+                return None  # a window cannot be in a HAVING
+            name = _column_name(column)
+            if name in shown:
+                return None
+            shown[name] = element
+        return shown
+
     def _grouped(self, keys: list, aggregates: list[Alias]) -> 'FinderResult':
         """This result's rows grouped by ``keys``, with ``aggregates`` over each group, in its own select."""
         return self._then(_with_clauses(self._query, columns=[*keys, *aggregates], group_by=[key.element if isinstance(key, Alias) else key for key in keys]))
@@ -334,6 +358,16 @@ class FinderResult(DataFrame):
                 if op is not None:
                     asked = self._query.filter
                     return self._folded(shown, filter=op if isinstance(asked, NoOperation) else asked.and_(op))
+        grouped = self._shown_grouped()
+        if grouped is not None:
+            try:
+                op = together(Row(grouped))
+            except AttributeError:
+                pass
+            else:
+                if op is not None:  # a condition of the groups is a HAVING of the select that groups, not a select over it
+                    asked = self._query.having
+                    return self._folded(grouped, having=op if asked is None else asked.and_(op))
         return self._step(list(self._relation()[1].values()), together(self._row()))
 
     def extend(self, **columns: Callable[['Row'], Any]) -> 'FinderResult':

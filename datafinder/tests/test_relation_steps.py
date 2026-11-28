@@ -134,7 +134,7 @@ def test_an_aggregated_step_can_be_filtered_and_ordered_like_any_other():
     totals = trades.group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum())
     big = totals.filter(lambda r: r.total > 100.0)
     sql = big.order_by(big["total"].descending()).to_sql()
-    assert "WHERE t0.total > 100.0" in sql and sql.endswith("ORDER BY t0.total DESC NULLS LAST")
+    assert "GROUP BY t0.ACCOUNT HAVING SUM(t0.PRICE) > 100.0" in sql and sql.endswith('ORDER BY "total" DESC NULLS LAST')  # a condition of the groups is a HAVING
 
 
 def test_the_columns_of_an_aggregated_step_are_the_keys_then_the_aggregates():

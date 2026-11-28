@@ -63,6 +63,20 @@ def _accounts_with_a_large_total(f):
     return large.order_by(large["total"].descending())
 
 
+def _totals_of_the_accounts_but_one(f):
+    """A condition on a grouping column, which is a HAVING of the select that groups."""
+    totals = _trades(f).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum())
+    kept = totals.filter(lambda r: r.account != "Gamma Fund")
+    return kept.order_by(kept["account"].ascending())
+
+
+def _large_totals_of_the_accounts_but_one(f):
+    """Two conditions of the groups, one on a grouping column and one on an aggregate, are one HAVING."""
+    totals = _trades(f).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum())
+    kept = totals.filter(lambda r: r.account != "Gamma Fund").filter(lambda r: r.total > 400.0)
+    return kept.order_by(kept["account"].ascending())
+
+
 def _account_totals(f):
     """One row for each account: ``total_account`` and ``total``."""
     return _trades(f).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(
@@ -194,6 +208,14 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="chain_filter_the_groups",
             query=_accounts_with_a_large_total,
+        ),
+        TestExpectation(
+            name="chain_filter_the_groups_on_a_grouping_column",
+            query=_totals_of_the_accounts_but_one,
+        ),
+        TestExpectation(
+            name="chain_filter_the_groups_on_a_grouping_column_and_a_total",
+            query=_large_totals_of_the_accounts_but_one,
         ),
         TestExpectation(
             name="chain_aggregate_the_whole_relation",
