@@ -732,7 +732,9 @@ def _column_type(element: RelationalOperationElement) -> str:
         return "VARCHAR"
     if isinstance(element, (DateExtractOperation, DateDiffOperation)):
         return "BIGINT"
-    if isinstance(element, (DateArithmeticOperation, DateTruncOperation)):
+    if isinstance(element, DateTruncOperation):  # written as CAST(DATE_TRUNC(...) AS DATE): a date, of a date or a datetime
+        return "DATE"
+    if isinstance(element, DateArithmeticOperation):
         return _column_type(element.element)
     if isinstance(element, ScalarFunctionOperation):  # an untyped one, such as fill_null: what it is applied to
         return _column_type(element.element)
@@ -742,6 +744,12 @@ def _column_type(element: RelationalOperationElement) -> str:
         return "BOOLEAN"
     return "VARCHAR"
 
+
+
+def column_types(columns: Sequence) -> list[str]:
+    """The database type (``INT``, ``VARCHAR``, ``BOOLEAN``, ...) of each result column of a query, for an engine whose driver does not give them back
+    (Oracle returns a boolean as the number 1 or 0)."""
+    return [_column_type(c) for c in columns]
 
 
 def _sort_target(sort_op: SortOperation) -> tuple:

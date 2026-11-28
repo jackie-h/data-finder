@@ -6,6 +6,7 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"nearest"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"embedding"},"args":[],"kwargs":{}},"name":"inner_product"},"args":[{"kind":"list","items":[1.0,0.2,0.0]}],"kwargs":{}},2],"kwargs":{}},
   "result": "nearest_by_inner_product_is_the_largest_first.csv",
   "skip": {
+    "oracle": "Oracle 21c has no vector type or distance functions",
     "graphql": "A distance to a vector is a number of the query, as a function of a number is; the rows are the same on every engine"
   }
 }

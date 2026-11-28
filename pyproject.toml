@@ -21,6 +21,7 @@ test = [
     "duckdb>=1.5,<2",
     "linkml-runtime>=1.9.5",
     "markdown-it-py>=4.0.0",
+    "oracledb>=26.2.0",
     "pyarrow>=24.0.0",
     "pyarrow-hotfix>=0.7",
     "pyiceberg>=0.11.0",
@@ -29,6 +30,7 @@ test = [
     "pytest>=9.0.0",
     "pytest-cov>=7.1.0",
     "sqlalchemy>=2.0.0",
+    "testcontainers>=4.15.0",
 ]
 duckdb = [
     "duckdb>=1.5,<2",
@@ -53,10 +55,13 @@ iceberg-test = [
 markdown = [
     "markdown-it-py>=4.0.0",
 ]
+oracle = [
+    "oracledb>=26.2.0",
+]
 
 
 [tool.setuptools.packages.find]
-where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src"]
+where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]
@@ -65,5 +70,5 @@ datafinder_generator = ["templates/*.txt"]
 
 [tool.pytest.ini_options]
 pythonpath = [
-  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_spark/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
+  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
 ]
