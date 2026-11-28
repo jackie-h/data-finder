@@ -95,21 +95,11 @@ class SparkFixes(Generator):
             return "ARRAY<FLOAT>"
         return super().datatype_sql(expression)
 
-    def _with_a_timestamp(self, expression: Any) -> Any:
-        """date +/- interval is a timestamp in Postgres and a date in Spark: the date is made a timestamp first."""
-        if isinstance(expression.expression, exp.Interval) and not _is_cast_to(expression.this, exp.DataType.Type.TIMESTAMP):
-            expression = expression.copy()
-            expression.this.replace(exp.cast(expression.this.copy(), exp.DataType.Type.TIMESTAMP))
-        return expression
-
-    def add_sql(self, expression: exp.Add) -> str:
-        return super().add_sql(self._with_a_timestamp(expression))
-
     def sub_sql(self, expression: exp.Sub) -> str:
         if _is_cast_to(expression.this, exp.DataType.Type.DATE) and _is_cast_to(expression.expression, exp.DataType.Type.DATE):
             # date - date is an interval in Spark and the number of days in Postgres
             return self.sql(exp.func("DATEDIFF", expression.this.copy(), expression.expression.copy()))
-        return super().sub_sql(self._with_a_timestamp(expression))
+        return super().sub_sql(expression)
 
 
 def spark_transforms(base: dict) -> dict:

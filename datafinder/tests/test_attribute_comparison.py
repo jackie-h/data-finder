@@ -225,7 +225,7 @@ def test_a_date_operation_is_compared_as_what_it_gives():
     sql = to_sql(None, None, [day], table, day.year().is_in([2019, 2020]))
     assert "EXTRACT(YEAR FROM t0.D) IN (2019, 2020)" in sql
     assert "EXTRACT(HOUR FROM t0.T) >= 9" in to_sql(None, None, [moment], table, moment.hour() >= 9)
-    assert "WHERE t0.D + INTERVAL '1' DAY > '2020-01-01'" in to_sql(
+    assert "WHERE CAST(t0.D + INTERVAL '1' DAY AS DATE) > '2020-01-01'" in to_sql(
         None, None, [day], table, day.add_days(1) > datetime.date(2020, 1, 1))
     assert isinstance(day.first_day_of_month(), DateTruncOperation)
     assert isinstance(day.add_days(1), DateArithmeticOperation)
