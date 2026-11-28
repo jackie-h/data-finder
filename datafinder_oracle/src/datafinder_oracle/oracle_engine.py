@@ -1,7 +1,7 @@
 import datetime
 from typing import Any, Callable, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect, column_types
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from model.relational import Relation
 
@@ -13,6 +13,55 @@ from sqlglot.dialects.oracle import Oracle
 from sqlglot.generators.oracle import OracleGenerator
 
 
+_PREDICATES = (exp.Predicate, exp.Connector, exp.Not)  # what Oracle takes as a condition and does not take as a value
+
+
+def _unwrapped(node: exp.Expr) -> exp.Expr:
+    while isinstance(node, exp.Paren):
+        node = node.this
+    return node
+
+
+def _is_condition_slot(node: exp.Expr) -> bool:
+    """Whether ``node`` is where SQL wants a condition (WHERE, HAVING, ON, WHEN, AND, OR, NOT) and not a value."""
+    while isinstance(node.parent, exp.Paren):
+        node = node.parent
+    parent = node.parent
+    if isinstance(parent, (exp.Where, exp.Having, exp.Connector, exp.Not)):
+        return True
+    if isinstance(parent, exp.Join):
+        return parent.args.get("on") is node
+    if isinstance(parent, exp.If):  # WHEN <condition> in a CASE with no operand, or IF(<condition>, ...)
+        case = parent.parent
+        return parent.this is node and not (isinstance(case, exp.Case) and case.this is not None)
+    return False
+
+
+def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
+    """Oracle 21c has no BOOLEAN: a boolean is the number 1 or 0, and a condition is only a condition. So TRUE is 1, a condition used as a value (a
+    selected comparison, MIN(a > b), the branch of a CASE) is ``CASE WHEN c THEN 1 WHEN NOT c THEN 0 END`` (NULL stays NULL), and a value used
+    as a condition (``WHERE flag``, ``WHERE CASE ... THEN 1 ELSE 0 END``) is compared: ``= 1``."""
+    for node in reversed(list(expression.walk())):  # the parts of a condition before the condition, which is copied into its CASE
+        if isinstance(node, exp.Boolean):
+            number = 1 if node.this else 0
+            node.replace(exp.EQ(this=exp.Literal.number(1), expression=exp.Literal.number(number)) if _is_condition_slot(node) else exp.Literal.number(number))
+        elif isinstance(node, _PREDICATES) and not isinstance(node.parent, exp.Paren) and not _is_condition_slot(node):
+            node.replace(exp.Case(ifs=[exp.If(this=node.copy(), true=exp.Literal.number(1)), exp.If(this=exp.Not(this=node.copy()), true=exp.Literal.number(0))]))
+        elif isinstance(node, exp.Paren) and isinstance(_unwrapped(node), _PREDICATES) and not _is_condition_slot(node):
+            inner = _unwrapped(node)
+            node.replace(exp.Case(ifs=[exp.If(this=inner.copy(), true=exp.Literal.number(1)), exp.If(this=exp.Not(this=inner.copy()), true=exp.Literal.number(0))]))
+    for node in list(expression.walk()):
+        if not isinstance(node, (exp.Where, exp.Having, exp.Connector, exp.Not, exp.If, exp.Join)):
+            continue
+        slots = [node.args.get("on")] if isinstance(node, exp.Join) else [node.this] if isinstance(node, (exp.Where, exp.Having, exp.Not)) \
+            else [node.args["this"], node.args["expression"]] if isinstance(node, exp.Connector) else [node.this]
+        for slot in slots:
+            if slot is None or not _is_condition_slot(slot) or isinstance(_unwrapped(slot), (*_PREDICATES, exp.Subquery)):
+                continue
+            slot.replace(exp.EQ(this=slot.copy(), expression=exp.Literal.number(1)))
+    return expression
+
+
 class _Oracle(Oracle):
     """Oracle as sqlglot writes it, with every identifier quoted: Oracle reads an unquoted name as upper case and a quoted one as it is written, and the SQL we
     generate quotes the names it gives (``AS "firm_id"``) and not the ones it reads, which DuckDB and Postgres take as one name."""
@@ -21,6 +70,9 @@ class _Oracle(Oracle):
         def __init__(self, **kwargs):
             kwargs.setdefault("identify", True)
             super().__init__(**kwargs)
+
+        def preprocess(self, expression: exp.Expr) -> exp.Expr:
+            return _booleans_as_numbers(super().preprocess(expression))
 
         # Oracle has no LEFT, RIGHT or REPEAT. A result of no characters is NULL in Oracle, as '' is.
         def left_sql(self, expression: exp.Left) -> str:
@@ -101,9 +153,14 @@ def _to_oracle_sql(business_date: datetime.date | None, processing_datetime: dat
     return sql_for_dialect(generic_sql, 'oracle')
 
 
-def _arrow_table(names: list[str], rows: list[tuple]) -> pa.Table:
-    """The rows of a query as an Arrow Table, with the types of the values the driver gave: a column with no value is of no type."""
-    return pa.table({name: pa.array([row[i] for row in rows]) for i, name in enumerate(names)}) if rows else pa.table({name: pa.array([], pa.null()) for name in names})
+def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ()) -> pa.Table:
+    """The rows of a query as an Arrow Table, with the types of the values the driver gave (a column with no value is of no type), except a BOOLEAN column,
+    which Oracle holds as the number 1 or 0."""
+    def column(i: int) -> pa.Array:
+        if i < len(types) and types[i] == "BOOLEAN":
+            return pa.array([None if row[i] is None else bool(row[i]) for row in rows], pa.bool_())
+        return pa.array([row[i] for row in rows]) if rows else pa.array([], pa.null())
+    return pa.table({name: column(i) for i, name in enumerate(names)})
 
 
 _CONNECT: Callable[[], Any] | None = None
@@ -147,7 +204,7 @@ class OracleConnect(QueryRunnerBase):
                 raise TimeoutError(f"Query exceeded {timeout_ms}ms timeout") from error
             error.add_note(f"SQL: {query}")
             raise
-        return OracleOutput(_arrow_table(names, rows))
+        return OracleOutput(_arrow_table(names, rows, column_types(columns) if len(columns) == len(names) else ()))
 
 
 class OracleOutput(DataFrame):

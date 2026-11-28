@@ -744,6 +744,12 @@ def _column_type(element: RelationalOperationElement) -> str:
 
 
 
+def column_types(columns: Sequence) -> list[str]:
+    """The database type (``INT``, ``VARCHAR``, ``BOOLEAN``, ...) of each result column of a query, for an engine whose driver does not give them back
+    (Oracle returns a boolean as the number 1 or 0)."""
+    return [_column_type(c) for c in columns]
+
+
 def _sort_target(sort_op: SortOperation) -> tuple:
     """What a sort orders by: a column and the joins to reach it. Any other expression, such as an aggregate, is its
     own target, so sorting by an expression again adds a sort."""
