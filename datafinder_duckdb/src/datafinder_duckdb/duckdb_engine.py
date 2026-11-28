@@ -2,6 +2,7 @@ import datetime
 from typing import Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
+from datafinder.sql_generator import view_select_to_string
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
 
 import duckdb
@@ -10,6 +11,15 @@ import pandas as pd
 import pyarrow as pa
 
 from model.relational import Relation
+from model.view import View
+
+
+def _connect() -> duckdb.DuckDBPyConnection:
+    return duckdb.connect('test.db')
+
+
+def _quoted(identifier: str) -> str:
+    return '"' + identifier.replace('"', '""') + '"'
 
 
 class DuckDbConnect(QueryRunnerBase):
@@ -20,7 +30,7 @@ class DuckDbConnect(QueryRunnerBase):
                limit: int | None = None, timeout_ms: int = 60_000, business_date_to: datetime.date | None = None, distinct: bool = False,
                offset: int | None = None, having=None,
                processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        conn = duckdb.connect('test.db')
+        conn = _connect()
         query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
         query = sql_for_dialect(query, 'duckdb')
         print(query)
@@ -29,6 +39,22 @@ class DuckDbConnect(QueryRunnerBase):
         # to_pandas()/to_numpy() the caller asks for.
         relation = conn.sql(query)
         return DuckDbOutput(conn, relation, timeout_ms)
+
+    @staticmethod
+    def create_view(view: View) -> None:
+        """Create the view in DuckDB, replacing any view of that name (the schema is created when it is missing, and kept when it is there)."""
+        conn = _connect()
+        conn.execute(f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}")
+        select = sql_for_dialect(view_select_to_string(view), 'duckdb')
+        conn.execute(f"CREATE OR REPLACE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {select}")
+
+    @staticmethod
+    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+        conn = _connect()
+        query = f"SELECT * FROM {view.qualified_name}"
+        if order_by:
+            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
+        return DuckDbOutput(conn, conn.sql(query), timeout_ms)
 
 
 class DuckDbOutput(DataFrame):

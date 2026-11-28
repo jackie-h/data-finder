@@ -1,6 +1,6 @@
 """
 Runs the TPC-BiH specs (time travel, key in time, range-timeslice, bitemporal and TPC-H queries) against the
-ibis/DuckDB backend. See tpch_bih_specs.py for the schema, the history and the queries that are skipped.
+DuckDB backend. See tpch_bih_specs.py for the schema, the history and the queries that are skipped.
 """
 import importlib
 import shutil
@@ -13,7 +13,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 
@@ -50,7 +50,7 @@ def _purge_modules() -> None:
 @pytest.fixture(scope="module")
 def finders():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     _purge_modules()
     sys.path.insert(0, tmp)

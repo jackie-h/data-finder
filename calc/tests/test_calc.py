@@ -5,7 +5,7 @@ from calc.calc_protocol import CalcEngineRegistry
 from numpy.testing import assert_array_almost_equal
 
 from datafinder import QueryRunnerBase
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mappings import generate_mappings
 from setup_test_data import setup_duckdb
 
@@ -13,10 +13,10 @@ from setup_test_data import setup_duckdb
 class TestCalc:
 
     def setup(self):
-        #Register the Ibis engine
+        #Register the DuckDB engine
         QueryRunnerBase.clear()
-        QueryRunnerBase.register(IbisConnect)
-        assert QueryRunnerBase.get_runner() == IbisConnect
+        QueryRunnerBase.register(DuckDbConnect)
+        assert QueryRunnerBase.get_runner() == DuckDbConnect
 
         generate_mappings()
         setup_duckdb()

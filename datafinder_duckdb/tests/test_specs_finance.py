@@ -1,6 +1,6 @@
 """
 Runs ACCOUNT_FINDER_SPECS, TRADE_FINDER_SPECS, TRADE_MULTI_HOP_FINDER_SPECS, TRADE_EXISTS_FINDER_SPECS,
-TRADE_IS_NONE_FINDER_SPECS, TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS, TRADE_VIEW_FINDER_SPECS, and CONTRACTUAL_POSITION_FINDER_SPECS against the ibis/DuckDB
+TRADE_IS_NONE_FINDER_SPECS, TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS, TRADE_VIEW_FINDER_SPECS, and CONTRACTUAL_POSITION_FINDER_SPECS against the DuckDB
 backend.
 """
 import datetime
@@ -15,7 +15,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from model.relational import Database, Schema, Table
 from datafinder_examples import example_path
@@ -78,7 +78,7 @@ def _seed_db():
 @pytest.fixture(scope="module")
 def finance_finders():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     for m in _MODS:
         sys.modules.pop(m, None)

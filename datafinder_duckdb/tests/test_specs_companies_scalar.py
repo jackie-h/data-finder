@@ -1,6 +1,6 @@
 """
 Runs COMPANIES_STRING_SCALAR_SPECS (upper, lower, strip, length, reverse, etc.)
-against the ibis/DuckDB backend.  Uses a different dataset from the main
+against the DuckDB backend.  Uses a different dataset from the main
 companies spec — names with whitespace variations.
 """
 import shutil
@@ -12,7 +12,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
@@ -27,7 +27,7 @@ _MODS = ["company_finder"]
 @pytest.fixture(scope="module")
 def company_scalar_finder():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     for m in _MODS:
         sys.modules.pop(m, None)

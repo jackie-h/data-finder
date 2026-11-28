@@ -1,5 +1,5 @@
 """
-Runs PERSON_DENORMALISED_FINDER_SPECS against the ibis/DuckDB backend: embedded properties with no table behind
+Runs PERSON_DENORMALISED_FINDER_SPECS against the DuckDB backend: embedded properties with no table behind
 them are read from the person's own row, without a join.
 """
 import shutil
@@ -11,7 +11,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
@@ -24,7 +24,7 @@ _MODS = ["person_finder", "person_finder_base"]
 @pytest.fixture(scope="module")
 def person_finder():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     for m in _MODS:
         sys.modules.pop(m, None)
