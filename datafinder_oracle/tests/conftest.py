@@ -19,15 +19,15 @@ def oracle_dsn():
         yield dsn
         return
     testcontainers = pytest.importorskip("testcontainers.core.container")
-    from testcontainers.core.waiting_utils import wait_for_logs
+    from testcontainers.core.wait_strategies import LogMessageWaitStrategy
     container = (testcontainers.DockerContainer(_IMAGE).with_env("ORACLE_PASSWORD", _PASSWORD).with_env("ORACLE_DATABASE", "TESTDB")
-                 .with_exposed_ports(1521).with_kwargs(platform="linux/amd64"))
+                 .with_exposed_ports(1521).with_kwargs(platform="linux/amd64")
+                 .waiting_for(LogMessageWaitStrategy("DATABASE IS READY TO USE!").with_startup_timeout(600)))
     try:
-        container.start()
+        container.start()  # waits for the message
     except Exception as error:  # no Docker, or no way to pull the image
         pytest.skip(f"Oracle needs a container, and Docker could not start one: {error}")
     try:
-        wait_for_logs(container, "DATABASE IS READY TO USE!", timeout=600)
         yield f"{container.get_container_host_ip()}:{container.get_exposed_port(1521)}/TESTDB"
     finally:
         container.stop()
