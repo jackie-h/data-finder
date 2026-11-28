@@ -8,7 +8,7 @@ the embedded one on milestoning/tests/embedded_system_mapping.md.
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import ported, unsupported
+from datafinder_legend_tests.legend import MILESTONING_ACCESSORS_ON_NON_MILESTONED, not_supported, ported
 
 _SRC = "milestoning/tests/testMilestoningColumnProjection.pure"
 
@@ -19,9 +19,9 @@ MILESTONING_COLUMN_PROJECTION_SPECS = FinderSpec(
     finder_name="PersonFinder",
     mapping_file=_SIMPLE,
     expectations=[
-        unsupported("testMilestoningColumnProjectionWithNonMilestonedTable", f"{_SRC}::testMilestoningColumnProjectionWithNonMilestonedTable",
-                    'select "root".id as "id", null as "from", null as "thru" from ProductTableNoMilestoning as "root"',
-                    'projecting the milestoning columns of a class that is not milestoned: it has no business_from() or business_thru(), and Legend gives NULL for them'),
+        not_supported("testMilestoningColumnProjectionWithNonMilestonedTable", f"{_SRC}::testMilestoningColumnProjectionWithNonMilestonedTable",
+                      'select "root".id as "id", null as "from", null as "thru" from ProductTableNoMilestoning as "root"',
+                      MILESTONING_ACCESSORS_ON_NON_MILESTONED),
     ],
 )
 

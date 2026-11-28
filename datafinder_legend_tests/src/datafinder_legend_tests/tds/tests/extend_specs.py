@@ -28,7 +28,7 @@ EXTEND_SPECS = FinderSpec(
         ported("testDateLiteral", lambda f: f.find_all([f.first_name(), constant(datetime.date(2016, 8, 10))])),
         unsupported("testNoopFunctions", f"{_SRC}::testNoopFunctions",
                     'select "root".FIRSTNAME as "firstName", "root".FIRSTNAME as "toOne", "root".FIRSTNAME as "first", null as "castNull", "root".FIRSTNAME as "cast" from personTable as "root"',
-                    'no null constant, and no toOne/first/cast to ignore'),
+                    'a typed null constant ([]->cast(@String)); toOne, first and cast of a column need nothing in the finder, so the column is its own'),
         ported("testFirstNotNullFunction", lambda f: f.find_all([f.first_name(), f.first_name().fill_null("N/A")])),
         ported("testNull", lambda f: f.find_all([f.first_name(), f.first_name().is_none().alias("isNull"),
                                     f.first_name().is_not_none().alias("isNotNull")])),

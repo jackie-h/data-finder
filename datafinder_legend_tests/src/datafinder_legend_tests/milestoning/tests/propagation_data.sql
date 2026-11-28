@@ -1,10 +1,10 @@
--- Test data from legend-engine core_relational milestoning/tests/businessDateMilestoningSetUp.pure::initDatabase (ProductTable, NewActivityInfoTable, CancelActivitiesTable)
+-- Test data from legend-engine core_relational milestoning/tests/businessDateMilestoningSetUp.pure::initDatabase (ProductTable, NewActivityInfoTable, CancelActivitiesTable, SystemTable, SystemDescriptionTable)
 drop table if exists ProductTable;
-create table ProductTable (id Integer, from_z DATE, thru_z DATE);
-insert into ProductTable values(1, '2015-8-15', '2015-8-26');
-insert into ProductTable values(2, '2015-8-26', '2015-10-16');
-insert into ProductTable values(2, '2015-10-16', '9999-12-31');
-insert into ProductTable values(3, '2015-8-26', '9999-12-31');
+create table ProductTable (id Integer, referenceSystemName VARCHAR(200), from_z DATE, thru_z DATE);
+insert into ProductTable values(1, 'SYS1', '2015-8-15', '2015-8-26');
+insert into ProductTable values(2, 'SYS1', '2015-8-26', '2015-10-16');
+insert into ProductTable values(2, 'SYS1', '2015-10-16', '9999-12-31');
+insert into ProductTable values(3, 'SYS1', '2015-8-26', '9999-12-31');
 drop table if exists NewActivityInfoTable;
 create table NewActivityInfoTable (productId Integer, created_by VARCHAR(200), from_z DATE, thru_z DATE);
 insert into NewActivityInfoTable values (1, 'Scottd', '2015-1-15', '2015-8-15');
@@ -12,3 +12,10 @@ insert into NewActivityInfoTable values (2, 'smith', '2015-1-15', '2015-8-15');
 drop table if exists CancelActivitiesTable;
 create table CancelActivitiesTable (productId Integer, from_z DATE, thru_z DATE);
 insert into CancelActivitiesTable values (2, '2015-10-15', '9999-12-31');
+drop table if exists SystemTable;
+create table SystemTable (name VARCHAR(200));
+insert into SystemTable values('SYS1');
+drop table if exists SystemDescriptionTable;
+create table SystemDescriptionTable (systemName VARCHAR(200), description VARCHAR(200), from_z DATE, thru_z DATE);
+insert into SystemDescriptionTable values('SYS1', 'SYS1 description 1-v1', '2014-1-15', '2015-1-15');
+insert into SystemDescriptionTable values('SYS1', 'SYS1 description 1-v2', '2015-1-15', '2015-8-15');

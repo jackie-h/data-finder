@@ -281,6 +281,11 @@ def ported(name: str, query) -> TestExpectation:
     return TestExpectation(name=name, query=query)
 
 
+MILESTONING_ACCESSORS_ON_NON_MILESTONED = (
+    "milestoning accessors on a class that is not milestoned are deliberately not supported: a class has the accessors of the milestoning columns "
+    "its table maps, and asking for business_from() or business_thru() of one that has none is an error, where Legend gives NULL"
+)
+
 QUALIFIED_PROPERTIES = (
     "qualified (derived) properties are deliberately not supported: a class has the properties it maps, and what is computed from them is "
     "written where it is used"

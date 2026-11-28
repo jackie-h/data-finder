@@ -32,7 +32,7 @@ RESTRICT_SPECS = FinderSpec(
         ported("testLowerProjectColsNotEliminatedWithSort", lambda f: (lambda r: r.order_by(r["Hello"].ascending(), r["firstName"].ascending()).select("firstName"))(f.find_all([f.first_name().alias("firstName"), constant("Hello").alias("Hello")]))),
         unsupported("testRestrictWithPostProcessor", f"{_SRC}::testRestrictWithPostProcessor",
                     'select "persontable_0"."firstName" as "firstName" from (select "root".FIRSTNAME as "firstName", \'Hello\' as "Hello" from personTable as "root" order by "Hello" asc, "firstName" asc) as "persontable_0"',
-                    'a restrict after a sort wraps the query in a subselect'),
+                    'a post processor on the runtime (sqlQueryPostProcessors), which with a restrict after a sort wraps the query in a subselect'),
         ported("testRestrictOnGroupByEleminatesUnnecessaryAggsWithDistinct", lambda f: f.find_all([f.firm().legal_name().alias("Firm"), f.first_name().count().alias("People count"), f.age().max().alias("Max Age")]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending()).distinct().select("Firm", "People count")),
     ],
 )

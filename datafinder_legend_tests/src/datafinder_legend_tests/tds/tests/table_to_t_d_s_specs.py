@@ -19,7 +19,7 @@ TABLE_TO_T_D_S_SPECS = FinderSpec(
         ported("testProjectStringColumn", lambda f: f.find_all([f.first_name().alias("first_name"), f.first_name().alias("name_again")])),
         unsupported("testView", f"{_SRC}::testView",
                     'select "root".firstName as "first_name", "root".firstName as "name_again" from (select distinct "root".FIRSTNAME as firstName, "addresstable_0".NAME as address from personTable as "root" left outer join addressTable as "addresstable_0" on ("addresstable_0".ID = "root".ADDRESSID)) as "root"',
-                    'a table as a result (tableToTDS), without a class'),
+                    'a table or view as a result without a class (viewToTDS, tableToTDS)'),
         ported("testSimpleFilter", lambda f: f.find_all([f.first_name().alias("name")], f.first_name().eq("John"))),
         ported("testExtendStringLiteral", lambda f: f.find_all([f.first_name().alias("firstName"), constant("Hello").alias("hello")])),
         ported("testSimpleConcatenate", lambda f: f.find_all([f.last_name().alias("lastName")]).concatenate(f.find_all([f.last_name().alias("lastName")]), all=True)),

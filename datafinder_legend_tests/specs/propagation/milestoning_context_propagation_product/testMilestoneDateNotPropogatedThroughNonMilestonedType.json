@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoneDateNotPropogatedThroughNonMilestonedType",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/propagation_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.id_().alias(\"id\")], f.reference_system().system_description(business_date=\"2014-10-17\").description().eq(\"SYS1 description 1-v1\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["id"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"reference_system"},"args":[],"kwargs":{}},"name":"system_description"},"args":[],"kwargs":{"business_date":"2014-10-17"}},"name":"description"},"args":[],"kwargs":{}},"name":"eq"},"args":["SYS1 description 1-v1"],"kwargs":{}}],"kwargs":{}},
+  "result": "testMilestoneDateNotPropogatedThroughNonMilestonedType.csv",
+  "source": "milestoning/tests/testMilestoningContextPropagation.pure::testMilestoneDateNotPropogatedThroughNonMilestonedType",
+  "legend_sql": "testMilestoneDateNotPropogatedThroughNonMilestonedType.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

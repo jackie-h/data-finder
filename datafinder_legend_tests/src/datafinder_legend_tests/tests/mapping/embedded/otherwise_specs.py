@@ -55,7 +55,7 @@ OTHERWISE_SPECS = FinderSpec(
                     'no enumeration mapping'),
         unsupported("otherwiseTestEmbeddedToEmbedded", f"{_SRC}::otherwiseTestEmbeddedToEmbedded",
                     'select \'test\' as "name" from PRODUCT_DENORM as "root" left outer join BOND_DETAIL as "bond_detail_0" on ("root".PRODUCT_ID = "bond_detail_0".BOND_ID)',
-                    'an embedded property mapped to a constant'),
+                    'an otherwise embedded mapping (Otherwise([bondMapping2]:@BondDetailJoin)), whose embedded issuer maps a property to a constant'),
         ported("otherwiseTestFilterExistsOnEmbeddedProperty", lambda f: f.find_all([f.name()], f.bond_details().description().starts_with("Bond"))),
         ported("otherwiseTestProjectExistsOnEmbeddedProperty", lambda f: f.find_all([f.bond_details().description().starts_with("Bond").alias("descriptionExists")])),
         ported("otherwiseTestFilterExistsOnOtherwiseProperty", lambda f: f.find_all([f.name()], f.bond_details().type_().eq("15 years"))),

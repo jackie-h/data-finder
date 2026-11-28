@@ -1,6 +1,6 @@
 # Legend Milestoning Propagation Mapping
 
-Source: legend-engine core_relational `milestoning/tests/businessDateMilestoningSetUp.pure` (`propagationMapping`, the Product and NewActivityInfo tables).
+Source: legend-engine core_relational `milestoning/tests/businessDateMilestoningSetUp.pure` (`propagationMapping`, the Product, NewActivityInfo, System and SystemDescription tables).
 A product's rows are milestoned, and its new activity is a row of NewActivityInfoTable, a table with from_z and thru_z that its class does not use, so the date of the product
 is not applied to it. Its cancel activity is reached through CancelActivitiesTable, which is milestoned like the product but is not a class: the date is applied to it
 where it is passed through, and not to the activity it reaches.
@@ -20,6 +20,7 @@ where it is passed through, and not to the activity it reaches.
 | Column | Type | Key | Nullable | Property ID  |
 |--------|------|-----|----------|--------------|
 | id     | INT  | PK  | N        | id           |
+| referenceSystemName | VARCHAR | FK | Y | referenceSystem |
 | from_z | DATE |     | Y        | businessFrom |
 | thru_z | DATE |     | Y        | businessThru |
 
@@ -52,3 +53,30 @@ where it is passed through, and not to the activity it reaches.
 |---------------|-----------------------|---------------|
 | id            | CancelActivitiesTable | productId     |
 | productId     | NewActivityInfoTable  | productId     |
+
+#### Association: ProductSystem
+
+| Source Column       | Target Table | Target Column |
+|---------------------|--------------|---------------|
+| referenceSystemName | SystemTable  | name          |
+
+#### Table: SystemTable → System
+
+| Column | Type    | Key | Nullable | Property ID |
+|--------|---------|-----|----------|-------------|
+| name   | VARCHAR | PK  | N        | name        |
+
+#### Table: SystemDescriptionTable → SystemDescription (milestoning: business_date_range)
+
+| Column      | Type    | Key | Nullable | Property ID  |
+|-------------|---------|-----|----------|--------------|
+| systemName  | VARCHAR | PK  | N        |              |
+| description | VARCHAR |     | Y        | description  |
+| from_z      | DATE    |     | Y        | businessFrom |
+| thru_z      | DATE    |     | Y        | businessThru |
+
+#### Association: SystemSystemDescription
+
+| Source Column | Target Table           | Target Column |
+|---------------|------------------------|---------------|
+| name          | SystemDescriptionTable | systemName    |
