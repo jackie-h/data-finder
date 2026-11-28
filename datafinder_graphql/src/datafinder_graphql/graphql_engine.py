@@ -245,7 +245,11 @@ def _compute_derived(col, df: pd.DataFrame) -> pd.Series | None:
             result = pd.Series(dt.apply(lambda x: x + pd.DateOffset(years=n)))
         else:
             return None
-        return pd.Series(result).astype('datetime64[us]')
+        moved = pd.Series(result).astype('datetime64[us]')
+        element = col.element
+        if isinstance(element, ColumnWithJoin) and element.column.type.upper() == 'DATE':
+            return moved.dt.date  # a date moved by days, months or years is a date
+        return moved
 
     if isinstance(col, DateDiffOperation):
         fn = _col_field_name(col)

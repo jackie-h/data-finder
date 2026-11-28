@@ -608,6 +608,8 @@ def _column_type(element: RelationalOperationElement) -> str:
         return element.column().type
     if isinstance(element, ColumnWithJoin):
         return element.column.type
+    if isinstance(element, TableAliasColumn):  # a column of a query being written: the type of the column it is
+        return element.column.type
     if isinstance(element, Column):
         return element.type
     if isinstance(element, CountAllOperation):
@@ -1179,7 +1181,10 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         return "CAST(DATE_TRUNC('" + operation.part.value.lower() + "', " + sql_operation_to_string(operation.element) + ') AS DATE)'
     elif isinstance(operation, DateArithmeticOperation):
         op = '+' if operation.is_add else '-'
-        return sql_operation_to_string(operation.element) + ' ' + op + ' ' + _interval_string(operation.n, operation.unit)
+        moved = sql_operation_to_string(operation.element) + ' ' + op + ' ' + _interval_string(operation.n, operation.unit)
+        if _column_type(operation.element).upper() == 'DATE':
+            return f'CAST({moved} AS DATE)'  # a date moved by days, months or years is a date: DuckDB and Postgres make it a timestamp at midnight
+        return moved
     elif isinstance(operation, DateDiffOperation):
         if isinstance(operation.other, RelationalOperationElement):
             other_sql = sql_operation_to_string(operation.other)

@@ -224,10 +224,10 @@ class TestSharedWithSpark:
         sql = self._sql(DateAttribute("Start", "START_AT", "DATE", _OWNER_ACCOUNTS).day_of_week())
         assert "ISODOW" not in sql and "DOW_ISO" in sql
 
-    def test_a_date_plus_an_interval_is_a_timestamp(self):
+    def test_a_date_plus_an_interval_is_a_date(self):
         from datafinder import DateAttribute
         sql = self._sql(DateAttribute("Start", "START_AT", "DATE", _OWNER_ACCOUNTS).add_days(5))
-        assert "CAST(t1.START_AT AS TIMESTAMP) + INTERVAL" in sql
+        assert "CAST(t1.START_AT + INTERVAL '5' DAY AS DATE)" in sql
 
 
 class TestVectorDistances:
