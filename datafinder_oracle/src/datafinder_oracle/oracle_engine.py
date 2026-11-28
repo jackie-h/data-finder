@@ -8,6 +8,7 @@ from model.relational import Relation
 import numpy as np
 import pandas as pd
 import pyarrow as pa
+from sqlglot import exp
 from sqlglot.dialects.oracle import Oracle
 from sqlglot.generators.oracle import OracleGenerator
 
@@ -20,6 +21,68 @@ class _Oracle(Oracle):
         def __init__(self, **kwargs):
             kwargs.setdefault("identify", True)
             super().__init__(**kwargs)
+
+        # Oracle has no LEFT, RIGHT or REPEAT. A result of no characters is NULL in Oracle, as '' is.
+        def left_sql(self, expression: exp.Left) -> str:
+            return self.func("SUBSTR", expression.this, exp.Literal.number(1), expression.expression)
+
+        def right_sql(self, expression: exp.Right) -> str:
+            # the start is clamped to 1, so a count over the length gives the whole string and a count of 0 starts after the end
+            start = exp.Greatest(this=exp.Length(this=expression.this.copy()) - expression.expression.copy() + 1, expressions=[exp.Literal.number(1)])
+            return self.func("SUBSTR", expression.this, start)
+
+        # EXTRACT in Oracle has no QUARTER, WEEK, ISODOW, DOY or EPOCH: TO_CHAR has them as format elements, and an interval has its parts to add up
+        _TO_CHAR_FIELDS = {"QUARTER": "Q", "WEEK": "IW", "ISODOW": "ID", "DOY": "DDD"}
+
+        def extract_sql(self, expression: exp.Extract) -> str:
+            field = expression.name.upper()
+            value = expression.expression
+            if field in self._TO_CHAR_FIELDS:
+                return self.sql(exp.func("TO_NUMBER", exp.func("TO_CHAR", value.copy(), exp.Literal.string(self._TO_CHAR_FIELDS[field]))))
+            if field == "EPOCH":
+                inner = value.this if isinstance(value, exp.Paren) else value
+                if isinstance(inner, exp.Sub):  # the seconds of an interval, from the difference of two timestamps (a DATE minus a DATE is a number in Oracle)
+                    interval = exp.Paren(this=exp.Sub(this=exp.cast(inner.this.copy(), "timestamp"), expression=exp.cast(inner.expression.copy(), "timestamp")))
+                else:  # the seconds since 1970
+                    interval = exp.Paren(this=exp.Sub(this=exp.cast(value.copy(), "timestamp"), expression=exp.cast(exp.Literal.string("1970-01-01 00:00:00"), "timestamp")))
+                part = lambda name: exp.Extract(this=exp.var(name), expression=interval.copy())  # noqa: E731
+                seconds = exp.Add(this=exp.Add(this=exp.Mul(this=part("DAY"), expression=exp.Literal.number(86400)), expression=exp.Mul(this=part("HOUR"), expression=exp.Literal.number(3600))),
+                                  expression=exp.Add(this=exp.Mul(this=part("MINUTE"), expression=exp.Literal.number(60)), expression=part("SECOND")))
+                return self.sql(exp.Paren(this=seconds))
+            return super().extract_sql(expression)
+
+        _TRUNC_FORMATS = {"YEAR": "YYYY", "QUARTER": "Q", "MONTH": "MM", "WEEK": "IW", "DAY": "DD", "HOUR": "HH24", "MINUTE": "MI"}
+
+        def timestamptrunc_sql(self, expression: exp.TimestampTrunc) -> str:
+            # Oracle's TRUNC takes a format element: a week starts on a Monday (IW), as in Postgres. It has none for seconds, which are the whole seconds added to the minute
+            unit = expression.text("unit").upper()
+            if unit == "SECOND":
+                value = exp.cast(expression.this.copy(), "timestamp")
+                minute = exp.cast(exp.func("TRUNC", value.copy(), exp.Literal.string("MI")), "timestamp")
+                whole = exp.func("FLOOR", exp.Extract(this=exp.var("SECOND"), expression=value.copy()))
+                return self.sql(exp.Add(this=minute, expression=exp.func("NUMTODSINTERVAL", whole, exp.Literal.string("SECOND"))))
+            if unit not in self._TRUNC_FORMATS:
+                raise ValueError(f"Oracle cannot truncate to {unit}")
+            return self.func("TRUNC", expression.this, exp.Literal.string(self._TRUNC_FORMATS[unit]))
+
+        def cast_sql(self, expression: exp.Cast, safe_prefix: str | None = None) -> str:
+            # text as a DATE is read by the session's date format, which has no time: say which format this text is in
+            if expression.to.is_type(exp.DType.DATE) and isinstance(expression.this, exp.Literal) and expression.this.is_string:
+                text = expression.this.name
+                return self.func("TO_DATE", expression.this, exp.Literal.string("YYYY-MM-DD" if len(text) == 10 else "YYYY-MM-DD HH24:MI:SS"))
+            return super().cast_sql(expression, safe_prefix)
+
+        def interval_sql(self, expression: exp.Interval) -> str:
+            # the number of an interval has two digits unless it is told how many: SECOND(9), for an interval of years in seconds
+            unit = expression.text("unit").upper()
+            if unit in ("DAY", "HOUR", "MINUTE", "SECOND") and isinstance(expression.this, exp.Literal):
+                return f"INTERVAL {self.sql(expression.this)} {unit}(9)"
+            return super().interval_sql(expression)
+
+        def repeat_sql(self, expression: exp.Repeat) -> str:
+            # RPAD cycles the pad string to the length asked for
+            length = exp.Mul(this=exp.Length(this=expression.this.copy()), expression=expression.args["times"].copy())
+            return self.func("RPAD", expression.this, length, expression.this)
 
 
 register_dialect("oracle", _Oracle)
