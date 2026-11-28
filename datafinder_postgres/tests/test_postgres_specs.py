@@ -5,6 +5,8 @@ import pytest
 from datafinder_examples_tests import spec_files
 from postgres_harness import finders_of
 
+pytestmark = pytest.mark.postgres  # not run by default: ``pytest -m postgres``
+
 
 def _scenarios():
     """(suite, mapping, [(group, FinderSpec)]) for each set of tables and mapping the specs read."""

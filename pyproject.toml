@@ -73,6 +73,12 @@ datafinder_generator = ["templates/*.txt"]
 
 
 [tool.pytest.ini_options]
+# the specs that run on a database in a container are not run by default: ``pytest -m oracle`` or ``pytest -m postgres`` runs them (in their own CI jobs)
+addopts = '-m "not oracle and not postgres"'
+markers = [
+  "oracle: runs the specs on Oracle XE in a container (needs Docker)",
+  "postgres: runs the specs on PostgreSQL with pgvector in a container (needs Docker)",
+]
 pythonpath = [
   ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_postgres/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
 ]
