@@ -1,0 +1,13 @@
+{
+  "name": "testToOneJoinTreeNodesForMilestoningFilterAndProjectMerge",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.name().alias(\"productName\"), (v1 := f.classification(business_date=\"2015-10-16\")).type_().alias(\"productClassificationType\")], v1.type_().eq(\"STOCK\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["productName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{"business_date":"2015-10-16"}}},"name":"type_"},"args":[],"kwargs":{}},"name":"alias"},"args":["productClassificationType"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"ref","id":1},"name":"type_"},"args":[],"kwargs":{}},"name":"eq"},"args":["STOCK"],"kwargs":{}}],"kwargs":{}},
+  "result": "testToOneJoinTreeNodesForMilestoningFilterAndProjectMerge.csv",
+  "source": "pureToSQLQuery/tests/testMergeRules.pure::testToOneJoinTreeNodesForMilestoningFilterAndProjectMerge",
+  "legend_sql": "testToOneJoinTreeNodesForMilestoningFilterAndProjectMerge.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

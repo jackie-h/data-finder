@@ -6,8 +6,5 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firm"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"employees"},"args":[],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["e"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"e"},"name":"locations"},"args":[],"kwargs":{}},"name":"place_of_interest"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Broadway"],"kwargs":{}}}],"kwargs":{}},"name":"exists"},"args":[],"kwargs":{}}],"kwargs":{}},
   "result": "testAssociationWithProjectionHandlingDups.csv",
   "source": "functions/tests/testExists.pure::testAssociationWithProjectionHandlingDups",
-  "legend_sql": "testAssociationWithProjectionHandlingDups.legend.sql",
-  "known_gaps": {
-    "duckdb": "Legend reads whether a to-many step that has a filter through another step has a row through a DISTINCT sub-select; the finder's sub-select is not DISTINCT, so a parent with several rows that hold is repeated (the data has one, so the rows are the same). The finder is fixed in a change that is not merged yet; remove this gap with it"
-  }
+  "legend_sql": "testAssociationWithProjectionHandlingDups.legend.sql"
 }
