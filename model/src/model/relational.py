@@ -1503,39 +1503,45 @@ class UntypedAggregateOperation(AggregateOperation, Arithmetic[Any], Comparable,
     """An aggregate of an expression whose type is not known here, so it takes any comparison."""
 
 
-class IntegerAggregateOperation(AggregateOperation, Arithmetic[int], Orderable[int]):
+class IntegerAggregateOperation(AggregateOperation, Arithmetic[int], Orderable[int], Aggregates['IntegerAggregateOperation']):
     """An aggregate that gives a whole number: a count, or the sum, minimum or maximum of an integer."""
     _number_kind = int
 
 
-class DoubleAggregateOperation(AggregateOperation, Arithmetic[float], Orderable[float]):
+class DoubleAggregateOperation(AggregateOperation, Arithmetic[float], Orderable[float], Aggregates['DoubleAggregateOperation']):
     """An aggregate that gives a floating-point number: an average, standard deviation or variance, or the sum, minimum
     or maximum of a double."""
     _number_kind = float
 
 
-class DecimalAggregateOperation(AggregateOperation, Arithmetic[decimal.Decimal], Orderable[decimal.Decimal]):
+class DecimalAggregateOperation(AggregateOperation, Arithmetic[decimal.Decimal], Orderable[decimal.Decimal], Aggregates['DecimalAggregateOperation']):
     """The sum, minimum or maximum of a decimal."""
     _number_kind = decimal.Decimal
 
 
-class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates):
+class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates, Extremes['StringAggregateOperation']):
     """Text: the values of a group joined, or the minimum or maximum of text."""
+
+    def join(self, separator: str = "", order_by: list | None = None) -> 'StringAggregateOperation':
+        """The text of each group joined again over the groups of the query, with ``separator`` between them, in the order of ``order_by``:
+        ``employees().first_name().join("*").join("-")`` joins the names of each firm's employees with ``*``, then the firms' with ``-``."""
+        return StringAggregateOperation(self, AggregateOperator.STRING_AGG, 'Join Expression',
+                                        separator=separator, order_by=order_by)
 
 
 class BooleanAggregateOperation(AggregateOperation, Equatable[bool]):
     """Whether every row of a group, or any row, holds."""
 
 
-class DateAggregateOperation(AggregateOperation, Orderable[datetime.date]):
+class DateAggregateOperation(AggregateOperation, Orderable[datetime.date], Extremes['DateAggregateOperation']):
     """The earliest or latest date of a group."""
 
 
-class DateTimeAggregateOperation(AggregateOperation, Orderable[datetime.datetime | datetime.date]):
+class DateTimeAggregateOperation(AggregateOperation, Orderable[datetime.datetime | datetime.date], Extremes['DateTimeAggregateOperation']):
     """The earliest or latest datetime of a group."""
 
 
-class IntervalAggregateOperation(AggregateOperation, Orderable[datetime.timedelta]):
+class IntervalAggregateOperation(AggregateOperation, Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
     """The shortest or longest interval of a group."""
 
 
@@ -2443,4 +2449,11 @@ IntegerConstantOperation._value_aggregate = IntegerAggregateOperation
 FloatConstantOperation._value_aggregate = DoubleAggregateOperation
 DecimalConstantOperation._value_aggregate = DecimalAggregateOperation
 IntervalOperation._value_aggregate = IntervalAggregateOperation
+IntegerAggregateOperation._value_aggregate = IntegerAggregateOperation
+DoubleAggregateOperation._value_aggregate = DoubleAggregateOperation
+DecimalAggregateOperation._value_aggregate = DecimalAggregateOperation
+DateAggregateOperation._value_aggregate = DateAggregateOperation
+DateTimeAggregateOperation._value_aggregate = DateTimeAggregateOperation
+IntervalAggregateOperation._value_aggregate = IntervalAggregateOperation
+StringAggregateOperation._value_aggregate = StringAggregateOperation
 IntervalConstantOperation._value_aggregate = IntervalAggregateOperation

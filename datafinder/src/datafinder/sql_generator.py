@@ -552,10 +552,102 @@ def build_query_specification(business_date: datetime.date | None, processing_da
         else:
             as_of = build_milestoning_filter_operation(business_date, processing_datetime, table)
 
+    per_root = _PerRootAggregates(table, [*columns, *([having] if having is not None else []), *(order_by or [])],
+                                  (business_date, business_date_to, processing_datetime, processing_datetime_to))
+    columns = [per_root.rewrite(column) for column in columns]
+    having = per_root.rewrite(having) if having is not None else None
+    order_by = [per_root.rewrite(each) for each in order_by] if order_by else order_by
     query = OrderedQuerySpecification(columns, op, order_by or [], group_by or [], limit, table, distinct, offset, having)
     query.as_of = AsOf(business_date, business_date_to, processing_datetime, processing_datetime_to, as_of)
     _derive_joins(query)
     return query
+
+
+class _PerRootAggregates:
+    """The aggregates of aggregates of a query, which are worked out in two steps: the inner aggregate for each row of the root, and the outer
+    one over the groups of the query. ``employees().age().sum().average()`` is the average, over the groups, of each firm's sum of its employees' ages.
+
+    The inner aggregates are read from a query of their own, ``SELECT <key>, <the aggregates> FROM <the root> <the steps they read> GROUP BY <key>``.
+    The root is joined to it on its key, as it is joined to any relation: the join's target is that query under a name. The outer aggregate then reads
+    a column of the query through that step, so it is not repeated by the steps the query reads another way."""
+
+    def __init__(self, table: Relation, expressions: Sequence[Any],
+                 dates: tuple[datetime.date | None, datetime.date | None, datetime.datetime | datetime.date | None,
+                              datetime.datetime | datetime.date | None]):
+        self.alias: TableAlias | None = None
+        self.node: JoinTreeNodeOperation | None = None
+        self.names: dict = {}  # the name each inner aggregate has in the query that reads it, by what the aggregate is
+        inner: dict = {}
+        for expression in expressions:
+            for aggregate in _aggregates_of_aggregates(expression):
+                inner.setdefault(_aggregate_key(aggregate.element), aggregate.element)
+        if not inner:
+            return
+        if not isinstance(table, Table) or len(table.primary_key) != 1:
+            raise NotImplementedError("An aggregate of an aggregate is read for each row of a table with one primary key column")
+        key = table.primary_key[0]
+        self.names = {each: "aggCol" if i == 0 else f"aggCol_{i}" for i, each in enumerate(inner)}
+        selected = [Alias(key, key.name)] + [Alias(aggregate, self.names[each]) for each, aggregate in inner.items()]
+        business_date, business_date_to, processing_datetime, processing_datetime_to = dates
+        query = build_query_specification(business_date, processing_datetime, selected, table, NoOperation(), group_by=[key],
+                                          business_date_to=business_date_to, processing_datetime_to=processing_datetime_to)
+        columns = [(key.name, key.type)] + [(self.names[each], _column_type(aggregate)) for each, aggregate in inner.items()]
+        self.alias = TableAlias(query, "per_root", columns)
+        join = JoinOperation("per_root", self.alias, ComparisonOperation(key, ComparisonOperator.EQUAL, self.alias.column(key.name, key.type)),
+                             JoinKind.LEFT)
+        self.node = JoinTreeNodeOperation(join, None, False, True)
+
+    def rewrite(self, op: Any) -> Any:
+        """``op`` with each aggregate of an aggregate reading the inner one as a column of the step to its query."""
+        if self.alias is None:
+            return op
+        if _is_aggregate_of_aggregate(op):
+            copied = copy.copy(op)
+            inner = op.element
+            copied.element = ColumnWithJoin(self.alias.column(self.names[_aggregate_key(inner)], _column_type(inner)), self.node)
+            return copied
+        if isinstance(op, (Column, Relation, str, Attribute, ColumnWithJoin)) or not isinstance(op, (RelationalOperationElement, SortOperation)):
+            return op
+        copied = copy.copy(op)
+        for name, value in vars(op).items():
+            if isinstance(value, (RelationalOperationElement, SortOperation)):
+                setattr(copied, name, self.rewrite(value))
+            elif isinstance(value, (list, tuple)):
+                setattr(copied, name, type(value)(self.rewrite(each) for each in value))
+        return copied
+
+
+def _is_aggregate_of_aggregate(op: Any) -> bool:
+    return isinstance(op, AggregateOperation) and isinstance(op.element, AggregateOperation) and op.window is None
+
+
+def _aggregates_of_aggregates(op: Any) -> list[AggregateOperation]:
+    """The aggregates in ``op`` of an aggregate."""
+    if _is_aggregate_of_aggregate(op):
+        return [op]
+    if isinstance(op, (Column, Relation, str, Attribute, ColumnWithJoin)) or not isinstance(op, (RelationalOperationElement, SortOperation)):
+        return []
+    found: list[AggregateOperation] = []
+    for value in vars(op).values():
+        if isinstance(value, (RelationalOperationElement, SortOperation)):
+            found.extend(_aggregates_of_aggregates(value))
+        elif isinstance(value, (list, tuple)):
+            for each in value:
+                found.extend(_aggregates_of_aggregates(each))
+    return found
+
+
+def _aggregate_key(op: RelationalOperationElement) -> tuple:
+    """What an aggregate is, to tell the same one from another: its operator and separator, and what it reads, by step and column."""
+    if isinstance(op, AggregateOperation):
+        return ("aggregate", op.operator, op.separator, tuple(_aggregate_key(each.column) for each in op.order_by), _aggregate_key(op.element))
+    if isinstance(op, Attribute):
+        return ("column", id(op.parent()), op.column().name)
+    if isinstance(op, ColumnWithJoin):
+        return ("column", id(op.parent), op.column.name)
+    if isinstance(op, Column):
+        return ("column", None, op.name)
+    return ("other", id(op))
 
 
 def _derive_joins(query: QuerySpecification) -> None:
