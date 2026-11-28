@@ -185,13 +185,15 @@ class TestTheGeneratedSqlIsTranslatedFromPostgres:
         sql = self._sql(created.add_microseconds(5))
         assert "INTERVAL '0.000005' SECOND" in sql and "MICROSECOND" not in sql
 
-    def test_a_date_difference_is_the_days_by_datediff_not_an_interval(self):
-        """date - date is an interval in Databricks (as in Spark): the days are DATEDIFF(DAY, start, end), and not DuckDB's DATE_DIFF. The rows it gives are
-        specced against Spark in datafinder_spark (``diff_days``), which Databricks shares the dialect changes of."""
+    def test_a_date_difference_is_the_day_of_the_interval_between_the_dates(self):
+        """date - date is an interval in Databricks (as in Spark) and a number of days in Postgres and DuckDB, so the days are the DAY that EXTRACT takes of the
+        difference of two timestamps, an interval in all of them, and not DuckDB's DATE_DIFF. The rows it gives are specced against Spark in datafinder_spark
+        (``diff_days``), which Databricks shares the dialect changes of."""
         from datafinder import DateAttribute
         start = DateAttribute("Start", "START_AT", "DATE", _OWNER_ACCOUNTS)
         sql = self._sql(start.diff_days(datetime.date(2024, 6, 15)))
-        assert "DATEDIFF(DAY, CAST(t1.START_AT AS DATE), CAST('2024-06-15' AS DATE))" in sql and "DATE_DIFF" not in sql
+        assert "EXTRACT(DAY FROM (CAST(CAST('2024-06-15' AS DATE) AS TIMESTAMP) - CAST(CAST(t1.START_AT AS DATE) AS TIMESTAMP)))" in sql
+        assert "DATE_DIFF" not in sql and "DATEDIFF" not in sql
 
 
 class TestPercentile:

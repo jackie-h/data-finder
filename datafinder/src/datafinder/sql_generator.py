@@ -996,6 +996,12 @@ def sql_for_dialect(sql: str, dialect: str) -> str:
 _DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 
 
+def _days_between(start: str, end: str) -> str:
+    """The days from one date to another, as the DAY of the interval between them: a date minus a date is the number of days in Postgres and DuckDB and an
+    interval in Spark, but a difference of two timestamps is an interval in all of them, and ANSI's EXTRACT takes the DAY of an interval."""
+    return f'EXTRACT(DAY FROM (CAST({end} AS TIMESTAMP) - CAST({start} AS TIMESTAMP)))'
+
+
 def _date_diff_string(unit: DatePart, element: str, other: str) -> str:
     """The number of ``unit`` boundaries from ``element`` to ``other`` (a year is a change of year, a day a change of date, a week the start of a
     week, on a Monday, an hour a change of hour), as DuckDB's DATE_DIFF counts them for all but a week, in standard operators and EXTRACT, DATE_TRUNC and CAST, which Postgres and the other
@@ -1007,10 +1013,10 @@ def _date_diff_string(unit: DatePart, element: str, other: str) -> str:
             return years
         return f'({years} * 12 + EXTRACT(MONTH FROM {b}) - EXTRACT(MONTH FROM {a}))'
     if unit == DatePart.DAY:
-        return f'(CAST({other} AS DATE) - CAST({element} AS DATE))'
+        return _days_between(f'CAST({element} AS DATE)', f'CAST({other} AS DATE)')
     if unit == DatePart.WEEK:  # the Mondays between: the days from the Monday of one week to the Monday of the other, in weeks
         weeks = lambda date: f"CAST(DATE_TRUNC('week', CAST({date} AS DATE)) AS DATE)"  # noqa: E731
-        return f'CAST(({weeks(other)} - {weeks(element)}) / 7 AS BIGINT)'
+        return f'CAST({_days_between(weeks(element), weeks(other))} / 7 AS BIGINT)'
     if unit in (DatePart.HOUR, DatePart.MINUTE, DatePart.SECOND):
         part, seconds = unit.value.lower(), {DatePart.HOUR: 3600, DatePart.MINUTE: 60, DatePart.SECOND: 1}[unit]
         return (f"CAST(EXTRACT(EPOCH FROM (DATE_TRUNC('{part}', CAST({other} AS TIMESTAMP)) - "

@@ -1,7 +1,7 @@
 """The extension of sqlglot's Spark generator that Spark and Databricks (which is Spark) share, so that the Postgres SQL we generate gives the same rows
 there: where Spark 3.5 does what Postgres does not, the SQL is written as Spark needs. ``SparkFixes`` is mixed in before the generator of the dialect,
 and ``spark_transforms`` gives the TRANSFORMS that it needs."""
-from typing import Any, Callable
+from typing import Callable
 
 import sqlglot
 from sqlglot import exp
@@ -12,10 +12,6 @@ def _unwrapped(node: exp.Expr) -> exp.Expr:
     while isinstance(node, exp.Paren):
         node = node.this
     return node
-
-
-def _is_cast_to(node: exp.Expr, type_: Any) -> bool:
-    return isinstance(node, exp.Cast) and node.to.this == type_
 
 
 def _joined(aggregate: exp.GroupConcat) -> exp.Expr:
@@ -95,11 +91,6 @@ class SparkFixes(Generator):
             return "ARRAY<FLOAT>"
         return super().datatype_sql(expression)
 
-    def sub_sql(self, expression: exp.Sub) -> str:
-        if _is_cast_to(expression.this, exp.DataType.Type.DATE) and _is_cast_to(expression.expression, exp.DataType.Type.DATE):
-            # date - date is an interval in Spark and the number of days in Postgres
-            return self.sql(exp.func("DATEDIFF", expression.this.copy(), expression.expression.copy()))
-        return super().sub_sql(expression)
 
 
 def spark_transforms(base: dict) -> dict:
