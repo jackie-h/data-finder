@@ -3,7 +3,7 @@
 Usage: uv run datafinder_legend_tests/tools/coverage.py [--missing] [path-prefix]
 
 Compares the catalogue of Legend tests (extract_legend.py) with the ``source`` of every ported spec (in its JSON) and of every unsupported expectation (in the Python).
-Unsupported expectations count as recorded, not ported. Only tests that project and assert SQL are counted.
+Unsupported expectations count as recorded, not ported. Only tests that project and assert SQL are counted, and not those Legend tags ToFix or AlloyOnly.
 """
 from __future__ import annotations
 
@@ -58,6 +58,8 @@ def main(argv: list[str]) -> None:
             continue
         for t in extract_file(path, LEGEND_ROOT):
             if t["kind"] != "project" or not t["expected_sql"]:
+                continue
+            if "ToFix" in t["tags"] or "AlloyOnly" in t["tags"]:  # not ported on purpose: Legend does not pass it, or runs it only through its Alloy execution
                 continue
             row = per_file[rel]
             row[0] += 1

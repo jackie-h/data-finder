@@ -1,0 +1,1 @@
+select "root".id as "orderId", "producttable_0".name as "productName" from OrderTable as "root" left outer join ProductTable as "producttable_0" on ("root".prodFk = "producttable_0".id and "producttable_0".from_z <= DATE'2015-10-15' and "producttable_0".thru_z > DATE'2015-10-15')

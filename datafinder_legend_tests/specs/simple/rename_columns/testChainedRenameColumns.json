@@ -1,0 +1,13 @@
+{
+  "name": "testChainedRenameColumns",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\"), constant(\"Hello\").alias(\"hello\")]).extend(first=lambda r: r.firstName, other=lambda r: r.hello).select(\"first\", \"other\").limit(10)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["Hello"],"kwargs":{}},"name":"alias"},"args":["hello"],"kwargs":{}}]}],"kwargs":{}},"name":"extend"},"args":[],"kwargs":{"first":{"kind":"lambda","params":["r"],"body":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"firstName"}},"other":{"kind":"lambda","params":["r"],"body":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"hello"}}}},"name":"select"},"args":["first","other"],"kwargs":{}},"name":"limit"},"args":[10],"kwargs":{}},
+  "result": "testChainedRenameColumns.csv",
+  "source": "tds/tests/testTdsRenameColumns.pure::testChainedRenameColumns",
+  "legend_sql": "testChainedRenameColumns.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend wraps renameColumns in a select of its own, selecting each column again under its new name; the finder names the columns in the select that reads them, so it has one level fewer, which keeps the same rows"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleSortAscEmptyLast",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name().alias(\"Name\"), f.manager().last_name().alias(\"ManagerName\")]).order_by(f.manager().last_name().ascending(nulls=\"last\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["Name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"manager"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["ManagerName"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"manager"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{"nulls":"last"}}],"kwargs":{}},
+  "result": "testSimpleSortAscEmptyLast.csv",
+  "source": "tds/tests/testSort.pure::testSimpleSortAscEmptyLast",
+  "legend_sql": "testSimpleSortAscEmptyLast.legend.sql"
+}

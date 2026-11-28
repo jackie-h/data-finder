@@ -1,0 +1,13 @@
+id,firstName,lastName,age,addressId,firmId,managerId
+1,Peter,Smith,23,1,1,2
+2,John,Johnson,22,2,1,4
+3,John,Hill,12,3,1,2
+4,Anthony,Allen,22,4,1,
+5,Fabrice,Roberts,34,5,2,
+6,Oliver,Hill,32,6,3,
+7,David,Harris,35,7,4,
+8,No address,Smith,35,,4,
+9,No firm,no Firm,35,7,,
+10,New,York,35,7,1,
+11,Elena,Firm B,35,7,3,
+12,Don,New York,35,7,1,

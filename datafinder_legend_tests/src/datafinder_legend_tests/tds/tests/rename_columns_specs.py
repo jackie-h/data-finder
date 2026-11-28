@@ -17,5 +17,6 @@ RENAME_COLUMNS_SPECS = FinderSpec(
         ported("testRenameColumns", lambda f: f.find_all([f.first_name().alias("firstName"), constant("Hello").alias("hello")]).extend(**{"First Name": lambda r: r.firstName, "Other": lambda r: r.hello}).select("First Name", "Other")),
         ported("testRenameColumnsAfterGroupBy", lambda f: (lambda g: g.order_by(g["firstName"].ascending()).extend(**{"First Name": lambda r: r.firstName, "People Count": lambda r: r.count}).select("First Name", "People Count"))(f.find_all([f.first_name().alias("firstName"), f.age().alias("age")]).group_by(lambda r: r.firstName).aggregate(count=lambda r: count_all()))),
         ported("testRenameColumnsAfterConcatenate", lambda f: (lambda c: c.extend(**{"First Name": lambda r: r.firstName}).select("First Name"))(f.find_all([f.first_name().alias("firstName")]).concatenate(f.find_all([f.first_name().alias("firstName")]), all=True))),
+        ported("testChainedRenameColumns", lambda f: f.find_all([f.first_name().alias("firstName"), constant("Hello").alias("hello")]).extend(first=lambda r: r.firstName, other=lambda r: r.hello).select("first", "other").limit(10)),
     ],
 )

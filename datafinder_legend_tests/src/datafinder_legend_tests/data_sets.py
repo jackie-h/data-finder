@@ -70,3 +70,11 @@ DATA_SETS: dict[str, str] = {
     "tests/mapping/embedded/denorm_firm_mapping.md": "tests/mapping/embedded/denorm_data.sql",
     **_VARIANTS,
 }
+
+# The tests of a Pure file that are in the package ``meta::relational::tests::query`` run on the data of Legend's ``query::setUp``, which is the
+# simple data and some rows more, whatever mapping they are of: the file names the data its tests run on, and that is the one of its specs.
+FILE_DATA: dict[str, str] = {
+    "functions/tests/testExists.pure": "tests/query/query_data.sql",
+    "functions/tests/testSliceTakeLimitDrop.pure": "tests/query/query_data.sql",
+    "tests/query/testWithFunction.pure": "tests/query/query_data.sql",
+}

@@ -11,8 +11,8 @@ from pathlib import Path
 import h2
 
 from datafinder_legend_tests import legend_path
-from datafinder_legend_tests.data_sets import DATA_SETS
-from datafinder_legend_tests.legend_files import SPECS, suite_of, load_duckdb
+from datafinder_legend_tests.data_sets import DATA_SETS, FILE_DATA
+from datafinder_legend_tests.legend_files import SPECS, load_duckdb
 
 _TYPES = {"varchar": "VARCHAR", "int": "INT", "integer": "INT", "date": "DATE", "timestamp": "TIMESTAMP", "float": "DOUBLE", "double": "DOUBLE",
           "boolean": "BOOLEAN", "bit": "BOOLEAN"}
@@ -21,7 +21,8 @@ _CONSTRAINTS = ("primary key", "foreign key", "constraint", "unique", "key ")
 
 def data_files() -> dict[str, Path]:
     """Each suite and the script of Legend's data that it runs on."""
-    return {suite_of(mapping): legend_path(data) for mapping, data in DATA_SETS.items()}
+    scripts = [*DATA_SETS.values(), *FILE_DATA.values()]
+    return {Path(data).stem.removesuffix("_data"): legend_path(data) for data in scripts}
 
 
 def _split(body: str) -> list[str]:

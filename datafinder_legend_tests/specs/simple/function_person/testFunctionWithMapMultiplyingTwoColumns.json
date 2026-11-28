@@ -1,0 +1,10 @@
+{
+  "name": "testFunctionWithMapMultiplyingTwoColumns",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name(), (f.age() * f.age()).alias(\"ageSquared\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"*","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}}},"name":"alias"},"args":["ageSquared"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testFunctionWithMapMultiplyingTwoColumns.csv",
+  "source": "functions/tests/projection/testFunction.pure::testFunctionWithMapMultiplyingTwoColumns",
+  "legend_sql": "testFunctionWithMapMultiplyingTwoColumns.legend.sql"
+}

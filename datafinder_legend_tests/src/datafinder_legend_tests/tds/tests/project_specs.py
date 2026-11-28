@@ -9,7 +9,9 @@ import datetime
 from datafinder import constant, now
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import ported
+from datafinder_legend_tests.legend import ported, unsupported
+
+_SRC = "tds/tests/testTDSProject.pure"
 
 
 TDS_PROJECT_SPECS = FinderSpec(
@@ -42,5 +44,8 @@ TDS_PROJECT_SPECS = FinderSpec(
         ported("testFilterAfterLimit2", lambda f: (lambda r: r.order_by(r["age"].ascending()))(f.find_all([f.age().alias("age")]).limit(3).filter(lambda r: r.age > 25))),
         ported("testTakeAfterLimit", lambda f: f.find_all([f.age().alias("age")]).order_by(f.age().ascending()).limit(2).limit(5)),
         ported("testLimitAfterTake", lambda f: f.find_all([f.age().alias("age")]).order_by(f.age().ascending()).limit(2).limit(5)),
+        unsupported('testProjectEnumThenReadWithNonEnumGetterInSecondProject', f"{_SRC}::testProjectEnumThenReadWithNonEnumGetterInSecondProject",
+                    'select "root".NAME as "name", "root".TYPE as "type" from addressTable as "root"',
+                    'address type is an enumeration, which the model does not have'),
     ],
 )

@@ -1,0 +1,10 @@
+{
+  "name": "testFunctionWithMapAndMultiplyLegacyTds",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name(), (f.age() * 2).alias(\"doubledAge\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"*","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"right":2},"name":"alias"},"args":["doubledAge"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testFunctionWithMapAndMultiplyLegacyTds.csv",
+  "source": "functions/tests/projection/testFunction.pure::testFunctionWithMapAndMultiplyLegacyTds",
+  "legend_sql": "testFunctionWithMapAndMultiplyLegacyTds.legend.sql"
+}

@@ -4,6 +4,7 @@ Ported from legend-engine core_relational ``functions/tests/testExists.pure``.
 Recorded as unsupported: the finder cannot express these yet.
 Mapping: tests/simple_mapping.md.
 """
+from datafinder import when
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import ported, unsupported
@@ -27,5 +28,17 @@ EXISTS_SPECS = FinderSpec(
         unsupported("testExistsForDataType", f"{_SRC}::testExistsForDataType",
                     'select "root".FIRSTNAME as "firstName" from personTable as "root" left outer join (select distinct "othernamestable_1".PERSON_ID from otherNamesTable as "othernamestable_1" where "othernamestable_1".OTHER_NAME = \'abc\') as "othernamestable_0" on ("root".ID = "othernamestable_0".PERSON_ID) where "othernamestable_0".PERSON_ID is not null',
                     'a to-many property of primitive values (otherNames), which the model does not have'),
+    ],
+)
+
+
+EXISTS_FIRM_SPECS = FinderSpec(
+    finder_name="FirmFinder",
+    mapping_file="tests/simple_mapping.md",
+    expectations=[
+        ported("testMultipleExistsOnSameProperty", lambda f: f.find_all([f.legal_name().alias("name")], f.employees(firstName="Peter").exists())),
+        ported("testRepeatedIdenticalExistsOnSamePropertyDoesNotBlowUp", lambda f: f.find_all([f.legal_name().alias("name")], f.employees(firstName="Peter").exists().or_(f.employees(firstName="Peter").exists()).or_(f.employees(firstName="Peter").exists()).or_(f.employees(firstName="Peter").exists()).or_(f.employees(firstName="Peter").exists()).or_(f.employees(firstName="Peter").exists()))),
+        ported("testRepeatedIsEmptyInProjectionCaseDoesNotBlowUp", lambda f: f.find_all([f.legal_name().alias("name"), when(f.employees().not_exists()).then("none").otherwise("some").alias("c1"), when(f.employees().not_exists()).then("none").otherwise("some").alias("c2"), when(f.employees().not_exists()).then("none").otherwise("some").alias("c3"), when(f.employees().not_exists()).then("none").otherwise("some").alias("c4"), when(f.employees().not_exists()).then("none").otherwise("some").alias("c5"), when(f.employees().not_exists()).then("none").otherwise("some").alias("c6")])),
+        ported("testRepeatedIsEmptyInFilterDoesNotBlowUp", lambda f: f.find_all([f.legal_name().alias("name")], f.employees().not_exists().or_(f.employees().not_exists()).or_(f.employees().not_exists()).or_(f.employees().not_exists()).or_(f.employees().not_exists()).or_(f.employees().not_exists()))),
     ],
 )

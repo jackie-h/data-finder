@@ -33,5 +33,11 @@ ENUMERATION_MAPPING_SPECS = FinderSpec(
         unsupported("testTdsProjectWithEnumsInInClause", f"{_SRC}::testTdsProjectWithEnumsInInClause",
                     'select case when "root".type in (\'FTC\', \'FTO\', \'FTE\') then \'yes\' else \'no\' end as "Type" from employeeTable as "root"',
                     'enumeration mappings'),
+        unsupported('testTdsFilterWithGetEnumInOnNestedProject', f"{_SRC}::testTdsFilterWithGetEnumInOnNestedProject",
+                    'select "root".type as "Dominant Asset Category" from employeeTable as "root" where "root".type in (\'FTC\', \'FTO\', \'FTE\')',
+                    'enumeration mappings (employeeTestMapping maps the codes of an employee\'s type to an enumeration), read again by a second project and filtered with in'),
+        unsupported('testTdsFilterWithGetEnumInOnNestedProjectWithExtraProjectionAndIf', f"{_SRC}::testTdsFilterWithGetEnumInOnNestedProjectWithExtraProjectionAndIf",
+                    'select cast(now() as date) as "RunDate", "root".type as "Dominant Asset Category" from employeeTable as "root" where case when "root".type in (\'FTE\') then false else true end',
+                    'enumeration mappings (employeeTestMapping maps the codes of an employee\'s type to an enumeration), read again by a second project and filtered with in and a condition'),
     ],
 )

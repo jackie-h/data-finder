@@ -1,0 +1,13 @@
+{
+  "name": "testRepeatedIsEmptyInFilterDoesNotBlowUp",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name().alias(\"name\")], f.employees().not_exists().or_(f.employees().not_exists()).or_(f.employees().not_exists()).or_(f.employees().not_exists()).or_(f.employees().not_exists()).or_(f.employees().not_exists()))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"not_exists"},"args":[],"kwargs":{}},"name":"or_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"not_exists"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"or_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"not_exists"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"or_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"not_exists"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"or_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"not_exists"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"or_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"not_exists"},"args":[],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},
+  "result": "testRepeatedIsEmptyInFilterDoesNotBlowUp.csv",
+  "source": "functions/tests/testExists.pure::testRepeatedIsEmptyInFilterDoesNotBlowUp",
+  "legend_sql": "testRepeatedIsEmptyInFilterDoesNotBlowUp.legend.sql",
+  "known_gaps": {
+    "duckdb": "when exists is a projected column, Legend's DISTINCT sub-select joins the root table again inside the derived table to reach the child; the finder's sub-select reads only the child's join column, which gives the same flag"
+  }
+}

@@ -29,7 +29,7 @@ from typing import Any, Iterator
 from datafinder_examples_tests import typed_csv
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
-from datafinder_legend_tests.data_sets import DATA_SETS
+from datafinder_legend_tests.data_sets import DATA_SETS, FILE_DATA
 from datafinder_legend_tests.legend import BACKEND, _unsupported_query
 
 SPECS = Path(__file__).resolve().parents[2] / "specs"
@@ -58,9 +58,22 @@ class Located:
         return self.folder / f"{self.stem}{extension}"
 
 
-def suite_of(mapping_file: str) -> str:
-    """The suite of a mapping: the name of the data it runs on, ``tests/simple_data.sql`` being ``simple``."""
-    return Path(DATA_SETS[mapping_file]).stem.removesuffix("_data")
+def pure_file_of(module: str) -> str:
+    """The Pure file that a spec module ports, from its docstring (``Ported from ... ``tds/tests/testTDSJoin.pure```)."""
+    match = re.search(r"``([\w/]+\.pure)``", importlib.import_module(module).__doc__ or "")
+    if match is None:
+        raise ValueError(f"{module} does not say in its docstring which Pure file it ports: ``path/to/testX.pure``")
+    return match.group(1)
+
+
+def data_of(mapping_file: str, pure_file: str) -> str:
+    """The script of Legend's data that the specs of a mapping and of a Pure file run on."""
+    return FILE_DATA.get(pure_file, DATA_SETS[mapping_file])
+
+
+def suite_of(mapping_file: str, pure_file: str = "") -> str:
+    """The suite of the specs of a mapping and a Pure file: the name of the data they run on, ``tests/simple_data.sql`` being ``simple``."""
+    return Path(data_of(mapping_file, pure_file)).stem.removesuffix("_data")
 
 
 def _group(variable: str) -> str:
@@ -88,7 +101,7 @@ def ported_specs() -> list[Located]:
             for expectation in value.expectations:
                 if not is_ported(expectation):
                     continue
-                suite, group = suite_of(value.mapping_file), _group(variable)
+                suite, group = suite_of(value.mapping_file, pure_file_of(info.name)), _group(variable)
                 key = (suite, group, expectation.name)
                 if key in seen:
                     raise ValueError(f"The spec {expectation.name!r} of the group {group!r} of the suite {suite!r} is in {info.name} and in {seen[key]}")

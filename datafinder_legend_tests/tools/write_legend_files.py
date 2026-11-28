@@ -30,7 +30,8 @@ from extract_legend import LEGEND_ROOT, extract_file
 
 from datafinder_examples_tests import query_json, typed_csv
 from datafinder_legend_tests.asserted import check, claims_of
-from datafinder_legend_tests.legend_files import GENERATED, SPECS, Located, ported_specs
+from datafinder_legend_tests.data_sets import FILE_DATA
+from datafinder_legend_tests.legend_files import GENERATED, SPECS, Located, ported_specs, pure_file_of
 from datafinder_legend_tests.results import canonical_rows
 
 
@@ -61,16 +62,6 @@ def _types(kinds: list[str], rows: list[list]) -> list[str]:
     return [kind + ("[0..1]" if any(row[i] is None for row in rows) else "") for i, kind in enumerate(kinds)]
 
 
-def _source_file(module: str) -> str:
-    """The Pure file a spec module ports, from its docstring."""
-    import importlib
-    doc = importlib.import_module(module).__doc__ or ""
-    match = re.search(r"``([\w/]+\.pure)``", doc)
-    if match is None:
-        raise ValueError(f"{module} does not say in its docstring which Pure file it ports: ``path/to/testX.pure``")
-    return match.group(1)
-
-
 def _legend_sql(entries: list[dict]) -> str:
     """The SQL the test asserts, in the form the finder is compared with: the standard one when the test gives an H2 form and a standard one."""
     entry = entries[0]
@@ -89,7 +80,10 @@ def write_new() -> None:
             legend_data.write_suite_data(suite, scripts[suite])
         found = {}
         for each in members:
-            file = _source_file(each.module)
+            file = pure_file_of(each.module)
+            if file not in FILE_DATA and _in_query_package(file):
+                problems.append(f"{suite}/{each.group}: {file} has tests of the package meta::relational::tests::query, which run on the simple data and the rows that "
+                                f"its setUp adds: name the file in FILE_DATA (data_sets.py) and write the files again, or the rows are not Legend's")
             catalogue = _catalogue_of(file)
             name = each.expectation.name
             if name not in catalogue:
@@ -121,6 +115,11 @@ def write_new() -> None:
     for problem in problems:
         print("PROBLEM", problem)
     print(f"wrote the files of {len(new)} new specs, {len(problems)} problems")
+
+
+def _in_query_package(file: str) -> bool:
+    """Whether a test of the Pure file is in the package ``meta::relational::tests::query``, whose ``setUp`` adds rows to the simple data (see FILE_DATA)."""
+    return any(t["qualified"].startswith("meta::relational::tests::query::") for t in extract_file(LEGEND_ROOT / file, LEGEND_ROOT))
 
 
 def _catalogue_of(file: str) -> dict[str, list[dict]]:

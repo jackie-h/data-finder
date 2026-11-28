@@ -1,0 +1,1 @@
+select "root".LASTNAME as "Name", "persontable_1".LASTNAME as "ManagerName" from personTable as "root" left outer join personTable as "persontable_1" on ("root".MANAGERID = "persontable_1".ID) order by "ManagerName" asc nulls last

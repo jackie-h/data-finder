@@ -1,0 +1,9 @@
+Firm,Name,ManagerName,Rank
+String,String,String[0..1],Integer
+Firm A,Roberts,,1
+Firm B,Hill,,1
+Firm C,Harris,,1
+Firm X,Hill,Johnson,1
+Firm X,Smith,Johnson,1
+Firm X,Johnson,Allen,3
+Firm X,Allen,,4

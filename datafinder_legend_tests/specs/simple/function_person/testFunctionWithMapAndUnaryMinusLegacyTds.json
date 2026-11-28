@@ -1,0 +1,13 @@
+{
+  "name": "testFunctionWithMapAndUnaryMinusLegacyTds",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name(), (0 - f.age()).alias(\"negatedAge\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"-","left":0,"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}}},"name":"alias"},"args":["negatedAge"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testFunctionWithMapAndUnaryMinusLegacyTds.csv",
+  "source": "functions/tests/projection/testFunction.pure::testFunctionWithMapAndUnaryMinusLegacyTds",
+  "legend_sql": "testFunctionWithMapAndUnaryMinusLegacyTds.legend.sql",
+  "known_gaps": {
+    "duckdb": "the finder has no unary minus on a column, so it writes negation as 0 - x, which is the same number"
+  }
+}

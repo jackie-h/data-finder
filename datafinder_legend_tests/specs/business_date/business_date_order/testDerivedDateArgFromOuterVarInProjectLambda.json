@@ -1,0 +1,13 @@
+{
+  "name": "testDerivedDateArgFromOuterVarInProjectLambda",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.product(business_date=\"2015-10-15\").name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{"business_date":"2015-10-15"}},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testDerivedDateArgFromOuterVarInProjectLambda.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testDerivedDateArgFromOuterVarInProjectLambda",
+  "legend_sql": "testDerivedDateArgFromOuterVarInProjectLambda.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

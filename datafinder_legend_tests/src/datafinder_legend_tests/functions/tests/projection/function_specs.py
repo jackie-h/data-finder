@@ -22,6 +22,9 @@ FUNCTION_PERSON_SPECS = FinderSpec(
         unsupported("testSameBehaviorForNestedAddAndPlus", f"{_SRC}::testSameBehaviorForNestedAddAndPlus",
                     'select "root".quantity + "root".quantity + 3 as "pnl", ("root".quantity + "root".quantity + 3) * 3 as "scaledPnl" from orderTable as "root"',
                     'a property mapped to an expression (a nested add) in its own mapping (simpleRelationalMappingWithNestedAdd)'),
+        ported("testFunctionWithMapAndUnaryMinusLegacyTds", lambda f: f.find_all([f.last_name(), (0 - f.age()).alias("negatedAge")])),
+        ported("testFunctionWithMapAndMultiplyLegacyTds", lambda f: f.find_all([f.last_name(), (f.age() * 2).alias("doubledAge")])),
+        ported("testFunctionWithMapMultiplyingTwoColumns", lambda f: f.find_all([f.last_name(), (f.age() * f.age()).alias("ageSquared")])),
     ],
 )
 

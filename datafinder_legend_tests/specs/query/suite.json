@@ -1,0 +1,15 @@
+{
+  "data": {
+    "PersonTable": "query_PersonTable.csv",
+    "InteractionTable": "query_InteractionTable.csv",
+    "FirmTable": "query_FirmTable.csv",
+    "addressTable": "query_addressTable.csv",
+    "LocationTable": "query_LocationTable.csv",
+    "productSchema.ProductTable": "query_productSchema_ProductTable.csv",
+    "productSchema.SynonymTable": "query_productSchema_SynonymTable.csv",
+    "accountTable": "query_accountTable.csv",
+    "orderTable": "query_orderTable.csv",
+    "tradeTable": "query_tradeTable.csv",
+    "tradeEventTable": "query_tradeEventTable.csv"
+  }
+}
