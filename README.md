@@ -907,10 +907,8 @@ rollback, so changing a projection redeploys the view without a new id.
 | `mapping_markdown/` | Load and save mapping definitions from Markdown |
 | `datafinder/` | Query engine — `FinderResult`, filter operations, typed attributes |
 | `datafinder_generator/` | Jinja2-based code generator that produces Finder classes |
-| `datafinder_ibis/` | Ibis backend for query execution |
-| `datafinder_ibis_duckdb/` | DuckDB integration via Ibis |
 | `datafinder_liquibase/` | Liquibase changelog output for milestoned views |
-| `datafinder_duckdb/` | Schema reader — introspects a live DuckDB database |
+| `datafinder_duckdb/` | DuckDB engine (`DuckDbConnect`) and schema reader — introspects a live DuckDB database |
 | `example/` | End-to-end example with finance model, mapping, and queries |
 
 ---

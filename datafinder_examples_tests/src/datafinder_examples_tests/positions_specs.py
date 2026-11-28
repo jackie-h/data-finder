@@ -172,7 +172,6 @@ POSITION_DATE_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.trade_date().min(), f.trade_date().max()]),
         ),
         # --- Date arithmetic ---
-        # ibis/DuckDB returns date arithmetic results as datetime64[us], not datetime.date
         TestExpectation(
             name="subtract_months_one",
             query=lambda f: f.find_all([f.trade_date().subtract_months(1)], f.id_().eq(1)),

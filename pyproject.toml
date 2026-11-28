@@ -19,7 +19,6 @@ dependencies = [
 test = [
     "databricks-sql-connector>=3.0.0",
     "duckdb>=1.5,<2",
-    "ibis-framework~=12.0.0",
     "linkml-runtime>=1.9.5",
     "markdown-it-py>=4.0.0",
     "pyarrow>=24.0.0",
@@ -31,13 +30,10 @@ test = [
     "pytest-cov>=7.1.0",
     "sqlalchemy>=2.0.0",
 ]
-ibis = [
-    "ibis-framework~=12.0.0",
-    "pyarrow>=24.0.0",
-    "pyarrow-hotfix>=0.7",
-]
 duckdb = [
     "duckdb>=1.5,<2",
+    "pyarrow>=24.0.0",
+    "pyarrow-hotfix>=0.7",
 ]
 databricks = [
     "databricks-sql-connector>=3.0.0",
@@ -60,7 +56,7 @@ markdown = [
 
 
 [tool.setuptools.packages.find]
-where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_ibis/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src"]
+where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]
@@ -69,5 +65,5 @@ datafinder_generator = ["templates/*.txt"]
 
 [tool.pytest.ini_options]
 pythonpath = [
-  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_ibis/src", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_spark/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
+  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_spark/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
 ]

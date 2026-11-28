@@ -1,6 +1,6 @@
 """
 Runs DIAMOND_FINDER_SPECS (diamond inheritance queries) against the
-ibis/DuckDB backend.
+DuckDB backend.
 
 Also keeps non-spec tests for property-existence assertions that cannot
 be expressed as data-result expectations.
@@ -15,7 +15,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
@@ -28,7 +28,7 @@ _MODS = ["record_finder", "record_finder_base"]
 @pytest.fixture(scope="module")
 def record_finder():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     for m in _MODS:
         sys.modules.pop(m, None)

@@ -1,5 +1,5 @@
 """
-Runs EMBEDDED_TRADE_FINDER_SPECS against the ibis/DuckDB backend, proving that a query
+Runs EMBEDDED_TRADE_FINDER_SPECS against the DuckDB backend, proving that a query
 selecting only embedded (denormalized) properties of Trade.account (one-hop) or
 Trade.account.branch (two-hop) elides the corresponding join(s), while a query that also
 touches a non-embedded property of the same related object forces the real join(s) for
@@ -14,7 +14,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from model.relational import Database, Schema, Table
 from datafinder_examples import example_path
@@ -59,7 +59,7 @@ def _seed_db():
 @pytest.fixture(scope="module")
 def trade_finder():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     for m in _MODS:
         sys.modules.pop(m, None)

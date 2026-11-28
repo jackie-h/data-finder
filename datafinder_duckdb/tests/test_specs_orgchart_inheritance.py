@@ -1,6 +1,6 @@
 """
 Runs EMPLOYEE_INHERITANCE_FINDER_SPECS, PROJECT_FINDER_SPECS (including join
-filters and multi-hop joins) against the ibis/DuckDB backend.
+filters and multi-hop joins) against the DuckDB backend.
 
 Also keeps a small set of non-spec tests for error-handling behaviour
 (invalid join kwarg) that cannot be expressed as data-result assertions.
@@ -14,7 +14,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
@@ -36,7 +36,7 @@ def _seed_db():
 @pytest.fixture(scope="module")
 def orgchart_finders():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     for m in _MODS:
         sys.modules.pop(m, None)

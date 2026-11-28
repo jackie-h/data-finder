@@ -1,6 +1,6 @@
 """
 Runs COMPANY_FINDER_SPECS (count, sort, group_by, limit, string ops, window
-functions) against the ibis/DuckDB backend.
+functions) against the DuckDB backend.
 """
 import shutil
 import sys
@@ -11,7 +11,7 @@ import pytest
 
 from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
-from datafinder_ibis.ibis_engine import IbisConnect
+from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
@@ -25,7 +25,7 @@ _MODS = ["company_finder"]
 @pytest.fixture(scope="module")
 def company_finder():
     QueryRunnerBase.clear()
-    QueryRunnerBase.register(IbisConnect)
+    QueryRunnerBase.register(DuckDbConnect)
     tmp = tempfile.mkdtemp()
     for m in _MODS:
         sys.modules.pop(m, None)
