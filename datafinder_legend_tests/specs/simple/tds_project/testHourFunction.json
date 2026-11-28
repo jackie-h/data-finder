@@ -1,0 +1,13 @@
+{
+  "name": "testHourFunction",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\"), constant(datetime('2016-08-10T08:55:00')).hour().alias(\"hour\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"datetime","value":"2016-08-10T08:55:00"}],"kwargs":{}},"name":"hour"},"args":[],"kwargs":{}},"name":"alias"},"args":["hour"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testHourFunction.csv",
+  "source": "tds/tests/testTDSProject.pure::testHourFunction",
+  "legend_sql": "testHourFunction.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a datetime constant with its fraction of a second, TIMESTAMP'2016-08-10 08:55:00.0'; the finder writes it without a zero fraction, TIMESTAMP '2016-08-10 08:55:00', which is the same instant"
+  }
+}

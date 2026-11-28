@@ -1,0 +1,13 @@
+{
+  "name": "testDistinctMappingWithDistinctInJoinWithFilterOnJoin",
+  "finder": "ClassificationFinder",
+  "mapping": "tests/mapping/distinct/distinct_join_mapping.md",
+  "query_text": "f.find_all([f.name(), f.income_functions().name().alias(\"incomeFunction\")], f.income_functions().name().eq(\"IF 2\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"income_functions"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["incomeFunction"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"income_functions"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["IF 2"],"kwargs":{}}],"kwargs":{}},
+  "result": "testDistinctMappingWithDistinctInJoinWithFilterOnJoin.csv",
+  "source": "tests/mapping/distinct/testDistinct.pure::testDistinctMappingWithDistinctInJoinWithFilterOnJoin",
+  "legend_sql": "testDistinctMappingWithDistinctInJoinWithFilterOnJoin.legend.sql",
+  "known_gaps": {
+    "duckdb": "a filter on the joined side of a distinct mapping is a condition on the joined sub select, which a left outer join keeps to the rows that match it; Legend writes it as an exists over a second copy of the sub select, which keeps the same rows"
+  }
+}

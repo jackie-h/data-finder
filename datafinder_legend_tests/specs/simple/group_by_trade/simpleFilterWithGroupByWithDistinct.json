@@ -1,0 +1,13 @@
+{
+  "name": "simpleFilterWithGroupByWithDistinct",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.quantity()], (f.id_() < 4).and_((f.quantity() > 11))).distinct().group_by(lambda r: r.quantity).aggregate(qty=lambda r: r.quantity.count())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"<","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":4},"name":"and_"},"args":[{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"right":11}],"kwargs":{}}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},"name":"group_by"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"quantity"}}],"kwargs":{}},"name":"aggregate"},"args":[],"kwargs":{"qty":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"quantity"},"name":"count"},"args":[],"kwargs":{}}}}},
+  "result": "simpleFilterWithGroupByWithDistinct.csv",
+  "source": "tds/tests/testGroupBy.pure::simpleFilterWithGroupByWithDistinct",
+  "legend_sql": "simpleFilterWithGroupByWithDistinct.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the column an aggregate reads from a derived table unqualified, listagg(\"lastName\", '*'); the finder qualifies it with the alias of the derived table, which is the same column"
+  }
+}

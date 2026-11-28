@@ -1,0 +1,14 @@
+{
+  "name": "testMilestoningQueryWithGroupByFilterWithMilestoning",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.name(), f.synonyms(business_date=\"2015-10-16\").synonym().join(\"*\")], f.classification().type_().eq(\"STOCK\").and_(f.exchange(business_date=\"2015-10-17\").name().eq(\"LNSE\"))).group_by(f.name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"synonyms"},"args":[],"kwargs":{"business_date":"2015-10-16"}},"name":"synonym"},"args":[],"kwargs":{}},"name":"join"},"args":["*"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}},"name":"eq"},"args":["STOCK"],"kwargs":{}},"name":"and_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"exchange"},"args":[],"kwargs":{"business_date":"2015-10-17"}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["LNSE"],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testMilestoningQueryWithGroupByFilterWithMilestoning.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestoningQueryWithGroupByFilterWithMilestoning",
+  "legend_sql": "testMilestoningQueryWithGroupByFilterWithMilestoning.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with",
+    "duckdb/rows": "the order in which a string aggregate joins its values is not defined by SQL; Legend's test asserts the order H2 happens to give, 'GS-Mod-S1*GS-Mod-S2', where DuckDB, and so the finder, gives 'GS-Mod-S2*GS-Mod-S1'. The same values are joined"
+  }
+}

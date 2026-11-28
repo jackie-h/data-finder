@@ -1,0 +1,14 @@
+{
+  "name": "simpleGroupByAverage",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.product().name(), f.quantity().average()]).group_by(f.product().name()).order_by(f.product().name().descending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"descending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "simpleGroupByAverage.csv",
+  "source": "tds/tests/testGroupBy.pure::simpleGroupByAverage",
+  "legend_sql": "simpleGroupByAverage.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes avg(1.0 * x) so an integer column averages as a float; the column is already a float, so the finder writes avg(x)",
+    "duckdb/null_order": "Legend runs its tests on H2 with the null ordering HIGH: a missing value is the largest, so it comes first when the order is descending and last when it is ascending; the finder sorts a missing value as the smallest. The rows are the same, and only where a missing value is among them differs"
+  }
+}

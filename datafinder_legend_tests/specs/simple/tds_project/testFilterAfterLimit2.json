@@ -1,0 +1,10 @@
+{
+  "name": "testFilterAfterLimit2",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "(v1 := f.find_all([f.age().alias(\"age\")]).limit(3).filter(lambda r: (r.age > 25))).order_by(v1[\"age\"].ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"alias"},"args":["age"],"kwargs":{}}]}],"kwargs":{}},"name":"limit"},"args":[3],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"binary","op":">","left":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"age"},"right":25}}],"kwargs":{}}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"index","on":{"kind":"ref","id":1},"key":"age"},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testFilterAfterLimit2.csv",
+  "source": "tds/tests/testTDSProject.pure::testFilterAfterLimit2",
+  "legend_sql": "testFilterAfterLimit2.legend.sql"
+}

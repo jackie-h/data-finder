@@ -1,0 +1,13 @@
+{
+  "name": "testProjectEnumFromOpenVariable",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\"), (now().add_days(1) > now()).alias(\"tomorrowGreaterThanToday\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"now"},"args":[],"kwargs":{}},"name":"add_days"},"args":[1],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"global","name":"now"},"args":[],"kwargs":{}}},"name":"alias"},"args":["tomorrowGreaterThanToday"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectEnumFromOpenVariable.csv",
+  "source": "tds/tests/testTDSProject.pure::testProjectEnumFromOpenVariable",
+  "legend_sql": "testProjectEnumFromOpenVariable.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date moved or cut to a period with dateadd and day arithmetic, and today as now(); the finder writes INTERVAL, DATE_TRUNC and CURRENT_DATE, which are the same dates"
+  }
+}

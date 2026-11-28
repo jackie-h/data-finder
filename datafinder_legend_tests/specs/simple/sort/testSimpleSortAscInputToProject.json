@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleSortAscInputToProject",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name()]).order_by(f.last_name().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testSimpleSortAscInputToProject.csv",
+  "source": "tds/tests/testSort.pure::testSimpleSortAscInputToProject",
+  "legend_sql": "testSimpleSortAscInputToProject.legend.sql"
+}

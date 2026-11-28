@@ -1,0 +1,10 @@
+{
+  "name": "testGreaterThanEqual",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.quantity()], (f.quantity() >= 45))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"right":45}],"kwargs":{}},
+  "result": "testGreaterThanEqual.csv",
+  "source": "functions/tests/projection/testFilters.pure::testGreaterThanEqual",
+  "legend_sql": "testGreaterThanEqual.legend.sql"
+}

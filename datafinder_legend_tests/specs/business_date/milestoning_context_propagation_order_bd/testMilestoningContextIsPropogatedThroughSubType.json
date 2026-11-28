@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoningContextIsPropogatedThroughSubType",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all([f.id_().alias(\"orderId\"), f.product(business_date=\"2015-08-15\").classification().description().alias(\"classificationDescription\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["orderId"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{"business_date":"2015-08-15"}},"name":"classification"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"alias"},"args":["classificationDescription"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMilestoningContextIsPropogatedThroughSubType.csv",
+  "source": "milestoning/tests/testMilestoningContextPropagation.pure::testMilestoningContextIsPropogatedThroughSubType",
+  "legend_sql": "testMilestoningContextIsPropogatedThroughSubType.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads the class a navigation reaches (map) as a join with the milestoning of the class in the WHERE, and names its aliases after the dates; the finder reads the navigation as a left outer join that has the milestoning in its ON, and the rows of the class that are there are those that have one"
+  }
+}

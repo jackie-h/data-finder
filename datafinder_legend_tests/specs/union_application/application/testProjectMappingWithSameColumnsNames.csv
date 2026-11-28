@@ -1,0 +1,3 @@
+date,applicant.name,firm.name
+Date,String,String
+2016-01-01,Scotty,FX

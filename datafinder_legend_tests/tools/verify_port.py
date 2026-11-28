@@ -2,7 +2,7 @@
 
 Usage: uv run datafinder_legend_tests/tools/verify_port.py [--show-changed] [path-prefix]
 
-Compares the SQL of every expectation in the specs (ported or recorded as unsupported) with the SQL its Legend test
+Compares the SQL of every expectation (a ported spec's is its ``.legend.sql``; one recorded as unsupported has it in the Python) with the SQL its Legend test
 asserts in the current checkout (extract_legend.py). Reports each as same, changed (the test now asserts other SQL),
 or gone (no test of that file and name any more).
 """
@@ -31,14 +31,16 @@ def _flat(sql: str) -> str:
 
 
 def specs() -> list:
+    """The expectations that carry their test and SQL: the unsupported ones in the Python, and each ported spec with what its files say."""
+    from datafinder_legend_tests.legend_files import expectation_of, files, is_ported, ported_specs
     found = []
     for mod in pkgutil.walk_packages(datafinder_legend_tests.__path__, "datafinder_legend_tests."):
         if mod.name.endswith("_specs"):
             module = importlib.import_module(mod.name)
             for value in vars(module).values():
                 if isinstance(value, FinderSpec):
-                    for e in value.expectations:
-                        found.append((mod.name, e))
+                    found.extend((mod.name, e) for e in value.expectations if not is_ported(e))
+    found.extend((located.module, expectation_of(located, files(located))) for located in ported_specs())
     return found
 
 

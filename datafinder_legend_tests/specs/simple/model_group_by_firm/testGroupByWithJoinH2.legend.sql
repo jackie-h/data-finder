@@ -1,0 +1,1 @@
+select "root".LEGALNAME as "legalName", "persontable_0".FIRSTNAME as "employeesFirstName", sum(1) as "sum" from firmTable as "root" left outer join personTable as "persontable_0" on ("root".ID = "persontable_0".FIRMID) group by "legalName", "employeesFirstName" order by "legalName" asc, "employeesFirstName" asc

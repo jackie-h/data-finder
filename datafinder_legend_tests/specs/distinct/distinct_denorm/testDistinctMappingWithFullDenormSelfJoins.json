@@ -1,0 +1,10 @@
+{
+  "name": "testDistinctMappingWithFullDenormSelfJoins",
+  "finder": "FirmAccountFinder",
+  "mapping": "tests/mapping/distinct/distinct_denorm_mapping.md",
+  "query_text": "f.find_all([f.name().alias(\"accountName\"), f.income_function().name().alias(\"IncomeFunction\"), f.income_function().desk_head().name().alias(\"DeskHead\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["accountName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"income_function"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["IncomeFunction"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"income_function"},"args":[],"kwargs":{}},"name":"desk_head"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["DeskHead"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testDistinctMappingWithFullDenormSelfJoins.csv",
+  "source": "tests/mapping/distinct/testDistinct.pure::testDistinctMappingWithFullDenormSelfJoins",
+  "legend_sql": "testDistinctMappingWithFullDenormSelfJoins.legend.sql"
+}

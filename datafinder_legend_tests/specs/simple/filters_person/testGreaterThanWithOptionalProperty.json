@@ -1,0 +1,10 @@
+{
+  "name": "testGreaterThanWithOptionalProperty",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.age()], (f.age() > 30))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"right":30}],"kwargs":{}},
+  "result": "testGreaterThanWithOptionalProperty.csv",
+  "source": "functions/tests/projection/testFilters.pure::testGreaterThanWithOptionalProperty",
+  "legend_sql": "testGreaterThanWithOptionalProperty.legend.sql"
+}

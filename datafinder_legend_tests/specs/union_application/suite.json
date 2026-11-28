@@ -1,0 +1,7 @@
+{
+  "data": {
+    "ApplicationsSet1": "union_application_ApplicationsSet1.csv",
+    "PersonSet1": "union_application_PersonSet1.csv",
+    "FirmSet1": "union_application_FirmSet1.csv"
+  }
+}

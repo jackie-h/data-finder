@@ -1,0 +1,15 @@
+{
+  "data": {
+    "PersonTable": "simple_PersonTable.csv",
+    "InteractionTable": "simple_InteractionTable.csv",
+    "FirmTable": "simple_FirmTable.csv",
+    "addressTable": "simple_addressTable.csv",
+    "LocationTable": "simple_LocationTable.csv",
+    "productSchema.ProductTable": "simple_productSchema_ProductTable.csv",
+    "productSchema.SynonymTable": "simple_productSchema_SynonymTable.csv",
+    "accountTable": "simple_accountTable.csv",
+    "orderTable": "simple_orderTable.csv",
+    "tradeTable": "simple_tradeTable.csv",
+    "tradeEventTable": "simple_tradeEventTable.csv"
+  }
+}

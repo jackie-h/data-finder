@@ -29,9 +29,7 @@ MILESTONING_COLUMN_PROJECTION_ROOT_SPECS = FinderSpec(
     finder_name="ProductFinder",
     mapping_file="milestoning/tests/business_date_mapping.md",
     expectations=[
-        ported("testMilestoningColumnProjectionForRoot", f"{_SRC}::testMilestoningColumnProjectionForRoot",
-               'select "root".id as "id", "root".from_z as "from", "root".thru_z as "thru" from ProductTable as "root"',
-               lambda f: f.find_all(None, None, [f.id_().alias("id"), f.business_from().alias("from"), f.business_thru().alias("thru")])),
+        ported("testMilestoningColumnProjectionForRoot", lambda f: f.find_all(None, None, [f.id_().alias("id"), f.business_from().alias("from"), f.business_thru().alias("thru")])),
     ],
 )
 
@@ -39,11 +37,7 @@ MILESTONING_COLUMN_PROJECTION_EMBEDDED_SPECS = FinderSpec(
     finder_name="ProductFinder",
     mapping_file="milestoning/tests/embedded_system_mapping.md",
     expectations=[
-        ported("testMilestoningColumnProjectionForEmbedded", f"{_SRC}::testMilestoningColumnProjectionForEmbedded",
-               'select "root".type as "type", "root".from_z as "from", "root".thru_z as "thru" from ProductTable as "root"',
-               lambda f: f.find_all(None, None, [f.classification().type_().alias("type"), f.business_from().alias("from"), f.business_thru().alias("thru")])),
-        ported("testMilestoningColumnProjectionForInlineEmbedded", f"{_SRC}::testMilestoningColumnProjectionForInlineEmbedded",
-               'select "root".exchange as "name", "root".from_z as "from", "root".thru_z as "thru" from ProductTable as "root"',
-               lambda f: f.find_all(None, None, [f.exchange().name().alias("name"), f.business_from().alias("from"), f.business_thru().alias("thru")])),
+        ported("testMilestoningColumnProjectionForEmbedded", lambda f: f.find_all(None, None, [f.classification().type_().alias("type"), f.business_from().alias("from"), f.business_thru().alias("thru")])),
+        ported("testMilestoningColumnProjectionForInlineEmbedded", lambda f: f.find_all(None, None, [f.exchange().name().alias("name"), f.business_from().alias("from"), f.business_thru().alias("thru")])),
     ],
 )

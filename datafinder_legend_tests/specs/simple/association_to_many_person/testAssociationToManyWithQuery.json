@@ -1,0 +1,13 @@
+{
+  "name": "testAssociationToManyWithQuery",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.locations().place()], f.locations(place=\"Hoboken\").exists())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"locations"},"args":[],"kwargs":{}},"name":"place"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"locations"},"args":[],"kwargs":{"place":"Hoboken"}},"name":"exists"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testAssociationToManyWithQuery.csv",
+  "source": "functions/tests/projection/testAssociationToMany.pure::testAssociationToManyWithQuery",
+  "legend_sql": "testAssociationToManyWithQuery.legend.sql",
+  "known_gaps": {
+    "duckdb": "for a to-many step that is only asked about, Legend writes the sub-select's milestoning before its property filter and joins the sub-select before the join that reads values through the same step; the finder writes the property filter first and the sub-select after the other join. And-ed conditions and independent left joins give the same rows in either order"
+  }
+}

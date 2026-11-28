@@ -1,0 +1,10 @@
+{
+  "name": "testTDSGroupByEmptyColsTerminalOperation",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([count_all()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testTDSGroupByEmptyColsTerminalOperation.csv",
+  "source": "tds/tests/testGroupBy.pure::testTDSGroupByEmptyColsTerminalOperation",
+  "legend_sql": "testTDSGroupByEmptyColsTerminalOperation.legend.sql"
+}

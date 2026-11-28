@@ -1,0 +1,13 @@
+{
+  "name": "testDatePartWithZeroToOne",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.settlement_date_time().date().alias(\"settlementDateTime\")], f.id_().is_in([9, 10]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"settlement_date_time"},"args":[],"kwargs":{}},"name":"date"},"args":[],"kwargs":{}},"name":"alias"},"args":["settlementDateTime"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[9,10]}],"kwargs":{}}],"kwargs":{}},
+  "result": "testDatePartWithZeroToOne.csv",
+  "source": "functions/tests/projection/testFunction.pure::testDatePartWithZeroToOne",
+  "legend_sql": "testDatePartWithZeroToOne.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the date of a datetime as cast(truncate(x) as date); the finder writes cast(date_trunc('day', x) as date), which is the same date"
+  }
+}

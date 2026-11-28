@@ -1,0 +1,4 @@
+name,city,from_z,thru_z
+ISE,Dublin,2015-01-15,2015-08-15
+LNSE,London,2015-08-15,9999-12-31
+LNSE,London,2014-01-15,2014-01-16

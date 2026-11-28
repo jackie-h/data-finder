@@ -1,0 +1,13 @@
+{
+  "name": "testQueryWithPropagationOnTemporalRoot",
+  "finder": "ProcessingTemporalProductFinder",
+  "mapping": "milestoning/tests/processing_snapshot_mapping.md",
+  "query_text": "f.find_all(None, \"2015-08-26\", [f.classification().type_()], f.classification().description().eq(\"STOCK DESC-V2\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2015-08-26",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"eq"},"args":["STOCK DESC-V2"],"kwargs":{}}],"kwargs":{}},
+  "result": "testQueryWithPropagationOnTemporalRoot.csv",
+  "source": "milestoning/tests/testProcessingSnapshotMilestoning.pure::testQueryWithPropagationOnTemporalRoot",
+  "legend_sql": "testQueryWithPropagationOnTemporalRoot.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

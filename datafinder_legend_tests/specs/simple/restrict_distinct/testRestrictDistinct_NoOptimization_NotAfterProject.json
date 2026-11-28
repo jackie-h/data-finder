@@ -1,0 +1,10 @@
+{
+  "name": "testRestrictDistinct_NoOptimization_NotAfterProject",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\"), f.firm().legal_name().alias(\"firmName\")]).limit(1000).select(\"firstName\").distinct()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firmName"],"kwargs":{}}]}],"kwargs":{}},"name":"limit"},"args":[1000],"kwargs":{}},"name":"select"},"args":["firstName"],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},
+  "result": "testRestrictDistinct_NoOptimization_NotAfterProject.csv",
+  "source": "tds/tests/testTDSRestrictDistinct.pure::testRestrictDistinct_NoOptimization_NotAfterProject",
+  "legend_sql": "testRestrictDistinct_NoOptimization_NotAfterProject.legend.sql"
+}

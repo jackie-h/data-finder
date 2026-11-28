@@ -1,0 +1,13 @@
+{
+  "name": "testLimitAfterSlice",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.age().alias(\"age\")]).order_by(f.age().ascending()).slice(1, 3).limit(100)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"alias"},"args":["age"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"slice"},"args":[1,3],"kwargs":{}},"name":"limit"},"args":[100],"kwargs":{}},
+  "result": "testLimitAfterSlice.csv",
+  "source": "tds/tests/testTDSProject.pure::testLimitAfterSlice",
+  "legend_sql": "testLimitAfterSlice.legend.sql",
+  "known_gaps": {
+    "duckdb": "a limit on rows that were already limited or offset is the one limit of the rows kept, in one select; Legend nests the first limit in a subselect and limits that, which returns the same rows"
+  }
+}

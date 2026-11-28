@@ -1,0 +1,13 @@
+{
+  "name": "testUnionToUnionJoinSequenceWithMultipleChildrenInUnionSourceTree",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/union/union_to_union_extra_mapping.md",
+  "query_text": "f.find_all([f.firm().legal_name().alias(\"name\")], f.firm().legal_name().eq(f.extra_information()))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"eq"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"extra_information"},"args":[],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},
+  "result": "testUnionToUnionJoinSequenceWithMultipleChildrenInUnionSourceTree.csv",
+  "source": "tests/mapping/union/testUnion.pure::testUnionToUnionJoinSequenceWithMultipleChildrenInUnionSourceTree",
+  "legend_sql": "testUnionToUnionJoinSequenceWithMultipleChildrenInUnionSourceTree.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same. Legend joins the union of a navigation once for each place it is used, here once for the filter and again, with its keys, for the projected property; the finder joins it once and reads both from it. The rows are the same"
+  }
+}

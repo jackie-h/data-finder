@@ -1,0 +1,5 @@
+name,age,rank
+String,Integer,Integer
+John,22,1
+John,12,2
+Peter,23,1

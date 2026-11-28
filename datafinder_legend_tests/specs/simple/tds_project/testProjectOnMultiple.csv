@@ -1,0 +1,9 @@
+first_name,last_name,combined_length
+String,String,Integer
+Peter,Smith,10
+John,Johnson,11
+John,Hill,8
+Anthony,Allen,12
+Fabrice,Roberts,14
+Oliver,Hill,10
+David,Harris,11

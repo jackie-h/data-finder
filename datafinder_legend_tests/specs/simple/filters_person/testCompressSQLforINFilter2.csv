@@ -1,0 +1,10 @@
+Name,place,CD
+String,String[0..1],Date[0..1]
+Peter Smith,New York,2014-12-01
+Peter Smith,New York,2014-12-01
+John Johnson,New York,2014-12-01
+John Hill,New York,2014-12-01
+Anthony Allen,New York,2014-12-01
+Fabrice Roberts,,
+Oliver Hill,,
+David Harris,New York,2014-12-01

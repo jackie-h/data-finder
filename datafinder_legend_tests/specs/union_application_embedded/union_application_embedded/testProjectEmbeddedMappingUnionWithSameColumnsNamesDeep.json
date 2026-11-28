@@ -1,0 +1,13 @@
+{
+  "name": "testProjectEmbeddedMappingUnionWithSameColumnsNamesDeep",
+  "finder": "ApplicationFinder",
+  "mapping": "tests/mapping/union/union_application_embedded_mapping.md",
+  "query_text": "f.find_all([f.date().alias(\"date\"), f.applicant().address().name().alias(\"applicant.adress\"), f.firm().address().name().alias(\"firm.address\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"alias"},"args":["date"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"applicant"},"args":[],"kwargs":{}},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["applicant.adress"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firm.address"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectEmbeddedMappingUnionWithSameColumnsNamesDeep.csv",
+  "source": "tests/mapping/union/testUnion.pure::testProjectEmbeddedMappingUnionWithSameColumnsNamesDeep",
+  "legend_sql": "testProjectEmbeddedMappingUnionWithSameColumnsNamesDeep.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

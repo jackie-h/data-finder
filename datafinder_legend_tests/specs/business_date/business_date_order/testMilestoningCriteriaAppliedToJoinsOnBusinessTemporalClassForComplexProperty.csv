@@ -1,0 +1,4 @@
+orderId,stockProductName
+Integer,String[0..1]
+1,
+2,ProductName2

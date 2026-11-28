@@ -1,0 +1,1 @@
+select "root".GSN as "gsn", "root"."quantity" as "quantity" from (select "trade_1".ACC_NUM as ACC_NUM, "trade_1".GSN as GSN, sum("trade_1".QTY) as "quantity", "trade_1".PRODUCT_ID as PRODUCT_ID from TRADE as "trade_1" group by "trade_1".ACC_NUM, "trade_1".PRODUCT_ID, "trade_1".GSN) as "root" where ("root"."quantity" > 100 and "root"."quantity" < 1000) or "root".GSN = 'EA4GNY'

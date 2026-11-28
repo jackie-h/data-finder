@@ -6,7 +6,7 @@ Mapping: tests/simple_mapping.md.
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import ported, unsupported, QUALIFIED_PROPERTIES, not_supported
+from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES
 
 _SRC = "functions/tests/projection/testFilters.pure"
 
@@ -14,21 +14,11 @@ FILTERS_TRADE_SPECS = FinderSpec(
     finder_name="TradeFinder",
     mapping_file="tests/simple_mapping.md",
     expectations=[
-        ported("testGreaterThan", f"{_SRC}::testGreaterThan",
-               'select "root".quantity as "quantity" from tradeTable as "root" where "root".quantity > 45',
-               lambda f: f.find_all([f.quantity()], f.quantity() > 45)),
-        ported("testGreaterThanEqual", f"{_SRC}::testGreaterThanEqual",
-               'select "root".quantity as "quantity" from tradeTable as "root" where "root".quantity >= 45',
-               lambda f: f.find_all([f.quantity()], f.quantity() >= 45)),
-        ported("testLessThan", f"{_SRC}::testLessThan",
-               'select "root".quantity as "quantity" from tradeTable as "root" where "root".quantity < 45',
-               lambda f: f.find_all([f.quantity()], f.quantity() < 45)),
-        ported("testLessThanFilterAsVariable", f"{_SRC}::testLessThanFilterAsVariable",
-               'select "root".quantity as "quantity" from tradeTable as "root" where "root".quantity < 45',
-               lambda f: f.find_all([f.quantity()], f.quantity() < 45)),
-        ported("testLessThanEqual", f"{_SRC}::testLessThanEqual",
-               'select "root".quantity as "quantity" from tradeTable as "root" where "root".quantity <= 45',
-               lambda f: f.find_all([f.quantity()], f.quantity() <= 45)),
+        ported("testGreaterThan", lambda f: f.find_all([f.quantity()], f.quantity() > 45)),
+        ported("testGreaterThanEqual", lambda f: f.find_all([f.quantity()], f.quantity() >= 45)),
+        ported("testLessThan", lambda f: f.find_all([f.quantity()], f.quantity() < 45)),
+        ported("testLessThanFilterAsVariable", lambda f: f.find_all([f.quantity()], f.quantity() < 45)),
+        ported("testLessThanEqual", lambda f: f.find_all([f.quantity()], f.quantity() <= 45)),
         not_supported("testIsolationOfVariableNamesAccrossDifferentPaths", f"{_SRC}::testIsolationOfVariableNamesAccrossDifferentPaths",
                     'select case when false then concat("firmtable_1".FIRSTNAME, \' \', "firmtable_1".LASTNAME) else "root".LEGALNAME end as "name" from firmTable as "root" left outer join (select "firmtable_2".ID as ID, "persontable_0".FIRSTNAME as FIRSTNAME, "persontable_0".LASTNAME as LASTNAME from firmTable as "firmtable_2" left outer join personTable as "persontable_0" on ("firmtable_2".ID = "persontable_0".FIRMID) left outer join addressTable as "addresstable_0" on ("addresstable_0".ID = "firmtable_2".ADDRESSID) where concat("persontable_0".FIRSTNAME, \' \', "persontable_0".LASTNAME) = "addresstable_0".NAME) as "firmtable_1" on ("root".ID = "firmtable_1".ID)',
                     QUALIFIED_PROPERTIES),

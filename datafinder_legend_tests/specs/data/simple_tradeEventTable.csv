@@ -1,0 +1,6 @@
+event_id,trade_id,eventType,eventDate,person_id
+1,1,New,2014-12-01,1
+2,1,Correct,2014-12-02,2
+3,1,Settle,2014-12-03,3
+4,6,New,2014-12-03,4
+5,6,Cancel,2014-12-04,5

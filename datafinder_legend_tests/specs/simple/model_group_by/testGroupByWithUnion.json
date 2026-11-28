@@ -1,0 +1,13 @@
+{
+  "name": "testGroupByWithUnion",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.quantity().alias(\"Quantity\")]).concatenate(f.find_all([f.quantity().alias(\"Quantity\")]), all=True).aggregate(sum=lambda r: r.Quantity.sum(), count=lambda r: count_all()).filter(lambda r: (r.count > 0)).select(\"sum\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"name":"alias"},"args":["Quantity"],"kwargs":{}}]}],"kwargs":{}},"name":"concatenate"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"name":"alias"},"args":["Quantity"],"kwargs":{}}]}],"kwargs":{}}],"kwargs":{"all":true}},"name":"aggregate"},"args":[],"kwargs":{"sum":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"Quantity"},"name":"sum"},"args":[],"kwargs":{}}},"count":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}}}}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"binary","op":">","left":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"count"},"right":0}}],"kwargs":{}},"name":"select"},"args":["sum"],"kwargs":{}},
+  "result": "testGroupByWithUnion.csv",
+  "source": "functions/tests/testModelGroupBy.pure::testGroupByWithUnion",
+  "legend_sql": "testGroupByWithUnion.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend counts the rows of a select as count(1); the finder writes count(*), which is the same count"
+  }
+}

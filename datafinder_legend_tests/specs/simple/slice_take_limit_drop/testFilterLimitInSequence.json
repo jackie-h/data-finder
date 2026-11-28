@@ -1,0 +1,13 @@
+{
+  "name": "testFilterLimitInSequence",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.last_name(), f.age()], (f.age() > 30)).limit(2)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"right":30}],"kwargs":{}},"name":"limit"},"args":[2],"kwargs":{}},
+  "result": "testFilterLimitInSequence.csv",
+  "source": "functions/tests/testSliceTakeLimitDrop.pure::testFilterLimitInSequence",
+  "legend_sql": "testFilterLimitInSequence.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend filters a projected column after the project (a TDS filter), which it does not guard; the finder filters the class, so it writes `col IS NOT NULL` before a comparison on an optional property, which changes no row"
+  }
+}

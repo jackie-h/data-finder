@@ -1,0 +1,1 @@
+select "root".FIRSTNAME as "first", "root".LASTNAME as "last" from personTable as "root" where ("root".FIRSTNAME = 'John' and "root".LASTNAME = 'Johnson') or ("root".FIRSTNAME = 'NotJohn1' and "root".LASTNAME = 'NotJohnson1') or ("root".FIRSTNAME = 'NotJohn2' and "root".LASTNAME = 'NotJohnson2')

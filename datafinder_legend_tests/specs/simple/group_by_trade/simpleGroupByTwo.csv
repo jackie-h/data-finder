@@ -1,0 +1,6 @@
+prodName,count,sum
+String[0..1],Integer,Decimal
+,1,5
+Firm X,2,345
+Firm C,5,176
+Firm A,3,66

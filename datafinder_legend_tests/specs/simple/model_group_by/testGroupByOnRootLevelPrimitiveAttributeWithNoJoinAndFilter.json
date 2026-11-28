@@ -1,0 +1,13 @@
+{
+  "name": "testGroupByOnRootLevelPrimitiveAttributeWithNoJoinAndFilter",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.date(), f.quantity().sum()], f.date().eq(date('2014-12-01'))).group_by(f.date())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"eq"},"args":[{"kind":"date","value":"2014-12-01"}],"kwargs":{}}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testGroupByOnRootLevelPrimitiveAttributeWithNoJoinAndFilter.csv",
+  "source": "functions/tests/testModelGroupBy.pure::testGroupByOnRootLevelPrimitiveAttributeWithNoJoinAndFilter",
+  "legend_sql": "testGroupByOnRootLevelPrimitiveAttributeWithNoJoinAndFilter.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "testWeekOfYearWithZeroToOne",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.settlement_date_time().week_of_year()], f.id_().is_in([9, 10]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"settlement_date_time"},"args":[],"kwargs":{}},"name":"week_of_year"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[9,10]}],"kwargs":{}}],"kwargs":{}},
+  "result": "testWeekOfYearWithZeroToOne.csv",
+  "source": "functions/tests/projection/testFunction.pure::testWeekOfYearWithZeroToOne",
+  "legend_sql": "testWeekOfYearWithZeroToOne.legend.sql"
+}

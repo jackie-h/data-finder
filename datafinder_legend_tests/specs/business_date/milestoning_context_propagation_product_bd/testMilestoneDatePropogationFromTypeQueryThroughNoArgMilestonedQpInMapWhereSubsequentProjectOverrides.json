@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoneDatePropogationFromTypeQueryThroughNoArgMilestonedQpInMapWhereSubsequentProjectOverrides",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.classification().description().alias(\"productClassificationDescription\"), f.classification().exchange(business_date=\"2014-01-15\").name().alias(\"productClassificationExchangeName\")], f.classification().type_().is_not_none())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"alias"},"args":["productClassificationDescription"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"exchange"},"args":[],"kwargs":{"business_date":"2014-01-15"}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["productClassificationExchangeName"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}},"name":"is_not_none"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testMilestoneDatePropogationFromTypeQueryThroughNoArgMilestonedQpInMapWhereSubsequentProjectOverrides.csv",
+  "source": "milestoning/tests/testMilestoningContextPropagation.pure::testMilestoneDatePropogationFromTypeQueryThroughNoArgMilestonedQpInMapWhereSubsequentProjectOverrides",
+  "legend_sql": "testMilestoneDatePropogationFromTypeQueryThroughNoArgMilestonedQpInMapWhereSubsequentProjectOverrides.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads the class a navigation reaches (map) as a join with the milestoning of the class in the WHERE, and names its aliases after the dates; the finder reads the navigation as a left outer join that has the milestoning in its ON, and the rows of the class that are there are those that have one"
+  }
+}

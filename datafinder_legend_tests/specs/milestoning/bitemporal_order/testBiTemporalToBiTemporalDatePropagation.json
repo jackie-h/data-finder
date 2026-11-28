@@ -1,0 +1,13 @@
+{
+  "name": "testBiTemporalToBiTemporalDatePropagation",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/milestoning_mapping.md",
+  "query_text": "f.find_all([f.bi_temporal_product(processing_time=\"2017-6-11\", business_date=\"2017-6-10\").bi_temporal_classification().type_()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bi_temporal_product"},"args":[],"kwargs":{"processing_time":"2017-6-11","business_date":"2017-6-10"}},"name":"bi_temporal_classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testBiTemporalToBiTemporalDatePropagation.csv",
+  "source": "milestoning/tests/testBiTemporalDateMilestoning.pure::testBiTemporalToBiTemporalDatePropagation",
+  "legend_sql": "testBiTemporalToBiTemporalDatePropagation.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads a milestoned table that is joined from another milestoned table through a derived table holding its milestoning filter; the finder puts that filter in the join's ON clause, which keeps the same rows because the join is a left outer join. Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "data": {
+    "OrderTable": "processing_snapshot_OrderTable.csv",
+    "ProductTableWithProcessingSnapshotMilestoning": "processing_snapshot_ProductTableWithProcessingSnapshotMilestoning.csv",
+    "ProductClassificationTableWithProcessingSnapshotMilestoning": "processing_snapshot_ProductClassificationTableWithProcessingSnapshotMilestoning.csv"
+  }
+}

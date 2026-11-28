@@ -1,0 +1,1 @@
+select "root".id as "name", "newactivityinfotable_0".created_by as "classificationType" from ProductTable as "root" left outer join NewActivityInfoTable as "newactivityinfotable_0" on ("root".id = "newactivityinfotable_0".productId) where "root".from_z <= DATE'2015-10-16' and "root".thru_z > DATE'2015-10-16'

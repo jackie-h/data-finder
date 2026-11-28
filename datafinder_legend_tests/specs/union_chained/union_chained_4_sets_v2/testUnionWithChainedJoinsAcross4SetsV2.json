@@ -1,0 +1,13 @@
+{
+  "name": "testUnionWithChainedJoinsAcross4SetsV2",
+  "finder": "XFinder",
+  "mapping": "tests/mapping/union/union_chained_4sets_v2_mapping.md",
+  "query_text": "f.find_all(\"2018-01-01\", None, [f.pk().alias(\"x_pk\"), f.y().pk().alias(\"y_pk\"), f.y().z().pk().alias(\"z_pk\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2018-01-01",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pk"},"args":[],"kwargs":{}},"name":"alias"},"args":["x_pk"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"y"},"args":[],"kwargs":{}},"name":"pk"},"args":[],"kwargs":{}},"name":"alias"},"args":["y_pk"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"y"},"args":[],"kwargs":{}},"name":"z"},"args":[],"kwargs":{}},"name":"pk"},"args":[],"kwargs":{}},"name":"alias"},"args":["z_pk"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testUnionWithChainedJoinsAcross4SetsV2.csv",
+  "source": "tests/mapping/union/testUnionWithMultipleChainedJoins.pure::testUnionWithChainedJoinsAcross4SetsV2",
+  "legend_sql": "testUnionWithChainedJoinsAcross4SetsV2.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

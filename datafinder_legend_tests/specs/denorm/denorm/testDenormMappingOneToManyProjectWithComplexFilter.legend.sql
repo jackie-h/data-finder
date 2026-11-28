@@ -1,0 +1,1 @@
+select "root".PERSON_FIRSTNAME as "firstName", "root".PERSON_ADDRESS_NAME as "address", "root".FIRM_LEGALNAME as "legalName", "root".FIRM_ADDRESS_NAME as "firmAddress" from PERSON_FIRM_DENORM as "root" where "root".FIRM_LEGALNAME = 'Firm A' and "root".PERSON_ADDRESS_NAME is not null and "root".PERSON_ADDRESS_NAME like '%Palo Alto'

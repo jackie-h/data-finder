@@ -1,0 +1,10 @@
+{
+  "name": "testFilterOnAssociatedClassAggValueAfterGroupBy",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.age(), f.address().name().join(\",\")]).group_by(f.age()).having(f.address().name().join(\",\").contains(\"Hoboken\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"join"},"args":[","],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"having"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"join"},"args":[","],"kwargs":{}},"name":"contains"},"args":["Hoboken"],"kwargs":{}}],"kwargs":{}},
+  "result": "testFilterOnAssociatedClassAggValueAfterGroupBy.csv",
+  "source": "tds/tests/testTDSFilter.pure::testFilterOnAssociatedClassAggValueAfterGroupBy",
+  "legend_sql": "testFilterOnAssociatedClassAggValueAfterGroupBy.legend.sql"
+}

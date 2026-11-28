@@ -1,0 +1,17 @@
+{
+  "data": {
+    "PersonSet1": "union_PersonSet1.csv",
+    "PersonSet2": "union_PersonSet2.csv",
+    "Firm": "union_Firm.csv",
+    "FirmSet1": "union_FirmSet1.csv",
+    "FirmSet2": "union_FirmSet2.csv",
+    "PersonExtension": "union_PersonExtension.csv",
+    "PersonFirmSet1": "union_PersonFirmSet1.csv",
+    "PersonFirmSet2": "union_PersonFirmSet2.csv",
+    "PersonFirmSet1Firm": "union_PersonFirmSet1Firm.csv",
+    "AddressSet1": "union_AddressSet1.csv",
+    "AddressSet2": "union_AddressSet2.csv",
+    "PersonAdditional": "union_PersonAdditional.csv",
+    "PersonMaster": "union_PersonMaster.csv"
+  }
+}

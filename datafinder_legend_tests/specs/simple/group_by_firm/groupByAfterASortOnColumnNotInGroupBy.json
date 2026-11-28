@@ -1,0 +1,13 @@
+{
+  "name": "groupByAfterASortOnColumnNotInGroupBy",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name().alias(\"legalName\"), f.employees().last_name().alias(\"lastName\")]).order_by(f.employees().last_name().ascending()).group_by(lambda r: r.legalName).aggregate(lastNames=lambda r: r.lastName.join(\"*\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["legalName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["lastName"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"legalName"}}],"kwargs":{}},"name":"aggregate"},"args":[],"kwargs":{"lastNames":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"lastName"},"name":"join"},"args":["*"],"kwargs":{}}}}},
+  "result": "groupByAfterASortOnColumnNotInGroupBy.csv",
+  "source": "tds/tests/testGroupBy.pure::groupByAfterASortOnColumnNotInGroupBy",
+  "legend_sql": "groupByAfterASortOnColumnNotInGroupBy.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the column an aggregate reads from a derived table unqualified, listagg(\"lastName\", '*'); the finder qualifies it with the alias of the derived table, which is the same column"
+  }
+}

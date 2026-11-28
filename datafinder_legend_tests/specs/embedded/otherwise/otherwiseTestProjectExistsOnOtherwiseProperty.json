@@ -1,0 +1,10 @@
+{
+  "name": "otherwiseTestProjectExistsOnOtherwiseProperty",
+  "finder": "ProductFinder",
+  "mapping": "tests/mapping/embedded/embedded_mapping.md",
+  "query_text": "f.find_all([f.bond_details().type_().eq(\"15 years\").alias(\"typeExists\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}},"name":"eq"},"args":["15 years"],"kwargs":{}},"name":"alias"},"args":["typeExists"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "otherwiseTestProjectExistsOnOtherwiseProperty.csv",
+  "source": "tests/mapping/embedded/testEmbeddedOtherwiseMapping.pure::otherwiseTestProjectExistsOnOtherwiseProperty",
+  "legend_sql": "otherwiseTestProjectExistsOnOtherwiseProperty.legend.sql"
+}

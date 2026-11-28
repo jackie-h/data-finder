@@ -1,0 +1,13 @@
+{
+  "name": "testPartialUnionAtNestedPropertyWithManyPropertyMappings_FirmIdKey_Unmapped",
+  "finder": "FirmFinder",
+  "mapping": "tests/mapping/union/union_partial_firm_key_mapping.md",
+  "query_text": "f.find_all([f.legal_name().alias(\"firmName\"), f.employees().last_name().alias(\"employeeName\"), f.employees().address().name().alias(\"addressName\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firmName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["employeeName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["addressName"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testPartialUnionAtNestedPropertyWithManyPropertyMappings_FirmIdKey_Unmapped.csv",
+  "source": "tests/mapping/union/testUnionPartial.pure::testPartialUnionAtNestedPropertyWithManyPropertyMappings_FirmIdKey_Unmapped",
+  "legend_sql": "testPartialUnionAtNestedPropertyWithManyPropertyMappings_FirmIdKey_Unmapped.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

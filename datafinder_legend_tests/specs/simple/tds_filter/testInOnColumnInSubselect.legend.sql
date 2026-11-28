@@ -1,0 +1,1 @@
+select "subselect"."name" as "name", "subselect"."age" as "age", "subselect"."rank" as "rank" from (select "root".FIRSTNAME as "name", "root".AGE as "age", rank() over (partition by "root".FIRSTNAME order by "root".AGE desc) as "rank" from personTable as "root") as "subselect" where "subselect"."name" in ('John', 'Peter')

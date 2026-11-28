@@ -1,0 +1,9 @@
+firstName,age,dt,ageGreaterThan50,stringExtends1,stringExtends2,numberExtends,dateExtends,booleanExtends
+String,Integer,Date,Boolean,Boolean,Boolean,Boolean,Boolean,Boolean
+Peter,23,2021-01-01,false,true,true,true,true,true
+John,22,2021-01-01,false,false,true,true,true,true
+John,12,2021-01-01,false,false,true,false,true,true
+Anthony,22,2021-01-01,false,false,false,true,true,true
+Fabrice,34,2021-01-01,false,false,false,false,true,true
+Oliver,32,2021-01-01,false,false,false,false,true,true
+David,35,2021-01-01,false,false,false,false,true,true

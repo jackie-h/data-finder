@@ -7,7 +7,7 @@ The tree is the calls of the finder API, so a runner in another language reads i
 
 A node is a JSON object with a ``kind``:
 
-    finder                                the finder the query reads
+    finder     [name]                     the finder the query reads, or the finder of that class name when a query reads two
     global     name                       a function of the API that is not a method: constant, count_all, when, today, ...
     param      name                       a parameter of a lambda in the query
     attr       on, name                   ``on.name``
@@ -42,6 +42,9 @@ import numpy as np
 # The functions of the API that a spec names without a finder: while a query is recorded they are recorded, not run.
 GLOBAL_FUNCTIONS = ["constant", "count_all", "today", "now", "first_day_of_this_month", "first_day_of_this_quarter",
                     "first_day_of_this_year", "most_recent_day_of_week", "previous_day_of_week", "when", "exists"]
+
+# The packages whose modules hold specs: while a query is recorded their names for these functions are the stand-ins.
+SPEC_PACKAGES = ("datafinder_examples_tests", "datafinder_legend_tests")
 
 _BINARY = {"==": operator.eq, "!=": operator.ne, "<": operator.lt, "<=": operator.le, ">": operator.gt, ">=": operator.ge,
            "&": operator.and_, "|": operator.or_, "+": operator.add, "-": operator.sub, "*": operator.mul,
@@ -133,7 +136,7 @@ def _recording_globals() -> Iterator[None]:
     real = {name: getattr(datafinder, name) for name in GLOBAL_FUNCTIONS}
     swapped: list[tuple[Any, str, Any]] = []
     for module in list(sys.modules.values()):
-        if module is None or not getattr(module, "__name__", "").startswith("datafinder_examples_tests"):
+        if module is None or not getattr(module, "__name__", "").startswith(SPEC_PACKAGES):
             continue
         for name, function in real.items():
             if getattr(module, name, None) is function:
@@ -144,6 +147,18 @@ def _recording_globals() -> Iterator[None]:
     finally:
         for module, name, function in swapped:
             setattr(module, name, function)
+
+
+# The finders a query can name besides the one it is of, by their class: the runner puts them here (see ``finder_named``).
+FINDERS: dict[str, Any] = {}
+
+
+def finder_named(finder: Any, name: str) -> Any:
+    """A finder other than the one a query is of, for a query over two classes (a join of the results of two finders): ``finder_named(f, "FirmFinder")``.
+    It is recorded as the finder of that name, and run it is the finder of that name that the runner has put in ``FINDERS``."""
+    if isinstance(finder, _Sym):
+        return _Sym({"kind": "finder", "name": name})
+    return FINDERS[name]
 
 
 _SHARED_KINDS = {"call", "attr", "binary", "unary", "index"}
@@ -227,7 +242,7 @@ def replay(node: Any, finder: Any, env: dict[str, Any] | None = None, made: dict
             return n
         kind = n["kind"]
         if kind == "finder":
-            return finder
+            return FINDERS[n["name"]] if "name" in n else finder
         if kind == "global":
             return getattr(datafinder, n["name"])
         if kind == "param":
@@ -276,7 +291,7 @@ def render(node: Any) -> str:
         return repr(node) if not isinstance(node, str) else json_string(node)
     kind = node["kind"]
     if kind == "finder":
-        return "f"
+        return f"finder_named(f, {json_string(node['name'])})" if "name" in node else "f"
     if kind in ("global", "param"):
         return node["name"]
     if kind == "attr":

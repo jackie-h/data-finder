@@ -1,0 +1,13 @@
+{
+  "name": "testDayOfWeekFunction",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.date().day_of_week_name().alias(\"Day Of Week Name\")], (f.date().day_of_week_name() != \"Monday\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"day_of_week_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["Day Of Week Name"],"kwargs":{}}]},{"kind":"binary","op":"!=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"day_of_week_name"},"args":[],"kwargs":{}},"right":"Monday"}],"kwargs":{}},
+  "result": "testDayOfWeekFunction.csv",
+  "source": "tests/query/testWithFunction.pure::testDayOfWeekFunction",
+  "legend_sql": "testDayOfWeekFunction.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the name of the day as formatdatetime(x, 'EEEE'); the finder writes DAYNAME(x), which is the same name"
+  }
+}

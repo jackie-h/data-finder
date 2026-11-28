@@ -1,0 +1,10 @@
+{
+  "name": "testToOneJoinTreeNodesForFilterAndProjectMerge",
+  "finder": "SynonymFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.name(), f.product().name()], f.product().name().eq(\"Firm C\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Firm C"],"kwargs":{}}],"kwargs":{}},
+  "result": "testToOneJoinTreeNodesForFilterAndProjectMerge.csv",
+  "source": "pureToSQLQuery/tests/testMergeRules.pure::testToOneJoinTreeNodesForFilterAndProjectMerge",
+  "legend_sql": "testToOneJoinTreeNodesForFilterAndProjectMerge.legend.sql"
+}

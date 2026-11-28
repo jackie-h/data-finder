@@ -1,0 +1,1 @@
+select "root".tradeDate as "date" from tradeTable as "root" where "root".tradeDate = dateadd(day, case when (2 - extract(dow from DATE'2014-12-04')) > 0 then (2 - extract(dow from DATE'2014-12-04')) - 7 else 2 - extract(dow from DATE'2014-12-04') end, DATE'2014-12-04')

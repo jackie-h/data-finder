@@ -1,0 +1,10 @@
+{
+  "name": "testNotIn",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name()], f.first_name().is_not_in([\"John\", \"Peter\"]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"is_not_in"},"args":[{"kind":"list","items":["John","Peter"]}],"kwargs":{}}],"kwargs":{}},
+  "result": "testNotIn.csv",
+  "source": "functions/tests/projection/testIn.pure::testNotIn",
+  "legend_sql": "testNotIn.legend.sql"
+}

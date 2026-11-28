@@ -1,0 +1,28 @@
+{
+  "data": {
+    "X0": "union_chained_X0.csv",
+    "X1": "union_chained_X1.csv",
+    "X2": "union_chained_X2.csv",
+    "X3": "union_chained_X3.csv",
+    "Y0": "union_chained_Y0.csv",
+    "Y1": "union_chained_Y1.csv",
+    "Y2": "union_chained_Y2.csv",
+    "Y3": "union_chained_Y3.csv",
+    "Z0": "union_chained_Z0.csv",
+    "Z1": "union_chained_Z1.csv",
+    "Z2": "union_chained_Z2.csv",
+    "Z3": "union_chained_Z3.csv",
+    "A": "union_chained_A.csv",
+    "B": "union_chained_B.csv",
+    "C": "union_chained_C.csv",
+    "D": "union_chained_D.csv",
+    "E": "union_chained_E.csv",
+    "F": "union_chained_F.csv",
+    "G": "union_chained_G.csv",
+    "H": "union_chained_H.csv",
+    "I": "union_chained_I.csv",
+    "J": "union_chained_J.csv",
+    "K": "union_chained_K.csv",
+    "L": "union_chained_L.csv"
+  }
+}

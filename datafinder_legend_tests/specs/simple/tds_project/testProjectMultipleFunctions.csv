@@ -1,0 +1,9 @@
+first_name,const,name_length
+String,String,Integer
+Peter,Hello,5
+John,Hello,4
+John,Hello,4
+Anthony,Hello,7
+Fabrice,Hello,7
+Oliver,Hello,6
+David,Hello,5

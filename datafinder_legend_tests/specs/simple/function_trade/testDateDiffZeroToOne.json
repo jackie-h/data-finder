@@ -1,0 +1,13 @@
+{
+  "name": "testDateDiffZeroToOne",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.date().diff_days(f.settlement_date_time())], f.id_().is_in([9, 10]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"diff_days"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"settlement_date_time"},"args":[],"kwargs":{}}],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[9,10]}],"kwargs":{}}],"kwargs":{}},
+  "result": "testDateDiffZeroToOne.csv",
+  "source": "functions/tests/projection/testFunction.pure::testDateDiffZeroToOne",
+  "legend_sql": "testDateDiffZeroToOne.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the days between two dates as datediff(day, a, b); the finder's SQL is Postgres, where it is CAST(b AS DATE) - CAST(a AS DATE), which counts the same days"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleConcatenate",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name().alias(\"lastName\")]).concatenate(f.find_all([f.last_name().alias(\"lastName\")]), all=True)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["lastName"],"kwargs":{}}]}],"kwargs":{}},"name":"concatenate"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["lastName"],"kwargs":{}}]}],"kwargs":{}}],"kwargs":{"all":true}},
+  "result": "testSimpleConcatenate.csv",
+  "source": "tds/tests/testTDSConcatenate.pure::testSimpleConcatenate",
+  "legend_sql": "testSimpleConcatenate.legend.sql"
+}

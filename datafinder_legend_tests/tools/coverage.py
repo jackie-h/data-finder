@@ -2,7 +2,7 @@
 
 Usage: uv run datafinder_legend_tests/tools/coverage.py [--missing] [path-prefix]
 
-Compares the catalogue of Legend tests (extract_legend.py) with the ``source`` of every expectation in the specs.
+Compares the catalogue of Legend tests (extract_legend.py) with the ``source`` of every ported spec (in its JSON) and of every unsupported expectation (in the Python).
 Unsupported expectations count as recorded, not ported. Only tests that project and assert SQL are counted.
 """
 from __future__ import annotations
@@ -25,7 +25,8 @@ from datafinder_examples_tests.spec import FinderSpec  # noqa: E402
 
 def ported_sources() -> dict[str, str]:
     """source -> 'ported' | 'unsupported' | 'deliberate' (not supported on purpose)"""
-    found: dict[str, str] = {}
+    from datafinder_legend_tests.legend_files import files, ported_specs
+    found: dict[str, str] = {located_source(l): "ported" for l in ported_specs()}
     for mod in pkgutil.walk_packages(datafinder_legend_tests.__path__, "datafinder_legend_tests."):
         if not mod.name.endswith("_specs"):
             continue
@@ -34,9 +35,15 @@ def ported_sources() -> dict[str, str]:
             if isinstance(value, FinderSpec):
                 for e in value.expectations:
                     reason = e.skip_backends.get("duckdb", "")
-                    status = ("deliberate" if "deliberately not supported" in reason else "unsupported") if reason.startswith("unsupported") else "ported"
-                    found[e.source] = status
+                    if reason.startswith("unsupported") and e.source not in found:  # a test that is ported for one mapping and recorded for another is ported
+                        found[e.source] = "deliberate" if "deliberately not supported" in reason else "unsupported"
     return found
+
+
+def located_source(located) -> str:
+    """The Legend test a ported spec is of: its ``source`` in the JSON of the spec."""
+    from datafinder_legend_tests.legend_files import files
+    return files(located).source
 
 
 def main(argv: list[str]) -> None:

@@ -1,0 +1,10 @@
+{
+  "name": "testProjectDistinctMappingWithDistinctInJoin",
+  "finder": "ClassificationFinder",
+  "mapping": "tests/mapping/distinct/distinct_join_mapping.md",
+  "query_text": "f.find_all([f.name(), f.income_functions().name().alias(\"incomeFunction\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"income_functions"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["incomeFunction"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectDistinctMappingWithDistinctInJoin.csv",
+  "source": "tests/mapping/distinct/testDistinct.pure::testProjectDistinctMappingWithDistinctInJoin",
+  "legend_sql": "testProjectDistinctMappingWithDistinctInJoin.legend.sql"
+}

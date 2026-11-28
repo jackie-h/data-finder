@@ -1,0 +1,10 @@
+{
+  "name": "otherwiseTestFilter",
+  "finder": "ProductFinder",
+  "mapping": "tests/mapping/embedded/embedded_mapping.md",
+  "query_text": "f.find_all([f.name(), f.bond_details().type_()], f.bond_details().type_().eq(\"5 years\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}},"name":"eq"},"args":["5 years"],"kwargs":{}}],"kwargs":{}},
+  "result": "otherwiseTestFilter.csv",
+  "source": "tests/mapping/embedded/testEmbeddedOtherwiseMapping.pure::otherwiseTestFilter",
+  "legend_sql": "otherwiseTestFilter.legend.sql"
+}

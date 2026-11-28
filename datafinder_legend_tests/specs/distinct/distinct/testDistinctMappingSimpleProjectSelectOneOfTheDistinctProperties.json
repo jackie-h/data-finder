@@ -1,0 +1,10 @@
+{
+  "name": "testDistinctMappingSimpleProjectSelectOneOfTheDistinctProperties",
+  "finder": "IncomeFunctionFinder",
+  "mapping": "tests/mapping/distinct/distinct_mapping.md",
+  "query_text": "f.find_all([f.name()]).order_by(f.name().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testDistinctMappingSimpleProjectSelectOneOfTheDistinctProperties.csv",
+  "source": "tests/mapping/distinct/testDistinct.pure::testDistinctMappingSimpleProjectSelectOneOfTheDistinctProperties",
+  "legend_sql": "testDistinctMappingSimpleProjectSelectOneOfTheDistinctProperties.legend.sql"
+}

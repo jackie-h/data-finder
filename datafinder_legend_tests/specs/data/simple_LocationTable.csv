@@ -1,0 +1,14 @@
+id,personId,place,date
+1,1,New York,2014-12-01
+2,1,Hoboken,2014-12-01
+3,2,New York,2014-12-01
+4,2,Hampton,2014-12-01
+5,3,New York,2014-12-01
+6,3,Jersey City,2014-12-01
+7,4,New York,2014-12-01
+8,4,Jersey City,2014-12-01
+9,5,San Fransisco,2014-12-01
+10,5,Paris,2014-12-01
+11,6,Hong Kong,2014-12-01
+12,6,London,2014-12-01
+13,7,New York,2014-12-01

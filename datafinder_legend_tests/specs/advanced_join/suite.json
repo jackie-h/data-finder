@@ -1,0 +1,7 @@
+{
+  "data": {
+    "PersonTable": "advanced_join_PersonTable.csv",
+    "FirmTable": "advanced_join_FirmTable.csv",
+    "firmPersonBridgeTable": "advanced_join_firmPersonBridgeTable.csv"
+  }
+}

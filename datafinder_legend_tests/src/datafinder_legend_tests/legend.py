@@ -6,6 +6,17 @@ from datafinder_examples_tests.spec import TestExpectation
 BACKEND = "duckdb"
 
 # Differences from Legend that the strict comparison reports. The SQL means the same; the text does not match.
+NULL_ORDERING = (
+    "Legend runs its tests on H2 with the null ordering HIGH: a missing value is the largest, so it comes first when the order is descending and last when it is "
+    "ascending; the finder sorts a missing value as the smallest. The rows are the same, and only where a missing value is among them differs"
+)
+TIMESTAMP_NANOSECONDS = (
+    "the data has a timestamp to the nanosecond (15:22:23.123456789), which H2 keeps and DuckDB rounds down to the microsecond, so a filter on its last digits "
+    "finds a row in Legend that the finder does not"
+)
+DATE_LITERAL_AS_TEXT = (
+    "Legend's H2 form of the SQL writes the date literal as the text '2016-08-10', so its column is text; the finder's is a date"
+)
 SUB_AGGREGATION_SHAPE = (
     "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the "
     "aggregate is grouped by the root explicitly, which returns the same rows"
@@ -24,6 +35,7 @@ RESTRICT_AFTER_GROUP_BY = (
 )
 # Known-gap keys are backend names. This one marks a gap in the rows a query returns rather than in its SQL.
 ROWS = f"{BACKEND}/rows"
+NULL_ORDER = f"{BACKEND}/null_order"
 
 TYPED_DATE_LITERAL = (
     "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes "
@@ -248,10 +260,9 @@ def _unsupported_query(finder):
     raise NotImplementedError
 
 
-def ported(name: str, source: str, legend_sql: str, query, **kwargs) -> TestExpectation:
-    """A SQL-only expectation: ``query`` must produce SQL equivalent to what Legend asserts."""
-    return TestExpectation(name=name, query=query, source=source,
-                           equivalent_sql={BACKEND: legend_sql}, **kwargs)
+def ported(name: str, query) -> TestExpectation:
+    """A ported Legend test: the query that must give the rows, and the SQL, that Legend's test gives. They are in the files of the spec (legend_files.py)."""
+    return TestExpectation(name=name, query=query)
 
 
 QUALIFIED_PROPERTIES = (

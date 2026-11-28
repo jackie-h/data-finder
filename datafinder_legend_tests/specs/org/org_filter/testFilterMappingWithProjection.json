@@ -1,0 +1,13 @@
+{
+  "name": "testFilterMappingWithProjection",
+  "finder": "OrgFinder",
+  "mapping": "tests/mapping/filter/org_filter_mapping.md",
+  "query_text": "f.find_all([f.name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testFilterMappingWithProjection.csv",
+  "source": "tests/mapping/filter/testFilterMappingTree.pure::testFilterMappingWithProjection",
+  "legend_sql": "testFilterMappingWithProjection.legend.sql",
+  "known_gaps": {
+    "duckdb": "a class mapping ~filter is a query here, which is read as a derived table; Legend adds its condition to the WHERE of the query that reads the class, so the finder has one more level of subselect, which keeps the same rows"
+  }
+}

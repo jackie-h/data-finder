@@ -1,0 +1,10 @@
+{
+  "name": "testMilestoningColumnProjectionForRoot",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(None, None, [f.id_().alias(\"id\"), f.business_from().alias(\"from\"), f.business_thru().alias(\"thru\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["id"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"business_from"},"args":[],"kwargs":{}},"name":"alias"},"args":["from"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"business_thru"},"args":[],"kwargs":{}},"name":"alias"},"args":["thru"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMilestoningColumnProjectionForRoot.csv",
+  "source": "milestoning/tests/testMilestoningColumnProjection.pure::testMilestoningColumnProjectionForRoot",
+  "legend_sql": "testMilestoningColumnProjectionForRoot.legend.sql"
+}

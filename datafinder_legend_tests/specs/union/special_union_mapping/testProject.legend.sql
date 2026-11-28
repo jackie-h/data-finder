@@ -1,0 +1,1 @@
+select "unionalias_0"."lastName" as "lastName" from (select "root".lastName_s1 as "lastName" from PersonSet1 as "root" union all select "root".lastName_s2 as "lastName" from PersonSet2 as "root") as "unionalias_0"

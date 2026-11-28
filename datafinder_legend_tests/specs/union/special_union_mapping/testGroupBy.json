@@ -1,0 +1,13 @@
+{
+  "name": "testGroupBy",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/union/union_mapping.md",
+  "query_text": "f.find_all([f.firm().legal_name().alias(\"Firm\"), f.last_name().count().alias(\"EmployeeCount\")]).group_by(f.firm().legal_name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["Firm"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}},"name":"alias"},"args":["EmployeeCount"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testGroupBy.csv",
+  "source": "tests/mapping/union/testSpecialUnionMapping.pure::testGroupBy",
+  "legend_sql": "testGroupBy.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects only the columns the query reads from each set and writes a filter or a join on the union into each of its selects; the finder's union selects each set's key columns and its set id, and the filter and the join are over the union, which keeps the same rows"
+  }
+}

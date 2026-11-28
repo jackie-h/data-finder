@@ -1,0 +1,10 @@
+{
+  "name": "testGroupByEmptyColsTerminalOperation",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name().count()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testGroupByEmptyColsTerminalOperation.csv",
+  "source": "functions/tests/testModelGroupBy.pure::testGroupByEmptyColsTerminalOperation",
+  "legend_sql": "testGroupByEmptyColsTerminalOperation.legend.sql"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "testRestrictDistinct_JoinCutDown_ProjectFunctions",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name()]).distinct()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},
+  "result": "testRestrictDistinct_JoinCutDown_ProjectFunctions.csv",
+  "source": "tds/tests/testTDSRestrictDistinct.pure::testRestrictDistinct_JoinCutDown_ProjectFunctions",
+  "legend_sql": "testRestrictDistinct_JoinCutDown_ProjectFunctions.legend.sql"
+}

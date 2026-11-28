@@ -1,0 +1,10 @@
+{
+  "name": "testTargetViewPropertyQueryWithInnerJoinClassMappingViewFilter",
+  "finder": "FirmFinder",
+  "mapping": "tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_target_view_mapping.md",
+  "query_text": "f.find_all([f.employees().first_name().alias(\"pnl\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["pnl"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testTargetViewPropertyQueryWithInnerJoinClassMappingViewFilter.csv",
+  "source": "tests/mapping/classMappingFilterWithInnerJoin/testClassMappingFilterWithInnerJoin.pure::testTargetViewPropertyQueryWithInnerJoinClassMappingViewFilter",
+  "legend_sql": "testTargetViewPropertyQueryWithInnerJoinClassMappingViewFilter.legend.sql"
+}

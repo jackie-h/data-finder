@@ -1,0 +1,1 @@
+select "persontable_0".FIRSTNAME as "firstname", "root".LEGALNAME as "firm", "persontable_0".LASTNAME as "lastname" from firmTable as "root" left outer join firmPersonBridgeTable as "firmpersonbridgetable_0" on ("root".ID = "firmpersonbridgetable_0".FIRM_ID) left outer join personTable as "persontable_0" on ("persontable_0".ID = "firmpersonbridgetable_0".PERSON_ID)

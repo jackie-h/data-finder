@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoningFiltersNotPropogatedFromAllToNonTemporalClassMappedToTemporalTable",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/propagation_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.id_().alias(\"name\"), f.new_activity().created_by().alias(\"classificationType\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"new_activity"},"args":[],"kwargs":{}},"name":"created_by"},"args":[],"kwargs":{}},"name":"alias"},"args":["classificationType"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMilestoningFiltersNotPropogatedFromAllToNonTemporalClassMappedToTemporalTable.csv",
+  "source": "milestoning/tests/testMilestoningContextPropagation.pure::testMilestoningFiltersNotPropogatedFromAllToNonTemporalClassMappedToTemporalTable",
+  "legend_sql": "testMilestoningFiltersNotPropogatedFromAllToNonTemporalClassMappedToTemporalTable.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

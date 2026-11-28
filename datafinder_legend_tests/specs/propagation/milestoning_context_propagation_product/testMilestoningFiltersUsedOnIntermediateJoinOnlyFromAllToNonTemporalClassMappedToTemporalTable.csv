@@ -1,0 +1,4 @@
+name,classificationType
+Integer,String[0..1]
+2,smith
+3,

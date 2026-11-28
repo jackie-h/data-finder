@@ -1,0 +1,8 @@
+id,filterVal,parentId,name
+1,4,-1,ROOT
+2,4,1,Firm X
+3,4,1,Firm A
+4,4,2,Securities
+5,4,2,Banking
+6,4,2,Federation
+7,6,2,ShouldNotBeDisplayed

@@ -33,6 +33,11 @@
 - To add a spec: write the `TestExpectation(name, query)`, run `uv run datafinder_examples/tools/write_spec_files.py` (it writes the JSON, and keeps what else the JSON has), write the CSV by hand, from the values you worked out, and add `"sql": {"duckdb": "<name>.duckdb.sql"}` to the JSON for a spec whose SQL matters. Run the tests with `DATAFINDER_UPDATE_SQL=1` to write the `.sql` files from the engine, and read them: they are a record of the SQL, so a result is checked by the CSV and never by the SQL. A test fails when a query no longer matches its JSON, or a spec has no file or a file no spec.
 - A query is recorded by running its lambda against a stand-in for the finder (`query_json.py`), so it must be built from calls of the finder API and not branch on a value of the query.
 
+### Legend ports
+
+- A port of a legend-engine test (`datafinder_legend_tests`) is also files, in `datafinder_legend_tests/specs/<suite>/<group>/`, which are the master of what it expects: `<name>.json` (the query recorded from the Python, the Legend test it ports, and `known_gaps`, the differences of the finder from Legend with their reasons), `<name>.csv` (the rows Legend's test gives) and `<name>.legend.sql` (the SQL Legend's test asserts, which the finder's SQL is compared with, ignoring aliases and quoting). The Python holds only `ported("testName", lambda f: ...)`; what is not yet ported, or never will be, stays in Python as `unsupported(...)` and `not_supported(...)` with Legend's SQL and the reason. A suite is the data a mapping runs on (Legend's test data, as a `schema.sql` and a CSV for each table).
+- The rows are Legend's own, never what the finder returned: Legend's SQL run on H2 as Legend runs it (`tools/h2.py`; Java and the H2 jar in `~/.m2` are needed to write files, not to run the tests), or the rows its test asserts. To add a port: write the `ported(...)` call in the spec module (whose docstring names the Pure file), run `uv run datafinder_legend_tests/tools/write_legend_files.py new`, read what it wrote, and add a `known_gaps` entry to the JSON for a difference that is understood. `json` writes the JSON again after a query changes; a test fails when it differs from the Python.
+
 ## Git Workflow
 
 - Create a branch for each feature or bug fix before changing files.

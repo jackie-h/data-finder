@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleFilter",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"name\")], f.first_name().eq(\"John\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["John"],"kwargs":{}}],"kwargs":{}},
+  "result": "testSimpleFilter.csv",
+  "source": "tds/tests/testTableToTDS.pure::testSimpleFilter",
+  "legend_sql": "testSimpleFilter.legend.sql"
+}

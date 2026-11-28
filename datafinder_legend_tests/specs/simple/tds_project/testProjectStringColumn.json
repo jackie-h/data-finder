@@ -1,0 +1,10 @@
+{
+  "name": "testProjectStringColumn",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.first_name().alias(\"name_again\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name_again"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectStringColumn.csv",
+  "source": "tds/tests/testTDSProject.pure::testProjectStringColumn",
+  "legend_sql": "testProjectStringColumn.legend.sql"
+}

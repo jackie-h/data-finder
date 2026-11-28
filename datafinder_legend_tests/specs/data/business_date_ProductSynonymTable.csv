@@ -1,0 +1,7 @@
+prodId,name,synonym,type,createdBy,from_z,thru_z
+1,ProductName1,GS-Mod-S1,STOCK,Scottd,2015-08-26,2015-09-26
+1,ProductName1,GS-Mod-S2,STOCK,Scottd,2015-09-26,2015-08-16
+2,ProductName2,GS-Mod-S0,CUSIP,smith,2015-01-01,2015-10-15
+2,ProductName2,GS-Mod-S1,CUSIP,smith,2015-08-15,9999-12-31
+2,ProductName2,GS-Mod-S2,CUSIP,smith,2015-08-15,2015-10-17
+2,ProductName2,GS-Mod-S3,CUSIP,smith,2015-10-17,9999-12-31

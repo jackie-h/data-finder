@@ -1,0 +1,10 @@
+{
+  "name": "testDenormWithComplexFilter",
+  "finder": "BondDetailFinder",
+  "mapping": "tests/mapping/embedded/inline_bond_detail_mapping.md",
+  "query_text": "f.find_all([f.description(), f.issuer().address().name()], f.issuer().address().name().ends_with(\"i1\").and_(f.description().starts_with(\"Bond\")))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"description"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"issuer"},"args":[],"kwargs":{}},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"issuer"},"args":[],"kwargs":{}},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"ends_with"},"args":["i1"],"kwargs":{}},"name":"and_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"description"},"args":[],"kwargs":{}},"name":"starts_with"},"args":["Bond"],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},
+  "result": "testDenormWithComplexFilter.csv",
+  "source": "tests/mapping/embedded/testInlineEmbeddedNested.pure::testDenormWithComplexFilter",
+  "legend_sql": "testDenormWithComplexFilter.legend.sql"
+}

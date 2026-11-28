@@ -1,0 +1,10 @@
+{
+  "name": "testSliceAfterLimit",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.age().alias(\"age\")]).order_by(f.age().ascending()).limit(2).slice(2, 100)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"alias"},"args":["age"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"limit"},"args":[2],"kwargs":{}},"name":"slice"},"args":[2,100],"kwargs":{}},
+  "result": "testSliceAfterLimit.csv",
+  "source": "tds/tests/testTDSProject.pure::testSliceAfterLimit",
+  "legend_sql": "testSliceAfterLimit.legend.sql"
+}

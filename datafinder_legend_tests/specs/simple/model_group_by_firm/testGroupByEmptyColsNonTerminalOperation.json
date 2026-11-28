@@ -1,0 +1,10 @@
+{
+  "name": "testGroupByEmptyColsNonTerminalOperation",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name().count().alias(\"Firm Count\")]).filter(lambda r: (r.Firm Count > 10))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}},"name":"alias"},"args":["Firm Count"],"kwargs":{}}]}],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"binary","op":">","left":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"Firm Count"},"right":10}}],"kwargs":{}},
+  "result": "testGroupByEmptyColsNonTerminalOperation.csv",
+  "source": "functions/tests/testModelGroupBy.pure::testGroupByEmptyColsNonTerminalOperation",
+  "legend_sql": "testGroupByEmptyColsNonTerminalOperation.legend.sql"
+}

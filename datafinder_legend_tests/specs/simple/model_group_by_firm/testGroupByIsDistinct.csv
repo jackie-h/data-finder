@@ -1,0 +1,6 @@
+LegalName,FirstNameDistinctCount,FirstNameCount,IsDistinctFirstName,LastNameDistinctCount,LastNameCount,IsDistinctLastName
+String,Integer,Integer,Boolean,Integer,Integer,Boolean
+Firm X,3,4,false,4,4,true
+Firm C,1,1,true,1,1,true
+Firm B,1,1,true,1,1,true
+Firm A,1,1,true,1,1,true

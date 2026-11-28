@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoningFilterPropagationThroughFilter",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-08-15\", None, [f.name()], f.orders(id=1).exists())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-08-15",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"orders"},"args":[],"kwargs":{"id":1}},"name":"exists"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testMilestoningFilterPropagationThroughFilter.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestoningFilterPropagationThroughFilter",
+  "legend_sql": "testMilestoningFilterPropagationThroughFilter.legend.sql",
+  "known_gaps": {
+    "duckdb": "when a query only filters on a to-many step, Legend writes `not (not exists (select 1 ... where child.fk = root.id))`; the finder joins a DISTINCT sub-select of the child's join column and tests it is not null, which returns the same rows"
+  }
+}

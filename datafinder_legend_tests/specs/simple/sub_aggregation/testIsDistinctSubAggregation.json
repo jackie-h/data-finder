@@ -1,0 +1,13 @@
+{
+  "name": "testIsDistinctSubAggregation",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name(), (f.employees().first_name().count_distinct() == f.employees().first_name().count()).alias(\"IsDistinctFirstName\"), (f.employees().last_name().count_distinct() == f.employees().last_name().count()).alias(\"IsDistinctLastName\")]).order_by(f.legal_name().descending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"==","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},"name":"count_distinct"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}}},"name":"alias"},"args":["IsDistinctFirstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"==","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"count_distinct"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}}},"name":"alias"},"args":["IsDistinctLastName"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"descending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testIsDistinctSubAggregation.csv",
+  "source": "functions/tests/projection/testAggregation.pure::testIsDistinctSubAggregation",
+  "legend_sql": "testIsDistinctSubAggregation.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the aggregate is grouped by the root explicitly, which returns the same rows"
+  }
+}

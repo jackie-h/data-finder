@@ -1,0 +1,1 @@
+select "root".settlementDateTime as "settlementDateTime" from tradeTable as "root" where "root".settlementDateTime is not null and "root".settlementDateTime > dateadd(microsecond, 123456, TIMESTAMP'2014-12-04 15:22:23') and "root".settlementDateTime is not null and "root".settlementDateTime < dateadd(microsecond, 123457, TIMESTAMP'2014-12-04 15:22:23')

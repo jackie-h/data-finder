@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleFunctionWithTwoToManyMap",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name(), f.employees().first_name(), f.employees().last_name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testSimpleFunctionWithTwoToManyMap.csv",
+  "source": "functions/tests/projection/testFunction.pure::testSimpleFunctionWithTwoToManyMap",
+  "legend_sql": "testSimpleFunctionWithTwoToManyMap.legend.sql"
+}

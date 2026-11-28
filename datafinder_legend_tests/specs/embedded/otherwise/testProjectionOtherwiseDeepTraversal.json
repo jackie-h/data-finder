@@ -1,0 +1,10 @@
+{
+  "name": "testProjectionOtherwiseDeepTraversal",
+  "finder": "ProductFinder",
+  "mapping": "tests/mapping/embedded/embedded_mapping.md",
+  "query_text": "f.find_all([f.bond_details().holder().name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"holder"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectionOtherwiseDeepTraversal.csv",
+  "source": "tests/mapping/embedded/testEmbeddedOtherwiseMapping.pure::testProjectionOtherwiseDeepTraversal",
+  "legend_sql": "testProjectionOtherwiseDeepTraversal.legend.sql"
+}

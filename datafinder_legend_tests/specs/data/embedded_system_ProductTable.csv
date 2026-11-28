@@ -1,0 +1,5 @@
+id,name,type,exchange,referenceSystemName,classificationSystemId,from_z,thru_z
+1,ProductName,STOCK,ISE,SYS1,1,2015-08-15,2015-08-26
+2,ProductName1,STOCK,LNSE,SYS1,1,2015-08-26,2015-10-16
+2,ProductName2,STOCK,LNSE,SYS1,1,2015-10-16,9999-12-31
+3,ProductName3,OPTION,ISE,SYS1,1,2015-08-26,9999-12-31

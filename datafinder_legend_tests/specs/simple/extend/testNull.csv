@@ -1,0 +1,9 @@
+firstName,isNull,isNotNull
+String,Boolean,Boolean
+Peter,false,true
+John,false,true
+John,false,true
+Anthony,false,true
+Fabrice,false,true
+Oliver,false,true
+David,false,true

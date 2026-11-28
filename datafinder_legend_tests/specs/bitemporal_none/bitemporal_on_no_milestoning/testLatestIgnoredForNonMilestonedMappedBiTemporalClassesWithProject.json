@@ -1,0 +1,10 @@
+{
+  "name": "testLatestIgnoredForNonMilestonedMappedBiTemporalClassesWithProject",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/bitemporal_none_mapping.md",
+  "query_text": "f.find_all([f.bi_temporal_product().type_()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bi_temporal_product"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testLatestIgnoredForNonMilestonedMappedBiTemporalClassesWithProject.csv",
+  "source": "milestoning/tests/testLatestDateMilestoning.pure::testLatestIgnoredForNonMilestonedMappedBiTemporalClassesWithProject",
+  "legend_sql": "testLatestIgnoredForNonMilestonedMappedBiTemporalClassesWithProject.legend.sql"
+}

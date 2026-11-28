@@ -1,0 +1,7 @@
+{
+  "data": {
+    "ProductTable": "embedded_system_ProductTable.csv",
+    "ProductClassificationSystemTable": "embedded_system_ProductClassificationSystemTable.csv",
+    "SystemTable": "embedded_system_SystemTable.csv"
+  }
+}

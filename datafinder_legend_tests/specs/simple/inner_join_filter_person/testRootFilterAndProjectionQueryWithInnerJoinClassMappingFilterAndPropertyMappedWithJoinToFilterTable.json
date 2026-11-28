@@ -1,0 +1,13 @@
+{
+  "name": "testRootFilterAndProjectionQueryWithInnerJoinClassMappingFilterAndPropertyMappedWithJoinToFilterTable",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_mapping.md",
+  "query_text": "f.find_all([f.first_name()], (f.age() > 20))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"right":20}],"kwargs":{}},
+  "result": "testRootFilterAndProjectionQueryWithInnerJoinClassMappingFilterAndPropertyMappedWithJoinToFilterTable.csv",
+  "source": "tests/mapping/classMappingFilterWithInnerJoin/testClassMappingFilterWithInnerJoin.pure::testRootFilterAndProjectionQueryWithInnerJoinClassMappingFilterAndPropertyMappedWithJoinToFilterTable",
+  "legend_sql": "testRootFilterAndProjectionQueryWithInnerJoinClassMappingFilterAndPropertyMappedWithJoinToFilterTable.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a filter on the class both outside and inside the derived table that holds the class mapping's ~filter; the finder writes it once, outside, which keeps the same rows"
+  }
+}

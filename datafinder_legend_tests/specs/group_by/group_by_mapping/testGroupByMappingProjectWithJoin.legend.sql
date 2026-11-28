@@ -1,0 +1,1 @@
+select "root".GSN as "gsn", "product_0".DESCRIPTION as "description" from TRADE as "root" left outer join PRODUCT as "product_0" on ("root".PRODUCT_ID = "product_0".ID) group by "root".ACC_NUM, "root".PRODUCT_ID, "root".GSN order by "gsn" asc

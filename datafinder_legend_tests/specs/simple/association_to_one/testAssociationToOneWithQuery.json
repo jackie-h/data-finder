@@ -1,0 +1,10 @@
+{
+  "name": "testAssociationToOneWithQuery",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.firm().legal_name()], f.firm().legal_name().eq(\"Firm X\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Firm X"],"kwargs":{}}],"kwargs":{}},
+  "result": "testAssociationToOneWithQuery.csv",
+  "source": "functions/tests/projection/testAssociationToOne.pure::testAssociationToOneWithQuery",
+  "legend_sql": "testAssociationToOneWithQuery.legend.sql"
+}

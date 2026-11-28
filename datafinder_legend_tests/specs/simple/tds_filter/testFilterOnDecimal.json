@@ -1,0 +1,13 @@
+{
+  "name": "testFilterOnDecimal",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([constant(1.0)], constant(1.0).eq(2.0))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[1.0],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[1.0],"kwargs":{}},"name":"eq"},"args":[2.0],"kwargs":{}}],"kwargs":{}},
+  "result": "testFilterOnDecimal.csv",
+  "source": "tds/tests/testTDSFilter.pure::testFilterOnDecimal",
+  "legend_sql": "testFilterOnDecimal.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend casts a decimal literal, cast(1.0 as Decimal(32,16)); the finder writes the literal"
+  }
+}

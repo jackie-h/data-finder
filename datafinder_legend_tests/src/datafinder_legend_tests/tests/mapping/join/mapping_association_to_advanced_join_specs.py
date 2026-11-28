@@ -5,7 +5,7 @@ Three are ported, on the mappings below. The rest are recorded as unsupported: t
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import ported, unsupported, QUALIFIED_PROPERTIES, not_supported
+from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported
 
 _SRC = "tests/mapping/join/testMappingAssociationToAdvancedJoin.pure"
 
@@ -14,12 +14,8 @@ ADVANCED_JOIN_PERSON_SPECS = FinderSpec(
     finder_name="PersonFinder",
     mapping_file="tests/mapping/join/advanced_join_mapping.md",
     expectations=[
-        ported("testProjectOfTypeMadeOfMultipleJoinsOnlyIncludesJoinsRequiredForProjectedColumns", f"{_SRC}::testProjectOfTypeMadeOfMultipleJoinsOnlyIncludesJoinsRequiredForProjectedColumns",
-               'select "root".FIRSTNAME as "firstName" from personTable as "root"',
-               lambda f: f.find_all([f.first_name()])),
-        ported("testProjectOfTypeMadeOfMultipleJoinsWithFilterOnlyIncludesJoinsRequiredForProjectedColumns", f"{_SRC}::testProjectOfTypeMadeOfMultipleJoinsWithFilterOnlyIncludesJoinsRequiredForProjectedColumns",
-               'select "root".FIRSTNAME as "firstName" from personTable as "root" where "root".FIRSTNAME = \'John\'',
-               lambda f: f.find_all([f.first_name()], f.first_name().eq("John"))),
+        ported("testProjectOfTypeMadeOfMultipleJoinsOnlyIncludesJoinsRequiredForProjectedColumns", lambda f: f.find_all([f.first_name()])),
+        ported("testProjectOfTypeMadeOfMultipleJoinsWithFilterOnlyIncludesJoinsRequiredForProjectedColumns", lambda f: f.find_all([f.first_name()], f.first_name().eq("John"))),
     ],
 )
 
@@ -27,9 +23,7 @@ CHAINED_JOINS_FIRM_SPECS = FinderSpec(
     finder_name="FirmFinder",
     mapping_file="tests/mapping/join/chained_joins_mapping.md",
     expectations=[
-        ported("testChainedOuterJoinsMerge", f"{_SRC}::testChainedOuterJoinsMerge",
-               'select "persontable_0".FIRSTNAME as "firstname", "root".LEGALNAME as "firm", "persontable_0".LASTNAME as "lastname" from firmTable as "root" left outer join firmPersonBridgeTable as "firmpersonbridgetable_0" on ("root".ID = "firmpersonbridgetable_0".FIRM_ID) left outer join personTable as "persontable_0" on ("persontable_0".ID = "firmpersonbridgetable_0".PERSON_ID)',
-               lambda f: f.find_all([f.employees().first_name(), f.legal_name(), f.employees().last_name()])),
+        ported("testChainedOuterJoinsMerge", lambda f: f.find_all([f.employees().first_name(), f.legal_name(), f.employees().last_name()])),
     ],
 )
 

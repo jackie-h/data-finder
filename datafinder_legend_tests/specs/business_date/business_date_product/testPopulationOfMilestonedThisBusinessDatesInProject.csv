@@ -1,0 +1,4 @@
+name,classificationType
+String,String[0..1]
+ProductName2,STOCK
+ProductName3,

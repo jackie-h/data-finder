@@ -1,0 +1,9 @@
+personID,personName,eID,firmName,fID
+Integer,String,Integer,String[0..1],Integer[0..1]
+1,Smith,1,,
+2,Johnson,1,,
+3,Hill,1,,
+4,Allen,1,,
+5,Roberts,2,,
+6,Hill,3,,
+7,Harris,4,,

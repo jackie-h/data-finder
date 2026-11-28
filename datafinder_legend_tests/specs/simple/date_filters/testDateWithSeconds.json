@@ -1,0 +1,13 @@
+{
+  "name": "testDateWithSeconds",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.settlement_date_time()], (f.settlement_date_time() > datetime('2014-12-04T15:22:24')))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"settlement_date_time"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"settlement_date_time"},"args":[],"kwargs":{}},"right":{"kind":"datetime","value":"2014-12-04T15:22:24"}}],"kwargs":{}},
+  "result": "testDateWithSeconds.csv",
+  "source": "functions/tests/projection/testDateFilters.pure::testDateWithSeconds",
+  "legend_sql": "testDateWithSeconds.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

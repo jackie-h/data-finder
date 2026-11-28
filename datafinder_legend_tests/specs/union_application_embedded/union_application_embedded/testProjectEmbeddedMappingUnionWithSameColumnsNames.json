@@ -1,0 +1,13 @@
+{
+  "name": "testProjectEmbeddedMappingUnionWithSameColumnsNames",
+  "finder": "ApplicationFinder",
+  "mapping": "tests/mapping/union/union_application_embedded_mapping.md",
+  "query_text": "f.find_all([f.date().alias(\"date\"), f.applicant().nick_name().alias(\"applicant.name\"), f.firm().nick_name().alias(\"firm.name\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"alias"},"args":["date"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"applicant"},"args":[],"kwargs":{}},"name":"nick_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["applicant.name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"nick_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firm.name"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectEmbeddedMappingUnionWithSameColumnsNames.csv",
+  "source": "tests/mapping/union/testUnion.pure::testProjectEmbeddedMappingUnionWithSameColumnsNames",
+  "legend_sql": "testProjectEmbeddedMappingUnionWithSameColumnsNames.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

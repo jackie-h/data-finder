@@ -1,0 +1,10 @@
+{
+  "name": "testAllOneSimpleProperty",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testAllOneSimpleProperty.csv",
+  "source": "functions/tests/projection/testSimple.pure::testAllOneSimpleProperty",
+  "legend_sql": "testAllOneSimpleProperty.legend.sql"
+}

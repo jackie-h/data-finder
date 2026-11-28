@@ -1,0 +1,6 @@
+LegalName,IsDistinctFirstName,IsDistinctLastName
+String,Boolean,Boolean
+Firm X,false,true
+Firm C,true,true
+Firm B,true,true
+Firm A,true,true

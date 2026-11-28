@@ -1,0 +1,7 @@
+{
+  "data": {
+    "PRODUCT_DENORM": "embedded_PRODUCT_DENORM.csv",
+    "BOND_DETAIL": "embedded_BOND_DETAIL.csv",
+    "Party": "embedded_Party.csv"
+  }
+}

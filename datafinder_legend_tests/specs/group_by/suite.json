@@ -1,0 +1,7 @@
+{
+  "data": {
+    "TRADE": "group_by_TRADE.csv",
+    "PRODUCT": "group_by_PRODUCT.csv",
+    "PRODUCT_EXPLODED": "group_by_PRODUCT_EXPLODED.csv"
+  }
+}

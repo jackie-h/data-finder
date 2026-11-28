@@ -1,0 +1,13 @@
+{
+  "name": "testMilestonedThisBusinessDateUsedAsParameterToFunctionParametersOfMilestonedQualifiedProperty",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.name(), f.classification(business_date=\"2015-10-17\").exchange(business_date=\"2015-10-17\").name().alias(\"classificationType\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{"business_date":"2015-10-17"}},"name":"exchange"},"args":[],"kwargs":{"business_date":"2015-10-17"}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["classificationType"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMilestonedThisBusinessDateUsedAsParameterToFunctionParametersOfMilestonedQualifiedProperty.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestonedThisBusinessDateUsedAsParameterToFunctionParametersOfMilestonedQualifiedProperty",
+  "legend_sql": "testMilestonedThisBusinessDateUsedAsParameterToFunctionParametersOfMilestonedQualifiedProperty.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads a milestoned table that is joined from another milestoned table through a derived table holding its milestoning filter; the finder puts that filter in the join's ON clause, which keeps the same rows because the join is a left outer join; and a date that is the milestoning date plus a day Legend writes as dateadd(DAY, 1, date), where the finder writes the date it is"
+  }
+}

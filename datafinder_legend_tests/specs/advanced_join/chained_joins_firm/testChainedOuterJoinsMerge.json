@@ -1,0 +1,10 @@
+{
+  "name": "testChainedOuterJoinsMerge",
+  "finder": "FirmFinder",
+  "mapping": "tests/mapping/join/chained_joins_mapping.md",
+  "query_text": "f.find_all([f.employees().first_name(), f.legal_name(), f.employees().last_name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testChainedOuterJoinsMerge.csv",
+  "source": "tests/mapping/join/testMappingAssociationToAdvancedJoin.pure::testChainedOuterJoinsMerge",
+  "legend_sql": "testChainedOuterJoinsMerge.legend.sql"
+}

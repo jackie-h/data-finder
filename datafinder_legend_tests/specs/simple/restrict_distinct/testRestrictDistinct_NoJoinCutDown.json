@@ -1,0 +1,10 @@
+{
+  "name": "testRestrictDistinct_NoJoinCutDown",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.firm().legal_name(), f.last_name()]).distinct()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},
+  "result": "testRestrictDistinct_NoJoinCutDown.csv",
+  "source": "tds/tests/testTDSRestrictDistinct.pure::testRestrictDistinct_NoJoinCutDown",
+  "legend_sql": "testRestrictDistinct_NoJoinCutDown.legend.sql"
+}

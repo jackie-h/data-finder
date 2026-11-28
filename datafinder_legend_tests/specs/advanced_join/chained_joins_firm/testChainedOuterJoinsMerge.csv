@@ -1,0 +1,9 @@
+firstname,firm,lastname
+String[0..1],String,String[0..1]
+Peter,Firm X,Smith
+John,Firm X,Johnson
+John,Firm X,Hill
+Anthony,Firm X,Allen
+Fabrice,Firm A,Roberts
+Oliver,Firm B,Hill
+,Firm C,

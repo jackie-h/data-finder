@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleLimit",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name()]).limit(0)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"limit"},"args":[0],"kwargs":{}},
+  "result": "testSimpleLimit.csv",
+  "source": "tds/tests/testSliceTakeLimitDrop.pure::testSimpleLimit",
+  "legend_sql": "testSimpleLimit.legend.sql"
+}

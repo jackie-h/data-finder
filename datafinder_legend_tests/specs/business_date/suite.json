@@ -1,0 +1,13 @@
+{
+  "data": {
+    "OrderTable": "business_date_OrderTable.csv",
+    "ProductTable": "business_date_ProductTable.csv",
+    "ProductClassificationTable": "business_date_ProductClassificationTable.csv",
+    "ProductSynonymTable": "business_date_ProductSynonymTable.csv",
+    "ProductExchangeTable": "business_date_ProductExchangeTable.csv",
+    "OrderToSystemADescriptions": "business_date_OrderToSystemADescriptions.csv",
+    "SystemAOrderDescriptionTable": "business_date_SystemAOrderDescriptionTable.csv",
+    "OrderDescriptionTable": "business_date_OrderDescriptionTable.csv",
+    "StockProductTable": "business_date_StockProductTable.csv"
+  }
+}

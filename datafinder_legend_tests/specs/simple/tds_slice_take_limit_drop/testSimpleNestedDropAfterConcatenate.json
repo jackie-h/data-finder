@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleNestedDropAfterConcatenate",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "(v1 := f.find_all([f.first_name().alias(\"name\")]).concatenate(f.find_all([f.first_name().alias(\"name\")]), all=True).offset(5)).order_by(v1[\"name\"].ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}}]}],"kwargs":{}},"name":"concatenate"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}}]}],"kwargs":{}}],"kwargs":{"all":true}},"name":"offset"},"args":[5],"kwargs":{}}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"index","on":{"kind":"ref","id":1},"key":"name"},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testSimpleNestedDropAfterConcatenate.csv",
+  "source": "tds/tests/testSliceTakeLimitDrop.pure::testSimpleNestedDropAfterConcatenate",
+  "legend_sql": "testSimpleNestedDropAfterConcatenate.legend.sql"
+}

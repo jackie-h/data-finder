@@ -6,7 +6,7 @@ coverage report). Mapping: tests/simple_mapping.md.
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import QUALIFIED_PROPERTIES, not_supported, BACKEND, EXISTS_SUB_SELECT_ORDER, ported, unsupported
+from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES
 
 _SRC = "functions/tests/projection/testAssociationToMany.pure"
 
@@ -19,24 +19,14 @@ ASSOCIATION_TO_MANY_PERSON_SPECS = FinderSpec(
     finder_name="PersonFinder",
     mapping_file="tests/simple_mapping.md",
     expectations=[
-        ported("testAssociationToManyColumnProtocolOneColumn", f"{_SRC}::testAssociationToManyColumnProtocolOneColumn",
-               'select "root".FIRSTNAME as "firstName" from personTable as "root"',
-               lambda f: f.find_all([f.first_name()])),
-        ported("testAssociationToManyColumnProtocol", f"{_SRC}::testAssociationToManyColumnProtocol",
-               _PERSON_LOCATIONS,
-               lambda f: f.find_all([f.first_name(), f.locations().place()])),
-        ported("testAssociationToManyColumnProtocolWithDoc", f"{_SRC}::testAssociationToManyColumnProtocolWithDoc",
-               _PERSON_LOCATIONS,
-               lambda f: f.find_all([f.first_name(), f.locations().place()])),
-        ported("testAssociationToMany", f"{_SRC}::testAssociationToMany", _PERSON_LOCATIONS,
-               lambda f: f.find_all([f.first_name(), f.locations().place()])),
+        ported("testAssociationToManyColumnProtocolOneColumn", lambda f: f.find_all([f.first_name()])),
+        ported("testAssociationToManyColumnProtocol", lambda f: f.find_all([f.first_name(), f.locations().place()])),
+        ported("testAssociationToManyColumnProtocolWithDoc", lambda f: f.find_all([f.first_name(), f.locations().place()])),
+        ported("testAssociationToMany", lambda f: f.find_all([f.first_name(), f.locations().place()])),
         not_supported("testQualifiedPropertyUsingColumnProtocol", f"{_SRC}::testQualifiedPropertyUsingColumnProtocol",
                     'select concat("root".FIRSTNAME, \' \', "root".LASTNAME) as "personName", "persontable_1".aggCol as "#30YrOldCoWorkers" from personTable as "root" left outer join (select "persontable_2".ID as ID, count(*) as aggCol from personTable as "persontable_2" left outer join firmTable as "firmtable_0" on ("firmtable_0".ID = "persontable_2".FIRMID) left outer join personTable as "persontable_3" on ("firmtable_0".ID = "persontable_3".FIRMID) where "persontable_3".AGE < 30 group by "persontable_2".ID) as "persontable_1" on ("root".ID = "persontable_1".ID) where concat("root".FIRSTNAME, \' \', "root".LASTNAME) = \'Peter Smith\'',
                     QUALIFIED_PROPERTIES),
-        ported("testAssociationToManyWithQuery", f"{_SRC}::testAssociationToManyWithQuery",
-               'select "root".FIRSTNAME as "firstName", "locationtable_2".PLACE as "place" from personTable as "root" left outer join (select distinct "locationtable_1".PERSONID from locationTable as "locationtable_1" where "locationtable_1".PLACE = \'Hoboken\') as "locationtable_0" on ("root".ID = "locationtable_0".PERSONID) left outer join locationTable as "locationtable_2" on ("root".ID = "locationtable_2".PERSONID) where "locationtable_0".PERSONID is not null',
-               lambda f: f.find_all([f.first_name(), f.locations().place()], f.locations(place="Hoboken").exists()),
-               known_gaps={BACKEND: EXISTS_SUB_SELECT_ORDER}),
+        ported("testAssociationToManyWithQuery", lambda f: f.find_all([f.first_name(), f.locations().place()], f.locations(place="Hoboken").exists())),
     ],
 )
 
@@ -44,13 +34,7 @@ ASSOCIATION_TO_MANY_FIRM_SPECS = FinderSpec(
     finder_name="FirmFinder",
     mapping_file="tests/simple_mapping.md",
     expectations=[
-        ported("testAssociationToManyDeepTwo", f"{_SRC}::testAssociationToManyDeepTwo",
-               'select "root".LEGALNAME as "legalName", "persontable_0".FIRSTNAME as "firstName", '
-               '"persontable_0".LASTNAME as "lastName", "addresstable_0".NAME as "name", "addresstable_0".NAME as "n2" '
-               'from firmTable as "root" '
-               'left outer join personTable as "persontable_0" on ("root".ID = "persontable_0".FIRMID) '
-               'left outer join addressTable as "addresstable_0" on ("addresstable_0".ID = "persontable_0".ADDRESSID)',
-               lambda f: f.find_all([f.legal_name(), f.employees().first_name(),
+        ported("testAssociationToManyDeepTwo", lambda f: f.find_all([f.legal_name(), f.employees().first_name(),
                                                  f.employees().last_name(), f.employees().address().name(),
                                                  f.employees().address().name().alias("n2")])),
     ],

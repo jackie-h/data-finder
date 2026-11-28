@@ -1,0 +1,11 @@
+{
+  "data": {
+    "OrderTable": "milestoning_OrderTable.csv",
+    "ProductTable": "milestoning_ProductTable.csv",
+    "BiTemporalProductTable": "milestoning_BiTemporalProductTable.csv",
+    "BiTemporalLocationTable": "milestoning_BiTemporalLocationTable.csv",
+    "ProductClassificationTable": "milestoning_ProductClassificationTable.csv",
+    "BiTemporalProductClassificationTable": "milestoning_BiTemporalProductClassificationTable.csv",
+    "TraderTable": "milestoning_TraderTable.csv"
+  }
+}

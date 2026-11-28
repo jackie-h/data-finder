@@ -1,0 +1,13 @@
+{
+  "name": "testToManyJoinTreeNodesForMilestoningFilterAndProjectDoNotMerge",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.name(), f.synonyms(business_date=\"2015-10-16\").synonym()], f.synonyms(business_date=\"2015-10-16\", synonym=\"GS-Mod-S1\").exists())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"synonyms"},"args":[],"kwargs":{"business_date":"2015-10-16"}},"name":"synonym"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"synonyms"},"args":[],"kwargs":{"business_date":"2015-10-16","synonym":"GS-Mod-S1"}},"name":"exists"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testToManyJoinTreeNodesForMilestoningFilterAndProjectDoNotMerge.csv",
+  "source": "pureToSQLQuery/tests/testMergeRules.pure::testToManyJoinTreeNodesForMilestoningFilterAndProjectDoNotMerge",
+  "legend_sql": "testToManyJoinTreeNodesForMilestoningFilterAndProjectDoNotMerge.legend.sql",
+  "known_gaps": {
+    "duckdb": "for a to-many step that is only asked about, Legend writes the sub-select's milestoning before its property filter and joins the sub-select before the join that reads values through the same step; the finder writes the property filter first and the sub-select after the other join. And-ed conditions and independent left joins give the same rows in either order. Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

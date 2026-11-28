@@ -1,0 +1,13 @@
+{
+  "name": "testTwoSubAggregationSameProperty",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.employees().last_name().count(), f.employees().age().average()]).group_by(f.id_())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"age"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testTwoSubAggregationSameProperty.csv",
+  "source": "functions/tests/projection/testAggregation.pure::testTwoSubAggregationSameProperty",
+  "legend_sql": "testTwoSubAggregationSameProperty.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the aggregate is grouped by the root explicitly, which returns the same rows"
+  }
+}

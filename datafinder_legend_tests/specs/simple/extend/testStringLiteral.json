@@ -1,0 +1,10 @@
+{
+  "name": "testStringLiteral",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), constant(\"Hello\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["Hello"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testStringLiteral.csv",
+  "source": "tds/tests/testTDSExtend.pure::testStringLiteral",
+  "legend_sql": "testStringLiteral.legend.sql"
+}

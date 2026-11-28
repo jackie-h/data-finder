@@ -1,0 +1,10 @@
+{
+  "name": "testMultipleFunctions",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), constant(\"Hello\"), f.first_name().length()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["Hello"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"length"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMultipleFunctions.csv",
+  "source": "tds/tests/testTDSExtend.pure::testMultipleFunctions",
+  "legend_sql": "testMultipleFunctions.legend.sql"
+}

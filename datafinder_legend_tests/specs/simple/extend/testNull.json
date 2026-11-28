@@ -1,0 +1,10 @@
+{
+  "name": "testNull",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.first_name().is_none().alias(\"isNull\"), f.first_name().is_not_none().alias(\"isNotNull\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"is_none"},"args":[],"kwargs":{}},"name":"alias"},"args":["isNull"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"is_not_none"},"args":[],"kwargs":{}},"name":"alias"},"args":["isNotNull"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testNull.csv",
+  "source": "tds/tests/testTDSExtend.pure::testNull",
+  "legend_sql": "testNull.legend.sql"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "testDateLiteral",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), constant(date('2016-08-10'))])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"date","value":"2016-08-10"}],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testDateLiteral.csv",
+  "source": "tds/tests/testTDSProject.pure::testDateLiteral",
+  "legend_sql": "testDateLiteral.legend.sql",
+  "known_gaps": {
+    "duckdb/rows": "Legend's H2 form of the SQL writes the date literal as the text '2016-08-10', so its column is text; the finder's is a date"
+  }
+}

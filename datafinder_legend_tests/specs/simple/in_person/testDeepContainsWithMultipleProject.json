@@ -1,0 +1,10 @@
+{
+  "name": "testDeepContainsWithMultipleProject",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name(), f.first_name()], f.firm().address().name().is_in([\"New York\", \"Tokyo\"]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"address"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":["New York","Tokyo"]}],"kwargs":{}}],"kwargs":{}},
+  "result": "testDeepContainsWithMultipleProject.csv",
+  "source": "functions/tests/projection/testIn.pure::testDeepContainsWithMultipleProject",
+  "legend_sql": "testDeepContainsWithMultipleProject.legend.sql"
+}

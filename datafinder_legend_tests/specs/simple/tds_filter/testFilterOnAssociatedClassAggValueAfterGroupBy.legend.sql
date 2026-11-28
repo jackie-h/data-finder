@@ -1,0 +1,1 @@
+select "root".AGE as "age", listagg("addresstable_0".NAME, ',') as "addresses" from personTable as "root" left outer join addressTable as "addresstable_0" on ("addresstable_0".ID = "root".ADDRESSID) group by "age" having listagg("addresstable_0".NAME, ',') like '%Hoboken%'

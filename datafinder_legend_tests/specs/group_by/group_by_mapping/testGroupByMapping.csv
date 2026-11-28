@@ -1,0 +1,4 @@
+acctNum,gsn,quantity
+Integer,String,Integer
+7900002,YU2EF5,8
+7900003,EA4GNY,300

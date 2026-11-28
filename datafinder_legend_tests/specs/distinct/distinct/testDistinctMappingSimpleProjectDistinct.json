@@ -1,0 +1,10 @@
+{
+  "name": "testDistinctMappingSimpleProjectDistinct",
+  "finder": "IncomeFunctionFinder",
+  "mapping": "tests/mapping/distinct/distinct_mapping.md",
+  "query_text": "f.find_all([f.name()]).distinct()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},
+  "result": "testDistinctMappingSimpleProjectDistinct.csv",
+  "source": "tests/mapping/distinct/testDistinct.pure::testDistinctMappingSimpleProjectDistinct",
+  "legend_sql": "testDistinctMappingSimpleProjectDistinct.legend.sql"
+}

@@ -1,0 +1,10 @@
+{
+  "name": "simpleGroupByWithAssociationWithJoinStrings",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name(), f.employees().last_name().join(\"*\")]).group_by(f.legal_name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"join"},"args":["*"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "simpleGroupByWithAssociationWithJoinStrings.csv",
+  "source": "tds/tests/testGroupBy.pure::simpleGroupByWithAssociationWithJoinStrings",
+  "legend_sql": "simpleGroupByWithAssociationWithJoinStrings.legend.sql"
+}

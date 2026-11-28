@@ -1,0 +1,13 @@
+{
+  "name": "testFilteredProjectWithPostTdsOperations",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/union/union_mapping.md",
+  "query_text": "f.find_all([f.last_name().alias(\"lastName\")], f.firm().legal_name().eq(\"Firm X\")).distinct().extend(Len=lambda r: r.lastName.length()).group_by(lambda r: r.Len).aggregate(Count=lambda r: r.lastName.count())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["lastName"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Firm X"],"kwargs":{}}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},"name":"extend"},"args":[],"kwargs":{"Len":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"lastName"},"name":"length"},"args":[],"kwargs":{}}}}},"name":"group_by"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"Len"}}],"kwargs":{}},"name":"aggregate"},"args":[],"kwargs":{"Count":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"lastName"},"name":"count"},"args":[],"kwargs":{}}}}},
+  "result": "testFilteredProjectWithPostTdsOperations.csv",
+  "source": "tests/mapping/union/testSpecialUnionMapping.pure::testFilteredProjectWithPostTdsOperations",
+  "legend_sql": "testFilteredProjectWithPostTdsOperations.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects only the columns the query reads from each set and writes a filter or a join on the union into each of its selects; the finder's union selects each set's key columns and its set id, and the filter and the join are over the union, which keeps the same rows"
+  }
+}

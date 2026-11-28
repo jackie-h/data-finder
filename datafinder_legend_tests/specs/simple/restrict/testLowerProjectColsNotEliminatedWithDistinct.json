@@ -1,0 +1,10 @@
+{
+  "name": "testLowerProjectColsNotEliminatedWithDistinct",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\"), constant(\"Hello\").alias(\"Hello\")]).order_by(f.first_name().ascending()).distinct().select(\"firstName\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["Hello"],"kwargs":{}},"name":"alias"},"args":["Hello"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},"name":"select"},"args":["firstName"],"kwargs":{}},
+  "result": "testLowerProjectColsNotEliminatedWithDistinct.csv",
+  "source": "tds/tests/testTDSRestrict.pure::testLowerProjectColsNotEliminatedWithDistinct",
+  "legend_sql": "testLowerProjectColsNotEliminatedWithDistinct.legend.sql"
+}

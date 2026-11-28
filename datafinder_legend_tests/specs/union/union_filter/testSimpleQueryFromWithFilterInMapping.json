@@ -1,0 +1,13 @@
+{
+  "name": "testSimpleQueryFromWithFilterInMapping",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/union/union_filter_mapping.md",
+  "query_text": "f.find_all([f.last_name().alias(\"Lastname\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["Lastname"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testSimpleQueryFromWithFilterInMapping.csv",
+  "source": "tests/mapping/union/testUnion.pure::testSimpleQueryFromWithFilterInMapping",
+  "legend_sql": "testSimpleQueryFromWithFilterInMapping.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects the key of each set implementation into the union, padded with null for the other set (pk_0_0, pk_0_1) so the rows of the two sets stay apart; the finder's union selects the columns each set gives and the id of its set in _set, which keeps them apart"
+  }
+}

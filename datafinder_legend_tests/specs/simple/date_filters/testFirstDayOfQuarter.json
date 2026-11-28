@@ -1,0 +1,13 @@
+{
+  "name": "testFirstDayOfQuarter",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.date().alias(\"date\")], f.date().first_day_of_quarter().eq(date('2017-04-01')))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"alias"},"args":["date"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"first_day_of_quarter"},"args":[],"kwargs":{}},"name":"eq"},"args":[{"kind":"date","value":"2017-04-01"}],"kwargs":{}}],"kwargs":{}},
+  "result": "testFirstDayOfQuarter.csv",
+  "source": "functions/tests/projection/testDateFilters.pure::testFirstDayOfQuarter",
+  "legend_sql": "testFirstDayOfQuarter.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date moved or cut to a period with dateadd and day arithmetic, and today as now(); the finder writes INTERVAL, DATE_TRUNC and CURRENT_DATE, which are the same dates"
+  }
+}

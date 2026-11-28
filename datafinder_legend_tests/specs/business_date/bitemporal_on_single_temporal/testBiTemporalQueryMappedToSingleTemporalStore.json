@@ -1,0 +1,13 @@
+{
+  "name": "testBiTemporalQueryMappedToSingleTemporalStore",
+  "finder": "BiTemporalProductFinder",
+  "mapping": "milestoning/tests/bitemporal_single_mapping.md",
+  "query_text": "f.find_all(\"2017-06-10\", \"2017-06-11\", [f.name(), f.bi_temporal_classification().type_()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2017-06-10","2017-06-11",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bi_temporal_classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testBiTemporalQueryMappedToSingleTemporalStore.csv",
+  "source": "milestoning/tests/testBiTemporalDateMilestoning.pure::testBiTemporalQueryMappedToSingleTemporalStore",
+  "legend_sql": "testBiTemporalQueryMappedToSingleTemporalStore.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

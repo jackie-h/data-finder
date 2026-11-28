@@ -1,0 +1,13 @@
+{
+  "name": "testGroupByMappingWithFilterOnAggregate",
+  "finder": "PositionFinder",
+  "mapping": "tests/mapping/groupBy/group_by_mapping.md",
+  "query_text": "f.find_all([f.acct_num(), f.gsn(), f.quantity()], (f.quantity() > 0))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_num"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"gsn"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"right":0}],"kwargs":{}},
+  "result": "testGroupByMappingWithFilterOnAggregate.csv",
+  "source": "tests/mapping/groupBy/testGroupBy.pure::testGroupByMappingWithFilterOnAggregate",
+  "legend_sql": "testGroupByMappingWithFilterOnAggregate.legend.sql",
+  "known_gaps": {
+    "duckdb": "a class mapping ~groupBy is a query here, which is read as a derived table; Legend writes the group by into the select that reads the table, and a filter on an aggregate over a derived table of it, so the finder's SQL has a level of select of its own, which keeps the same rows"
+  }
+}

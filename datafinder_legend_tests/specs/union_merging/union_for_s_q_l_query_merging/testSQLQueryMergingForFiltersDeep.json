@@ -1,0 +1,13 @@
+{
+  "name": "testSQLQueryMergingForFiltersDeep",
+  "finder": "AFinder",
+  "mapping": "tests/mapping/union/union_merging_mapping.md",
+  "query_text": "f.find_all([f.pk().alias(\"a_pk\")], f.b().pk().eq(11).and_(f.b().c().pk().eq(111)).and_(f.b().c().d().pk().eq(1111)))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"pk"},"args":[],"kwargs":{}},"name":"alias"},"args":["a_pk"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"b"},"args":[],"kwargs":{}},"name":"pk"},"args":[],"kwargs":{}},"name":"eq"},"args":[11],"kwargs":{}},"name":"and_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"b"},"args":[],"kwargs":{}},"name":"c"},"args":[],"kwargs":{}},"name":"pk"},"args":[],"kwargs":{}},"name":"eq"},"args":[111],"kwargs":{}}],"kwargs":{}},"name":"and_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"b"},"args":[],"kwargs":{}},"name":"c"},"args":[],"kwargs":{}},"name":"d"},"args":[],"kwargs":{}},"name":"pk"},"args":[],"kwargs":{}},"name":"eq"},"args":[1111],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},
+  "result": "testSQLQueryMergingForFiltersDeep.csv",
+  "source": "tests/mapping/union/testUnionForSQLQueryMerging.pure::testSQLQueryMergingForFiltersDeep",
+  "legend_sql": "testSQLQueryMergingForFiltersDeep.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

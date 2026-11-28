@@ -1,0 +1,10 @@
+{
+  "name": "testInOnColumnInSubselect",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"name\"), f.age().alias(\"age\")]).extend(rank=lambda r: r.age.rank(partition_by=[r.name], order_by=[r.age.descending()])).filter(lambda r: r.name.is_in([\"John\", \"Peter\"]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"alias"},"args":["age"],"kwargs":{}}]}],"kwargs":{}},"name":"extend"},"args":[],"kwargs":{"rank":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"age"},"name":"rank"},"args":[],"kwargs":{"partition_by":{"kind":"list","items":[{"kind":"attr","on":{"kind":"param","name":"r"},"name":"name"}]},"order_by":{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"age"},"name":"descending"},"args":[],"kwargs":{}}]}}}}}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"name"},"name":"is_in"},"args":[{"kind":"list","items":["John","Peter"]}],"kwargs":{}}}],"kwargs":{}},
+  "result": "testInOnColumnInSubselect.csv",
+  "source": "tds/tests/testTDSFilter.pure::testInOnColumnInSubselect",
+  "legend_sql": "testInOnColumnInSubselect.legend.sql"
+}

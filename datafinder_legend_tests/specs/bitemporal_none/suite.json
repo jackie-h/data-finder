@@ -1,0 +1,7 @@
+{
+  "data": {
+    "OrderTable": "bitemporal_none_OrderTable.csv",
+    "ProductTableNoMilestoning": "bitemporal_none_ProductTableNoMilestoning.csv",
+    "ProductClassificationTableNoMilestoning": "bitemporal_none_ProductClassificationTableNoMilestoning.csv"
+  }
+}

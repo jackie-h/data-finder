@@ -1,0 +1,1 @@
+select "root".LEGALNAME as "legalName", listagg("persontable_0".FIRSTNAME, '*') as "employeesFirstName" from firmTable as "root" left outer join personTable as "persontable_0" on ("root".ID = "persontable_0".FIRMID) group by "legalName" order by "legalName" asc

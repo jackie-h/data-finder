@@ -1,0 +1,10 @@
+{
+  "name": "testProjectFunctionOnStringLiteral",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"first_name\"), constant(\"Hello\").length().alias(\"hello_length\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["first_name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["Hello"],"kwargs":{}},"name":"length"},"args":[],"kwargs":{}},"name":"alias"},"args":["hello_length"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectFunctionOnStringLiteral.csv",
+  "source": "tds/tests/testTDSProject.pure::testProjectFunctionOnStringLiteral",
+  "legend_sql": "testProjectFunctionOnStringLiteral.legend.sql"
+}

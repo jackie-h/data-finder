@@ -1,0 +1,1 @@
+select "producttable_0".NAME as "prodName", sum("root".quantity) as "cnt", sum("root".quantity) * 2 as "cnt2" from tradeTable as "root" left outer join productSchema.productTable as "producttable_0" on ("root".prodId = "producttable_0".ID) group by "prodName" order by "prodName" desc

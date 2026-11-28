@@ -1,0 +1,13 @@
+{
+  "name": "testSimpleRealFunction",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name(), ((f.first_name() + \"|\") + f.last_name())])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},{"kind":"binary","op":"+","left":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"right":"|"},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}}}]}],"kwargs":{}},
+  "result": "testSimpleRealFunction.csv",
+  "source": "functions/tests/projection/testFunction.pure::testSimpleRealFunction",
+  "legend_sql": "testSimpleRealFunction.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes `+` on text as concat(a, b), which treats a NULL part as empty in DuckDB; the finder writes a || b, which is NULL when any part is"
+  }
+}

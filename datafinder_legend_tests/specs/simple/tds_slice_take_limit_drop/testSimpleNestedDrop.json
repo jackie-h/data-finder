@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleNestedDrop",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"name\")]).offset(5).order_by(f.first_name().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}}]}],"kwargs":{}},"name":"offset"},"args":[5],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testSimpleNestedDrop.csv",
+  "source": "tds/tests/testSliceTakeLimitDrop.pure::testSimpleNestedDrop",
+  "legend_sql": "testSimpleNestedDrop.legend.sql"
+}

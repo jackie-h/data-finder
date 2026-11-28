@@ -1,0 +1,13 @@
+{
+  "name": "testBiTemporalPropertyUsageInProjectPath",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/milestoning_mapping.md",
+  "query_text": "f.find_all([f.bi_temporal_product(processing_time=\"2017-6-10\", business_date=\"2017-6-9\").id_()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bi_temporal_product"},"args":[],"kwargs":{"processing_time":"2017-6-10","business_date":"2017-6-9"}},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testBiTemporalPropertyUsageInProjectPath.csv",
+  "source": "milestoning/tests/testBiTemporalDateMilestoning.pure::testBiTemporalPropertyUsageInProjectPath",
+  "legend_sql": "testBiTemporalPropertyUsageInProjectPath.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

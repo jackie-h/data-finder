@@ -1,0 +1,13 @@
+{
+  "name": "testRestrictDistinct_JoinCutDown_PostTdsOperations",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "(v1 := f.find_all([f.first_name().alias(\"firstName\"), f.firm().legal_name().alias(\"firmName\")]).select(\"firstName\").distinct().limit(1000)).order_by(v1[\"firstName\"].ascending()).aggregate(cnt=lambda r: r.firstName.count())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firmName"],"kwargs":{}}]}],"kwargs":{}},"name":"select"},"args":["firstName"],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},"name":"limit"},"args":[1000],"kwargs":{}}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"index","on":{"kind":"ref","id":1},"key":"firstName"},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"aggregate"},"args":[],"kwargs":{"cnt":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"firstName"},"name":"count"},"args":[],"kwargs":{}}}}},
+  "result": "testRestrictDistinct_JoinCutDown_PostTdsOperations.csv",
+  "source": "tds/tests/testTDSRestrictDistinct.pure::testRestrictDistinct_JoinCutDown_PostTdsOperations",
+  "legend_sql": "testRestrictDistinct_JoinCutDown_PostTdsOperations.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend cuts the join to a column that a restrict drops out of the query; the finder keeps the join in the derived table the restrict reads, and counts a column where Legend counts rows, which are the same where the column is not null"
+  }
+}

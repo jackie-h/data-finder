@@ -1,0 +1,2 @@
+type,type_description,system,exchange,in_z,out_z,from_z,thru_z
+STOCK,STOCK DESC-V1,SYS1,LNSE,2017-06-11,9999-12-31,2017-06-10,9999-12-31

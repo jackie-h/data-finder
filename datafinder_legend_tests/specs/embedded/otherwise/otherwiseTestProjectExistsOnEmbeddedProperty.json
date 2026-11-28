@@ -1,0 +1,10 @@
+{
+  "name": "otherwiseTestProjectExistsOnEmbeddedProperty",
+  "finder": "ProductFinder",
+  "mapping": "tests/mapping/embedded/embedded_mapping.md",
+  "query_text": "f.find_all([f.bond_details().description().starts_with(\"Bond\").alias(\"descriptionExists\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"starts_with"},"args":["Bond"],"kwargs":{}},"name":"alias"},"args":["descriptionExists"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "otherwiseTestProjectExistsOnEmbeddedProperty.csv",
+  "source": "tests/mapping/embedded/testEmbeddedOtherwiseMapping.pure::otherwiseTestProjectExistsOnEmbeddedProperty",
+  "legend_sql": "otherwiseTestProjectExistsOnEmbeddedProperty.legend.sql"
+}

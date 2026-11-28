@@ -1,0 +1,1 @@
+select "bond_detail_0".TYPE as "Bond Type", sum(case when "bond_detail_0".TYPE like '5%' then cast(5.0 as float) else cast(1.0 as float) end) as "sum" from PRODUCT_DENORM as "root" left outer join BOND_DETAIL as "bond_detail_0" on ("root".PRODUCT_ID = "bond_detail_0".BOND_ID) group by "Bond Type"

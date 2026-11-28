@@ -1,0 +1,10 @@
+{
+  "name": "testMultipleBiTemporalPropertyUsageInProjectWithMilestoningInfinityNotSpecifiedInDB",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/bitemporal_none_mapping.md",
+  "query_text": "f.find_all([f.bi_temporal_product().bi_temporal_classification().type_()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bi_temporal_product"},"args":[],"kwargs":{}},"name":"bi_temporal_classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMultipleBiTemporalPropertyUsageInProjectWithMilestoningInfinityNotSpecifiedInDB.csv",
+  "source": "milestoning/tests/testBiTemporalDateMilestoning.pure::testMultipleBiTemporalPropertyUsageInProjectWithMilestoningInfinityNotSpecifiedInDB",
+  "legend_sql": "testMultipleBiTemporalPropertyUsageInProjectWithMilestoningInfinityNotSpecifiedInDB.legend.sql"
+}

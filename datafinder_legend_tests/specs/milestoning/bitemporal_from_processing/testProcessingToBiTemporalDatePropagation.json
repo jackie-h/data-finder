@@ -1,0 +1,13 @@
+{
+  "name": "testProcessingToBiTemporalDatePropagation",
+  "finder": "TraderFinder",
+  "mapping": "milestoning/tests/milestoning_mapping.md",
+  "query_text": "f.find_all(None, \"2015-10-16\", [f.kerberos(), f.location(business_date=\"9999-12-28\").place()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2015-10-16",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"kerberos"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"location"},"args":[],"kwargs":{"business_date":"9999-12-28"}},"name":"place"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProcessingToBiTemporalDatePropagation.csv",
+  "source": "milestoning/tests/testBiTemporalDateMilestoning.pure::testProcessingToBiTemporalDatePropagation",
+  "legend_sql": "testProcessingToBiTemporalDatePropagation.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

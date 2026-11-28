@@ -1,0 +1,10 @@
+{
+  "name": "testTDSGroupByEmptyColsNonTerminalOperation",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name().alias(\"Legal Name\")]).aggregate(Firm Count=lambda r: count_all()).filter(lambda r: (r.Firm Count > 10))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["Legal Name"],"kwargs":{}}]}],"kwargs":{}},"name":"aggregate"},"args":[],"kwargs":{"Firm Count":{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}}}}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"binary","op":">","left":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"Firm Count"},"right":10}}],"kwargs":{}},
+  "result": "testTDSGroupByEmptyColsNonTerminalOperation.csv",
+  "source": "tds/tests/testGroupBy.pure::testTDSGroupByEmptyColsNonTerminalOperation",
+  "legend_sql": "testTDSGroupByEmptyColsNonTerminalOperation.legend.sql"
+}

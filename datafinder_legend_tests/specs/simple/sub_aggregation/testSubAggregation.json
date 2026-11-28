@@ -1,0 +1,13 @@
+{
+  "name": "testSubAggregation",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.employees().age().average()]).group_by(f.id_())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"age"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testSubAggregation.csv",
+  "source": "functions/tests/projection/testAggregation.pure::testSubAggregation",
+  "legend_sql": "testSubAggregation.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the aggregate is grouped by the root explicitly, which returns the same rows"
+  }
+}

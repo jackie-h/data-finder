@@ -10,7 +10,7 @@ Mapping: milestoning/tests/milestoning_mapping.md.
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import ported, unsupported, BACKEND, ISOLATED_MILESTONED_JOIN, QUALIFIED_PROPERTIES, not_supported
+from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported
 from datafinder_legend_tests.legend import TYPED_DATE_LITERAL
 
 _SRC = "milestoning/tests/testBiTemporalDateMilestoning.pure"
@@ -19,27 +19,12 @@ BITEMPORAL_PRODUCT_SPECS = FinderSpec(
     finder_name="BiTemporalProductFinder",
     mapping_file="milestoning/tests/milestoning_mapping.md",
     expectations=[
-        ported("testBiTemporalToBiTemporalDatePropagationForAll",
-               f"{_SRC}::testBiTemporalToBiTemporalDatePropagationForAll",
-               'select "bitemporalproductclassificationtable_0".type as "type" from BiTemporalProductTable as "root" left outer join BiTemporalProductClassificationTable as "bitemporalproductclassificationtable_0" on ("root".type = "bitemporalproductclassificationtable_0".type and "bitemporalproductclassificationtable_0".in_z <= DATE\'2017-06-11\' and "bitemporalproductclassificationtable_0".out_z > DATE\'2017-06-11\' and "bitemporalproductclassificationtable_0".from_z <= DATE\'2017-06-10\' and "bitemporalproductclassificationtable_0".thru_z > DATE\'2017-06-10\') where "root".in_z <= DATE\'2017-06-11\' and "root".out_z > DATE\'2017-06-11\' and "root".from_z <= DATE\'2017-06-10\' and "root".thru_z > DATE\'2017-06-10\'',
-               lambda f: f.find_all("2017-06-10", "2017-06-11", [f.bi_temporal_classification().type_()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
-        ported("testPopulationOfMilestonedThisBiTemporalDatesInProject",
-               f"{_SRC}::testPopulationOfMilestonedThisBiTemporalDatesInProject",
-               'select "root".id as "id", "bitemporalproductclassificationtable_0".type as "classificationType" from BiTemporalProductTable as "root" left outer join BiTemporalProductClassificationTable as "bitemporalproductclassificationtable_0" on ("root".type = "bitemporalproductclassificationtable_0".type and "bitemporalproductclassificationtable_0".in_z <= DATE\'9999-12-31\' and "bitemporalproductclassificationtable_0".out_z > DATE\'9999-12-31\' and "bitemporalproductclassificationtable_0".from_z <= DATE\'2015-10-16\' and "bitemporalproductclassificationtable_0".thru_z > DATE\'2015-10-16\') where "root".in_z <= DATE\'9999-12-31\' and "root".out_z > DATE\'9999-12-31\' and "root".from_z <= DATE\'2015-10-16\' and "root".thru_z > DATE\'2015-10-16\'',
-               lambda f: f.find_all("2015-10-16", "9999-12-31",
-                                    [f.id_(), f.bi_temporal_classification().type_()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
-        ported("testBiTemporalToBiTemporalSingleDatePropagationForAll",
-               f"{_SRC}::testBiTemporalToBiTemporalSingleDatePropagationForAll",
-               'select "bitemporalproductclassificationtable_0".type as "type" from BiTemporalProductTable as "root" left outer join BiTemporalProductClassificationTable as "bitemporalproductclassificationtable_0" on ("root".type = "bitemporalproductclassificationtable_0".type and "bitemporalproductclassificationtable_0".in_z <= DATE\'2017-06-11\' and "bitemporalproductclassificationtable_0".out_z > DATE\'2017-06-11\' and "bitemporalproductclassificationtable_0".from_z <= DATE\'2017-06-12\' and "bitemporalproductclassificationtable_0".thru_z > DATE\'2017-06-12\') where "root".in_z <= DATE\'2017-06-11\' and "root".out_z > DATE\'2017-06-11\' and "root".from_z <= DATE\'2017-06-10\' and "root".thru_z > DATE\'2017-06-10\'',
-               lambda f: f.find_all("2017-06-10", "2017-06-11",
-                                    [f.bi_temporal_classification(business_date="2017-06-12").type_()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
-        ported("testBiTemporalToSingleSingleTemporalDatePropagation", f"{_SRC}::testBiTemporalToSingleSingleTemporalDatePropagation",
-               'select "productclassificationtable_0".type as "type" from BiTemporalProductTable as "root" left outer join ProductClassificationTable as "productclassificationtable_0" on ("root".type = "productclassificationtable_0".type and "productclassificationtable_0".from_z <= DATE\'2017-06-10\' and "productclassificationtable_0".thru_z > DATE\'2017-06-10\') where "root".in_z <= DATE\'2017-06-11\' and "root".out_z > DATE\'2017-06-11\' and "root".from_z <= DATE\'2017-06-10\' and "root".thru_z > DATE\'2017-06-10\'',
-               lambda f: f.find_all("2017-6-10", "2017-6-11", [f.classification().type_()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
+        ported("testBiTemporalToBiTemporalDatePropagationForAll", lambda f: f.find_all("2017-06-10", "2017-06-11", [f.bi_temporal_classification().type_()])),
+        ported("testPopulationOfMilestonedThisBiTemporalDatesInProject", lambda f: f.find_all("2015-10-16", "9999-12-31",
+                                    [f.id_(), f.bi_temporal_classification().type_()])),
+        ported("testBiTemporalToBiTemporalSingleDatePropagationForAll", lambda f: f.find_all("2017-06-10", "2017-06-11",
+                                    [f.bi_temporal_classification(business_date="2017-06-12").type_()])),
+        ported("testBiTemporalToSingleSingleTemporalDatePropagation", lambda f: f.find_all("2017-6-10", "2017-6-11", [f.classification().type_()])),
     ],
 )
 
@@ -77,22 +62,10 @@ BITEMPORAL_ORDER_SPECS = FinderSpec(
     finder_name="OrderFinder",
     mapping_file="milestoning/tests/milestoning_mapping.md",
     expectations=[
-        ported("testBiTemporalPropertyUsageInProject", f"{_SRC}::testBiTemporalPropertyUsageInProject",
-               'select "bitemporalproducttable_0".id as "prodId" from OrderTable as "root" left outer join BiTemporalProductTable as "bitemporalproducttable_0" on ("root".prodFk = "bitemporalproducttable_0".id and "bitemporalproducttable_0".in_z <= DATE\'2017-06-10\' and "bitemporalproducttable_0".out_z > DATE\'2017-06-10\' and "bitemporalproducttable_0".from_z <= DATE\'2017-06-09\' and "bitemporalproducttable_0".thru_z > DATE\'2017-06-09\')',
-               lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").id_()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
-        ported("testBiTemporalPropertyUsageInProjectPath", f"{_SRC}::testBiTemporalPropertyUsageInProjectPath",
-               'select "bitemporalproducttable_0".id as "id" from OrderTable as "root" left outer join BiTemporalProductTable as "bitemporalproducttable_0" on ("root".prodFk = "bitemporalproducttable_0".id and "bitemporalproducttable_0".in_z <= DATE\'2017-06-10\' and "bitemporalproducttable_0".out_z > DATE\'2017-06-10\' and "bitemporalproducttable_0".from_z <= DATE\'2017-06-09\' and "bitemporalproducttable_0".thru_z > DATE\'2017-06-09\')',
-               lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").id_()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
-        ported("testMultipleBiTemporalPropertyUsageInProject", f"{_SRC}::testMultipleBiTemporalPropertyUsageInProject",
-               'select "bitemporalproductclassificationtable_0".type as "type" from OrderTable as "root" left outer join BiTemporalProductTable as "bitemporalproducttable_0" on ("root".prodFk = "bitemporalproducttable_0".id and "bitemporalproducttable_0".in_z <= DATE\'2017-06-10\' and "bitemporalproducttable_0".out_z > DATE\'2017-06-10\' and "bitemporalproducttable_0".from_z <= DATE\'2017-06-09\' and "bitemporalproducttable_0".thru_z > DATE\'2017-06-09\') left outer join (select "bitemporalproductclassificationtable_1".type as type from BiTemporalProductClassificationTable as "bitemporalproductclassificationtable_1" where "bitemporalproductclassificationtable_1".in_z <= DATE\'2017-06-11\' and "bitemporalproductclassificationtable_1".out_z > DATE\'2017-06-11\' and "bitemporalproductclassificationtable_1".from_z <= DATE\'2017-06-10\' and "bitemporalproductclassificationtable_1".thru_z > DATE\'2017-06-10\') as "bitemporalproductclassificationtable_0" on ("bitemporalproducttable_0".type = "bitemporalproductclassificationtable_0".type)',
-               lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").bi_temporal_classification(processing_time="2017-6-11", business_date="2017-6-10").type_()]),
-               known_gaps={BACKEND: ISOLATED_MILESTONED_JOIN + '. ' + TYPED_DATE_LITERAL}),
-        ported("testBiTemporalToBiTemporalDatePropagation", f"{_SRC}::testBiTemporalToBiTemporalDatePropagation",
-               'select "bitemporalproductclassificationtable_0".type as "type" from OrderTable as "root" left outer join BiTemporalProductTable as "bitemporalproducttable_0" on ("root".prodFk = "bitemporalproducttable_0".id and "bitemporalproducttable_0".in_z <= DATE\'2017-06-11\' and "bitemporalproducttable_0".out_z > DATE\'2017-06-11\' and "bitemporalproducttable_0".from_z <= DATE\'2017-06-10\' and "bitemporalproducttable_0".thru_z > DATE\'2017-06-10\') left outer join (select "bitemporalproductclassificationtable_1".type as type from BiTemporalProductClassificationTable as "bitemporalproductclassificationtable_1" where "bitemporalproductclassificationtable_1".in_z <= DATE\'2017-06-11\' and "bitemporalproductclassificationtable_1".out_z > DATE\'2017-06-11\' and "bitemporalproductclassificationtable_1".from_z <= DATE\'2017-06-10\' and "bitemporalproductclassificationtable_1".thru_z > DATE\'2017-06-10\') as "bitemporalproductclassificationtable_0" on ("bitemporalproducttable_0".type = "bitemporalproductclassificationtable_0".type)',
-               lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-11", business_date="2017-6-10").bi_temporal_classification().type_()]),
-               known_gaps={BACKEND: ISOLATED_MILESTONED_JOIN + '. ' + TYPED_DATE_LITERAL}),
+        ported("testBiTemporalPropertyUsageInProject", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").id_()])),
+        ported("testBiTemporalPropertyUsageInProjectPath", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").id_()])),
+        ported("testMultipleBiTemporalPropertyUsageInProject", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").bi_temporal_classification(processing_time="2017-6-11", business_date="2017-6-10").type_()])),
+        ported("testBiTemporalToBiTemporalDatePropagation", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-11", business_date="2017-6-10").bi_temporal_classification().type_()])),
     ],
 )
 
@@ -101,10 +74,7 @@ BITEMPORAL_FROM_BUSINESS_SPECS = FinderSpec(
     finder_name="ProductFinder",
     mapping_file="milestoning/tests/milestoning_mapping.md",
     expectations=[
-        ported("testBusinessToBiTemporalDatePropagation", f"{_SRC}::testBusinessToBiTemporalDatePropagation",
-               'select "root".name as "name", "bitemporalproductclassificationtable_0".type as "type" from ProductTable as "root" left outer join BiTemporalProductClassificationTable as "bitemporalproductclassificationtable_0" on ("root".type = "bitemporalproductclassificationtable_0".type and "bitemporalproductclassificationtable_0".in_z <= DATE\'9999-12-30\' and "bitemporalproductclassificationtable_0".out_z > DATE\'9999-12-30\' and "bitemporalproductclassificationtable_0".from_z <= DATE\'9999-12-29\' and "bitemporalproductclassificationtable_0".thru_z > DATE\'9999-12-29\') where "root".from_z <= DATE\'9999-12-29\' and "root".thru_z > DATE\'9999-12-29\'',
-               lambda f: f.find_all("9999-12-29", None, [f.name(), f.bi_temporal_classification(processing_time="9999-12-30").type_()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
+        ported("testBusinessToBiTemporalDatePropagation", lambda f: f.find_all("9999-12-29", None, [f.name(), f.bi_temporal_classification(processing_time="9999-12-30").type_()])),
     ],
 )
 
@@ -113,9 +83,6 @@ BITEMPORAL_FROM_PROCESSING_SPECS = FinderSpec(
     finder_name="TraderFinder",
     mapping_file="milestoning/tests/milestoning_mapping.md",
     expectations=[
-        ported("testProcessingToBiTemporalDatePropagation", f"{_SRC}::testProcessingToBiTemporalDatePropagation",
-               'select "root".kerberos as "traderName", "bitemporallocationtable_0".PLACE as "traderLocation" from TraderTable as "root" left outer join BiTemporalLocationTable as "bitemporallocationtable_0" on ("root".kerberos = "bitemporallocationtable_0".kerberos and "bitemporallocationtable_0".in_z <= DATE\'2015-10-16\' and "bitemporallocationtable_0".out_z > DATE\'2015-10-16\' and "bitemporallocationtable_0".from_z <= DATE\'9999-12-28\' and "bitemporallocationtable_0".thru_z > DATE\'9999-12-28\') where "root".in_z <= DATE\'2015-10-16\' and "root".out_z > DATE\'2015-10-16\'',
-               lambda f: f.find_all(None, "2015-10-16", [f.kerberos(), f.location(business_date="9999-12-28").place()]),
-               known_gaps={BACKEND: TYPED_DATE_LITERAL}),
+        ported("testProcessingToBiTemporalDatePropagation", lambda f: f.find_all(None, "2015-10-16", [f.kerberos(), f.location(business_date="9999-12-28").place()])),
     ],
 )

@@ -1,0 +1,10 @@
+{
+  "name": "otherwiseTestFilterExistsOnOtherwiseProperty",
+  "finder": "ProductFinder",
+  "mapping": "tests/mapping/embedded/embedded_mapping.md",
+  "query_text": "f.find_all([f.name()], f.bond_details().type_().eq(\"15 years\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}},"name":"eq"},"args":["15 years"],"kwargs":{}}],"kwargs":{}},
+  "result": "otherwiseTestFilterExistsOnOtherwiseProperty.csv",
+  "source": "tests/mapping/embedded/testEmbeddedOtherwiseMapping.pure::otherwiseTestFilterExistsOnOtherwiseProperty",
+  "legend_sql": "otherwiseTestFilterExistsOnOtherwiseProperty.legend.sql"
+}

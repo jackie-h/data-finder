@@ -1,0 +1,13 @@
+{
+  "name": "testBuisnessSnapshotRangeQueryOnRootAndProperty",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_snapshot_mapping.md",
+  "query_text": "f.find_for_date_range(\"2015-01-01\", \"2015-09-01\", None, [f.classification().type_()], f.classification().type_().eq(\"STOCK\")).distinct()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["2015-01-01","2015-09-01",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}},"name":"eq"},"args":["STOCK"],"kwargs":{}}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},
+  "result": "testBuisnessSnapshotRangeQueryOnRootAndProperty.csv",
+  "source": "milestoning/tests/testBusinessSnapshotMilestoning.pure::testBuisnessSnapshotRangeQueryOnRootAndProperty",
+  "legend_sql": "testBuisnessSnapshotRangeQueryOnRootAndProperty.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

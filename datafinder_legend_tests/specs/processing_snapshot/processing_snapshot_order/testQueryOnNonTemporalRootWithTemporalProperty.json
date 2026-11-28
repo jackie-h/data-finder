@@ -1,0 +1,13 @@
+{
+  "name": "testQueryOnNonTemporalRootWithTemporalProperty",
+  "finder": "OrderFinder",
+  "mapping": "milestoning/tests/processing_snapshot_mapping.md",
+  "query_text": "f.find_all([(v1 := f.processing_temporal_product(processing_time=\"2015-08-26\")).id_()], v1.name().eq(\"ProductName1\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"processing_temporal_product"},"args":[],"kwargs":{"processing_time":"2015-08-26"}}},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"ref","id":1},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["ProductName1"],"kwargs":{}}],"kwargs":{}},
+  "result": "testQueryOnNonTemporalRootWithTemporalProperty.csv",
+  "source": "milestoning/tests/testProcessingSnapshotMilestoning.pure::testQueryOnNonTemporalRootWithTemporalProperty",
+  "legend_sql": "testQueryOnNonTemporalRootWithTemporalProperty.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

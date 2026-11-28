@@ -1,0 +1,13 @@
+{
+  "name": "testUnionQueryOnTemporalRoot",
+  "finder": "ProcessingTemporalProductFinder",
+  "mapping": "milestoning/tests/processing_snapshot_union_mapping.md",
+  "query_text": "f.find_all(None, \"2015-08-26\", [f.id_()], f.name().eq(\"ProductName1\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2015-08-26",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["ProductName1"],"kwargs":{}}],"kwargs":{}},
+  "result": "testUnionQueryOnTemporalRoot.csv",
+  "source": "milestoning/tests/testProcessingSnapshotMilestoning.pure::testUnionQueryOnTemporalRoot",
+  "legend_sql": "testUnionQueryOnTemporalRoot.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

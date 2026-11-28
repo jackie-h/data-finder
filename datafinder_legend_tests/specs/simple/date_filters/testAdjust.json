@@ -1,0 +1,13 @@
+{
+  "name": "testAdjust",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.date().alias(\"date\")], f.date().eq(constant(date('2014-11-30')).add_days(1)))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"alias"},"args":["date"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"eq"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"date","value":"2014-11-30"}],"kwargs":{}},"name":"add_days"},"args":[1],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},
+  "result": "testAdjust.csv",
+  "source": "functions/tests/projection/testDateFilters.pure::testAdjust",
+  "legend_sql": "testAdjust.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date moved or cut to a period with dateadd and day arithmetic, and today as now(); the finder writes INTERVAL, DATE_TRUNC and CURRENT_DATE, which are the same dates"
+  }
+}

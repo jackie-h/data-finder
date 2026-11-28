@@ -6,7 +6,7 @@ Mapping: tests/simple_mapping.md.
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import BACKEND, FILTER_REPEATED_IN_CLASS_FILTER, ported, unsupported
+from datafinder_legend_tests.legend import ported, unsupported
 
 _SRC = "tests/mapping/classMappingFilterWithInnerJoin/testClassMappingFilterWithInnerJoin.pure"
 
@@ -56,14 +56,8 @@ INNER_JOIN_FILTER_PERSON_SPECS = FinderSpec(
     finder_name="PersonFinder",
     mapping_file="tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_mapping.md",
     expectations=[
-        ported("testRootFilterAndProjectionQueryWithInnerJoinClassMappingFilterAndPropertyMappedWithJoinToFilterTable", f"{_SRC}::testRootFilterAndProjectionQueryWithInnerJoinClassMappingFilterAndPropertyMappedWithJoinToFilterTable",
-               'select "root".FIRSTNAME as "firstName" from (select "root".ID as ID, "root".FIRSTNAME as FIRSTNAME, "root".LASTNAME as LASTNAME, "root".AGE as AGE, "root".ADDRESSID as ADDRESSID, "root".FIRMID as FIRMID, "root".MANAGERID as MANAGERID from personTable as "root" inner join firmTable as "firmtable_0" on ("firmtable_0".ID = "root".FIRMID) where "firmtable_0".LEGALNAME = \'Firm X\' and "root".AGE is not null and "root".AGE > 20 and "root".AGE is not null and "root".AGE > 20) as "root" where "root".AGE is not null and "root".AGE > 20',
-               lambda f: f.find_all([f.first_name()], f.age() > 20),
-               known_gaps={BACKEND: FILTER_REPEATED_IN_CLASS_FILTER}),
-        ported("testRootFilterAndProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable", f"{_SRC}::testRootFilterAndProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable",
-               'select "firmtable_1".LEGALNAME as "firmName" from (select "root".ID as ID, "root".FIRSTNAME as FIRSTNAME, "root".LASTNAME as LASTNAME, "root".AGE as AGE, "root".ADDRESSID as ADDRESSID, "root".FIRMID as FIRMID, "root".MANAGERID as MANAGERID from personTable as "root" inner join firmTable as "firmtable_0" on ("firmtable_0".ID = "root".FIRMID) where "firmtable_0".LEGALNAME = \'Firm X\' and "root".FIRSTNAME = \'John\') as "root" left outer join firmTable as "firmtable_1" on ("firmtable_1".ID = "root".FIRMID) where "root".FIRSTNAME = \'John\'',
-               lambda f: f.find_all([f.firm().legal_name().alias("firmName")], f.first_name().eq("John")),
-               known_gaps={BACKEND: FILTER_REPEATED_IN_CLASS_FILTER}),
+        ported("testRootFilterAndProjectionQueryWithInnerJoinClassMappingFilterAndPropertyMappedWithJoinToFilterTable", lambda f: f.find_all([f.first_name()], f.age() > 20)),
+        ported("testRootFilterAndProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable", lambda f: f.find_all([f.firm().legal_name().alias("firmName")], f.first_name().eq("John"))),
     ],
 )
 
@@ -71,9 +65,7 @@ INNER_JOIN_FILTER_FIRM_SPECS = FinderSpec(
     finder_name="FirmFinder",
     mapping_file="tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_mapping.md",
     expectations=[
-        ported("testPropertyProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable", f"{_SRC}::testPropertyProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable",
-               'select "persontable_0".FIRSTNAME as "pnl" from firmTable as "root" left outer join (select "root".ID as ID, "root".FIRSTNAME as FIRSTNAME, "root".LASTNAME as LASTNAME, "root".AGE as AGE, "root".ADDRESSID as ADDRESSID, "root".FIRMID as FIRMID, "root".MANAGERID as MANAGERID from personTable as "root" inner join firmTable as "firmtable_1" on ("firmtable_1".ID = "root".FIRMID) where "firmtable_1".LEGALNAME = \'Firm X\') as "persontable_0" on ("root".ID = "persontable_0".FIRMID)',
-               lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
+        ported("testPropertyProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable", lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
     ],
 )
 
@@ -81,9 +73,7 @@ INNER_JOIN_FILTER_SOURCE_VIEW_SPECS = FinderSpec(
     finder_name="FirmFinder",
     mapping_file="tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_source_view_mapping.md",
     expectations=[
-        ported("testSourceViewPropertyQueryWithInnerJoinClassMappingTableFilter", f"{_SRC}::testSourceViewPropertyQueryWithInnerJoinClassMappingTableFilter",
-               'select "mypersonview_0".firstName as "pnl" from firmTable as "root" left outer join (select "root".PERSON_ID as PERSON_ID, "root".firstName as firstName, "root".lastName as lastName, "root".age as age, "root".firmID as firmID, "root".addressID as addressID from (select "root".ID as PERSON_ID, "root".FIRSTNAME as firstName, "root".LASTNAME as lastName, "root".AGE as age, "root".FIRMID as firmID, "root".ADDRESSID as addressID from personTable as "root") as "root" inner join addressTable as "addresstable_0" on ("addresstable_0".ID = "root".addressID) where "addresstable_0".NAME = \'New York\') as "mypersonview_0" on ("root".ID = "mypersonview_0".firmID)',
-               lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
+        ported("testSourceViewPropertyQueryWithInnerJoinClassMappingTableFilter", lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
     ],
 )
 
@@ -91,9 +81,7 @@ INNER_JOIN_FILTER_TARGET_VIEW_SPECS = FinderSpec(
     finder_name="FirmFinder",
     mapping_file="tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_target_view_mapping.md",
     expectations=[
-        ported("testTargetViewPropertyQueryWithInnerJoinClassMappingViewFilter", f"{_SRC}::testTargetViewPropertyQueryWithInnerJoinClassMappingViewFilter",
-               'select "persontable_0".FIRSTNAME as "pnl" from firmTable as "root" left outer join (select "root".ID as ID, "root".FIRSTNAME as FIRSTNAME, "root".LASTNAME as LASTNAME, "root".AGE as AGE, "root".ADDRESSID as ADDRESSID, "root".FIRMID as FIRMID, "root".MANAGERID as MANAGERID from personTable as "root" inner join (select "root".ID as id, max("root".AGE) as maxage from personTable as "root" group by "root".ID) as "personviewwithgroupby_0" on ("root".ID = "personviewwithgroupby_0".id and "root".AGE = "personviewwithgroupby_0".maxage) where "personviewwithgroupby_0".maxage < 30) as "persontable_0" on ("root".ID = "persontable_0".FIRMID)',
-               lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
+        ported("testTargetViewPropertyQueryWithInnerJoinClassMappingViewFilter", lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
     ],
 )
 
@@ -101,8 +89,6 @@ INNER_JOIN_FILTER_VIEW_TO_VIEW_SPECS = FinderSpec(
     finder_name="FirmFinder",
     mapping_file="tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_view_to_view_mapping.md",
     expectations=[
-        ported("testSourceViewPropertyQueryWithInnerJoinClassMappingViewFilter", f"{_SRC}::testSourceViewPropertyQueryWithInnerJoinClassMappingViewFilter",
-               'select "mypersonview_0".firstName as "pnl" from firmTable as "root" left outer join (select "root".PERSON_ID as PERSON_ID, "root".firstName as firstName, "root".lastName as lastName, "root".age as age, "root".firmID as firmID, "root".addressID as addressID from (select "root".ID as PERSON_ID, "root".FIRSTNAME as firstName, "root".LASTNAME as lastName, "root".AGE as age, "root".FIRMID as firmID, "root".ADDRESSID as addressID from personTable as "root") as "root" inner join (select "root".ID as FIRM_ID, "root".LEGALNAME as legalName, "root".CEOID as CEO_ID, "root".ADDRESSID as addressID from firmTable as "root") as "myfirmview_0" on ("myfirmview_0".FIRM_ID = "root".firmID) where "myfirmview_0".legalName = \'Firm C\') as "mypersonview_0" on ("root".ID = "mypersonview_0".firmID)',
-               lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
+        ported("testSourceViewPropertyQueryWithInnerJoinClassMappingViewFilter", lambda f: f.find_all([f.employees().first_name().alias("pnl")])),
     ],
 )

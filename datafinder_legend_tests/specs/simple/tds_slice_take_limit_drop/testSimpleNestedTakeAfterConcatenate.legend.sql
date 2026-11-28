@@ -1,0 +1,1 @@
+select "subselect"."name" as "name" from (select top 5 "unionalias_1"."name" as "name" from (select "root".FIRSTNAME as "name" from personTable as "root" union all select "root".FIRSTNAME as "name" from personTable as "root") as "unionalias_1") as "subselect" order by "name" asc

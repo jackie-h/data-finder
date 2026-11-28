@@ -1,0 +1,10 @@
+{
+  "name": "testIsEmpty",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/embedded/denorm_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.firm().legal_name()], f.firm().legal_name().is_none())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"is_none"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testIsEmpty.csv",
+  "source": "tests/mapping/embedded/testEmbeddedMapping.pure::testIsEmpty",
+  "legend_sql": "testIsEmpty.legend.sql"
+}

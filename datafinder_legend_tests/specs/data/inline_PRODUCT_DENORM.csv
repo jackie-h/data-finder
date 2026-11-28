@@ -1,0 +1,4 @@
+PRODUCT_ID,PRODUCT_NAME,MARKET_NAME,BOND_DETAILS,BOND_TYPE,BOND_STATUS,ISSUER_TYPE,ISSUER,ISSUER_ADDRESS_NAME,ISSUER_ADDRESS_STREET,HOLDER_TYPE,HOLDER,HOLDER_ADDRESS_NAME,HOLDER_ADDRESS_STREET,SUBPRODUCT_ID,SUBPRODUCT_NAME
+1,Product 1,LSE,Bond 1,5 years,Open,,issuer1,addressi1,,,holder1,addressh1,,2,Product 2
+2,Product 2,LSE,Bond 2,5 years,Open,,issuer2,addressi2,,,holder1,addressh1,,5,Product 3
+5,Product 3,MILAN,SuperBond 3 super,7 weeks,Closed,,issuer3,addressi3,,,holder3,addressh3,,2,Product 2

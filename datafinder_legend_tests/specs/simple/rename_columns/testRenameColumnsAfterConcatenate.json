@@ -1,0 +1,13 @@
+{
+  "name": "testRenameColumnsAfterConcatenate",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\")]).concatenate(f.find_all([f.first_name().alias(\"firstName\")]), all=True).extend(First Name=lambda r: r.firstName).select(\"First Name\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}}]}],"kwargs":{}},"name":"concatenate"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}}]}],"kwargs":{}}],"kwargs":{"all":true}},"name":"extend"},"args":[],"kwargs":{"First Name":{"kind":"lambda","params":["r"],"body":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"firstName"}}}},"name":"select"},"args":["First Name"],"kwargs":{}},
+  "result": "testRenameColumnsAfterConcatenate.csv",
+  "source": "tds/tests/testTdsRenameColumns.pure::testRenameColumnsAfterConcatenate",
+  "legend_sql": "testRenameColumnsAfterConcatenate.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend wraps renameColumns in a select of its own, selecting each column again under its new name; the finder names the columns in the select that reads them, so it has one level fewer, which keeps the same rows"
+  }
+}

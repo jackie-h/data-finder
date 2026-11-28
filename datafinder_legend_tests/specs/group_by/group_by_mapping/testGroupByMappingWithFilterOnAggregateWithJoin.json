@@ -1,0 +1,13 @@
+{
+  "name": "testGroupByMappingWithFilterOnAggregateWithJoin",
+  "finder": "PositionFinder",
+  "mapping": "tests/mapping/groupBy/group_by_mapping.md",
+  "query_text": "f.find_all([f.acct_num(), f.gsn(), f.quantity()], (f.quantity() > 8).and_(f.product().description().eq(\"Gold\")))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_num"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"gsn"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"right":8},"name":"and_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"eq"},"args":["Gold"],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},
+  "result": "testGroupByMappingWithFilterOnAggregateWithJoin.csv",
+  "source": "tests/mapping/groupBy/testGroupBy.pure::testGroupByMappingWithFilterOnAggregateWithJoin",
+  "legend_sql": "testGroupByMappingWithFilterOnAggregateWithJoin.legend.sql",
+  "known_gaps": {
+    "duckdb": "a class mapping ~groupBy is a query here, which is read as a derived table; Legend writes the group by into the select that reads the table, and a filter on an aggregate over a derived table of it, so the finder's SQL has a level of select of its own, which keeps the same rows"
+  }
+}

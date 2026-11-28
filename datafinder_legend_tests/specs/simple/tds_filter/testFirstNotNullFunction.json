@@ -1,0 +1,10 @@
+{
+  "name": "testFirstNotNullFunction",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"firstName\")], (f.first_name().fill_null(\"N/A\") != \"N/A\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}}]},{"kind":"binary","op":"!=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"fill_null"},"args":["N/A"],"kwargs":{}},"right":"N/A"}],"kwargs":{}},
+  "result": "testFirstNotNullFunction.csv",
+  "source": "tds/tests/testTDSFilter.pure::testFirstNotNullFunction",
+  "legend_sql": "testFirstNotNullFunction.legend.sql"
+}

@@ -1,0 +1,9 @@
+first_name,name_length,double_name_length
+String,Integer,Integer
+Peter,5,10
+John,4,8
+John,4,8
+Anthony,7,14
+Fabrice,7,14
+Oliver,6,12
+David,5,10

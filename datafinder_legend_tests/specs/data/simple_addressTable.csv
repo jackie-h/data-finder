@@ -1,0 +1,12 @@
+ID,TYPE,NAME,STREET,COMMENTS
+1,1,Hoboken,,A comment with a % in the middle
+2,1,New York,,A comment with a _ in the middle
+3,1,New York,,
+4,1,New York,,
+5,1,San Fransisco,,
+6,1,Hong Kong,,
+7,1,New York,,
+8,1,New York,West Street,
+9,1,Cupertino,Infinite Loop,
+10,1,Tokyo,,
+11,1,Mountain View,,

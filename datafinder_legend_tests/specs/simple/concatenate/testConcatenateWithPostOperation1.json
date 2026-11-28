@@ -1,0 +1,10 @@
+{
+  "name": "testConcatenateWithPostOperation1",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.last_name().alias(\"lastName\")]).concatenate(f.find_all([f.last_name().alias(\"lastName\")]), all=True).filter(lambda r: (r.lastName != \"hello\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["lastName"],"kwargs":{}}]}],"kwargs":{}},"name":"concatenate"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["lastName"],"kwargs":{}}]}],"kwargs":{}}],"kwargs":{"all":true}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"binary","op":"!=","left":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"lastName"},"right":"hello"}}],"kwargs":{}},
+  "result": "testConcatenateWithPostOperation1.csv",
+  "source": "tds/tests/testTDSConcatenate.pure::testConcatenateWithPostOperation1",
+  "legend_sql": "testConcatenateWithPostOperation1.legend.sql"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "testSubAggregationWithAnotherSimpleProperty",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name(), f.employees().age().average()]).group_by(f.legal_name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"age"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testSubAggregationWithAnotherSimpleProperty.csv",
+  "source": "functions/tests/projection/testAggregation.pure::testSubAggregationWithAnotherSimpleProperty",
+  "legend_sql": "testSubAggregationWithAnotherSimpleProperty.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the aggregate is grouped by the root explicitly, which returns the same rows"
+  }
+}

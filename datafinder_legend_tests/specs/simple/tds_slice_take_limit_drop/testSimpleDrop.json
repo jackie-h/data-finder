@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleDrop",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name()]).offset(0)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"offset"},"args":[0],"kwargs":{}},
+  "result": "testSimpleDrop.csv",
+  "source": "tds/tests/testSliceTakeLimitDrop.pure::testSimpleDrop",
+  "legend_sql": "testSimpleDrop.legend.sql"
+}

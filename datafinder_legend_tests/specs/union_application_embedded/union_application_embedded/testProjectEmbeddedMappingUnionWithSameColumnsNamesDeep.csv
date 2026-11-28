@@ -1,0 +1,4 @@
+date,applicant.adress,firm.address
+Date,String[0..1],String[0..1]
+2016-01-01,,
+2016-01-01,,

@@ -1,0 +1,10 @@
+{
+  "name": "testProjectOfTypeMadeOfMultipleJoinsOnlyIncludesJoinsRequiredForProjectedColumns",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/join/advanced_join_mapping.md",
+  "query_text": "f.find_all([f.first_name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectOfTypeMadeOfMultipleJoinsOnlyIncludesJoinsRequiredForProjectedColumns.csv",
+  "source": "tests/mapping/join/testMappingAssociationToAdvancedJoin.pure::testProjectOfTypeMadeOfMultipleJoinsOnlyIncludesJoinsRequiredForProjectedColumns",
+  "legend_sql": "testProjectOfTypeMadeOfMultipleJoinsOnlyIncludesJoinsRequiredForProjectedColumns.legend.sql"
+}

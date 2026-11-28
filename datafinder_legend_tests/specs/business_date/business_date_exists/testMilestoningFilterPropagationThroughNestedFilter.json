@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoningFilterPropagationThroughNestedFilter",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-08-15\", None, [f.name()], f.orders().filter(lambda o: o.id_().eq(1)).description().exists())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-08-15",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"orders"},"args":[],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["o"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"o"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}}],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"exists"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testMilestoningFilterPropagationThroughNestedFilter.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestoningFilterPropagationThroughNestedFilter",
+  "legend_sql": "testMilestoningFilterPropagationThroughNestedFilter.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend repeats the filter of the step and reads whether the step below it has a row through a derived table of distinct rows; the finder joins the filtered step and the one below it and tests the key, which returns the same rows"
+  }
+}

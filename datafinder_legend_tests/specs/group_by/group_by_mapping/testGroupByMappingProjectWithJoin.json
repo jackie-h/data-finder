@@ -1,0 +1,13 @@
+{
+  "name": "testGroupByMappingProjectWithJoin",
+  "finder": "PositionFinder",
+  "mapping": "tests/mapping/groupBy/group_by_mapping.md",
+  "query_text": "f.find_all([f.gsn(), f.product().description()]).order_by(f.gsn().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"gsn"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"product"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"gsn"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testGroupByMappingProjectWithJoin.csv",
+  "source": "tests/mapping/groupBy/testGroupBy.pure::testGroupByMappingProjectWithJoin",
+  "legend_sql": "testGroupByMappingProjectWithJoin.legend.sql",
+  "known_gaps": {
+    "duckdb": "a class mapping ~groupBy is a query here, which is read as a derived table; Legend writes the group by into the select that reads the table, and a filter on an aggregate over a derived table of it, so the finder's SQL has a level of select of its own, which keeps the same rows"
+  }
+}

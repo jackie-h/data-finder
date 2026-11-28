@@ -1,0 +1,13 @@
+{
+  "name": "testRestrictDistinct_NoOptimization_NotRestrictFollowedByDistinct",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "(v1 := f.find_all([f.first_name().alias(\"firstName\"), f.firm().legal_name().alias(\"firmName\")]).select(\"firstName\")).distinct().order_by(v1[\"firstName\"].ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firstName"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firmName"],"kwargs":{}}]}],"kwargs":{}},"name":"select"},"args":["firstName"],"kwargs":{}}},"name":"distinct"},"args":[],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"index","on":{"kind":"ref","id":1},"key":"firstName"},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testRestrictDistinct_NoOptimization_NotRestrictFollowedByDistinct.csv",
+  "source": "tds/tests/testTDSRestrictDistinct.pure::testRestrictDistinct_NoOptimization_NotRestrictFollowedByDistinct",
+  "legend_sql": "testRestrictDistinct_NoOptimization_NotRestrictFollowedByDistinct.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend cuts the join to a column that a restrict drops out of the query; the finder keeps the join in the derived table the restrict reads, and counts a column where Legend counts rows, which are the same where the column is not null"
+  }
+}

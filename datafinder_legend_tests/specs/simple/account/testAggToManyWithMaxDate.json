@@ -1,0 +1,10 @@
+{
+  "name": "testAggToManyWithMaxDate",
+  "finder": "AccountFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.name(), f.trades().date().max()]).group_by(f.name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"trades"},"args":[],"kwargs":{}},"name":"date"},"args":[],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testAggToManyWithMaxDate.csv",
+  "source": "functions/tests/testModelGroupBy.pure::testAggToManyWithMaxDate",
+  "legend_sql": "testAggToManyWithMaxDate.legend.sql"
+}

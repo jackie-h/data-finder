@@ -1,0 +1,4 @@
+acctNum,gsn,quantity,ACC_NUM,PRODUCT_ID,GSN
+Integer,String,Integer,Integer,Integer,String
+7900002,YU2EF5,8,7900002,1,YU2EF5
+7900003,EA4GNY,300,7900003,2,EA4GNY

@@ -1,0 +1,1 @@
+select "root".name as "name" from ProductTable as "root" where not not exists (select 1 from OrderTable as "ordertable_0" where "ordertable_0".id = 1 and "root".from_z <= DATE'2015-08-15' and "root".thru_z > DATE'2015-08-15' and "ordertable_0".prodFk = "root".id) and "root".from_z <= DATE'2015-08-15' and "root".thru_z > DATE'2015-08-15'

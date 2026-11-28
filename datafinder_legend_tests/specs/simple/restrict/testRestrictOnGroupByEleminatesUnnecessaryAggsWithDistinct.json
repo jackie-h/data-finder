@@ -1,0 +1,13 @@
+{
+  "name": "testRestrictOnGroupByEleminatesUnnecessaryAggsWithDistinct",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.firm().legal_name().alias(\"Firm\"), f.first_name().count().alias(\"People count\"), f.age().max().alias(\"Max Age\")]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending()).distinct().select(\"Firm\", \"People count\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["Firm"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}},"name":"alias"},"args":["People count"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}},"name":"alias"},"args":["Max Age"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},"name":"select"},"args":["Firm","People count"],"kwargs":{}},
+  "result": "testRestrictOnGroupByEleminatesUnnecessaryAggsWithDistinct.csv",
+  "source": "tds/tests/testTDSRestrict.pure::testRestrictOnGroupByEleminatesUnnecessaryAggsWithDistinct",
+  "legend_sql": "testRestrictOnGroupByEleminatesUnnecessaryAggsWithDistinct.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend drops an aggregate that a restrict does not keep (max age) from the select that groups; the finder keeps the columns of the group by and selects the ones that are kept over it"
+  }
+}

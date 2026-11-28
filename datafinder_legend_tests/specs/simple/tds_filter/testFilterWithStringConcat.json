@@ -1,0 +1,10 @@
+{
+  "name": "testFilterWithStringConcat",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name()], ((f.first_name() + \"A\") == \"JohnA\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"==","left":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"right":"A"},"right":"JohnA"}],"kwargs":{}},
+  "result": "testFilterWithStringConcat.csv",
+  "source": "tds/tests/testTDSFilter.pure::testFilterWithStringConcat",
+  "legend_sql": "testFilterWithStringConcat.legend.sql"
+}

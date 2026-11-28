@@ -1,0 +1,1 @@
+select "subselect"."firstName" as "firstName", "subselect"."lastName" as "lastName", "subselect"."age" as "age" from (select top 1 "root".FIRSTNAME as "firstName", "root".LASTNAME as "lastName", "root".AGE as "age" from personTable as "root") as "subselect" where "subselect"."age" > 25

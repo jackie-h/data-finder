@@ -1,0 +1,13 @@
+{
+  "name": "testChainedFiltersProject",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name().alias(\"firm\"), f.employees().filter(lambda e: e.last_name().eq(\"Smith\")).locations().filter(lambda o: o.place().eq(\"Hoboken\")).place().alias(\"targetEmployee\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firm"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["e"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"e"},"name":"last_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Smith"],"kwargs":{}}}],"kwargs":{}},"name":"locations"},"args":[],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["o"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"o"},"name":"place"},"args":[],"kwargs":{}},"name":"eq"},"args":["Hoboken"],"kwargs":{}}}],"kwargs":{}},"name":"place"},"args":[],"kwargs":{}},"name":"alias"},"args":["targetEmployee"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testChainedFiltersProject.csv",
+  "source": "functions/tests/projection/testFilter.pure::testChainedFiltersProject",
+  "legend_sql": "testChainedFiltersProject.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads a filtered step below another filtered step from a derived table of its filtered rows; the finder puts the condition in the ON of its join, which returns the same rows"
+  }
+}

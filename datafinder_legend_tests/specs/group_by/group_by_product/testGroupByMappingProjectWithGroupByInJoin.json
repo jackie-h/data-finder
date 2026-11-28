@@ -1,0 +1,13 @@
+{
+  "name": "testGroupByMappingProjectWithGroupByInJoin",
+  "finder": "ProductFinder",
+  "mapping": "tests/mapping/groupBy/group_by_mapping.md",
+  "query_text": "f.find_all([f.positions().gsn(), f.description()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"positions"},"args":[],"kwargs":{}},"name":"gsn"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"description"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testGroupByMappingProjectWithGroupByInJoin.csv",
+  "source": "tests/mapping/groupBy/testGroupBy.pure::testGroupByMappingProjectWithGroupByInJoin",
+  "legend_sql": "testGroupByMappingProjectWithGroupByInJoin.legend.sql",
+  "known_gaps": {
+    "duckdb": "a class mapping ~groupBy is a query here, which is read as a derived table; Legend writes the group by into the select that reads the table, and a filter on an aggregate over a derived table of it, so the finder's SQL has a level of select of its own, which keeps the same rows"
+  }
+}

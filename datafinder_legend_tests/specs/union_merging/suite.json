@@ -1,0 +1,12 @@
+{
+  "data": {
+    "aTable1": "union_merging_aTable1.csv",
+    "aTable2": "union_merging_aTable2.csv",
+    "bTable1": "union_merging_bTable1.csv",
+    "bTable2": "union_merging_bTable2.csv",
+    "cTable1": "union_merging_cTable1.csv",
+    "cTable2": "union_merging_cTable2.csv",
+    "dTable1": "union_merging_dTable1.csv",
+    "dTable2": "union_merging_dTable2.csv"
+  }
+}

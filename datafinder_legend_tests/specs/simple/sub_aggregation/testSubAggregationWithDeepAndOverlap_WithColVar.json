@@ -1,0 +1,13 @@
+{
+  "name": "testSubAggregationWithDeepAndOverlap_WithColVar",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.legal_name().alias(\"a\"), f.employees().last_name().alias(\"b\"), (f.employees().locations().place().count() + 2).alias(\"c\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["a"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"last_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["b"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"locations"},"args":[],"kwargs":{}},"name":"place"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}},"right":2},"name":"alias"},"args":["c"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testSubAggregationWithDeepAndOverlap_WithColVar.csv",
+  "source": "functions/tests/projection/testAggregation.pure::testSubAggregationWithDeepAndOverlap_WithColVar",
+  "legend_sql": "testSubAggregationWithDeepAndOverlap_WithColVar.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the aggregate is grouped by the root explicitly, which returns the same rows"
+  }
+}

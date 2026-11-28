@@ -1,0 +1,4 @@
+date,applicant.name,firm.name
+Date,String,String
+2016-01-01,nickName_s1,firm_nickName_s1
+2016-01-01,nickName,firm_nickName

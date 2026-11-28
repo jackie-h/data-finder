@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleSlice",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name()]).slice(1, 3)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"slice"},"args":[1,3],"kwargs":{}},
+  "result": "testSimpleSlice.csv",
+  "source": "tds/tests/testSliceTakeLimitDrop.pure::testSimpleSlice",
+  "legend_sql": "testSimpleSlice.legend.sql"
+}

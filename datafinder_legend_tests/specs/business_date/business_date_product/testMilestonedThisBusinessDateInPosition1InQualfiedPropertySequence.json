@@ -1,0 +1,13 @@
+{
+  "name": "testMilestonedThisBusinessDateInPosition1InQualfiedPropertySequence",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.name(), f.classification().exchange(business_date=\"2019-01-01\").name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"exchange"},"args":[],"kwargs":{"business_date":"2019-01-01"}},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMilestonedThisBusinessDateInPosition1InQualfiedPropertySequence.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestonedThisBusinessDateInPosition1InQualfiedPropertySequence",
+  "legend_sql": "testMilestonedThisBusinessDateInPosition1InQualfiedPropertySequence.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads a milestoned table that is joined from another milestoned table through a derived table holding its milestoning filter; the finder puts that filter in the join's ON clause, which keeps the same rows because the join is a left outer join. Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

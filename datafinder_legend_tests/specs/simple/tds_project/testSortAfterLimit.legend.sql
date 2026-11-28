@@ -1,0 +1,1 @@
+select "subselect"."age" as "age" from (select top 3 "subselect"."age" as "age" from (select top 3 "root".AGE as "age" from personTable as "root" order by "age" asc) as "subselect" order by "age" desc) as "subselect" order by "age" desc

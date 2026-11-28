@@ -7,7 +7,7 @@ Mapping: tests/mapping/embedded/denorm_mapping.md.
 from datafinder import when
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import ported, unsupported, QUALIFIED_PROPERTIES, not_supported
+from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported
 from datafinder_legend_tests.legend import FLOAT_LITERAL_CAST
 from datafinder_legend_tests.legend import BACKEND
 
@@ -49,28 +49,13 @@ DENORM_SPECS = FinderSpec(
     finder_name="PersonFinder",
     mapping_file="tests/mapping/embedded/denorm_mapping.md",
     expectations=[
-        ported("testDenormMappingOneToManyProjectUsingPaths", f"{_SRC}::testDenormMappingOneToManyProjectUsingPaths",
-               'select "root".PERSON_FIRSTNAME as "firstName", "root".PERSON_ADDRESS_NAME as "address", "root".FIRM_LEGALNAME as "legalName", "root".FIRM_ADDRESS_NAME as "firmAddress" from PERSON_FIRM_DENORM as "root"',
-               lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()])),
-        ported("testDenormMappingOneToManyProject", f"{_SRC}::testDenormMappingOneToManyProject",
-               'select "root".PERSON_FIRSTNAME as "firstName", "root".PERSON_ADDRESS_NAME as "address", "root".FIRM_LEGALNAME as "legalName", "root".FIRM_ADDRESS_NAME as "firmAddress" from PERSON_FIRM_DENORM as "root"',
-               lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()])),
-        ported("testDenormMappingOneToManyProjectWithFilter", f"{_SRC}::testDenormMappingOneToManyProjectWithFilter",
-               'select "root".PERSON_FIRSTNAME as "firstName", "root".PERSON_ADDRESS_NAME as "address", "root".FIRM_LEGALNAME as "legalName", "root".FIRM_ADDRESS_NAME as "firmAddress" from PERSON_FIRM_DENORM as "root" where "root".FIRM_LEGALNAME = \'Firm A\'',
-               lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()], f.firm().legal_name().eq("Firm A"))),
-        ported("testDenormMappingOneToManyProjectWithComplexFilter", f"{_SRC}::testDenormMappingOneToManyProjectWithComplexFilter",
-               'select "root".PERSON_FIRSTNAME as "firstName", "root".PERSON_ADDRESS_NAME as "address", "root".FIRM_LEGALNAME as "legalName", "root".FIRM_ADDRESS_NAME as "firmAddress" from PERSON_FIRM_DENORM as "root" where "root".FIRM_LEGALNAME = \'Firm A\' and "root".PERSON_ADDRESS_NAME is not null and "root".PERSON_ADDRESS_NAME like \'%Palo Alto\'',
-               lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()], f.firm().legal_name().eq("Firm A").and_(f.address().name().ends_with("Palo Alto")))),
-        ported("testGroupByEmbeddedProperty", f"{_SRC}::testGroupByEmbeddedProperty",
-               'select "root".FIRM_LEGALNAME as "Firm Name", sum(case when "root".PERSON_ADDRESS_NAME is not null and "root".PERSON_ADDRESS_NAME like \'1%\' then cast(1.0 as float) else cast(0.0 as float) end) as "Count" from PERSON_FIRM_DENORM as "root" group by "Firm Name" order by "Firm Name" asc',
-               lambda f: f.find_all([f.firm().legal_name(), when(f.address().name().starts_with("1")).then(1.0).otherwise(0.0).sum()]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending()),
-               known_gaps={BACKEND: FLOAT_LITERAL_CAST}),
-        ported("testExists", f"{_SRC}::testExists",
-               'select "root".PERSON_FIRSTNAME as "name", "root".FIRM_ADDRESS_NAME as "address" from PERSON_FIRM_DENORM as "root" where "root".FIRM_ADDRESS_NAME = \'200 west\'',
-               lambda f: f.find_all([f.first_name(), f.firm().address().name()], f.firm().address().name().eq("200 west"))),
-        ported("testIsEmpty", f"{_SRC}::testIsEmpty",
-               'select "root".PERSON_FIRSTNAME as "name", "root".FIRM_LEGALNAME as "firm" from PERSON_FIRM_DENORM as "root" where "root".FIRM_LEGALNAME is null',
-               lambda f: f.find_all([f.first_name(), f.firm().legal_name()], f.firm().legal_name().is_none())),
+        ported("testDenormMappingOneToManyProjectUsingPaths", lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()])),
+        ported("testDenormMappingOneToManyProject", lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()])),
+        ported("testDenormMappingOneToManyProjectWithFilter", lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()], f.firm().legal_name().eq("Firm A"))),
+        ported("testDenormMappingOneToManyProjectWithComplexFilter", lambda f: f.find_all([f.first_name(), f.address().name(), f.firm().legal_name(), f.firm().address().name()], f.firm().legal_name().eq("Firm A").and_(f.address().name().ends_with("Palo Alto")))),
+        ported("testGroupByEmbeddedProperty", lambda f: f.find_all([f.firm().legal_name(), when(f.address().name().starts_with("1")).then(1.0).otherwise(0.0).sum()]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending())),
+        ported("testExists", lambda f: f.find_all([f.first_name(), f.firm().address().name()], f.firm().address().name().eq("200 west"))),
+        ported("testIsEmpty", lambda f: f.find_all([f.first_name(), f.firm().legal_name()], f.firm().legal_name().is_none())),
     ],
 )
 
@@ -79,8 +64,6 @@ EMBEDDED_FIRM_DISTINCT_SPECS = FinderSpec(
     finder_name="FirmFinder",
     mapping_file="tests/mapping/embedded/denorm_firm_mapping.md",
     expectations=[
-        ported("testProjectToEmbedded", f"{_SRC}::testProjectToEmbedded",
-               'select "root".FIRM_LEGALNAME as "legalName", "person_firm_denorm_2".PERSON_ADDRESS_NAME as "address" from (select distinct "person_firm_denorm_1".FIRM_LEGALNAME as FIRM_LEGALNAME, "person_firm_denorm_1".FIRM_ID as FIRM_ID from PERSON_FIRM_DENORM as "person_firm_denorm_1") as "root" left outer join PERSON_FIRM_DENORM as "person_firm_denorm_2" on ("root".FIRM_ID = "person_firm_denorm_2".FIRM_ID) order by "legalName" asc, "address" asc',
-               lambda f: f.find_all([f.legal_name(), f.employees().address().name().alias("address")]).order_by(f.legal_name().ascending(), f.employees().address().name().ascending())),
+        ported("testProjectToEmbedded", lambda f: f.find_all([f.legal_name(), f.employees().address().name().alias("address")]).order_by(f.legal_name().ascending(), f.employees().address().name().ascending())),
     ],
 )

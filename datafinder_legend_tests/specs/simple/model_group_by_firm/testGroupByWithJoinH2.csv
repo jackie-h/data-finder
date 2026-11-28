@@ -1,0 +1,8 @@
+legalName,employeesFirstName,sum
+String,String,Integer
+Firm A,Fabrice,1
+Firm B,Oliver,1
+Firm C,David,1
+Firm X,Anthony,1
+Firm X,John,2
+Firm X,Peter,1

@@ -1,0 +1,13 @@
+{
+  "name": "testProjectWithMilestoning",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [(f.classification(business_date=\"2015-10-16\").type_() == \"STOCK\").alias(\"c1\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"==","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{"business_date":"2015-10-16"}},"name":"type_"},"args":[],"kwargs":{}},"right":"STOCK"},"name":"alias"},"args":["c1"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjectWithMilestoning.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testProjectWithMilestoning",
+  "legend_sql": "testProjectWithMilestoning.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date or datetime constant as a typed literal, DATE'2015-10-16' or TIMESTAMP'2014-12-04 15:22:24', where the finder writes a plain string in a filter or a milestoning condition, which the database reads as the type of the column it is compared with"
+  }
+}

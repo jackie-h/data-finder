@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoningFilterPropagationThroughProject",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-08-15\", None, [f.name(), f.orders(id=1).exists()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-08-15",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"orders"},"args":[],"kwargs":{"id":1}},"name":"exists"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testMilestoningFilterPropagationThroughProject.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestoningFilterPropagationThroughProject",
+  "legend_sql": "testMilestoningFilterPropagationThroughProject.legend.sql",
+  "known_gaps": {
+    "duckdb": "when exists is a projected column, Legend's DISTINCT sub-select joins the root table again inside the derived table to reach the child; the finder's sub-select reads only the child's join column, which gives the same flag"
+  }
+}

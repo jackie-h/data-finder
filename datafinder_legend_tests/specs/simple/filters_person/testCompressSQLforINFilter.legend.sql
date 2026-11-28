@@ -1,0 +1,1 @@
+select concat("root".FIRSTNAME, ' ', "root".LASTNAME) as "Name", "locationtable_0".PLACE as "place", "locationtable_0".date as "CD" from personTable as "root" left outer join locationTable as "locationtable_0" on ("root".ID = "locationtable_0".PERSONID and "locationtable_0".PLACE in ('Hoboken', 'New York'))

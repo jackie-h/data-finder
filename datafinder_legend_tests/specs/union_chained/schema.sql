@@ -1,0 +1,52 @@
+-- The tables of Legend's test data that the specs of this suite read (from union_chained_data.sql, run on H2 as Legend runs it). It first drops what an earlier run made,
+-- so it can run on any database. suite.json names the CSV of the rows of each table.
+
+
+DROP TABLE IF EXISTS X0;
+CREATE TABLE X0 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS X1;
+CREATE TABLE X1 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS X2;
+CREATE TABLE X2 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS X3;
+CREATE TABLE X3 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Y0;
+CREATE TABLE Y0 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Y1;
+CREATE TABLE Y1 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Y2;
+CREATE TABLE Y2 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Y3;
+CREATE TABLE Y3 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Z0;
+CREATE TABLE Z0 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Z1;
+CREATE TABLE Z1 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Z2;
+CREATE TABLE Z2 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS Z3;
+CREATE TABLE Z3 (pk INT, fk INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS A;
+CREATE TABLE A (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS B;
+CREATE TABLE B (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS C;
+CREATE TABLE C (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS D;
+CREATE TABLE D (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS E;
+CREATE TABLE E (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS F;
+CREATE TABLE F (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS G;
+CREATE TABLE G (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS H;
+CREATE TABLE H (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS I;
+CREATE TABLE I (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS J;
+CREATE TABLE J (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS K;
+CREATE TABLE K (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);
+DROP TABLE IF EXISTS L;
+CREATE TABLE L (fk0 INT, fk1 INT, from_z DATE, thru_z DATE);

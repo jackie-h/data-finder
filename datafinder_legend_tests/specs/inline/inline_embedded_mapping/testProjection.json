@@ -1,0 +1,10 @@
+{
+  "name": "testProjection",
+  "finder": "ProductFinder",
+  "mapping": "tests/mapping/embedded/inline_product_mapping.md",
+  "query_text": "f.find_all([f.name(), f.bond_details().description()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testProjection.csv",
+  "source": "tests/mapping/embedded/testInlineEmbeddedMapping.pure::testProjection",
+  "legend_sql": "testProjection.legend.sql"
+}

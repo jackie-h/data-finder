@@ -1,0 +1,13 @@
+{
+  "name": "testFilterMappingWithProjectionAndJoinAndQuery",
+  "finder": "OrgFinder",
+  "mapping": "tests/mapping/filter/org_filter_join_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.name()], f.parent().name().eq(\"Firm X\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"parent"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Firm X"],"kwargs":{}}],"kwargs":{}},
+  "result": "testFilterMappingWithProjectionAndJoinAndQuery.csv",
+  "source": "tests/mapping/filter/testFilterMappingTree.pure::testFilterMappingWithProjectionAndJoinAndQuery",
+  "legend_sql": "testFilterMappingWithProjectionAndJoinAndQuery.legend.sql",
+  "known_gaps": {
+    "duckdb": "a class mapping ~filter is a query here, which is read as a derived table; Legend adds its condition to the WHERE of the query that reads the class, so the finder has one more level of subselect, which keeps the same rows"
+  }
+}

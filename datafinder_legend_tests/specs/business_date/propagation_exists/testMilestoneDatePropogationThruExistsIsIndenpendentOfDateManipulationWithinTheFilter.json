@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoneDatePropogationThruExistsIsIndenpendentOfDateManipulationWithinTheFilter",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-10-16\", None, [f.id_(), f.classification().type_()], f.classification(business_date=\"2015-10-15\", type=\"STOCK\").exists())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-10-16",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{"business_date":"2015-10-15","type":"STOCK"}},"name":"exists"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testMilestoneDatePropogationThruExistsIsIndenpendentOfDateManipulationWithinTheFilter.csv",
+  "source": "milestoning/tests/testMilestoningContextPropagation.pure::testMilestoneDatePropogationThruExistsIsIndenpendentOfDateManipulationWithinTheFilter",
+  "legend_sql": "testMilestoneDatePropogationThruExistsIsIndenpendentOfDateManipulationWithinTheFilter.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads exists on a step that is declared to-one through a DISTINCT sub-select as it does for a to-many step; the finder keeps a to-one step as a join, which cannot repeat a row and so returns the same rows"
+  }
+}

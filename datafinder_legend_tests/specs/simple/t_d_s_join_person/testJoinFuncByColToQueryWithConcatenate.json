@@ -1,0 +1,13 @@
+{
+  "name": "testJoinFuncByColToQueryWithConcatenate",
+  "finder": "JoinPersonFinder",
+  "mapping": "tds/tests/tds_join_mapping.md",
+  "query_text": "f.find_all([f.first_name().alias(\"First Name\"), f.age().alias(\"Age_1\")]).join(f.find_all([f.first_name().alias(\"First Name_2\"), f.age().alias(\"Age\")]).concatenate(f.find_all([f.first_name().alias(\"First Name_2\"), f.age().alias(\"Age\")]), all=True), lambda l, r: (l.First Name == r.First Name_2), how=\"left\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["First Name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"alias"},"args":["Age_1"],"kwargs":{}}]}],"kwargs":{}},"name":"join"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["First Name_2"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"alias"},"args":["Age"],"kwargs":{}}]}],"kwargs":{}},"name":"concatenate"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["First Name_2"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"age"},"args":[],"kwargs":{}},"name":"alias"},"args":["Age"],"kwargs":{}}]}],"kwargs":{}}],"kwargs":{"all":true}},{"kind":"lambda","params":["l","r"],"body":{"kind":"binary","op":"==","left":{"kind":"attr","on":{"kind":"param","name":"l"},"name":"First Name"},"right":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"First Name_2"}}}],"kwargs":{"how":"left"}},
+  "result": "testJoinFuncByColToQueryWithConcatenate.csv",
+  "source": "tds/tests/testTDSJoin.pure::testJoinFuncByColToQueryWithConcatenate",
+  "legend_sql": "testJoinFuncByColToQueryWithConcatenate.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend reads the two sides of a join with select *; the finder lists the columns of each side, which are the same columns"
+  }
+}

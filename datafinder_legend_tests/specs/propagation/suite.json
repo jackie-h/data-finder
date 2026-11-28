@@ -1,0 +1,7 @@
+{
+  "data": {
+    "ProductTable": "propagation_ProductTable.csv",
+    "NewActivityInfoTable": "propagation_NewActivityInfoTable.csv",
+    "CancelActivitiesTable": "propagation_CancelActivitiesTable.csv"
+  }
+}

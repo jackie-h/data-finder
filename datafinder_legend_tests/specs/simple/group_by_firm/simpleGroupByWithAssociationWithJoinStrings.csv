@@ -1,0 +1,6 @@
+legalName,lastNames
+String,String
+Firm A,Roberts
+Firm B,Hill
+Firm C,Harris
+Firm X,Smith*Johnson*Hill*Allen

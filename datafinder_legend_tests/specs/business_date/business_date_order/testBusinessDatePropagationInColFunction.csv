@@ -1,0 +1,4 @@
+orderDesc,prodName
+String,String[0..1]
+order description 1,
+order description 2,ProductName2

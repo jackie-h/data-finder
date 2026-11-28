@@ -1,0 +1,13 @@
+{
+  "name": "testRootFilterAndProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable",
+  "finder": "PersonFinder",
+  "mapping": "tests/mapping/classMappingFilterWithInnerJoin/inner_join_filter_mapping.md",
+  "query_text": "f.find_all([f.firm().legal_name().alias(\"firmName\")], f.first_name().eq(\"John\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"firm"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["firmName"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["John"],"kwargs":{}}],"kwargs":{}},
+  "result": "testRootFilterAndProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable.csv",
+  "source": "tests/mapping/classMappingFilterWithInnerJoin/testClassMappingFilterWithInnerJoin.pure::testRootFilterAndProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable",
+  "legend_sql": "testRootFilterAndProjectionQueryWithInnerJoinClassOwnedPropertyMappingTable.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a filter on the class both outside and inside the derived table that holds the class mapping's ~filter; the finder writes it once, outside, which keeps the same rows"
+  }
+}

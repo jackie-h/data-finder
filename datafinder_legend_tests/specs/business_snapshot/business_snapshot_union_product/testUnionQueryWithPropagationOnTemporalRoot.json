@@ -1,0 +1,13 @@
+{
+  "name": "testUnionQueryWithPropagationOnTemporalRoot",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_snapshot_union_mapping.md",
+  "query_text": "f.find_all(\"2015-08-26\", None, [f.classification().type_()], f.classification().description().eq(\"STOCK DESC-V2\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-08-26",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"type_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"classification"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"eq"},"args":["STOCK DESC-V2"],"kwargs":{}}],"kwargs":{}},
+  "result": "testUnionQueryWithPropagationOnTemporalRoot.csv",
+  "source": "milestoning/tests/testBusinessSnapshotMilestoning.pure::testUnionQueryWithPropagationOnTemporalRoot",
+  "legend_sql": "testUnionQueryWithPropagationOnTemporalRoot.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend selects each set's key and milestoning columns, padded with null for the other sets, and joins each pair of sets through its own join and link tables; the finder gives each row the id of its set in _set and joins the unions on the pairs of sets that the association names, so its SQL has no padding and no link tables. The rows are the same"
+  }
+}

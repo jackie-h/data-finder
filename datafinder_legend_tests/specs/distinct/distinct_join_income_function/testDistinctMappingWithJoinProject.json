@@ -1,0 +1,13 @@
+{
+  "name": "testDistinctMappingWithJoinProject",
+  "finder": "IncomeFunctionFinder",
+  "mapping": "tests/mapping/distinct/distinct_join_mapping.md",
+  "query_text": "f.find_all([f.if_name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"if_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testDistinctMappingWithJoinProject.csv",
+  "source": "tests/mapping/distinct/testDistinct.pure::testDistinctMappingWithJoinProject",
+  "legend_sql": "testDistinctMappingWithJoinProject.legend.sql",
+  "known_gaps": {
+    "duckdb": "a property that a distinct mapping takes through a join is read from the join inside the distinct query, which holds it; Legend joins to that table again outside the sub select, which gives the same value for each row the distinct keeps"
+  }
+}

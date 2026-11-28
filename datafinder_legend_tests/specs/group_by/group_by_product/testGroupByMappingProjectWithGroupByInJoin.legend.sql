@@ -1,0 +1,1 @@
+select "trade_0".GSN as "gsn", "root".DESCRIPTION as "description" from PRODUCT as "root" left outer join (select "root".ACC_NUM, "root".GSN, sum("root".QTY) as "quantity", "root".PRODUCT_ID from TRADE as "root" group by "root".ACC_NUM, "root".PRODUCT_ID, "root".GSN) as "trade_0" on ("trade_0".PRODUCT_ID = "root".ID)

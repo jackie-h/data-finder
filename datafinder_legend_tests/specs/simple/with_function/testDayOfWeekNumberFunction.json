@@ -1,0 +1,14 @@
+{
+  "name": "testDayOfWeekNumberFunction",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([when((f.date().day_of_week() == 7)).then(0).otherwise(f.date().day_of_week()).alias(\"Day Of Week Number\")], (f.date().day_of_week() != 2))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"binary","op":"==","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"day_of_week"},"args":[],"kwargs":{}},"right":7}],"kwargs":{}},"name":"then"},"args":[0],"kwargs":{}},"name":"otherwise"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"day_of_week"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"alias"},"args":["Day Of Week Number"],"kwargs":{}}]},{"kind":"binary","op":"!=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"date"},"args":[],"kwargs":{}},"name":"day_of_week"},"args":[],"kwargs":{}},"right":2}],"kwargs":{}},
+  "result": "testDayOfWeekNumberFunction.csv",
+  "source": "tests/query/testWithFunction.pure::testDayOfWeekNumberFunction",
+  "legend_sql": "testDayOfWeekNumberFunction.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend numbers the days from Sunday with extract(dow ...) (Sunday is 0); the finder's day of the week is the ISO day, so the Sunday-based number is that day with the 7 of Sunday as 0, in a CASE",
+    "duckdb/rows": "Legend's test asserts the numbers H2's extract(dow ...) gives, which count from Sunday as 1 (Monday is 2); the finder's day of the week number counts from Sunday as 0 (Monday is 1), as DuckDB and PostgreSQL do. The days are the same"
+  }
+}

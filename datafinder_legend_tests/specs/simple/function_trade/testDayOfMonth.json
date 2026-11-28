@@ -1,0 +1,10 @@
+{
+  "name": "testDayOfMonth",
+  "finder": "TradeFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.settlement_date_time(), f.settlement_date_time().day()], f.id_().eq(9))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"settlement_date_time"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"settlement_date_time"},"args":[],"kwargs":{}},"name":"day"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[9],"kwargs":{}}],"kwargs":{}},
+  "result": "testDayOfMonth.csv",
+  "source": "functions/tests/projection/testFunction.pure::testDayOfMonth",
+  "legend_sql": "testDayOfMonth.legend.sql"
+}

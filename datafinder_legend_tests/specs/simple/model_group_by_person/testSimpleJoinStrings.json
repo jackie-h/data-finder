@@ -1,0 +1,10 @@
+{
+  "name": "testSimpleJoinStrings",
+  "finder": "PersonFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([f.first_name(), f.last_name().join(\"*\")]).group_by(f.first_name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_name"},"args":[],"kwargs":{}},"name":"join"},"args":["*"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"first_name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testSimpleJoinStrings.csv",
+  "source": "functions/tests/testModelGroupBy.pure::testSimpleJoinStrings",
+  "legend_sql": "testSimpleJoinStrings.legend.sql"
+}

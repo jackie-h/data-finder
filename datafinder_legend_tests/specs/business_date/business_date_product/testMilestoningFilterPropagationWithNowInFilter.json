@@ -1,0 +1,13 @@
+{
+  "name": "testMilestoningFilterPropagationWithNowInFilter",
+  "finder": "ProductFinder",
+  "mapping": "milestoning/tests/business_date_mapping.md",
+  "query_text": "f.find_all(\"2015-08-15\", None, [f.name()], (f.orders().order_date() < now()))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2015-08-15",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"<","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"orders"},"args":[],"kwargs":{}},"name":"order_date"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"global","name":"now"},"args":[],"kwargs":{}}}],"kwargs":{}},
+  "result": "testMilestoningFilterPropagationWithNowInFilter.csv",
+  "source": "milestoning/tests/testBusinessDateMilestoning.pure::testMilestoningFilterPropagationWithNowInFilter",
+  "legend_sql": "testMilestoningFilterPropagationWithNowInFilter.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes a date moved or cut to a period with dateadd and day arithmetic, and today as now(); the finder writes INTERVAL, DATE_TRUNC and CURRENT_DATE, which are the same dates"
+  }
+}

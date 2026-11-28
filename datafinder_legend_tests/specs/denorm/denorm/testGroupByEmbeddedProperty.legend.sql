@@ -1,0 +1,1 @@
+select "root".FIRM_LEGALNAME as "Firm Name", sum(case when "root".PERSON_ADDRESS_NAME is not null and "root".PERSON_ADDRESS_NAME like '1%' then cast(1.0 as float) else cast(0.0 as float) end) as "Count" from PERSON_FIRM_DENORM as "root" group by "Firm Name" order by "Firm Name" asc

@@ -1,0 +1,3 @@
+id,name,type,exchange,referenceSystemName,classificationSystemId
+1,ProductName,STOCK,ISE,SYS1,1
+2,ProductName3,CDS,ISE,SYS1,1
