@@ -3,6 +3,8 @@ name: Upload Python Package to PyPI when a Release is Created
 on:
   release:
     types: [created]
+  # A manual run publishes what a release did not (files already on PyPI are skipped).
+  workflow_dispatch:
 
 jobs:
   pypi-publish:
@@ -42,5 +44,11 @@ jobs:
       - name: Build package
         run: uv build
 
-      - name: Publish package distributions to PyPI
+      - name: Build the specs package (data only, an sdist) into the same dist folder
+        run: uv build --sdist --out-dir ../dist
+        working-directory: datafinder_specs
+
+      - name: Publish package distributions to PyPI (data-finder and data-finder-specs)
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true

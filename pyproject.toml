@@ -17,6 +17,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = [
+    "chdb>=4.5.1",
     "databricks-sql-connector>=3.0.0",
     "duckdb>=1.5,<2",
     "linkml-runtime>=1.9.5",
@@ -65,7 +66,7 @@ postgres = [
 
 
 [tool.setuptools.packages.find]
-where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src"]
+where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_clickhouse/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]
@@ -80,5 +81,5 @@ markers = [
   "postgres: runs the specs on PostgreSQL with pgvector in a container (needs Docker)",
 ]
 pythonpath = [
-  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_postgres/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
+  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_clickhouse/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_clickhouse/tests", "datafinder_postgres/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
 ]
