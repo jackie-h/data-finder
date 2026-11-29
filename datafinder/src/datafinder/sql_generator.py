@@ -214,72 +214,71 @@ def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict
 
 
 def collect_required_joins(op: RelationalOperationElement | None, required_joins: dict,
-                            node_refs: dict | None = None):
+                            node_refs: dict | None = None,
+                            resolve: Callable[['Attribute | ColumnWithJoin'], tuple[Column, JoinTreeNodeOperation | None]] | None = None):
     """Walk an operation tree collecting the JoinTreeNodeOperations it depends on.
 
     When ``node_refs`` is provided, also records — per node id — every Attribute/ColumnWithJoin
     that references that node, so callers can decide whether *all* references to a node can be
     satisfied by an embedded (join-less) alternate (see _compute_elidable_nodes).
+
+    ``resolve`` gives the (column, step) a reference is actually read through, as a generator does that has left out a join for
+    its embedded alternate; without it, a reference is read through its own step.
     """
     if op is None:
         return
-    if isinstance(op, Attribute):
-        parent = op.parent()
+    if isinstance(op, (Attribute, ColumnWithJoin)):
+        parent = resolve(op)[1] if resolve is not None else (op.parent() if isinstance(op, Attribute) else op.parent)
         if parent is not None:
             required_joins[id(parent)] = parent
             if node_refs is not None:
                 node_refs.setdefault(id(parent), []).append(op)
-    elif isinstance(op, ColumnWithJoin):
-        if op.parent is not None:
-            required_joins[id(op.parent)] = op.parent
-            if node_refs is not None:
-                node_refs.setdefault(id(op.parent), []).append(op)
     elif isinstance(op, AggregateOperation):
-        collect_required_joins(op.element, required_joins, node_refs)
-        collect_required_joins(op.window, required_joins, node_refs)
+        collect_required_joins(op.element, required_joins, node_refs, resolve)
+        collect_required_joins(op.window, required_joins, node_refs, resolve)
         for sort_op in op.order_by:
-            collect_required_joins(sort_op.column, required_joins, node_refs)
+            collect_required_joins(sort_op.column, required_joins, node_refs, resolve)
     elif isinstance(op, CaseOperation):
-        collect_required_joins(op.condition, required_joins, node_refs)
-        collect_required_joins(op.then, required_joins, node_refs)
-        collect_required_joins(op.default, required_joins, node_refs)
+        collect_required_joins(op.condition, required_joins, node_refs, resolve)
+        collect_required_joins(op.then, required_joins, node_refs, resolve)
+        collect_required_joins(op.default, required_joins, node_refs, resolve)
     elif isinstance(op, ScalarFunctionOperation):
-        collect_required_joins(op.element, required_joins, node_refs)
+        collect_required_joins(op.element, required_joins, node_refs, resolve)
     elif isinstance(op, (DateExtractOperation, DateTruncOperation)):
-        collect_required_joins(op.element, required_joins, node_refs)
+        collect_required_joins(op.element, required_joins, node_refs, resolve)
     elif isinstance(op, DateArithmeticOperation):
-        collect_required_joins(op.element, required_joins, node_refs)
+        collect_required_joins(op.element, required_joins, node_refs, resolve)
     elif isinstance(op, DateDiffOperation):
-        collect_required_joins(op.element, required_joins, node_refs)
+        collect_required_joins(op.element, required_joins, node_refs, resolve)
         if isinstance(op.other, RelationalOperationElement):
-            collect_required_joins(op.other, required_joins, node_refs)
+            collect_required_joins(op.other, required_joins, node_refs, resolve)
     elif isinstance(op, WindowFunctionOperation):
         if op.element is not None:
-            collect_required_joins(op.element, required_joins, node_refs)
-        collect_required_joins(op.window, required_joins, node_refs)
+            collect_required_joins(op.element, required_joins, node_refs, resolve)
+        collect_required_joins(op.window, required_joins, node_refs, resolve)
     elif isinstance(op, WindowSpecification):
         for part in op.partition_by:
-            collect_required_joins(part, required_joins, node_refs)
+            collect_required_joins(part, required_joins, node_refs, resolve)
         for sort_op in op.order_by:
-            collect_required_joins(sort_op.column, required_joins, node_refs)
+            collect_required_joins(sort_op.column, required_joins, node_refs, resolve)
     elif isinstance(op, SortOperation):
-        collect_required_joins(op.column, required_joins, node_refs)
+        collect_required_joins(op.column, required_joins, node_refs, resolve)
     elif isinstance(op, Alias):
-        collect_required_joins(op.element, required_joins, node_refs)
+        collect_required_joins(op.element, required_joins, node_refs, resolve)
     elif isinstance(op, LogicalOperation):
-        collect_required_joins(op.left, required_joins, node_refs)
-        collect_required_joins(op.right, required_joins, node_refs)
+        collect_required_joins(op.left, required_joins, node_refs, resolve)
+        collect_required_joins(op.right, required_joins, node_refs, resolve)
     elif isinstance(op, ComparisonOperation):
-        collect_required_joins(op.left, required_joins, node_refs)
-        collect_required_joins(op.right, required_joins, node_refs)
+        collect_required_joins(op.left, required_joins, node_refs, resolve)
+        collect_required_joins(op.right, required_joins, node_refs, resolve)
     elif isinstance(op, (IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation)):
-        collect_required_joins(op.element, required_joins, node_refs)
+        collect_required_joins(op.element, required_joins, node_refs, resolve)
     elif isinstance(op, ArithmeticOperation):
-        collect_required_joins(op.left, required_joins, node_refs)
-        collect_required_joins(op.right, required_joins, node_refs)
+        collect_required_joins(op.left, required_joins, node_refs, resolve)
+        collect_required_joins(op.right, required_joins, node_refs, resolve)
     elif isinstance(op, ConcatOperation):
         for part in op.parts:
-            collect_required_joins(part, required_joins, node_refs)
+            collect_required_joins(part, required_joins, node_refs, resolve)
     elif isinstance(op, (ExistsOperation, NotExistsOperation)):
         # The join must be constrained like any other. It isn't recorded in node_refs: it is not an
         # attribute reference, so it doesn't affect whether other references to the node can be embedded.
@@ -1668,59 +1667,7 @@ class SQLQueryGenerator:
         return op
 
     def __collect_required_joins(self, op: RelationalOperationElement | None, required_joins: dict):
-        if op is None:
-            return
-        if isinstance(op, (Attribute, ColumnWithJoin)):
-            _, parent = self.__resolve(op)
-            if parent is not None:
-                required_joins[id(parent)] = parent
-        elif isinstance(op, AggregateOperation):
-            self.__collect_required_joins(op.element, required_joins)
-            self.__collect_required_joins(op.window, required_joins)
-            for sort_op in op.order_by:
-                self.__collect_required_joins(sort_op.column, required_joins)
-        elif isinstance(op, ScalarFunctionOperation):
-            self.__collect_required_joins(op.element, required_joins)
-        elif isinstance(op, ArithmeticOperation):
-            self.__collect_required_joins(op.left, required_joins)
-            self.__collect_required_joins(op.right, required_joins)
-        elif isinstance(op, ConcatOperation):
-            for part in op.parts:
-                self.__collect_required_joins(part, required_joins)
-        elif isinstance(op, CaseOperation):
-            self.__collect_required_joins(op.condition, required_joins)
-            self.__collect_required_joins(op.then, required_joins)
-            if op.default is not None:
-                self.__collect_required_joins(op.default, required_joins)
-        elif isinstance(op, (DateExtractOperation, DateTruncOperation)):
-            self.__collect_required_joins(op.element, required_joins)
-        elif isinstance(op, DateArithmeticOperation):
-            self.__collect_required_joins(op.element, required_joins)
-        elif isinstance(op, DateDiffOperation):
-            self.__collect_required_joins(op.element, required_joins)
-            if isinstance(op.other, RelationalOperationElement):
-                self.__collect_required_joins(op.other, required_joins)
-        elif isinstance(op, WindowFunctionOperation):
-            if op.element is not None:
-                self.__collect_required_joins(op.element, required_joins)
-            self.__collect_required_joins(op.window, required_joins)
-        elif isinstance(op, WindowSpecification):
-            for part in op.partition_by:
-                self.__collect_required_joins(part, required_joins)
-            for sort_op in op.order_by:
-                self.__collect_required_joins(sort_op.column, required_joins)
-        elif isinstance(op, SortOperation):
-            self.__collect_required_joins(op.column, required_joins)
-        elif isinstance(op, Alias):
-            self.__collect_required_joins(op.element, required_joins)
-        elif isinstance(op, LogicalOperation):
-            self.__collect_required_joins(op.left, required_joins)
-            self.__collect_required_joins(op.right, required_joins)
-        elif isinstance(op, ComparisonOperation):
-            self.__collect_required_joins(op.left, required_joins)
-            self.__collect_required_joins(op.right, required_joins)
-        elif isinstance(op, (InOperation, NotInOperation, NotOperation)):
-            self.__collect_required_joins(op.element, required_joins)
+        collect_required_joins(op, required_joins, resolve=self.__resolve)
 
     def select(self, cols: Sequence[RelationalOperationElement]):
         required_joins: dict = {}
