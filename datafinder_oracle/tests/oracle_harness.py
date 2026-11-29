@@ -7,13 +7,10 @@ import re
 
 from datafinder import QueryRunnerBase
 from datafinder_examples import example_path
+from datafinder_examples_tests import engine_ddl
 from datafinder_examples_tests.finders import generated_finders
-from datafinder_examples_tests.tables import TableData
+from datafinder_examples_tests import suite_data
 from datafinder_oracle.oracle_engine import OracleConnect
-
-_TYPES = {"INT": "NUMBER(10)", "VARCHAR": "VARCHAR2(4000)", "DOUBLE": "BINARY_DOUBLE", "DATE": "DATE", "TIMESTAMP": "TIMESTAMP",
-          "BOOLEAN": "NUMBER(1)", "VECTOR": "VARCHAR2(4000)", "DECIMAL": "NUMBER"}
-
 
 def _split(columns: str) -> list[tuple[str, str]]:
     """The (name, type) of each column of a ``CREATE TABLE`` list, the type without its size (a DECIMAL keeps its precision and scale, as NUMBER(p,s))."""
@@ -44,19 +41,15 @@ def _value(text: str, type_: str):
     return text
 
 
-def load_tables(connection, tables: list[TableData]) -> None:
-    """Each table is made afresh in its schema (a user in Oracle), from the rows of its CSV (none, for a table with none)."""
+def load_tables(connection, suite: str) -> None:
+    """Each table is made afresh in its schema (a user in Oracle) with the statements of the engine's ``schema.sql`` of the suite, and loaded from the rows of
+    its CSV (none, for a table with none)."""
     cursor = connection.cursor()
-    for schema in sorted({t.name.rpartition(".")[0] for t in tables}):
-        cursor.execute(f"""BEGIN EXECUTE IMMEDIATE 'DROP USER "{schema}" CASCADE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1918 THEN RAISE; END IF; END;""")
-        cursor.execute(f'CREATE USER "{schema}" IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS')
-    for table in tables:
-        name = table.name  # a table with no schema is in ``main``, which is a user here as well
-        quoted = ".".join(f'"{part}"' for part in name.split("."))  # as the SQL names them: Oracle keeps the case of a quoted name
-        cursor.execute(f"BEGIN EXECUTE IMMEDIATE 'DROP TABLE {quoted} PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;")
+    for statement in engine_ddl.read("oracle", suite):
+        cursor.execute(statement)
+    for table in suite_data.tables(suite):
+        quoted = ".".join(f'"{part}"' for part in table.name.split("."))  # a table with no schema is in ``main``, which is a user here as well
         columns = _split(table.columns)
-        definition = ", ".join('"' + n + '" ' + (_TYPES["DECIMAL"] + t[len("DECIMAL"):] if t.startswith("DECIMAL") else _TYPES[t]) for n, t in columns)
-        cursor.execute(f"CREATE TABLE {quoted} ({definition})")
         if table.csv is not None:
             with open(example_path(table.csv), newline="", encoding="utf-8") as file:
                 reader = csv.reader(file)
@@ -67,13 +60,13 @@ def load_tables(connection, tables: list[TableData]) -> None:
 
 
 @contextlib.contextmanager
-def finders_of(connect, mapping_file: str, tables: list[TableData], class_names: list[str]):
-    """The finders ``class_names`` that the mapping generates, by name, over Oracle with the tables loaded."""
+def finders_of(connect, mapping_file: str, suite: str, class_names: list[str]):
+    """The finders ``class_names`` that the mapping generates, by name, over Oracle with the tables of the suite loaded."""
     OracleConnect.configure(connect)
     QueryRunnerBase.clear()
     QueryRunnerBase.register(OracleConnect)
     with generated_finders(mapping_file, class_names) as found:
         connection = connect()
-        load_tables(connection, tables)
+        load_tables(connection, suite)
         connection.close()
         yield found

@@ -1,0 +1,5 @@
+CREATE DATABASE IF NOT EXISTS mkt
+
+DROP TABLE IF EXISTS mkt.prices
+
+CREATE TABLE mkt.prices (sym STRING, price DOUBLE, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet

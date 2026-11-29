@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from datafinder_examples import sql_specs_root
-from datafinder_examples_tests import spec_files, suite_data, typed_csv
+from datafinder_examples_tests import engine_ddl, spec_files, suite_data, typed_csv
 
 
 def _round_trip(columns, types, rows):
@@ -86,12 +86,14 @@ def test_each_spec_has_its_files_and_each_file_a_spec():
 
 
 def test_each_engine_has_the_sql_of_each_spec_it_is_not_skipped_for_and_no_other():
-    """The SQL of an engine is in the project of the engine, at the path of the spec: one ``<name>.sql`` for each spec that does not skip the engine."""
+    """The SQL of an engine is in the project of the engine, at the path of the spec: one ``<name>.sql`` for each spec that does not skip the engine, and the
+    ``schema.sql`` of each suite."""
     problems = []
     for engine in spec_files.ENGINES:
         root = sql_specs_root(engine) / "specs"
         expected = set()
         for suite in spec_files.SUITES:
+            expected.add(f"{suite.name}/schema.sql")  # the statements that make the suite's tables in the engine
             for group, spec in spec_files.groups(suite).items():
                 for expectation in spec.expectations:
                     document = json.loads((spec_files.specs_folder() / suite.name / group / f"{expectation.name}.json").read_text(encoding="utf-8"))
@@ -153,3 +155,12 @@ def test_the_expected_rows_of_the_tpch_bih_specs_are_those_of_the_report_sql_cas
                 assert (a == w) or (isinstance(w, float) and a is not None and np.isclose(a, w, rtol=1e-9)) or (a is None and w is None), path.stem
         checked += 1
     assert checked == 62
+
+
+def test_the_schema_of_each_engine_is_the_schema_of_the_suite_in_its_spelling():
+    """Each engine's ``schema.sql`` of a suite is what ``engine_ddl`` writes from the suite's own: run ``uv run datafinder_examples/tools/write_spec_files.py``."""
+    synced = engine_ddl.sync_all()
+    assert [str(path) for path, text in synced.items() if not path.is_file() or path.read_text(encoding="utf-8") != text] == []
+    for engine in spec_files.ENGINES:
+        root = sql_specs_root(engine) / "specs"
+        assert {p.relative_to(root).parts[0] for p in root.glob("*/schema.sql")} == {suite.name for suite in spec_files.SUITES}

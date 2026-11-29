@@ -1,0 +1,5 @@
+DROP SCHEMA IF EXISTS dated CASCADE
+
+CREATE SCHEMA IF NOT EXISTS dated
+
+CREATE TABLE dated.quotes (code VARCHAR, amount DOUBLE, in_z TIMESTAMP, out_z TIMESTAMP, from_z DATE, thru_z DATE)

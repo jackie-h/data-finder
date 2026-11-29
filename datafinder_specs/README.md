@@ -19,6 +19,10 @@ files only, with no Python, except one script: `specs/tpch_bih/generate_data.py`
   spec is skipped for). The JSON may also have `sql_not_contains` fragments that the SQL must not contain. `skip` gives, per
   backend, why a spec does not apply, and `approximate` compares doubles to a relative 1e-9.
 
+The SQL that each engine sends, and the DDL of the tables of each suite in its spelling, are the projects of the engines, which you take one at a time:
+`data-finder-specs-sql-duckdb`, `-spark`, `-oracle`, `-postgres` and `-clickhouse`. Each reads exactly this version of data-finder-specs and has the files at the path of
+the spec here.
+
 The version is the same as data-finder's.
 
 To use it without Python, download the sdist of the version you want from PyPI and unpack it.

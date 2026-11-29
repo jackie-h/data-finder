@@ -20,7 +20,7 @@ def specs_root() -> Path:
     """The directory that holds the project's files: ``specs`` is inside it."""
     if _CHECKOUT.is_dir():
         return _CHECKOUT
-    return Path(str(metadata.distribution(_DISTRIBUTION).locate_file("")))
+    return Path(str(metadata.distribution(_DISTRIBUTION).locate_file(_DISTRIBUTION.replace("-", "_"))))
 
 
 def sql_specs_root(engine: str) -> Path:
@@ -29,7 +29,8 @@ def sql_specs_root(engine: str) -> Path:
     ``<name>.sql`` in it, is the SQL the engine sends for that spec."""
     if (_SQL_CHECKOUT / engine).is_dir():
         return _SQL_CHECKOUT / engine
-    return Path(str(metadata.distribution(f"{_DISTRIBUTION}-sql-{engine}").locate_file("")))
+    name = f"{_DISTRIBUTION}-sql-{engine}"
+    return Path(str(metadata.distribution(name).locate_file(name.replace("-", "_"))))
 
 
 def example_path(filename: str) -> Path:

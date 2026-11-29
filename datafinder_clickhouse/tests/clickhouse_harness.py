@@ -1,39 +1,25 @@
 """Loads the example data into ClickHouse (chDB) and gives the finders of a mapping that reads it, so that the shared specs run against ClickHouse as they run against DuckDB."""
 import contextlib
-import re
 
 from datafinder import QueryRunnerBase
 from datafinder_examples import example_path
+from datafinder_examples_tests import engine_ddl
 from datafinder_examples_tests.finders import generated_finders
 from datafinder_examples_tests.suite_data import tables
 from datafinder_clickhouse.clickhouse_engine import ClickHouseConnect, _quoted
 
-# Every column can hold a missing value, which ClickHouse has only for a Nullable type
-_TYPES = {"INT": "Int32", "VARCHAR": "String", "DOUBLE": "Float64", "DATE": "Date32", "TIMESTAMP": "DateTime64(6)", "BOOLEAN": "Bool"}
-
-
 def _columns(columns: str) -> list[tuple[str, str]]:
     """The (name, ClickHouse type) of each column of a ``CREATE TABLE`` list."""
-    found = []
-    for part in re.split(r",\s*(?![^()]*\))", columns):
-        name, type_ = part.strip().split(None, 1)
-        vector = re.fullmatch(r"VECTOR\(\d+\)", type_.strip(), flags=re.IGNORECASE)
-        decimal = re.fullmatch(r"DECIMAL(\(\d+,\s*\d+\))", type_.strip(), flags=re.IGNORECASE)
-        found.append((name, "Array(Float32)" if vector else f"Nullable(Decimal{decimal.group(1)})" if decimal else f"Nullable({_TYPES[type_.strip().upper()]})"))
-    return found
+    return [(name, engine_ddl.clickhouse_type(type_)) for name, type_ in engine_ddl.split_columns(columns)]
 
 
 def load_suite(session, suite: str) -> None:
     """Make each table of the suite afresh in its database (``main`` for a table with none, as in DuckDB) and load it from its CSV."""
-    session.query("SET session_timezone = 'UTC'")  # a timestamp has no zone in the specs
-    found = tables(suite)
-    for database in sorted({t.name.rpartition(".")[0] for t in found}):
-        session.query(f"DROP DATABASE IF EXISTS {_quoted(database)}")
-        session.query(f"CREATE DATABASE {_quoted(database)}")
-    for table in found:
+    for statement in engine_ddl.read("clickhouse", suite):  # the timezone setting, and the databases and tables
+        session.query(statement)
+    for table in tables(suite):
         quoted = ".".join(_quoted(part) for part in table.name.split("."))
         columns = _columns(table.columns)
-        session.query(f"CREATE TABLE {quoted} ({', '.join(f'{_quoted(n)} {t}' for n, t in columns)}) ENGINE = Memory")
         if table.csv is not None:
             structure = ", ".join(f"{_quoted(n)} {t}" for n, t in columns)
             session.query(f"INSERT INTO {quoted} SELECT * FROM file('{example_path(table.csv)}', 'CSVWithNames', '{structure}') SETTINGS input_format_csv_trim_whitespaces = 0")
