@@ -5,9 +5,6 @@
   "query_text": "f.find_all(\"2021-06-01\", None, [f.code(), f.amount()]).order_by(f.code().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2021-06-01",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"amount"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
   "result": "a_query_with_the_columns_of_a_business_date_range_is_given_the_business_date.csv",
-  "sql": {
-    "duckdb": "a_query_with_the_columns_of_a_business_date_range_is_given_the_business_date.duckdb.sql"
-  },
   "skip": {
     "graphql": "The GraphQL finder does not read a mapping's SQL queries"
   }

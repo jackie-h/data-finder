@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "id", "t0"."start_date" > '2020-12-31' AS "late", ("t0"."start_date" > '2020-12-31') IN (TRUE, FALSE) AS "listed", ("t0"."start_date" > '2020-12-31') IN (TRUE) AS "only_true" FROM "hr"."employees" AS "t0" ORDER BY "t0"."id" ASC NULLS FIRST

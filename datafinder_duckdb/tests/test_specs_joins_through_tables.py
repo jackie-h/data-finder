@@ -13,7 +13,6 @@ from datafinder import QueryRunnerBase
 from datafinder_generator.generator import generate
 from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
-from model.relational import Database, Schema, Table
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
 
@@ -21,17 +20,6 @@ from datafinder_examples_tests.joins_through_tables_specs import JOINS_THROUGH_T
 
 _MODS = ["people", "people.hr", "people.hr.employee_finder", "people.hr.employee_finder_base",
          "people.hr.country_finder", "people.hr.country_finder_base"]
-
-
-def _build_repo():
-    repo = Database("hr_db", "duckdb://test.db")
-    schema = Schema("hr", repo)
-    Table("employees", [("id", "INT"), ("name", "VARCHAR"), ("street", "VARCHAR"),
-                        ("home_country", "INT"), ("citizen_ref", "INT")], schema)
-    Table("country_refs", [("ref", "INT"), ("code", "VARCHAR"), ("valid_from", "DATE"),
-                           ("valid_to", "DATE")], schema)
-    Table("countries", [("code", "VARCHAR"), ("name", "VARCHAR")], schema)
-    return repo
 
 
 def _seed_db():
@@ -49,7 +37,7 @@ def finder():
         sys.modules.pop(m, None)
     sys.path.insert(0, tmp)
 
-    mapping = load(str(example_path(JOINS_THROUGH_TABLES_EMPLOYEE_FINDER_SPECS.mapping_file)), _build_repo())
+    mapping = load(str(example_path(JOINS_THROUGH_TABLES_EMPLOYEE_FINDER_SPECS.mapping_file)))
     generate(mapping, tmp)
     _seed_db()
 

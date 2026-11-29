@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "hr"."employees" AS "t0" WHERE "t0"."start_date" > (CAST(CURRENT_DATE AS DATE) - CAST((CAST((EXTRACT(ISODOW FROM CAST(CURRENT_DATE AS DATE)) - 1 + 6) AS DECIMAL) % 7 + 1) AS INT))

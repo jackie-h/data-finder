@@ -25,14 +25,27 @@ def _quoted(identifier: str) -> str:
 class DuckDbConnect(QueryRunnerBase):
 
     @staticmethod
+    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None, columns: Sequence[Attribute],
+            table: Relation, op: Operation, order_by: list | None = None, group_by: list | None = None,
+            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
+            offset: int | None = None, having=None,
+            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
+        query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+        return sql_for_dialect(query, 'duckdb')
+
+    @staticmethod
+    def view_sql(view: View) -> str:
+        return sql_for_dialect(view_select_to_string(view), 'duckdb')
+
+    @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],
                table: Relation, op: Operation, order_by: list | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = 60_000, business_date_to: datetime.date | None = None, distinct: bool = False,
                offset: int | None = None, having=None,
                processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
         conn = _connect()
-        query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-        query = sql_for_dialect(query, 'duckdb')
+        query = DuckDbConnect.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                                  distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
         print(query)
         # conn.sql() only builds the query plan — nothing executes (and no pandas DataFrame
         # gets built) until DuckDbOutput actually materializes it, driven by which of
@@ -45,7 +58,7 @@ class DuckDbConnect(QueryRunnerBase):
         """Create the view in DuckDB, replacing any view of that name (the schema is created when it is missing, and kept when it is there)."""
         conn = _connect()
         conn.execute(f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}")
-        select = sql_for_dialect(view_select_to_string(view), 'duckdb')
+        select = DuckDbConnect.view_sql(view)
         conn.execute(f"CREATE OR REPLACE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {select}")
 
     @staticmethod

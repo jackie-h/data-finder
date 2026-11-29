@@ -1,0 +1,1 @@
+SELECT "t0"."category" AS "Category", LISTAGG("t0"."name", '|') WITHIN GROUP (ORDER BY "t0"."name" DESC NULLS LAST) AS "Join Name" FROM "main"."companies" "t0" GROUP BY "t0"."category" ORDER BY "t0"."category" ASC NULLS FIRST

@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", ROUND(CAST(ARRAY_INNER_PRODUCT(t0.embedding, CAST([1.0, 0.2, 0.0] AS FLOAT[3])) AS DOUBLE), 4) AS "Round Inner Product Embedding" FROM main.companies AS t0 ORDER BY t0.id ASC NULLS FIRST

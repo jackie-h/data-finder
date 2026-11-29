@@ -18,3 +18,8 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
 include = ["pyproject.toml", "README.md", "specs"]
+
+# An sdist is what is published, and pip builds a wheel from it: the files go under the name of the distribution, not into a top-level ``specs`` that
+# another project could also have (``datafinder_examples.specs_root`` reads them from there).
+[tool.hatch.build.targets.wheel.force-include]
+"specs" = "data_finder_specs/specs"

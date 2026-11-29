@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name" FROM "main"."companies" "t0" WHERE CASE WHEN "t0"."name" LIKE 'Acme%' THEN CASE WHEN "t0"."id" > 1 THEN 1 WHEN NOT "t0"."id" > 1 THEN 0 END ELSE CASE WHEN "t0"."id" > 3 THEN 1 WHEN NOT "t0"."id" > 3 THEN 0 END END = 1 ORDER BY "t0"."id" ASC NULLS FIRST

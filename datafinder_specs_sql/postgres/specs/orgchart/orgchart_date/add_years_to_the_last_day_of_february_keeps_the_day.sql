@@ -1,0 +1,1 @@
+SELECT CAST(CAST('2019-02-28' AS DATE) + INTERVAL '1 YEAR' AS DATE) AS "Add Years 2019-02-28" FROM "hr"."employees" AS "t0" WHERE "t0"."id" = 1

@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "id" FROM (SELECT "t1"."id" AS "id" FROM "main"."companies" "t1" WHERE "t1"."id" = 1 UNION ALL SELECT "t2"."id" AS "id" FROM "main"."companies" "t2" WHERE "t2"."id" = 2 UNION ALL SELECT "t3"."id" AS "id" FROM "main"."companies" "t3" WHERE "t3"."id" = 3) "t0" ORDER BY "t0"."id" DESC NULLS LAST

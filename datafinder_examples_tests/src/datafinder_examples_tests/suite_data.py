@@ -84,9 +84,10 @@ def tables(suite: str) -> list[TableData]:
 
 def load_duckdb(connection: Any, suite: str) -> None:
     """Create the schemas and tables of the suite in a DuckDB connection, and load each table from its CSV."""
+    from datafinder_examples_tests import engine_ddl
     rows = data(suite)
-    for statement in statements(suite):
-        connection.execute(re.sub(r"VECTOR\((\d+)\)", r"FLOAT[\1]", statement, flags=re.IGNORECASE))
+    for statement in engine_ddl.read("duckdb", suite):
+        connection.execute(statement)
         match = _TABLE.match(statement)
         if match is not None and match.group(1) in rows:
             name = match.group(1)

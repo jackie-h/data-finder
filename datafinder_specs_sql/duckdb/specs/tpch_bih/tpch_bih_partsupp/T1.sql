@@ -1,0 +1,1 @@
+SELECT AVG(t0.ps_supplycost) AS "avg_supplycost", COUNT(*) AS "count" FROM tpch.partsupp AS t0 WHERE t0.sys_time_begin <= '2005-06-01 00:00:00' AND (t0.sys_time_end > '2005-06-01 00:00:00' OR t0.sys_time_end IS NULL) AND t0.validity_time_begin <= '1996-06-01' AND (t0.validity_time_end > '1996-06-01' OR t0.validity_time_end IS NULL)

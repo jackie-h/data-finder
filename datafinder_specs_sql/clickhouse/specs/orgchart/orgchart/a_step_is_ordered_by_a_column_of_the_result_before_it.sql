@@ -1,0 +1,1 @@
+SELECT t0.employeeName AS "employeeName" FROM (SELECT t1.name AS "employeeName" FROM hr.employees AS t1 LIMIT 3) AS t0 WHERE t0.employeeName <> 'Bob' OR t0.employeeName IS NULL ORDER BY t0.employeeName DESC

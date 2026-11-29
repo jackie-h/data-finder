@@ -1,0 +1,1 @@
+SELECT "t0"."first_name" AS "First Name" FROM "hr"."employees" AS "t0" LEFT OUTER JOIN "hr"."employees" AS "t2" ON ("t2"."emp_id" = "t0"."manager_id") LEFT OUTER JOIN "hr"."projects" AS "t1" ON ("t2"."emp_id" = "t1"."assignee_id") WHERE "t1"."code" = 'ALPHA'

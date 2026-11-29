@@ -218,6 +218,20 @@ class OracleConnect(QueryRunnerBase):
         _CONNECT = connect
 
     @staticmethod
+    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
+            columns: Sequence[Attribute], table: Relation, op: Operation,
+            order_by: list | None = None, group_by: list | None = None,
+            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
+            offset: int | None = None, having=None,
+            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
+        return _to_oracle_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                      distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+
+    @staticmethod
+    def view_sql(view: View) -> str:
+        return sql_for_dialect(view_select_to_string(view), 'oracle', identify=True)
+
+    @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
                columns: Sequence[Attribute], table: Relation, op: Operation,
                order_by: list | None = None, group_by: list | None = None,
@@ -240,7 +254,7 @@ class OracleConnect(QueryRunnerBase):
         connect = _CONNECT
         if connect is None:
             raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        select = sql_for_dialect(view_select_to_string(view), 'oracle', identify=True)
+        select = OracleConnect.view_sql(view)
         schema = _quoted(view.schema)
         connection = connect()
         with connection.cursor() as cursor:

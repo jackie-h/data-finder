@@ -1,0 +1,1 @@
+SELECT SUM("t1"."aggCol") AS "Sum Expression" FROM "hr"."employees" AS "t0" LEFT OUTER JOIN (SELECT "t2"."id" AS "id", SUM("t3"."id") AS "aggCol" FROM "hr"."employees" AS "t2" LEFT OUTER JOIN "hr"."employees" AS "t3" ON ("t2"."id" = "t3"."manager_id") GROUP BY "t2"."id") AS "t1" ON ("t0"."id" = "t1"."id")

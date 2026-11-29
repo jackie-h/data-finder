@@ -48,7 +48,19 @@ jobs:
         run: uv build --sdist --out-dir ../dist
         working-directory: datafinder_specs
 
-      - name: Publish package distributions to PyPI (data-finder and data-finder-specs)
+      - name: Build the SQL package of each engine (data only, an sdist each) into the same dist folder
+        run: |
+          for engine in duckdb spark oracle postgres clickhouse; do
+            (cd datafinder_specs_sql/$engine && uv build --sdist --out-dir ../../dist)
+          done
+
+      - name: Check that the specs and one engine's SQL install together from their sdists (pip builds a wheel from each)
+        run: |
+          uv venv --python 3.11 /tmp/specs-check
+          uv pip install --python /tmp/specs-check/bin/python dist/data_finder_specs-*.tar.gz dist/data_finder_specs_sql_oracle-*.tar.gz
+          /tmp/specs-check/bin/python -c "import importlib.metadata as m, pathlib; core = pathlib.Path(m.distribution('data-finder-specs').locate_file('data_finder_specs')) / 'specs'; sql = pathlib.Path(m.distribution('data-finder-specs-sql-oracle').locate_file('data_finder_specs_sql_oracle')) / 'specs'; assert (core / 'models').is_dir() and (sql / 'orgchart' / 'schema.sql').is_file()"
+
+      - name: Publish package distributions to PyPI (data-finder, data-finder-specs and the SQL of each engine)
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           skip-existing: true

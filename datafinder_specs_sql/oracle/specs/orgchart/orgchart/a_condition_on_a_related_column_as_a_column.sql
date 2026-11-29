@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name", CASE WHEN "t1"."name" IS NULL THEN 1 WHEN NOT "t1"."name" IS NULL THEN 0 END AS "Expression" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."employees" "t1" ON ("t1"."id" = "t0"."manager_id") ORDER BY "t0"."id" ASC NULLS FIRST

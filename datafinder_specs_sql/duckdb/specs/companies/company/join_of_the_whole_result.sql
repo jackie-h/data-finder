@@ -1,0 +1,1 @@
+SELECT LISTAGG(t0.category, '/' ORDER BY t0.id ASC NULLS FIRST) AS "Join Category" FROM main.companies AS t0

@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name", ROUND(CAST(COSINE_DISTANCE("t0"."embedding", CAST(ARRAY[1.0, 0.2, 0.0] AS VECTOR(3))) AS DECIMAL), 4) AS "Round Cosine Distance Embedding" FROM "main"."companies" AS "t0" ORDER BY COSINE_DISTANCE("t0"."embedding", CAST(ARRAY[1.0, 0.2, 0.0] AS VECTOR(3))) ASC LIMIT 2

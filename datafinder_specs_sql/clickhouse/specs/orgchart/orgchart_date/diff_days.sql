@@ -1,0 +1,1 @@
+SELECT toInt64(trunc((toUnixTimestamp64Micro(CAST(CAST('2020-01-10' AS Nullable(Date32)) AS Nullable(DateTime64(6)))) - toUnixTimestamp64Micro(CAST(CAST(t0.start_date AS Nullable(Date32)) AS Nullable(DateTime64(6))))) / 86400000000)) AS "Diff Days Start Date" FROM hr.employees AS t0 WHERE t0.id = 1

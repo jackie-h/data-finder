@@ -6,9 +6,11 @@ of what the spec expects:
 
     <suite>/schema.sql                       the schemas and tables of the suite (see suite_data)
     <suite>/suite.json                       the CSV of the rows each table holds
-    <suite>/<group>/<name>.json              the query (see query_json), the finder and mapping, the file of the result, the SQL files, the skips
+    <suite>/<group>/<name>.json              the query (see query_json), the finder and mapping, the file of the result, the skips
     <suite>/<group>/<name>.csv               the expected result, with the type of each column (see typed_csv)
-    <suite>/<group>/<name>.<backend>.sql     the full SQL a backend must write for the query
+
+The full SQL that each engine (see ENGINES) sends to its database for the query is not here, but in the project of the engine, which ships on its own as
+``data-finder-specs-sql-<engine>``: ``datafinder_specs_sql/<engine>/specs/<suite>/<group>/<name>.sql``, one for every engine the spec is not skipped for.
 
 A suite is the specs that run against one set of tables, and a group is the specs of one finder that a Python module writes together.
 The query, the finder and the mapping of the JSON come from the Python (``sync`` writes them again, and a test fails when they differ),
@@ -27,11 +29,15 @@ from pathlib import Path
 
 import numpy as np
 
+from datafinder_examples import sql_specs_root
 from datafinder_examples_tests import query_json, typed_csv
 from datafinder_examples_tests.spec import Checks, FinderSpec, TestExpectation
 
 
 SCHEMA = "schema.sql"
+
+# The engines that run the specs against a database: each has the SQL it sends for every spec that it is not skipped for, in its own project (datafinder_specs_sql/<engine>)
+ENGINES = ("duckdb", "spark", "oracle", "postgres", "clickhouse")
 
 
 @dataclass
@@ -155,6 +161,11 @@ def sync_all() -> dict[str, str]:
     return {path: text for suite in SUITES for path, text in sync(suite).items()}
 
 
+def sql_folder(engine: str, suite: str, group: str) -> Path:
+    """Where the SQL of an engine is for the specs of a group."""
+    return sql_specs_root(engine) / "specs" / suite / group
+
+
 def specs_folder() -> Path:
     from datafinder_examples import specs_root
     return specs_root() / "specs"
@@ -184,9 +195,10 @@ def checks(expectation: TestExpectation) -> Checks:
         folder = specs_folder() / suite / group
         document = json.loads((folder / f"{expectation.name}.json").read_text(encoding="utf-8"))
         columns, _, rows = typed_csv.read((folder / document["result"]).read_text(encoding="utf-8"))
-        _CHECKS[key] = Checks(columns, np.asarray(rows, dtype=object), sql_files={b: folder / f for b, f in document.get("sql", {}).items()},
+        skip = document.get("skip", {})
+        _CHECKS[key] = Checks(columns, np.asarray(rows, dtype=object), sql_files={b: sql_folder(b, suite, group) / f"{expectation.name}.sql" for b in ENGINES if b not in skip},
                               sql_contains=document.get("sql_contains", {}), sql_not_contains=document.get("sql_not_contains", {}),
-                              skip=document.get("skip", {}), approximate=document.get("approximate", False))
+                              skip=skip, approximate=document.get("approximate", False))
     return _CHECKS[key]
 
 

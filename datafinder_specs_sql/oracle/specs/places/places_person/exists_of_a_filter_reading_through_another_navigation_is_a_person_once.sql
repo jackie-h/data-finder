@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name" FROM "geo"."people" "t0" LEFT OUTER JOIN (SELECT DISTINCT "t2"."person_id" AS "person_id" FROM "geo"."locations" "t2" LEFT OUTER JOIN "geo"."regions" "t3" ON ("t3"."id" = "t2"."region_id") WHERE "t3"."name" = 'East') "t1" ON ("t0"."id" = "t1"."person_id") WHERE "t1"."person_id" IS NOT NULL ORDER BY "t0"."name" ASC NULLS FIRST

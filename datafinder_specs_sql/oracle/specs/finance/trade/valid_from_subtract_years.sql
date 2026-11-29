@@ -1,0 +1,1 @@
+SELECT "t0"."in_z" + NUMTODSINTERVAL(LEAST(ADD_MONTHS(TRUNC("t0"."in_z"), -12), ADD_MONTHS(TRUNC(TRUNC("t0"."in_z"), 'MM'), -12) + (EXTRACT(DAY FROM TRUNC("t0"."in_z")) - 1)) - TRUNC("t0"."in_z"), 'DAY') AS "Subtract Years Valid From" FROM "trading"."trades" "t0" WHERE "t0"."in_z" <= '2023-12-01 12:00:00' AND ("t0"."out_z" > '2023-12-01 12:00:00' OR "t0"."out_z" IS NULL)

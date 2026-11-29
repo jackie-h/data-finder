@@ -1,0 +1,1 @@
+SELECT CAST('2014-12-04 15:22:23' AS Nullable(DateTime64(6))) + INTERVAL 123456 MICROSECOND AS "Add Microseconds 2014-12-04 15:22:23" FROM hr.employees AS t0 WHERE t0.id = 1
