@@ -12,6 +12,8 @@ before running these specs.  Column ordering matches the tables in finance_mappi
                                account_id INT, in_z TIMESTAMP, out_z TIMESTAMP
     trading.contractualposition — DATE DATE, QUANTITY DOUBLE, NPV DOUBLE, ACCOUNT_ID INT,
                                   in_z TIMESTAMP, out_z TIMESTAMP
+    trading.financialmeasure — DATE DATE, ACCOUNT_ID INT, MEASURE_TYPE VARCHAR, MEASURE_VALUE DECIMAL(18,2),
+                               in_z TIMESTAMP, out_z TIMESTAMP
 
 Trade data:
     AAPL: price=84.11, is_settled=True,  in_z=2020-01-01 00:00:00, out_z=9999-12-31 23:59:59
@@ -30,6 +32,8 @@ Account 2 only becomes live after MSFT does, so for a while MSFT has an account 
 """
 import datetime
 
+
+import decimal
 
 from datafinder.expressions import count_all
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
@@ -944,6 +948,70 @@ CONTRACTUAL_POSITION_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_for_date_range(
                 "2023-01-01", "2023-01-14", _AT, [f.quantity()]
             ),
+        ),
+    ],
+)
+
+
+_ONE = decimal.Decimal("1")
+
+# The realized profit and loss of an account on a business date, as of a processing time. The rows (the value is a DECIMAL(18,2)):
+#     2023-01-15 account 1   1250.75  (the 1000.50 it was before 2023-01-15 is superseded)
+#     2023-01-16 account 1   -310.20
+#     2023-01-16 account 2      0.10
+#     2023-01-17 account 1      0.20
+#     2023-01-17 account 2  12345678901234.56  (16 digits: more than a double holds exactly)
+FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
+    finder_name="FinancialMeasureFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="measure_on_jan15_current",
+            query=lambda f: f.find_all("2023-01-15", _AT, [f.measure_type(), f.measure_value()]),
+        ),
+        TestExpectation(
+            name="measure_on_jan15_before_update",
+            query=lambda f: f.find_all("2023-01-15", "2023-01-12 12:00:00", [f.measure_value()]),
+        ),
+        TestExpectation(
+            name="a_value_with_16_digits_is_exact",
+            query=lambda f: f.find_all("2023-01-17", _AT, [f.measure_value()], f.measure_value() > 1000000),
+        ),
+        # 0.10 + 0.20 is 0.30 as a decimal: as a double it is 0.30000000000000004
+        TestExpectation(
+            name="a_sum_of_decimals_has_no_rounding_error",
+            query=lambda f: f.find_for_date_range("2023-01-16", "2023-01-17", _AT, [f.measure_value().sum()], f.measure_value() < _ONE),
+        ),
+        TestExpectation(
+            name="sum_of_every_measure",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value().sum()]),
+        ),
+        TestExpectation(
+            name="smallest_and_largest_measure",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value().min(), f.measure_value().max()]),
+        ),
+        TestExpectation(
+            name="measures_largest_first",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value()]).order_by(f.measure_value().descending()),
+        ),
+        TestExpectation(
+            name="a_decimal_is_equal_to_a_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value()], f.measure_value().eq(decimal.Decimal("0.10"))),
+        ),
+        TestExpectation(
+            name="a_decimal_is_in_a_list_of_decimals",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value()],
+                                                  f.measure_value().is_in([decimal.Decimal("0.10"), decimal.Decimal("0.20")])).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="average_of_every_measure",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value().average()]),
+            approximate=True,
+        ),
+        TestExpectation(
+            name="the_measure_of_each_account",
+            # the name is the account's when the measure was made: account 2 is not in the account master until 2024
+            query=lambda f: f.find_all("2023-01-16", _AT, [f.account().name(), f.measure_value()], f.measure_value() < 0),
         ),
     ],
 )

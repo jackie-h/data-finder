@@ -1,0 +1,8 @@
+{
+  "name": "measures_largest_first",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_for_date_range(\"2023-01-15\", \"2023-01-17\", \"2023-12-01 12:00:00\", [f.measure_value()]).order_by(f.measure_value().descending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["2023-01-15","2023-01-17","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"descending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "measures_largest_first.csv"
+}

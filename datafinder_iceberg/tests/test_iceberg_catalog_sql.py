@@ -7,7 +7,7 @@ import pytest
 from pyiceberg.catalog.memory import InMemoryCatalog
 from pyiceberg.schema import Schema as IcebergSchema
 from pyiceberg.types import (
-    NestedField, StringType, IntegerType, DoubleType, BooleanType, TimestampType, DateType,
+    NestedField, StringType, IntegerType, DoubleType, BooleanType, TimestampType, DateType, DecimalType,
 )
 
 from datafinder_iceberg.iceberg_catalog_reader import read_repository_from_catalog
@@ -71,6 +71,14 @@ def _build_iceberg_catalog(catalog_name: str) -> InMemoryCatalog:
         NestedField(3, "NPV", DoubleType()),
         NestedField(4, "in_z", TimestampType()),
         NestedField(5, "out_z", TimestampType()),
+    ))
+    cat.create_table("trading.financialmeasure", schema=IcebergSchema(
+        NestedField(1, "DATE", DateType()),
+        NestedField(2, "ACCOUNT_ID", IntegerType()),
+        NestedField(3, "MEASURE_TYPE", StringType()),
+        NestedField(4, "MEASURE_VALUE", DecimalType(18, 2)),
+        NestedField(5, "in_z", TimestampType()),
+        NestedField(6, "out_z", TimestampType()),
     ))
     return cat
 

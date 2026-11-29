@@ -1,0 +1,8 @@
+{
+  "name": "a_decimal_is_in_a_list_of_decimals",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_for_date_range(\"2023-01-15\", \"2023-01-17\", \"2023-12-01 12:00:00\", [f.measure_value()], f.measure_value().is_in([decimal('0.10'), decimal('0.20')])).order_by(f.measure_value().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["2023-01-15","2023-01-17","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[{"kind":"decimal","value":"0.10"},{"kind":"decimal","value":"0.20"}]}],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_decimal_is_in_a_list_of_decimals.csv"
+}

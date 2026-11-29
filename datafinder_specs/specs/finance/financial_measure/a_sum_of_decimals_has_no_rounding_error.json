@@ -1,0 +1,8 @@
+{
+  "name": "a_sum_of_decimals_has_no_rounding_error",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_for_date_range(\"2023-01-16\", \"2023-01-17\", \"2023-12-01 12:00:00\", [f.measure_value().sum()], (f.measure_value() < decimal('1')))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["2023-01-16","2023-01-17","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"<","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"right":{"kind":"decimal","value":"1"}}],"kwargs":{}},
+  "result": "a_sum_of_decimals_has_no_rounding_error.csv"
+}

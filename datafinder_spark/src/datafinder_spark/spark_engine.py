@@ -3,7 +3,7 @@ import itertools
 import threading
 from typing import Any, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect, column_types
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
 from model.relational import Relation
@@ -67,6 +67,14 @@ def _arrow_table(frame: Any) -> pa.Table:
     return pa.Table.from_batches(batches) if batches else _arrow_schema(frame.schema).empty_table()
 
 
+def _as_declared(table: pa.Table, types: list[str]) -> pa.Table:
+    """The table with the columns the finder says are DOUBLE as doubles: Spark's AVG of a DECIMAL is a decimal, where the average of a finder is a double."""
+    for index, kind in enumerate(types):
+        if kind == "DOUBLE" and pa.types.is_decimal(table.schema.field(index).type):
+            table = table.set_column(index, table.schema.field(index).name, table.column(index).cast(pa.float64()))
+    return table
+
+
 class SparkConnect(QueryRunnerBase):
     """Runs the queries on a Spark session, which ``configure`` is given: a local one for the tests, or the one of a cluster. Like the other
     QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(SparkConnect)``)."""
@@ -112,7 +120,7 @@ class SparkConnect(QueryRunnerBase):
         finally:
             for key in ("spark.jobGroup.id", "spark.job.description", "spark.job.interruptOnCancel"):
                 context.setLocalProperty(key, None)  # the next query is not in this group
-        return SparkOutput(table_of_rows)
+        return SparkOutput(_as_declared(table_of_rows, column_types(columns)))
 
 
 class SparkOutput(DataFrame):

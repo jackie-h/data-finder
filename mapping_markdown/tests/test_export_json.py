@@ -61,7 +61,7 @@ def test_mapping_tables_columns_and_classes(finance):
     assert (finance["dataStore"]["name"], finance["dataStore"]["type"]) == ("finance_db", "Database")
     tables = {(s["name"], t["name"]): t for s in finance["schemas"] for t in s["tables"]}
     assert set(tables) == {("ref_data", "account_master"), ("ref_data", "branch"), ("ref_data", "desk"), ("ref_data", "price"),
-                           ("trading", "trades"), ("trading", "contractualposition")}
+                           ("trading", "trades"), ("trading", "contractualposition"), ("trading", "financialmeasure")}
     account = tables[("ref_data", "account_master")]
     assert account["class"] == "Account"
     columns = {c["name"]: c for c in account["columns"]}

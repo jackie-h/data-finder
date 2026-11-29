@@ -29,6 +29,8 @@ def _build_repository() -> Database:
                      ("account_id", "INT"), ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trading)
     Table("contractualposition", [("DATE", "DATE"), ("QUANTITY", "DOUBLE"),
                                   ("NPV", "DOUBLE"), ("ACCOUNT_ID", "INT"), ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trading)
+    Table("financialmeasure", [("DATE", "DATE"), ("ACCOUNT_ID", "INT"), ("MEASURE_TYPE", "VARCHAR"),
+                               ("MEASURE_VALUE", "DECIMAL(18,2)"), ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trading)
     return repo
 
 
@@ -43,7 +45,7 @@ class TestMarkdownMappingLoad:
         assert self.mapping.name == "Finance Mapping"
 
     def test_classes_mapped(self):
-        assert set(self.by_class.keys()) == {"Account", "Branch", "Desk", "Instrument", "Trade", "ContractualPosition"}
+        assert set(self.by_class.keys()) == {"Account", "Branch", "Desk", "Instrument", "Trade", "ContractualPosition", "FinancialMeasure"}
 
     def test_account_column_mappings(self):
         rcm = self.by_class["Account"]
@@ -201,7 +203,7 @@ class TestMarkdownMappingSave:
         repo2 = _build_repository()
         mapping2 = loads(content, self.packages, repo2)
         by_class2 = {rcm.clazz.name: rcm for rcm in mapping2.mappings}
-        assert set(by_class2.keys()) == {"Account", "Branch", "Desk", "Instrument", "Trade", "ContractualPosition"}
+        assert set(by_class2.keys()) == {"Account", "Branch", "Desk", "Instrument", "Trade", "ContractualPosition", "FinancialMeasure"}
         assert isinstance(by_class2["Trade"].milestone_mapping, ProcessingDateMilestonesPropertyMapping)
         assert by_class2["Branch"].milestone_mapping is None
         assert isinstance(by_class2["Account"].milestone_mapping, ProcessingDateMilestonesPropertyMapping)
@@ -239,7 +241,7 @@ class TestMarkdownMappingSave:
         save(temp_path, "Finance Mapping", self.mapping, [MODEL_FILE, TRADE_MODEL_FILE])
         repo2 = _build_repository()
         mapping2 = load(temp_path, repo2)
-        assert len(mapping2.mappings) == 6
+        assert len(mapping2.mappings) == 7
 
     def test_generated_markdown_has_model_reference(self):
         content = to_markdown("Finance Mapping", self.mapping, ["finance.md", "finance_trade.md"])
@@ -303,7 +305,7 @@ class TestMarkdownMappingLoadNoRepository:
         self.by_class = {rcm.clazz.name: rcm for rcm in self.mapping.mappings}
 
     def test_classes_mapped(self):
-        assert set(self.by_class.keys()) == {"Account", "Branch", "Desk", "Instrument", "Trade", "ContractualPosition"}
+        assert set(self.by_class.keys()) == {"Account", "Branch", "Desk", "Instrument", "Trade", "ContractualPosition", "FinancialMeasure"}
 
     def test_repository_built_from_markdown(self):
         table = self.by_class["Account"].property_mappings[0].target.table

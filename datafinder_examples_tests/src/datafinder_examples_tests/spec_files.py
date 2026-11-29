@@ -43,7 +43,8 @@ class Suite:
 
 
 _FINANCE = {"ref_data.account_master": "finance_accounts.csv", "ref_data.branch": "finance_branches.csv", "ref_data.desk": "finance_desks.csv",
-            "ref_data.price": "finance_prices.csv", "trading.trades": "finance_trades.csv", "trading.contractualposition": "finance_positions.csv"}
+            "ref_data.price": "finance_prices.csv", "trading.trades": "finance_trades.csv", "trading.contractualposition": "finance_positions.csv",
+            "trading.financialmeasure": "finance_measures.csv"}
 
 SUITES = [
     Suite("bitemporal_dates", ["bitemporal_dates_specs.BITEMPORAL_DATES_QUOTE_FINDER_SPECS"], {"dated.quotes": "bitemporal_dates_quotes.csv"}),
@@ -65,7 +66,7 @@ SUITES = [
         "ACCOUNT_FINDER_SPECS", "TRADE_FINDER_SPECS", "TRADE_MULTI_HOP_FINDER_SPECS", "TRADE_EXISTS_FINDER_SPECS", "TRADE_OR_FINDER_SPECS",
         "TRADE_IS_NONE_FINDER_SPECS", "TRADE_VIEW_FINDER_SPECS", "TRADE_NAVIGATION_DATE_FINDER_SPECS", "TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS",
         "BRANCH_FINDER_SPECS", "BRANCH_EXISTS_FINDER_SPECS", "DESK_EXISTS_FINDER_SPECS", "ACCOUNT_POSITION_EXISTS_FINDER_SPECS",
-        "POSITION_DESK_EXISTS_FINDER_SPECS", "TRADE_TO_MANY_EXISTS_FINDER_SPECS", "CONTRACTUAL_POSITION_FINDER_SPECS")], _FINANCE),
+        "POSITION_DESK_EXISTS_FINDER_SPECS", "TRADE_TO_MANY_EXISTS_FINDER_SPECS", "CONTRACTUAL_POSITION_FINDER_SPECS", "FINANCIAL_MEASURE_FINDER_SPECS")], _FINANCE),
     Suite("finance_group_by", ["finance_group_by_specs.TRADE_GROUP_BY_FINDER_SPECS"],
           {"ref_data.account_master": "finance_accounts_group_by.csv", "ref_data.branch": "finance_branches.csv",
            "trading.trades": "finance_trades_group_by.csv"}),
