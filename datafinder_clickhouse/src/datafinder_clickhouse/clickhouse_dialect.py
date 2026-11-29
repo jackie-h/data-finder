@@ -36,12 +36,19 @@ def _distance(generator: ClickHouseGenerator, function: str, e: exp.Func) -> str
     return f"if(empty({a}) OR empty({b}), NULL, CAST({function}(arrayResize({a}, {size}), arrayResize({b}, {size})) AS Nullable(Float64)))"
 
 
+def _sample(generator, function: str, expression: exp.Expr) -> str:
+    """The deviation or variance of a sample of fewer than two values is missing in SQL, and ClickHouse gives NaN."""
+    value = f"{function}({generator.sql(expression, 'this')})"
+    return f"if(isNaN({value}), NULL, {value})"
+
+
 class _ClickHouse(ClickHouse):
     class Generator(ClickHouseGenerator):
         TYPE_MAPPING = {**ClickHouseGenerator.TYPE_MAPPING, exp.DType.TIMESTAMP: "DateTime64(6)", exp.DType.DATE: "Date32", exp.DType.VECTOR: "Array(Float32)"}
         TRANSFORMS = {**ClickHouseGenerator.TRANSFORMS, exp.DotProduct: lambda self, e: _distance(self, "dotProduct", e),
                       exp.CosineDistance: lambda self, e: _distance(self, "cosineDistance", e),
-                      exp.EuclideanDistance: lambda self, e: _distance(self, "L2Distance", e)}
+                      exp.EuclideanDistance: lambda self, e: _distance(self, "L2Distance", e),
+                      exp.StddevSamp: lambda self, e: _sample(self, "stddevSamp", e), exp.Variance: lambda self, e: _sample(self, "varSamp", e)}
 
         def datatype_sql(self, expression: exp.DataType) -> str:
             if expression.is_type(exp.DType.VECTOR):  # a ``VECTOR(n)`` is an array of floats: the size is not a type argument

@@ -1,0 +1,5 @@
+Manager Name,n,std
+String[0..1],Integer,Double[0..1]
+,1,
+Alice,1,
+Bob,0,

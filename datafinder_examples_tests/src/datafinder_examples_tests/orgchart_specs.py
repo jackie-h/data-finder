@@ -511,3 +511,46 @@ ORGCHART_DATE_FINDER_SPECS = FinderSpec(
         TestExpectation(name="id_le", query=lambda f: f.find_all([f.id_()], f.id_() <= 2).order_by(f.id_().ascending())),
     ],
 )
+
+
+# The aggregates of an aggregate: the inner one is worked out for each employee, over their own reports, and the outer one over the groups of the query.
+# The sums of the reports' ids are Alice 5 and Bob 4 (Carol and Dave have no reports, so no sum), and the counts of the reports are Alice 2, Bob 1, Carol 0 and Dave 0.
+ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS = FinderSpec(
+    finder_name="EmployeeFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="statistics_of_the_sums_of_the_reports_ids",
+            query=lambda f: f.find_all([
+                f.employees().id_().sum().count().alias("n"), f.employees().id_().sum().min().alias("smallest"),
+                f.employees().id_().sum().std().alias("std"), f.employees().id_().sum().var().alias("var"),
+                f.employees().id_().sum().std(ddof=0).alias("std0"), f.employees().id_().sum().var(ddof=0).alias("var0")]),
+        ),
+        TestExpectation(
+            name="quantiles_of_the_sums_of_the_reports_ids",
+            query=lambda f: f.find_all([
+                f.employees().id_().sum().quantile(0.25).alias("q25"), f.employees().id_().sum().quantile(0.25, method="inverted_cdf").alias("q25_that_is_there"),
+                f.employees().id_().sum().percentile(0.25, ascending=False).alias("p25_from_the_largest")]),
+        ),
+        # the counts have a tie (Carol and Dave are both 0)
+        TestExpectation(
+            name="statistics_of_the_counts_of_the_reports",
+            query=lambda f: f.find_all([
+                f.employees().id_().count().count().alias("n"), f.employees().id_().count().min().alias("smallest"),
+                f.employees().id_().count().std().alias("std"), f.employees().id_().count().var().alias("var")]),
+        ),
+        TestExpectation(
+            name="quantiles_of_the_counts_of_the_reports",
+            query=lambda f: f.find_all([
+                f.employees().id_().count().quantile(0.5).alias("median"), f.employees().id_().count().quantile(0.5, method="inverted_cdf").alias("median_that_is_there"),
+                f.employees().id_().count().percentile(0.25, ascending=False).alias("p25_from_the_largest")]),
+        ),
+        # By manager a group has one sum (the group of no manager has Alice's 5, Alice's has Bob's 4) or none (Bob's has Dave's, which is missing), so the deviation of any is missing
+        TestExpectation(
+            name="count_and_deviation_of_the_sums_of_the_reports_ids_by_manager",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.employees().id_().sum().count().alias("n"), f.employees().id_().sum().std().alias("std")]
+            ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
+        ),
+    ],
+)
