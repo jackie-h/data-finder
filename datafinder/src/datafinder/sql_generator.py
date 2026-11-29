@@ -11,6 +11,7 @@ import sqlglot
 import sqlglot.errors
 
 from datafinder import DateTimeAttribute, DateAttribute
+from datafinder.typed_attributes import BooleanAttribute
 from datafinder.attribute import Attribute
 from datafinder.pgvector_dialect import PgVector
 from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumns, SingleBusinessDateColumn, \
@@ -1823,6 +1824,8 @@ class SQLQueryGenerator:
                     and isinstance(op.right, StringConstantOperation) and LIKE_ESCAPE in op.right.value:
                 sql += " ESCAPE '" + LIKE_ESCAPE + "'"  # the pattern has a literal %, _ or escape character in it
             return sql
+        elif isinstance(op, BooleanAttribute):
+            return self.build_filter(op.is_true())  # a boolean column alone is the condition: it is the same as .eq(True)
         elif isinstance(op, ConstantOperation):
             return constant_value_string(op)
         elif isinstance(op, TableAliasColumn):

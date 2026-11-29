@@ -87,6 +87,11 @@ TRADE_FINDER_SPECS = FinderSpec(
             # At _AT only AAPL is active; GOOG expired 2022-01-01 and is_settled=False anyway
             query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled().eq(True)),
         ),
+        TestExpectation(
+            name="filter_by_is_settled_bare",
+            # the boolean column itself is the condition, with no .eq(True)
+            query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled()),
+        ),
         # --- BooleanAttribute.is_false() ---
         TestExpectation(
             name="is_settled_is_false",
