@@ -5,7 +5,7 @@ import itertools
 import re
 import datetime
 from functools import reduce
-from typing import Any, Callable, Iterable, Iterator, Sequence
+from typing import Any, Callable, Iterable, Sequence
 
 import sqlglot
 import sqlglot.errors
@@ -405,12 +405,7 @@ def _exists_only_nodes(query: QuerySpecification) -> list[JoinTreeNodeOperation]
         expressions.append(having)
     for expression in expressions:
         collect_required_joins(expression, required, node_refs)
-    ancestors: set = set()
-    for node in required.values():
-        parent = node.parent
-        while parent is not None:
-            ancestors.add(id(parent))
-            parent = parent.parent
+    ancestors = {id(above) for node in required.values() for above in node.ancestors()}
     return [node for node in required.values()
             if node.many and id(node) not in node_refs and id(node) not in ancestors
             and node.join.filter is None]
@@ -450,13 +445,8 @@ def _filters_reading_through_steps(query: QuerySpecification) -> list[JoinTreeNo
             continue
         read: dict = {}
         collect_required_joins(node.join.filter, read)
-        for below in read.values():
-            step = below.parent
-            while step is not None and step is not node:
-                step = step.parent
-            if step is node:
-                nodes.append(node)
-                break
+        if any(above is node for below in read.values() for above in below.ancestors()):
+            nodes.append(node)
     return nodes
 
 
@@ -536,9 +526,7 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
 
 
 def _is_below(step: JoinTreeNodeOperation | None, node: JoinTreeNodeOperation) -> bool:
-    while step is not None and step is not node:
-        step = step.parent
-    return step is node
+    return step is not None and any(above is node for above in step.ancestors(include_self=True))
 
 
 def _dates_for_node(node: JoinTreeNodeOperation, business_date: datetime.date | None,
@@ -551,13 +539,11 @@ def _dates_for_node(node: JoinTreeNodeOperation, business_date: datetime.date | 
     for on that axis.
     """
     explicit_business = explicit_processing = None
-    step: JoinTreeNodeOperation | None = node
-    while step is not None:
+    for step in node.ancestors(include_self=True):
         if explicit_business is None:
             explicit_business = step.business_date
         if explicit_processing is None:
             explicit_processing = step.processing_datetime
-        step = step.parent
     if explicit_business is not None:
         business_date, business_date_to = explicit_business, None
     if explicit_processing is not None:
@@ -786,12 +772,8 @@ def _sort_target(sort_op: SortOperation) -> tuple:
         return ("alias", column.name)
     if not isinstance(column, ColumnWithJoin):
         return ("expression", id(column))
-    joins = []
-    node = column.parent
-    while node is not None:
-        joins.append(node.join.name)
-        node = node.parent
-    return column.column.owner_name, column.column.name, tuple(joins)
+    joins = tuple(step.join.name for step in column.parent.ancestors(include_self=True)) if column.parent is not None else ()
+    return column.column.owner_name, column.column.name, joins
 
 
 
@@ -1227,10 +1209,7 @@ def _split_milestoned_joins(query: QuerySpecification, asked: Operation, elidabl
         node = reached.get(node_id)
         if node is None or node_id in elidable or node_id not in read or node.many or not _is_milestoned_step(node):
             continue
-        ancestor = node.parent
-        while ancestor is not None and not _is_milestoned_step(ancestor):
-            ancestor = ancestor.parent
-        if ancestor is not None:
+        if any(_is_milestoned_step(above) for above in node.ancestors()):
             split[node_id] = node
     # a step that is read through a step that is joined twice is joined with that one
     grew = True
@@ -1387,12 +1366,7 @@ def display_alias(col: RelationalOperationElement) -> str:
 def _reaches_to_many(op: RelationalOperationElement) -> bool:
     """Whether a value is read through a to-many association, so it repeats the row it is read for."""
     if isinstance(op, ColumnWithJoin):
-        node = op.parent
-        while node is not None:
-            if node.many:
-                return True
-            node = node.parent
-        return False
+        return op.parent is not None and any(step.many for step in op.parent.ancestors(include_self=True))
     if isinstance(op, (UnaryOperation, Alias)):
         return _reaches_to_many(op.element)
     if isinstance(op, BinaryOperation):
@@ -1859,15 +1833,14 @@ class SQLQueryGenerator:
         reads below the first are joined in the subquery, each as it is joined in the query."""
         steps: dict = {}
         for node in reached:
-            while node is not None:
-                steps[id(node)] = node
-                node = node.parent
+            for step in node.ancestors(include_self=True):
+                steps[id(step)] = step
         tops = [node for node in steps.values() if node.parent is None]
         if len(tops) != 1 or not tops[0].many:
             raise ValueError("An aggregate in a filter has to read through a to-many step from the row being filtered: "
                              "the first step it follows is to-one, which a subquery of it cannot be correlated to")
         top = tops[0]
-        ordered = sorted(steps.values(), key=lambda node: sum(1 for _ in self.__ancestors(node)))
+        ordered = sorted(steps.values(), key=lambda node: sum(1 for _ in node.ancestors()))
         outer = self.__correlated
         self.__correlated = {**outer, **{id(node): _CorrelatedStep(node) for node in ordered}}
         try:
@@ -1882,12 +1855,6 @@ class SQLQueryGenerator:
         finally:
             self.__correlated = outer
         return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{joins} WHERE {" AND ".join(conditions)})'
-
-    @staticmethod
-    def __ancestors(node: JoinTreeNodeOperation) -> Iterator[JoinTreeNodeOperation]:
-        while node.parent is not None:
-            node = node.parent
-            yield node
 
     def __table_alias_for_table(self, table: Relation, key=None) -> TableAlias:
         if not isinstance(table, NamedRelation):
@@ -2097,13 +2064,11 @@ def check_view_joins(view: View) -> None:
     """Raise ViewDefinitionError unless every joined milestoned table can be pinned to the root row's point in time."""
     assert view.table is not None
     for node in _joined_nodes(view):
-        step: JoinTreeNodeOperation | None = node
-        while step is not None:
+        for step in node.ancestors(include_self=True):
             if step.business_date is not None or step.processing_datetime is not None:
                 raise ViewDefinitionError(
                     f"'{step.join.name}' was given a date, but a view has no dates: each joined table is pinned to the "
                     f"point in time of the row it is joined from")
-            step = step.parent
         build_as_of_join_condition(view.table, node)
 
 

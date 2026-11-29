@@ -4,7 +4,7 @@ import datetime
 import decimal
 import math
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Callable, Generic, Iterable, Sequence, TypeVar, overload
+from typing import TYPE_CHECKING, Any, Callable, Generic, Iterable, Iterator, Sequence, TypeVar, overload
 
 if TYPE_CHECKING:
     from model.milestoning import AsOf, MilestoningColumns
@@ -2259,6 +2259,13 @@ class JoinTreeNodeOperation:
         self.many = many
         # True when the property this step follows can be missing (its lower bound is 0)
         self.optional = optional
+
+    def ancestors(self, include_self: bool = False) -> Iterator[JoinTreeNodeOperation]:
+        """The steps this one is reached through, nearest first and ending at the step read from the root: this step first when ``include_self``."""
+        step: JoinTreeNodeOperation | None = self if include_self else self.parent
+        while step is not None:
+            yield step
+            step = step.parent
 
 
 class ColumnWithJoin(RelationalOperationElement):
