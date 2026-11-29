@@ -1840,14 +1840,13 @@ class SQLQueryGenerator:
             value = sql_operation_to_string(self.__rewrite_operation(aggregate))
             first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
             conditions = [part for part in self.__step_conditions(top, first) if part]
-            joins = ''
+            joins = []
             for node in ordered[1:]:
                 target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
-                on = " AND ".join(part for part in self.__step_conditions(node, target) if part)
-                joins += f' {_JOIN_WORDS[node.join.kind]} JOIN {self.__relation_sql(target)} AS {target.name} ON ({on})'
+                joins.append(Join(node.join.kind, target, *self.__step_conditions(node, target)))
         finally:
             self.__correlated = outer
-        return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{joins} WHERE {" AND ".join(conditions)})'
+        return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{"".join(map(self.__join_sql, joins))} WHERE {" AND ".join(conditions)})'
 
     def __table_alias_for_table(self, table: Relation, key=None) -> TableAlias:
         if not isinstance(table, NamedRelation):
@@ -1898,12 +1897,12 @@ class SQLQueryGenerator:
             return '(' + sql + ')'
         return sql
 
-    def build_query_string(self) -> str:
-        def join_sql(j: Join) -> str:
-            return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + j.condition \
-                + (' AND ' + j.filter_sql if j.filter_sql else '') + ')'
+    def __join_sql(self, j: Join) -> str:
+        return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + j.condition \
+            + (' AND ' + j.filter_sql if j.filter_sql else '') + ')'
 
-        joins = map(join_sql, self._join)
+    def build_query_string(self) -> str:
+        joins = map(self.__join_sql, self._join)
         from_sql = ','.join(map(lambda ta: self.__relation_sql(ta) + ' AS ' + ta.name, self._from))
         return ('SELECT DISTINCT ' if self._distinct else 'SELECT ') + ','.join(map(lambda ca: sql_operation_to_string(ca), self._select)) \
             + ' FROM ' + from_sql \

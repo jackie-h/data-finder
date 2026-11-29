@@ -309,6 +309,12 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
             name="filter_by_the_sum_of_the_reports_ids_against_the_employees_own_id",
             query=lambda f: f.find_all([f.name()], (f.id_() * 2) <= f.employees().id_().sum() * 1).order_by(f.name().ascending()),
         ),
+        # An aggregate through two to-many steps joins the second inside the subquery: Alice's reports' reports are Dave (4), and no one else's
+        # reports have reports.
+        TestExpectation(
+            name="filter_by_the_sum_of_the_reports_reports_ids",
+            query=lambda f: f.find_all([f.name()], f.employees().employees().id_().sum() > 3).order_by(f.name().ascending()),
+        ),
         TestExpectation(
             name="filter_by_the_count_of_the_reports_with_another_condition",
             query=lambda f: f.find_all([f.name()], (f.employees().id_().count() >= 1).and_(f.name().ne("Alice"))).order_by(f.name().ascending()),
