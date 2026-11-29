@@ -1,0 +1,14 @@
+{
+  "name": "first_day_of_week",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.start_date().first_day_of_week()], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"start_date"},"args":[],"kwargs":{}},"name":"first_day_of_week"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "first_day_of_week.csv",
+  "sql": {
+    "duckdb": "first_day_of_week.duckdb.sql"
+  },
+  "skip": {
+    "graphql": "The GraphQL finder cannot truncate dates"
+  }
+}

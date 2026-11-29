@@ -144,12 +144,12 @@ def test_dir_can_name_an_installed_package(tmp_path, monkeypatch):
 def test_export_from_config_includes_models_the_mappings_reference(tmp_path):
     config = tmp_path / "config.json"
     config.write_text(json.dumps({
-        "dir": os.path.relpath(EXAMPLES, tmp_path), "models": ["models/positions_model.md"],
-        "mappings": ["mappings/finance_mapping.md", {"path": "mappings/positions_mapping.md"}],
+        "dir": os.path.relpath(EXAMPLES, tmp_path), "models": ["models/orgchart.md"],
+        "mappings": ["mappings/finance_mapping.md", {"path": "mappings/orgchart_mapping.md"}],
     }))
     data = export_json.export(str(config))
-    assert [m["file"] for m in data["models"]] == ["models/positions_model.md", "models/finance.md", "models/finance_trade.md"]
-    assert [m["file"] for m in data["mappings"]] == ["mappings/finance_mapping.md", "mappings/positions_mapping.md"]
+    assert [m["file"] for m in data["models"]] == ["models/orgchart.md", "models/finance.md", "models/finance_trade.md"]
+    assert [m["file"] for m in data["mappings"]] == ["mappings/finance_mapping.md", "mappings/orgchart_mapping.md"]
 
 
 def test_cli_writes_json(tmp_path):
