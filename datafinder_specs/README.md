@@ -1,13 +1,16 @@
 # data-finder-specs
 
 Language neutral specs for [data-finder](https://github.com/jackie-h/data-finder). This package holds data
-files only, with no Python.
+files only, with no Python, except one script: `specs/tpch_bih/generate_data.py` generates the rows of the `tpch_bih` suite.
 
 - `specs/models/`, `specs/mappings/`: the example models and mappings (Markdown); a mapping names its model by a relative path.
 - `specs/data/`: the rows the specs run against (CSV).
 - `specs/<suite>/`: a suite is the specs that run against one set of tables. `schema.sql` drops what an earlier run made and creates its schemas and tables
   (types INT, VARCHAR, DOUBLE, DATE, TIMESTAMP, BOOLEAN, and VECTOR(n), which an engine makes its own array of floats),
-  and `suite.json` names, for each table as the mapping reads it, the CSV in `specs/data` that holds its rows.
+  and `suite.json` names, for each table as the mapping reads it, the CSV in `specs/data` that holds its rows. A suite whose data is too big to ship
+  (`tpch_bih`, the TPC-BiH benchmark at scale factor 0.001) has no CSV files: its `suite.json` has a `generate` entry, the script that writes the CSV
+  files that `data` names (`python specs/tpch_bih/generate_data.py --out DIR`; it needs `duckdb`, with its `tpch` extension, and gives the same rows every
+  time). Run it, and load each table from the file it wrote.
 - `specs/<suite>/<group>/`: the finder specs, each a JSON file with the query (a tree of calls of the finder API, and
   the same query as Python in `query_text`), the finder and mapping it reads, and the checks, and a CSV of the expected
   result: a row of column names, a row of types (`Integer`, `Double`, `String[0..1]`, `Date`, ...), then the rows. A

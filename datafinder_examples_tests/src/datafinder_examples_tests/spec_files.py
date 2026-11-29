@@ -39,6 +39,7 @@ class Suite:
     name: str
     specs: list[str]  # the FinderSpecs, as module.NAME in datafinder_examples_tests
     data: dict[str, str]  # the table as the mapping reads it, and the CSV of its rows (in the specs folder's data)
+    generate: str | None = None  # a script, in the specs folder, that writes those CSV files, for data too big to ship (see suite_data)
 
 
 _FINANCE = {"ref_data.account_master": "finance_accounts.csv", "ref_data.branch": "finance_branches.csv", "ref_data.desk": "finance_desks.csv",
@@ -96,6 +97,10 @@ SUITES = [
     Suite("sql_query_sets", ["sql_query_sets_specs.SQL_QUERY_SETS_CUSTOMER_FINDER_SPECS", "sql_query_sets_specs.SQL_QUERY_SETS_APPLICATION_FINDER_SPECS"],
           {**{f"org.{t}": f"sql_query_sets_{t}.csv" for t in ("retail_customers", "corporate_customers", "orders")},
            **{f"org.{t}": f"sql_query_sets_embedded_{t}.csv" for t in ("applications_a", "applications_b")}}),
+    Suite("tpch_bih", ["tpch_bih_specs.TPCH_BIH_PARTSUPP_SPECS", "tpch_bih_specs.TPCH_BIH_ORDER_SPECS", "tpch_bih_specs.TPCH_BIH_LINEITEM_SPECS",
+                       "tpch_bih_specs.TPCH_BIH_CUSTOMER_SPECS", "tpch_bih_specs.TPCH_BIH_SUPPLIER_SPECS"],
+          {f"tpch.{t}": f"tpch_bih_benchmark_{t}.csv" for t in ("region", "nation", "supplier", "part", "partsupp", "customer", "orders", "lineitem")},
+          generate="tpch_bih/generate_data.py"),
 ]
 
 
@@ -128,7 +133,8 @@ GENERATED = ("name", "finder", "mapping", "query_text", "query")
 
 def sync(suite: Suite) -> dict[str, str]:
     """The JSON files of a suite, by their path under the specs folder: the query, finder and mapping from the Python, and the rest as the file has it."""
-    files: dict[str, str] = {f"{suite.name}/suite.json": json.dumps({"data": suite.data}, indent=2) + "\n"}
+    entries = {"data": suite.data, **({"generate": suite.generate} if suite.generate else {})}
+    files: dict[str, str] = {f"{suite.name}/suite.json": json.dumps(entries, indent=2) + "\n"}
     root = specs_folder()
     for group, spec in groups(suite).items():
         for expectation in spec.expectations:

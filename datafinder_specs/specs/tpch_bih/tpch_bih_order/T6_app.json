@@ -1,0 +1,9 @@
+{
+  "name": "T6_app",
+  "finder": "OrderFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_all(date('1996-06-01'), None, [f.customer().customer_key(), f.total_price().average().alias(\"supp_revenue\")], f.order_status().eq(\"O\")).group_by(f.customer().customer_key()).order_by(f.customer().customer_key().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"date","value":"1996-06-01"},null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer"},"args":[],"kwargs":{}},"name":"customer_key"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"total_price"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}},"name":"alias"},"args":["supp_revenue"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order_status"},"args":[],"kwargs":{}},"name":"eq"},"args":["O"],"kwargs":{}}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer"},"args":[],"kwargs":{}},"name":"customer_key"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer"},"args":[],"kwargs":{}},"name":"customer_key"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "T6_app.csv",
+  "approximate": true
+}

@@ -898,10 +898,11 @@ def taken(query: OrderedQuerySpecification, count: int) -> OrderedQuerySpecifica
 
 
 def sql_format_datetime(value:datetime.datetime) -> str:
-    return value.strftime("'%Y-%m-%d %H:%M:%S'")
+    # not strftime: on Linux %Y does not pad a year before 1000, so year 1 gives '1-01-01'
+    return f"'{value.year:04d}-{value.month:02d}-{value.day:02d} {value.hour:02d}:{value.minute:02d}:{value.second:02d}'"
 
 def sql_format_date(value:datetime.date) -> str:
-    return value.strftime("'%Y-%m-%d'")
+    return f"'{value.year:04d}-{value.month:02d}-{value.day:02d}'"
 
 LOGICAL_OPERATOR_STR = {
     LogicalOperator.AND: ' AND ',

@@ -1,0 +1,13 @@
+{
+  "data": {
+    "tpch.region": "tpch_bih_benchmark_region.csv",
+    "tpch.nation": "tpch_bih_benchmark_nation.csv",
+    "tpch.supplier": "tpch_bih_benchmark_supplier.csv",
+    "tpch.part": "tpch_bih_benchmark_part.csv",
+    "tpch.partsupp": "tpch_bih_benchmark_partsupp.csv",
+    "tpch.customer": "tpch_bih_benchmark_customer.csv",
+    "tpch.orders": "tpch_bih_benchmark_orders.csv",
+    "tpch.lineitem": "tpch_bih_benchmark_lineitem.csv"
+  },
+  "generate": "tpch_bih/generate_data.py"
+}

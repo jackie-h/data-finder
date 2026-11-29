@@ -10,4 +10,4 @@ from dataclasses import dataclass
 class TableData:
     name: str  # as the mapping reads it, with its schema: ``trading.trades``, or ``main.companies`` where the mapping gives none (``main`` is the default schema)
     columns: str  # the definition of the columns: ``id INT, name VARCHAR``
-    csv: str | None = None  # the file in datafinder_specs/specs/data with its rows (with a header); none for a table with no rows
+    csv: str | None = None  # the file with its rows (with a header): the absolute path of the CSV in datafinder_specs/specs/data, or of the file a suite's script generated; none for a table with no rows

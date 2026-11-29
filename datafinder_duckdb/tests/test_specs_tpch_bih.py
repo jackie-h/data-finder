@@ -17,10 +17,13 @@ from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 
+from datafinder_examples_tests.suite_data import load_duckdb
 from datafinder_examples_tests.tpch_bih_cases import CASES
 from datafinder_examples_tests.tpch_bih_data import csv_dir
 from datafinder_examples_tests.tpch_bih_db import load as load_tables
-from datafinder_examples_tests.tpch_bih_specs import ALL_TPCH_BIH_CASES, TPCH_BIH_MAPPING
+from datafinder_examples_tests.tpch_bih_specs import (
+    TPCH_BIH_CUSTOMER_SPECS, TPCH_BIH_LINEITEM_SPECS, TPCH_BIH_MAPPING, TPCH_BIH_ORDER_SPECS, TPCH_BIH_PARTSUPP_SPECS, TPCH_BIH_SUPPLIER_SPECS,
+)
 
 _FINDERS = {
     "RegionFinder": "tpch.bih.region_finder",
@@ -37,7 +40,7 @@ _FINDERS = {
 
 def _seed_db() -> None:
     conn = duckdb.connect("test.db")
-    load_tables(conn, csv_dir(), schema="tpch")
+    load_duckdb(conn, "tpch_bih")  # the schema.sql of the suite, and the rows its script generates
     conn.close()
 
 
@@ -77,14 +80,16 @@ def finders():
 
 
 _CASES = [
-    pytest.param(expectation, id=expectation.name)
-    for expectation in ALL_TPCH_BIH_CASES
+    pytest.param(attribute, expectation, id=expectation.name)
+    for attribute, specs in (("partsupp", TPCH_BIH_PARTSUPP_SPECS), ("order", TPCH_BIH_ORDER_SPECS), ("lineitem", TPCH_BIH_LINEITEM_SPECS),
+                             ("customer", TPCH_BIH_CUSTOMER_SPECS), ("supplier", TPCH_BIH_SUPPLIER_SPECS))
+    for expectation in specs.expectations
 ]
 
 
-@pytest.mark.parametrize("expectation", _CASES)
-def test_tpch_bih(expectation, finders):
-    expectation.run(finders, backend="duckdb")
+@pytest.mark.parametrize("attribute,expectation", _CASES)
+def test_tpch_bih(attribute, expectation, finders):
+    expectation.run(getattr(finders, attribute), backend="duckdb")
 
 
 @pytest.fixture(scope="module")

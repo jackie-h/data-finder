@@ -1,0 +1,7 @@
+o_orderpriority,order_count
+String,Integer
+1-URGENT,8
+2-HIGH,2
+3-MEDIUM,1
+4-NOT SPECIFIED,2
+5-LOW,6

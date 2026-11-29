@@ -1,0 +1,3 @@
+c_custkey,c_acctbal,sys_time_begin
+Integer,Double,DateTime
+136,49978.67,2004-05-25T21:07:12

@@ -1,0 +1,9 @@
+{
+  "name": "K3_sys",
+  "finder": "CustomerFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_all(date('2003-01-01'), None, [f.acct_bal().min().alias(\"min_balance\")], f.customer_key().eq(136).and_((f.sys_time_begin() < datetime('2008-01-01T00:00:00'))).and_((f.sys_time_end() > datetime('2003-01-01T00:00:00'))))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"date","value":"2003-01-01"},null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_bal"},"args":[],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["min_balance"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer_key"},"args":[],"kwargs":{}},"name":"eq"},"args":[136],"kwargs":{}},"name":"and_"},"args":[{"kind":"binary","op":"<","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"sys_time_begin"},"args":[],"kwargs":{}},"right":{"kind":"datetime","value":"2008-01-01T00:00:00"}}],"kwargs":{}},"name":"and_"},"args":[{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"sys_time_end"},"args":[],"kwargs":{}},"right":{"kind":"datetime","value":"2003-01-01T00:00:00"}}],"kwargs":{}}],"kwargs":{}},
+  "result": "K3_sys.csv",
+  "approximate": true
+}

@@ -1,0 +1,8 @@
+{
+  "name": "T9",
+  "finder": "OrderFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_all(None, datetime('2005-06-01T00:00:00'), [count_all().alias(\"count\")], (f.receivable_time_begin() <= date('1996-06-01')).and_((f.receivable_time_end() >= date('1996-06-01'))))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,{"kind":"datetime","value":"2005-06-01T00:00:00"},{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}},"name":"alias"},"args":["count"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"<=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"receivable_time_begin"},"args":[],"kwargs":{}},"right":{"kind":"date","value":"1996-06-01"}},"name":"and_"},"args":[{"kind":"binary","op":">=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"receivable_time_end"},"args":[],"kwargs":{}},"right":{"kind":"date","value":"1996-06-01"}}],"kwargs":{}}],"kwargs":{}},
+  "result": "T9.csv"
+}

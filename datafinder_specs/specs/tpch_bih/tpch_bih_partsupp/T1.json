@@ -1,0 +1,9 @@
+{
+  "name": "T1",
+  "finder": "PartSuppFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_all(date('1996-06-01'), datetime('2005-06-01T00:00:00'), [f.supply_cost().average().alias(\"avg_supplycost\"), count_all().alias(\"count\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"date","value":"1996-06-01"},{"kind":"datetime","value":"2005-06-01T00:00:00"},{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"supply_cost"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}},"name":"alias"},"args":["avg_supplycost"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}},"name":"alias"},"args":["count"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "T1.csv",
+  "approximate": true
+}

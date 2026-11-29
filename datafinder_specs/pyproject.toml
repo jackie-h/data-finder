@@ -11,7 +11,7 @@ classifiers = [
 requires-python = ">=3.11"
 dependencies = []
 
-# Data only: published as an sdist with no Python in it (`uv build --sdist`).
+# Data only: published as an sdist (`uv build --sdist`) with no Python in it but the script that generates the TPC-BiH data.
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
