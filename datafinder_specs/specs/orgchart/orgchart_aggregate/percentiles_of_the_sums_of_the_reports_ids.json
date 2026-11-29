@@ -1,0 +1,11 @@
+{
+  "name": "percentiles_of_the_sums_of_the_reports_ids",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.employees().id_().sum().percentile(0.25).alias(\"p25\"), f.employees().id_().sum().percentile(0.75, continuous=False).alias(\"p75_discrete\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"percentile"},"args":[0.25],"kwargs":{}},"name":"alias"},"args":["p25"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"percentile"},"args":[0.75],"kwargs":{"continuous":false}},"name":"alias"},"args":["p75_discrete"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "percentiles_of_the_sums_of_the_reports_ids.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no percentile"
+  }
+}

@@ -1250,7 +1250,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         if operation.operator == AggregateOperator.PERCENTILE_CONT:
             values = f'CAST({values} AS DOUBLE PRECISION)'
         function = 'PERCENTILE_CONT' if operation.operator == AggregateOperator.PERCENTILE_CONT else 'PERCENTILE_DISC'
-        return f"{function}({operation.percentile!r}) WITHIN GROUP (ORDER BY {values} {'DESC' if operation.from_largest else 'ASC'})"
+        return f"{function}({operation.fraction!r}) WITHIN GROUP (ORDER BY {values} {'DESC' if operation.from_largest else 'ASC'})"
     elif isinstance(operation, AggregateOperation):
         fn = _AGGREGATE_SQL_NAMES.get(operation.operator, operation.operator.name)
         sql = fn + '(' + sql_operation_to_string(operation.element) + ')'
@@ -1619,7 +1619,7 @@ class SQLQueryGenerator:
             return AggregateOperation(self.__rewrite_operation(op.element), op.operator, op.display_name,
                                       self.__rewrite_window_spec(op.window), op.separator,
                                       [SortOperation(self.__rewrite_operation(s.column), s.direction, s.nulls_first) for s in op.order_by],
-                                      op.percentile, op.from_largest)
+                                      op.fraction, op.from_largest)
         elif isinstance(op, ScalarFunctionOperation):
             return ScalarFunctionOperation(self.__rewrite_operation(op.element), op.function, op.display_name,
                                            second_arg=op.second_arg, extra_args=list(op.extra_args), cast=op.cast)

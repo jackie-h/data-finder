@@ -143,8 +143,8 @@ def _percentile_operation(element: RelationalOperationElement, p: float, ascendi
     if isinstance(p, bool) or not isinstance(p, (int, float)) or not 0 <= p <= 1:
         raise ValueError(f"A percentile is a fraction between 0 and 1 (0.5 is the median, 0.95 the 95th percentile), not {p!r}")
     if continuous:
-        return DoubleAggregateOperation(element, AggregateOperator.PERCENTILE_CONT, label, percentile=float(p), from_largest=not ascending)
-    return (discrete_kind or UntypedAggregateOperation)(element, AggregateOperator.PERCENTILE_DISC, label, percentile=float(p), from_largest=not ascending)
+        return DoubleAggregateOperation(element, AggregateOperator.PERCENTILE_CONT, label, fraction=float(p), from_largest=not ascending)
+    return (discrete_kind or UntypedAggregateOperation)(element, AggregateOperator.PERCENTILE_DISC, label, fraction=float(p), from_largest=not ascending)
 
 
 _QUANTILE_METHODS = {"linear": True, "inverted_cdf": False}
@@ -1479,7 +1479,7 @@ class AggregateOperation(UnaryOperation, Sortable):
 
     def __init__(self, element: RelationalOperationElement, operator: AggregateOperator, display_name: str | None = None,
                  window=None, separator: str | None = None, order_by: list | None = None,
-                 percentile: float | None = None, from_largest: bool = False):
+                 fraction: float | None = None, from_largest: bool = False):
         super().__init__(element)
         self.operator = operator
         self.display_name = display_name
@@ -1489,7 +1489,7 @@ class AggregateOperation(UnaryOperation, Sortable):
         self.order_by = order_by or []
         # for PERCENTILE_CONT and PERCENTILE_DISC: the fraction (0 to 1) of the values that fall below the result, and whether they are
         # read from the smallest value, or from the largest
-        self.percentile = percentile
+        self.fraction = fraction
         self.from_largest = from_largest
 
     def over(self, partition_by=None, order_by=None):

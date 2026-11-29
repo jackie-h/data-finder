@@ -17,7 +17,7 @@ _G = IntegerAttribute("G", "G", "INT", _T)
 def test_a_continuous_percentile_is_a_double_of_the_fraction_of_the_group():
     percentile = _QTY.percentile(0.95)
     assert isinstance(percentile, DoubleAggregateOperation)
-    assert percentile.operator == AggregateOperator.PERCENTILE_CONT and percentile.percentile == 0.95 and not percentile.from_largest
+    assert percentile.operator == AggregateOperator.PERCENTILE_CONT and percentile.fraction == 0.95 and not percentile.from_largest
 
 
 def test_a_discrete_percentile_is_of_the_type_of_the_attribute():
@@ -37,7 +37,7 @@ def test_the_fraction_is_between_0_and_1():
     for bad in (-0.1, 1.5, 95, True, "0.5"):
         with pytest.raises(ValueError, match="a fraction between 0 and 1"):
             _QTY.percentile(bad)  # pyright: ignore[reportArgumentType]
-    assert _QTY.percentile(0).percentile == 0.0 and _QTY.percentile(1).percentile == 1.0
+    assert _QTY.percentile(0).fraction == 0.0 and _QTY.percentile(1).fraction == 1.0
     with pytest.raises(ValueError, match="a fraction between 0 and 1"):
         _QTY.quantile(50)
 

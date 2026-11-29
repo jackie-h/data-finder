@@ -252,6 +252,23 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
             name="aggregate_of_an_aggregate_alone_covers_every_employee",
             query=lambda f: f.find_all([f.employees().id_().sum().sum()]),
         ),
+        # A percentile of an aggregate: the sums of the reports' ids are 5 (Alice) and 4 (Bob), and Carol's and Dave's are missing, so the
+        # percentile is of 4 and 5: the 25th is 4.25 between them, and the discrete 75th is the 5 that is there.
+        TestExpectation(
+            name="percentiles_of_the_sums_of_the_reports_ids",
+            query=lambda f: f.find_all([
+                f.employees().id_().sum().percentile(0.25).alias("p25"),
+                f.employees().id_().sum().percentile(0.75, continuous=False).alias("p75_discrete"),
+            ]),
+        ),
+        # By manager the groups hold one sum each, or none: the group with no manager has Alice's 5, Alice's has Bob's 4 (Carol's is missing)
+        # and Bob's has none, so its percentile is missing.
+        TestExpectation(
+            name="percentile_of_the_sums_of_the_reports_ids_by_manager",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.employees().id_().sum().percentile(0.5)]
+            ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
+        ),
         TestExpectation(
             name="join_of_the_joined_names_of_the_reports",
             # Only the employees with reports are read: the join of no names is NULL in most engines and the empty text in Spark. Alice's reports are
