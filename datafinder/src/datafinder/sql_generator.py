@@ -1329,6 +1329,10 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
     else:
         raise TypeError(operation)
 
+_NAMEABLE = (ArithmeticOperation, ConcatOperation, AggregateOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation,
+             DateArithmeticOperation, DateDiffOperation, WindowFunctionOperation)
+
+
 def display_alias(col: RelationalOperationElement) -> str:
     """The name a display expression gets in a SELECT when it has not been given an explicit alias."""
     if isinstance(col, CountAllOperation):
@@ -1337,19 +1341,17 @@ def display_alias(col: RelationalOperationElement) -> str:
         return 'Constant'
     if isinstance(col, Attribute):
         return col.display_name()
-    if isinstance(col, (ArithmeticOperation, ConcatOperation)):
-        return col.display_name if col.display_name else 'Expression'
-    if _is_condition(col) or isinstance(col, CaseOperation):
+    if isinstance(col, _NAMEABLE) and col.display_name:
+        return col.display_name  # a name the query gave it
+    if isinstance(col, (ArithmeticOperation, ConcatOperation)) or _is_condition(col) or isinstance(col, CaseOperation):
         return 'Expression'
     if isinstance(col, AggregateOperation):
-        return col.display_name if col.display_name else col.operator.name + ' ' + find_column(col).column.name
+        return col.operator.name + ' ' + find_column(col).column.name
     if isinstance(col, ScalarFunctionOperation):
-        return col.display_name if col.display_name else col.function.name + ' ' + find_column(col).column.name
+        return col.function.name + ' ' + find_column(col).column.name
     if isinstance(col, (DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation)):
-        return col.display_name if col.display_name else find_column(col).column.name
+        return find_column(col).column.name
     if isinstance(col, WindowFunctionOperation):
-        if col.display_name:
-            return col.display_name
         if col.function in (WindowFunction.ROW_NUMBER, WindowFunction.RANK, WindowFunction.DENSE_RANK):
             return col.function.name.replace('_', ' ').title()
         return col.function.name + ('' if col.element is None else ' ' + find_column(col).column.name)
