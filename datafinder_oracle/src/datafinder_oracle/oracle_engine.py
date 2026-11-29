@@ -135,6 +135,39 @@ class _Oracle(Oracle):
                 return f"INTERVAL {self.sql(expression.this)} {unit}(9)"
             return super().interval_sql(expression)
 
+        # A date plus or minus years or months. Oracle's interval arithmetic is an error when the day does not exist in the month it reaches (31 January
+        # plus a month, 29 February plus a year), and ADD_MONTHS moves the last day of a month to the last day of the other month (28 February 2019 plus
+        # a year is 29 February 2020), where SQL keeps the day and takes the last day of the month only when the month is short. So the day moves by the
+        # number of days between the date and the one that is the same day of the month reached, or the last day of it if that is earlier. Adding that
+        # many days keeps the time of day and the type, which is TIMESTAMP when the value is.
+        _MONTHS_IN = {"YEAR": 12, "QUARTER": 3, "MONTH": 1}
+
+        def _months_of(self, interval: exp.Expr) -> int | None:
+            if not isinstance(interval, exp.Interval) or not isinstance(interval.this, exp.Literal):
+                return None
+            factor = self._MONTHS_IN.get(interval.text("unit").upper())
+            try:
+                return None if factor is None else factor * int(interval.this.name)
+            except ValueError:
+                return None
+
+        def _plus_months(self, value: exp.Expr, months: int) -> str:
+            day = exp.func("TRUNC", value.copy())
+            number = exp.Literal.number(months)
+            same_day = exp.Add(this=exp.func("ADD_MONTHS", exp.func("TRUNC", day.copy(), exp.Literal.string("MM")), number.copy()),
+                               expression=exp.Paren(this=exp.Sub(this=exp.Extract(this=exp.var("DAY"), expression=day.copy()), expression=exp.Literal.number(1))))
+            reached = exp.func("LEAST", exp.func("ADD_MONTHS", day.copy(), number.copy()), same_day)
+            days = exp.func("NUMTODSINTERVAL", exp.Sub(this=reached, expression=day.copy()), exp.Literal.string("DAY"))
+            return self.sql(exp.Add(this=value.copy(), expression=days))
+
+        def add_sql(self, expression: exp.Add) -> str:
+            months = self._months_of(expression.expression)
+            return super().add_sql(expression) if months is None else self._plus_months(expression.this, months)
+
+        def sub_sql(self, expression: exp.Sub) -> str:
+            months = self._months_of(expression.expression)
+            return super().sub_sql(expression) if months is None else self._plus_months(expression.this, -months)
+
         def repeat_sql(self, expression: exp.Repeat) -> str:
             # RPAD cycles the pad string to the length asked for
             length = exp.Mul(this=exp.Length(this=expression.this.copy()), expression=expression.args["times"].copy())
