@@ -310,7 +310,7 @@ def _global_sales_opportunity(q, p):
         positive_sum=lambda r: when(r.c_acctbal > 0.0).then(r.c_acctbal).otherwise(0.0).sum().over(),
         positive_count=lambda r: when(r.c_acctbal > 0.0).then(1).otherwise(0).sum().over(),
     ).extend(average=lambda r: r.positive_sum / r.positive_count)
-    wanted = with_average.filter(lambda r: (r.c_acctbal > r.average) & r.no_orders.eq(True))
+    wanted = with_average.filter(lambda r: (r.c_acctbal > r.average) & r.no_orders)
     by_country = wanted.group_by(lambda r: r.cntrycode).aggregate(
         numcust=lambda r: r.c_custkey.count(), totacctbal=lambda r: r.c_acctbal.sum())
     return by_country.order_by(by_country["cntrycode"].ascending())
