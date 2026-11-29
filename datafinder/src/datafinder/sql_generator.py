@@ -1122,6 +1122,11 @@ def _sort_suffix(sort: SortOperation) -> str:
     return (' ASC' if sort.direction == SortDirection.ASC else ' DESC') + (' NULLS FIRST' if sort.nulls_first else ' NULLS LAST')
 
 
+def _over(window: WindowSpecification | None, default: str = '') -> str:
+    """The OVER clause that follows a function, with a space before it; ``default`` when the function has no window."""
+    return ' ' + _window_spec_to_string(window) if window is not None else default
+
+
 def _window_spec_to_string(window: WindowSpecification) -> str:
     parts = []
     if window.partition_by:
@@ -1241,9 +1246,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
                 sql_operation_to_string(s.column) + _sort_suffix(s)
                 for s in operation.order_by)
         sql += ')'
-        if operation.window is not None:
-            sql += ' ' + _window_spec_to_string(operation.window)
-        return sql
+        return sql + _over(operation.window)
     elif isinstance(operation, AggregateOperation) and operation.operator in (AggregateOperator.PERCENTILE_CONT, AggregateOperator.PERCENTILE_DISC):
         # ANSI's ordered-set aggregate: the fraction is the argument, and the values it is taken from are ordered in the group. A continuous
         # percentile interpolates, so it takes the values as floating point
@@ -1255,9 +1258,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
     elif isinstance(operation, AggregateOperation):
         fn = _AGGREGATE_SQL_NAMES.get(operation.operator, operation.operator.name)
         sql = fn + '(' + sql_operation_to_string(operation.element) + ')'
-        if operation.window is not None:
-            sql += ' ' + _window_spec_to_string(operation.window)
-        return sql
+        return sql + _over(operation.window)
     elif isinstance(operation, WindowFunctionOperation):
         fn = _WINDOW_SQL_NAMES[operation.function]
         parts = []
@@ -1265,11 +1266,9 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
             parts.append(sql_operation_to_string(operation.element))
         if operation.second_arg is not None:
             parts.append(str(operation.second_arg))
-        for arg in operation.extra_args:
-            parts.append(sql_string_literal(arg) if isinstance(arg, str) else str(arg))
+        parts.extend(_extra_arg_sql(arg) for arg in operation.extra_args)
         sql = fn + '(' + ', '.join(parts) + ')'
-        sql += ' ' + _window_spec_to_string(operation.window) if operation.window is not None else ' OVER ()'
-        return sql
+        return sql + _over(operation.window, ' OVER ()')
     elif isinstance(operation, ScalarFunctionOperation) and operation.function == ScalarFunction.DAY_NAME:
         # the name of the day is spelled out, as there is no standard function for it
         whens = ' '.join(f"WHEN {number} THEN '{name}'" for number, name in enumerate(_DAY_NAMES, 1))
@@ -1279,8 +1278,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         parts = [sql_operation_to_string(operation.element)]
         if operation.second_arg is not None:
             parts.append(str(operation.second_arg))
-        for arg in operation.extra_args:
-            parts.append(sql_string_literal(arg) if isinstance(arg, str) else _vector_literal(arg) if isinstance(arg, VectorValue) else str(arg))
+        parts.extend(_extra_arg_sql(arg) for arg in operation.extra_args)
         sql = fn + '(' + ', '.join(parts) + ')'
         return f'CAST({sql} AS {operation.cast})' if operation.cast else sql
     elif isinstance(operation, DateExtractOperation):
@@ -1328,6 +1326,13 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         return sql_operation_to_string(operation.element) + ' AS "' + operation.name + '"'
     else:
         raise TypeError(operation)
+
+def _extra_arg_sql(arg) -> str:
+    """An extra argument of a function, written as a literal: a string quoted, a vector as the engine's vector literal, a number as it is."""
+    if isinstance(arg, str):
+        return sql_string_literal(arg)
+    return _vector_literal(arg) if isinstance(arg, VectorValue) else str(arg)
+
 
 def display_alias(col: RelationalOperationElement) -> str:
     """The name a display expression gets in a SELECT when it has not been given an explicit alias."""
