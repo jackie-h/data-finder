@@ -17,6 +17,8 @@
     "datafinder_spark/tests",
     "datafinder_oracle/src",
     "datafinder_oracle/tests",
+    "datafinder_postgres/src",
+    "datafinder_postgres/tests",
     "datafinder_liquibase/src",
     "datafinder_linkml/src",
     "datafinder_iceberg/src",
