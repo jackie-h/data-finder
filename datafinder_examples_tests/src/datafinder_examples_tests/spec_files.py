@@ -99,7 +99,7 @@ SUITES = [
           {**{f"org.{t}": f"sql_query_sets_{t}.csv" for t in ("retail_customers", "corporate_customers", "orders")},
            **{f"org.{t}": f"sql_query_sets_embedded_{t}.csv" for t in ("applications_a", "applications_b")}}),
     Suite("tpch_bih", ["tpch_bih_specs.TPCH_BIH_PARTSUPP_SPECS", "tpch_bih_specs.TPCH_BIH_ORDER_SPECS", "tpch_bih_specs.TPCH_BIH_LINEITEM_SPECS",
-                       "tpch_bih_specs.TPCH_BIH_CUSTOMER_SPECS"],
+                       "tpch_bih_specs.TPCH_BIH_CUSTOMER_SPECS", "tpch_bih_specs.TPCH_BIH_SUPPLIER_SPECS"],
           {f"tpch.{t}": f"tpch_bih_benchmark_{t}.csv" for t in ("region", "nation", "supplier", "part", "partsupp", "customer", "orders", "lineitem")},
           generate="tpch_bih/generate_data.py"),
 ]

@@ -1,0 +1,3 @@
+s_suppkey,s_name,s_address,s_phone,total_revenue
+Integer,String,String,String,Double
+1,Supplier#000000001,"sdrGnXCDRcfriBvY0KL,ipCanOTyK t NN1",27-918-335-1736,247709.23429999998

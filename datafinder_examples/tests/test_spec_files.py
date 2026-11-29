@@ -134,4 +134,4 @@ def test_the_expected_rows_of_the_tpch_bih_specs_are_those_of_the_report_sql_cas
             for a, w in zip(actual, wanted):
                 assert (a == w) or (isinstance(w, float) and a is not None and np.isclose(a, w, rtol=1e-9)) or (a is None and w is None), path.stem
         checked += 1
-    assert checked == 58
+    assert checked == 62

@@ -22,7 +22,7 @@ from datafinder_examples_tests.tpch_bih_cases import CASES
 from datafinder_examples_tests.tpch_bih_data import csv_dir
 from datafinder_examples_tests.tpch_bih_db import load as load_tables
 from datafinder_examples_tests.tpch_bih_specs import (
-    TPCH_BIH_CUSTOMER_SPECS, TPCH_BIH_LINEITEM_SPECS, TPCH_BIH_MAPPING, TPCH_BIH_ORDER_SPECS, TPCH_BIH_PARTSUPP_SPECS,
+    TPCH_BIH_CUSTOMER_SPECS, TPCH_BIH_LINEITEM_SPECS, TPCH_BIH_MAPPING, TPCH_BIH_ORDER_SPECS, TPCH_BIH_PARTSUPP_SPECS, TPCH_BIH_SUPPLIER_SPECS,
 )
 
 _FINDERS = {
@@ -82,7 +82,7 @@ def finders():
 _CASES = [
     pytest.param(attribute, expectation, id=expectation.name)
     for attribute, specs in (("partsupp", TPCH_BIH_PARTSUPP_SPECS), ("order", TPCH_BIH_ORDER_SPECS), ("lineitem", TPCH_BIH_LINEITEM_SPECS),
-                             ("customer", TPCH_BIH_CUSTOMER_SPECS))
+                             ("customer", TPCH_BIH_CUSTOMER_SPECS), ("supplier", TPCH_BIH_SUPPLIER_SPECS))
     for expectation in specs.expectations
 ]
 

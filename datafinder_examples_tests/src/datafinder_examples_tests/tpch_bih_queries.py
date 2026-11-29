@@ -209,35 +209,32 @@ def _product_type_profit(lines, p):
 
 
 def _customer_distribution(q, p):
-    """A LEFT OUTER JOIN of the customers to their orders that are not special requests (the condition in ON is a filter of the
-    orders), the orders counted for each customer, and the customers counted for each count."""
-    customers = q.customer.find_all(p.APP_TIME, p.SYS_TIME, [q.customer.customer_key().alias("c_custkey")])
-    orders = q.order.find_all(
-        p.APP_TIME, p.SYS_TIME,
-        [q.order.customer().customer_key().alias("o_custkey"), q.order.order_key().alias("o_orderkey")],
-        ~q.order.comment().matches("special.*requests"))
-    per_customer = customers.join(orders, lambda c, o: c.c_custkey == o.o_custkey, how="left") \
-        .group_by(lambda r: r.c_custkey).aggregate(c_count=lambda r: r.o_orderkey.count())
+    """A LEFT OUTER JOIN of the customers to their orders that are not special requests (the condition in ON is a filter of the orders), the
+    orders counted for each customer, and the customers counted for each count: the orders are the customer's navigation, filtered, and counted
+    for each customer as a sub-aggregation; the second grouping is of that result."""
+    customers = q.customer
+    orders = customers.orders().filter(lambda o: ~o.comment().matches("special.*requests"))
+    per_customer = customers.find_all(
+        p.APP_TIME, p.SYS_TIME, [customers.customer_key().alias("c_custkey"), orders.order_key().count().alias("c_count")],
+    ).group_by(customers.customer_key())
     distribution = per_customer.group_by(lambda r: r.c_count).aggregate(custdist=lambda r: r.c_custkey.count())
     return distribution.order_by(distribution["custdist"].descending(), distribution["c_count"].descending())
 
 
 def _top_supplier(q, p):
-    """total_revenue = (SELECT max(total_revenue) FROM the same revenue by supplier): the revenue joined to its own maximum."""
-    lines = q.lineitem
-    revenue = lines.find_all(
-        p.APP_TIME, p.SYS_TIME,
-        [lines.supplier().supplier_key().alias("supplier_no"), _revenue(lines).sum().alias("total_revenue")],
-        (lines.ship_date() >= datetime.date(1996, 1, 1)).and_(lines.ship_date() < datetime.date(1996, 4, 1)),
-    ).group_by(lines.supplier().supplier_key())
-    highest = revenue.aggregate(highest=lambda r: r.total_revenue.max())
-    top = revenue.join(highest, lambda r, h: r.total_revenue == h.highest, how="inner")
-    suppliers = q.supplier.find_all(
-        None, p.SYS_TIME, [q.supplier.supplier_key().alias("s_suppkey"), q.supplier.name().alias("s_name"),
-                           q.supplier.address().alias("s_address"), q.supplier.phone().alias("s_phone")])
-    result = suppliers.join(top, lambda s, t: s.s_suppkey == t.supplier_no, how="inner") \
+    """total_revenue = (SELECT max(total_revenue) FROM the same revenue by supplier): the revenue of each supplier is its line items of the
+    quarter, a navigation read at the dates of the query, and the greatest of them is a window over the suppliers."""
+    suppliers = q.supplier
+    lines = suppliers.line_items(business_date=p.APP_TIME, processing_time=p.SYS_TIME).filter(
+        lambda l: (l.ship_date() >= datetime.date(1996, 1, 1)).and_(l.ship_date() < datetime.date(1996, 4, 1)))
+    revenue = suppliers.find_all(
+        None, p.SYS_TIME,
+        [suppliers.supplier_key().alias("s_suppkey"), suppliers.name().alias("s_name"), suppliers.address().alias("s_address"),
+         suppliers.phone().alias("s_phone"), _revenue(lines).sum().alias("total_revenue")],
+    ).group_by(suppliers.supplier_key(), suppliers.name(), suppliers.address(), suppliers.phone())
+    top = revenue.extend(highest=lambda r: r.total_revenue.max().over()).filter(lambda r: r.total_revenue == r.highest) \
         .select("s_suppkey", "s_name", "s_address", "s_phone", "total_revenue")
-    return result.order_by(result["s_suppkey"].ascending())
+    return top.order_by(top["s_suppkey"].ascending())
 
 
 def _large_volume_customer(lines, p):
@@ -260,28 +257,19 @@ def _large_volume_customer(lines, p):
 
 
 def _potential_part_promotion(q, p):
-    """s_suppkey IN (SELECT ps_suppkey ... ps_availqty > (SELECT 0.5 * sum(l_quantity) ... for the same part and supplier)): the
-    supplies of the parts joined to the quantity sold of each, those with more than half of it in stock, and the suppliers that
-    have one of them."""
-    supplies, lines = q.partsupp, q.lineitem
-    sold = lines.find_all(
-        p.APP_TIME, p.SYS_TIME,
-        [lines.part().part_key().alias("l_partkey"), lines.supplier().supplier_key().alias("l_suppkey"),
-         lines.quantity().sum().alias("sold")],
-        (lines.ship_date() >= datetime.date(1994, 1, 1)).and_(lines.ship_date() < datetime.date(1995, 1, 1)),
-    ).group_by(lines.part().part_key(), lines.supplier().supplier_key())
+    """s_suppkey IN (SELECT ps_suppkey ... ps_availqty > (SELECT 0.5 * sum(l_quantity) ... for the same part and supplier)): read from the
+    supplies, the line items of a supply are its navigation (LineItemPartSupp), so the quantity sold of the part and supplier is an aggregate
+    of it for each supply; the supplies with more than half of it in stock are the groups kept, and the suppliers are their distinct suppliers."""
+    supplies = q.partsupp
+    supplier = supplies.supplier()
+    sold = supplies.line_items().filter(
+        lambda l: (l.ship_date() >= datetime.date(1994, 1, 1)).and_(l.ship_date() < datetime.date(1995, 1, 1))).quantity().sum()
     in_stock = supplies.find_all(
         p.APP_TIME, p.SYS_TIME,
-        [supplies.part().part_key().alias("ps_partkey"), supplies.supplier().supplier_key().alias("ps_suppkey"),
-         supplies.avail_qty().alias("avail")],
-        supplies.part().name().starts_with("forest"))
-    plenty = in_stock.join(sold, lambda s, l: (s.ps_partkey == l.l_partkey) & (s.ps_suppkey == l.l_suppkey), how="inner") \
-        .filter(lambda r: r.avail > r.sold * 0.5)
-    suppliers = q.supplier.find_all(
-        None, p.SYS_TIME,
-        [q.supplier.name().alias("s_name"), q.supplier.address().alias("s_address"), q.supplier.supplier_key().alias("s_suppkey")],
-        q.supplier.nation().name().eq(p.NATION))
-    kept = suppliers.filter(lambda r: exists(plenty, lambda x: x.ps_suppkey == r.s_suppkey)).select("s_name", "s_address")
+        [supplier.name().alias("s_name"), supplier.address().alias("s_address"), supplies.avail_qty().alias("avail"), sold.alias("sold")],
+        supplies.part().name().starts_with("forest").and_(supplier.nation().name().eq(p.NATION)),
+    ).group_by(supplier.supplier_key(), supplier.name(), supplier.address(), supplies.part().part_key(), supplies.avail_qty())
+    kept = in_stock.filter(lambda r: r.avail > r.sold * 0.5).select("s_name", "s_address").distinct()
     return kept.order_by(kept["s_name"].ascending())
 
 
@@ -308,21 +296,21 @@ def _suppliers_who_kept_orders_waiting(lines, p):
 
 
 def _global_sales_opportunity(q, p):
-    """c_acctbal > (SELECT avg(c_acctbal) ... where positive) is a window over the customers of those countries, and NOT EXISTS
-    an order of the customer is a condition on the other result."""
-    country = q.customer.phone().substring(0, 2)
-    customers = q.customer.find_all(
+    """c_acctbal > (SELECT avg(c_acctbal) ... where positive) is a window over the customers of those countries, and NOT EXISTS an order of the
+    customer is the customer's navigation to its orders, asked for as a column, so that the window is of all the customers of those countries."""
+    customers = q.customer
+    country = customers.phone().substring(0, 2)
+    rows = customers.find_all(
         p.APP_TIME, p.SYS_TIME,
-        [country.alias("cntrycode"), q.customer.customer_key().alias("c_custkey"), q.customer.acct_bal().alias("c_acctbal")],
+        [country.alias("cntrycode"), customers.customer_key().alias("c_custkey"), customers.acct_bal().alias("c_acctbal"),
+         customers.orders().not_exists().alias("no_orders")],
         country.is_in(["13", "31", "23", "29", "30", "18", "17"]))
-    orders = q.order.find_all(p.APP_TIME, p.SYS_TIME, [q.order.customer().customer_key().alias("o_custkey")])
     # the average of the positive balances, as their sum over their count
-    with_average = customers.extend(
+    with_average = rows.extend(
         positive_sum=lambda r: when(r.c_acctbal > 0.0).then(r.c_acctbal).otherwise(0.0).sum().over(),
         positive_count=lambda r: when(r.c_acctbal > 0.0).then(1).otherwise(0).sum().over(),
     ).extend(average=lambda r: r.positive_sum / r.positive_count)
-    wanted = with_average.filter(
-        lambda r: (r.c_acctbal > r.average) & ~exists(orders, lambda o: o.o_custkey == r.c_custkey))
+    wanted = with_average.filter(lambda r: (r.c_acctbal > r.average) & r.no_orders.eq(True))
     by_country = wanted.group_by(lambda r: r.cntrycode).aggregate(
         numcust=lambda r: r.c_custkey.count(), totacctbal=lambda r: r.c_acctbal.sum())
     return by_country.order_by(by_country["cntrycode"].ascending())
