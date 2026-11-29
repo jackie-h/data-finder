@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name", CASE WHEN "t0"."id" > 3 THEN 1 WHEN NOT "t0"."id" > 3 THEN 0 END AS "Expression" FROM "main"."companies" "t0" WHERE "t0"."category" = 'Finance' ORDER BY "t0"."id" ASC NULLS FIRST

@@ -1,0 +1,1 @@
+SELECT CASE WHEN "t0"."name" IS NULL THEN 1 WHEN NOT "t0"."name" IS NULL THEN 0 END AS "Expression" FROM "main"."companies" "t0" ORDER BY "t0"."id" ASC NULLS FIRST FETCH FIRST 2 ROWS ONLY

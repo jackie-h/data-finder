@@ -22,6 +22,16 @@ def _module_of(directory: pathlib.Path, class_name: str) -> str:
     return ".".join(found[0].relative_to(directory).with_suffix("").parts)
 
 
+def _imported_from(directory: str) -> list[str]:
+    """The modules in ``sys.modules`` that were imported from the directory (a package that has no file has the directory in its path)."""
+    found = []
+    for name, module in list(sys.modules.items()):
+        places = [getattr(module, "__file__", None) or "", *map(str, getattr(module, "__path__", []) or [])]
+        if any(place.startswith(directory) for place in places):
+            found.append(name)
+    return found
+
+
 @contextlib.contextmanager
 def generated_finders(mapping_file: str, class_names: list[str]) -> Iterator[dict[str, object]]:
     """The finders ``class_names`` of the mapping, by name: where each is generated is found in what is."""
@@ -40,5 +50,7 @@ def generated_finders(mapping_file: str, class_names: list[str]) -> Iterator[dic
         if tmp in sys.path:
             sys.path.remove(tmp)
         for name in cleared():
+            sys.modules.pop(name, None)
+        for name in _imported_from(tmp):  # the finders that these import (a related one) are not in ``tops``, and the next mapping must not meet them
             sys.modules.pop(name, None)
         shutil.rmtree(tmp, ignore_errors=True)

@@ -1,0 +1,1 @@
+SELECT "t0"."category" AS "Category", MIN(CASE WHEN "t0"."id" > 0 THEN 1 WHEN NOT "t0"."id" > 0 THEN 0 END) AS "All", MAX(CASE WHEN "t0"."id" > 3 THEN 1 WHEN NOT "t0"."id" > 3 THEN 0 END) AS "Any" FROM "main"."companies" "t0" GROUP BY "t0"."category" ORDER BY "t0"."category" ASC NULLS FIRST

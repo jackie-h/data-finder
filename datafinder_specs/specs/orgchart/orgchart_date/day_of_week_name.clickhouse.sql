@@ -1,0 +1,1 @@
+SELECT CASE EXTRACT(ISODOW FROM t0.start_date) WHEN 1 THEN 'Monday' WHEN 2 THEN 'Tuesday' WHEN 3 THEN 'Wednesday' WHEN 4 THEN 'Thursday' WHEN 5 THEN 'Friday' WHEN 6 THEN 'Saturday' WHEN 7 THEN 'Sunday' END AS "Day Of Week Name Start Date" FROM hr.employees AS t0 WHERE t0.id = 2

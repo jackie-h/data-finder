@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "id" FROM ((SELECT "t1"."id" AS "id" FROM "main"."companies" "t1" ORDER BY "t1"."id" DESC NULLS LAST FETCH FIRST 2 ROWS ONLY) UNION ALL SELECT "t2"."id" AS "id" FROM "main"."companies" "t2" WHERE "t2"."id" = 1) "t0" ORDER BY "t0"."id" ASC NULLS FIRST

@@ -1,0 +1,1 @@
+SELECT ((EXTRACT(YEAR FROM TRUNC(TO_DATE('2020-05-29', 'YYYY-MM-DD'))) - EXTRACT(YEAR FROM TRUNC(CAST("t0"."start_date" AS DATE)))) * 12 + EXTRACT(MONTH FROM TRUNC(TO_DATE('2020-05-29', 'YYYY-MM-DD'))) - EXTRACT(MONTH FROM TRUNC(CAST("t0"."start_date" AS DATE)))) AS "Diff Months Start Date" FROM "hr"."employees" "t0" WHERE "t0"."id" = 2

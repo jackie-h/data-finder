@@ -68,7 +68,7 @@ def test_the_query_of_each_spec_file_is_what_the_python_spec_has():
 
 
 def test_each_spec_has_its_files_and_each_file_a_spec():
-    """The files of a group are, for each spec of the Python, its JSON, the CSV of its result and the SQL files its JSON names: no other."""
+    """The files of a group are, for each spec of the Python, its JSON, the CSV of its result and the SQL of each engine the spec is not skipped for: no other."""
     root = spec_files.specs_folder()
     problems = []
     for suite in spec_files.SUITES:
@@ -78,7 +78,7 @@ def test_each_spec_has_its_files_and_each_file_a_spec():
                 folder = f"{suite.name}/{group}"
                 document = json.loads((root / folder / f"{expectation.name}.json").read_text(encoding="utf-8"))
                 expected |= {f"{folder}/{expectation.name}.json", f"{folder}/{document['result']}",
-                             *(f"{folder}/{file}" for file in document.get("sql", {}).values())}
+                             *(f"{folder}/{expectation.name}.{engine}.sql" for engine in spec_files.ENGINES if engine not in document.get("skip", {}))}
         found = spec_files.files_of(suite)
         problems += [f"missing {path}" for path in sorted(expected - found) if not (root / path).is_file()]
         problems += [f"no spec for {path}" for path in sorted(found - expected)]

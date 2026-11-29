@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "id" FROM (SELECT "t1"."id" AS "id" FROM "main"."companies" "t1" WHERE "t1"."id" < 3 UNION SELECT "t2"."id" AS "id" FROM "main"."companies" "t2" WHERE "t2"."id" >= 3) "t0" ORDER BY "t0"."id" ASC NULLS FIRST OFFSET 1 ROWS FETCH FIRST 3 ROWS ONLY

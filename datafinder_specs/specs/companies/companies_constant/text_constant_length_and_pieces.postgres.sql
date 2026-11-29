@@ -1,0 +1,1 @@
+SELECT LENGTH('Hello') AS "length", LEFT('Hello', 2) AS "left", RIGHT('Hello', 2) AS "right", REPEAT('ab', 2) AS "repeat", REPEAT('ab', 3) AS "times", REPLACE('Hello', 'l', 'L') AS "replace", SUBSTRING('Hello' FROM 2 FOR 3) AS "substring", SUBSTRING('Hello' FROM 2 FOR 2) AS "slice", REVERSE('Hello') AS "backwards" FROM "main"."companies" AS "t0" WHERE "t0"."id" = 1

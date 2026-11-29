@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", SUM(t0.id) AS "Sum Id" FROM main.companies AS t0 GROUP BY t0.category HAVING SUM(t0.id) > 3 AND (t0.category <> 'Finance' OR t0.category IS NULL) ORDER BY t0.category ASC NULLS FIRST

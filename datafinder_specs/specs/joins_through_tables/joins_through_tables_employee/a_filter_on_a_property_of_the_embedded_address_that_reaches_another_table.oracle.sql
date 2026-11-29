@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."country_refs" "t2" ON ("t2"."ref" = "t0"."home_country" AND "t2"."valid_from" <= '2024-01-01' AND "t2"."valid_to" > '2024-01-01') LEFT OUTER JOIN "hr"."countries" "t1" ON ("t1"."code" = "t2"."code") WHERE "t1"."name" = 'United States'

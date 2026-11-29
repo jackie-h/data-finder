@@ -594,6 +594,15 @@ class FinderResult(DataFrame):
     def to_sql(self) -> str:
         return query_sql_to_string(self._query)
 
+    def runner_sql(self) -> str:
+        """The SQL that the registered runner sends to its database for this query: ``to_sql()`` as that backend spells it."""
+        q, a = self._query, self._as_of
+        return QueryRunnerBase.get_runner().sql(
+            a.business_date, a.processing_datetime, q.columns, q.table, q.filter, list(q.order_by), list(q.group_by), q.limit,
+            business_date_to=a.business_date_to, distinct=q.distinct, offset=q.offset, having=q.having,
+            processing_datetime_to=a.processing_datetime_to,
+        )
+
     def to_pandas(self):
         return self._execute().to_pandas()
 
@@ -647,6 +656,10 @@ class ViewResult(DataFrame):
 
     def to_sql(self, dialect: str | None = None) -> str:
         return view_sql_to_string(self._view, dialect)
+
+    def runner_sql(self) -> str:
+        """The SELECT that the registered runner makes the view of, as that backend spells it."""
+        return QueryRunnerBase.get_runner().view_sql(self._view)
 
     def to_pandas(self):
         return self._execute().to_pandas()
@@ -705,6 +718,21 @@ class QueryRunnerBase(metaclass=RegistryBase):
                business_date_to: datetime.date | None = None, distinct: bool = False,
                offset: int | None = None, having=None,
                processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
+        raise NotImplementedError()
+
+    @staticmethod
+    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
+            columns: Sequence[Attribute], table: Relation, op: Operation,
+            order_by: list[SortOperation] | None = None, group_by: list | None = None,
+            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
+            offset: int | None = None, having=None,
+            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
+        """The SQL that ``select`` sends to the backend, which is its own spelling of the query's SQL."""
+        raise NotImplementedError()
+
+    @staticmethod
+    def view_sql(view: View) -> str:
+        """The SELECT that ``create_view`` makes the view of, in the backend's spelling."""
         raise NotImplementedError()
 
     @staticmethod

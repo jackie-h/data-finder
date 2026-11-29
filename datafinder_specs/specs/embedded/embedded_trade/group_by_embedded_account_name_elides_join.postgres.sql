@@ -1,0 +1,1 @@
+SELECT "t0"."acct_name" AS "Account Name", COUNT(*) AS "Count" FROM "trading"."trades" AS "t0" WHERE "t0"."in_z" <= '2021-06-01 12:00:00' AND ("t0"."out_z" > '2021-06-01 12:00:00' OR "t0"."out_z" IS NULL) GROUP BY "t0"."acct_name"

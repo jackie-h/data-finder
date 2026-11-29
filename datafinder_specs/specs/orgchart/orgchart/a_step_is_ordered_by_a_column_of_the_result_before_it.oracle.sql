@@ -1,0 +1,1 @@
+SELECT "t0"."employeeName" AS "employeeName" FROM (SELECT "t1"."name" AS "employeeName" FROM "hr"."employees" "t1" FETCH FIRST 3 ROWS ONLY) "t0" WHERE "t0"."employeeName" <> 'Bob' OR "t0"."employeeName" IS NULL ORDER BY "t0"."employeeName" DESC NULLS LAST

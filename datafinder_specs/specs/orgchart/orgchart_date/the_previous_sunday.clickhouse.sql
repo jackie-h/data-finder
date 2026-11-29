@@ -1,0 +1,1 @@
+SELECT (CAST(t0.start_date AS Nullable(Date32)) - CAST(((EXTRACT(ISODOW FROM CAST(t0.start_date AS Nullable(Date32))) - 7 + 6) % 7 + 1) AS Nullable(Int32))) AS "Previous Day Of Week Start Date" FROM hr.employees AS t0 WHERE t0.id = 2

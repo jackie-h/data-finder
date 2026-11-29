@@ -1,0 +1,1 @@
+SELECT t0.sym AS "symbol", t0.price > 36.0 AS "big", (t0.price > 36.0) IN (TRUE, FALSE) AS "listed", (t0.price > 36.0) IN (TRUE) AS "only_true" FROM trading.trades AS t0 WHERE t0.in_z <= '2030-01-01 00:00:00' AND (t0.out_z > '2030-01-01 00:00:00' OR t0.out_z IS NULL) ORDER BY t0.sym ASC NULLS FIRST

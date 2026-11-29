@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "hr"."employees" AS "t0" WHERE "t0"."start_date" < CAST(DATE_TRUNC('MONTH', CURRENT_DATE) AS DATE) AND "t0"."start_date" < CAST(DATE_TRUNC('QUARTER', CURRENT_DATE) AS DATE) AND "t0"."start_date" < CAST(DATE_TRUNC('YEAR', CURRENT_DATE) AS DATE) ORDER BY "t0"."id" ASC NULLS FIRST

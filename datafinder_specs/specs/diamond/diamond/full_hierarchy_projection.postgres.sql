@@ -1,0 +1,1 @@
+SELECT "t0"."item_id" AS "Id", "t0"."created_at" AS "Created At", "t0"."updated_at" AS "Updated At", "t0"."version" AS "Version", "t0"."record_name" AS "Record Name" FROM "records"."items" AS "t0" WHERE "t0"."record_name" = 'Alpha'

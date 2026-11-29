@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."employees" "t1" ON ("t1"."id" = "t0"."manager_id") WHERE CASE WHEN "t1"."name" = 'Alice' THEN 1 ELSE 0 END = 1 ORDER BY "t0"."id" ASC NULLS FIRST

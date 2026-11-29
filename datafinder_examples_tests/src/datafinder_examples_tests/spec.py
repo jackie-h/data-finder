@@ -37,6 +37,14 @@ def _assert_rows_close(actual: np.ndarray, expected: np.ndarray, name: str) -> N
             assert a == e, f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
 
 
+def _sql_of(result: Any) -> str:
+    """The SQL the registered runner sends for the result (that backend's spelling of it), or the generic SQL when the runner has no spelling of its own."""
+    try:
+        return result.runner_sql()
+    except (NotImplementedError, AttributeError):
+        return result.to_sql()
+
+
 @dataclass
 class Checks:
     """What a query must give: its columns and rows, and the SQL it writes. A spec written as files has them in its files (spec_files.checks)."""
@@ -91,7 +99,7 @@ class TestExpectation:
             pytest.skip(checks.skip[backend])
         result = self.query(finder)
         if backend and (backend in checks.sql_files or backend in checks.sql_contains or backend in checks.sql_not_contains):
-            actual_sql = result.to_sql()
+            actual_sql = _sql_of(result)
             if backend in checks.sql_files:
                 self._assert_sql(checks.sql_files[backend], actual_sql)
             if backend in checks.sql_contains:

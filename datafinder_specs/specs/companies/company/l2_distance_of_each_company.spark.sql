@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, ROUND(SQRT(AGGREGATE(ZIP_WITH(t0.embedding, CAST(ARRAY(1.0, 0.2, 0.0) AS ARRAY<FLOAT>), (x, y) -> POWER(CAST(x AS DOUBLE) - y, 2)), CAST(0 AS DOUBLE), (acc, v) -> acc + v)), 4) AS `Round L2 Distance Embedding` FROM main.companies AS t0 ORDER BY t0.id ASC

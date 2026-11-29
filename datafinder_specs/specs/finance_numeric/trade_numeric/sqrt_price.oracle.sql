@@ -1,0 +1,1 @@
+SELECT "t0"."sym" AS "Symbol", SQRT("t0"."price") AS "Sqrt Price" FROM "trading"."trades" "t0" WHERE "t0"."sym" = 'TSLA' AND "t0"."in_z" <= '2030-01-01 00:00:00' AND ("t0"."out_z" > '2030-01-01 00:00:00' OR "t0"."out_z" IS NULL)
