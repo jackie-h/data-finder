@@ -293,6 +293,26 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
                 [f.manager().name(), f.employees().id_().count(), f.employees().id_().sum().max()]
             ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
         ),
+        # An aggregate of a to-many step as a condition is asked of the employee's own reports, as a correlated subquery: no join repeats the
+        # employee and nothing is grouped. Alice's reports (Bob 2 and Carol 3) sum to 5, Bob's (Dave 4) to 4, and Carol and Dave have none.
+        TestExpectation(
+            name="filter_by_the_sum_of_the_reports_ids",
+            query=lambda f: f.find_all([f.name()], f.employees().id_().sum() > 4).order_by(f.name().ascending()),
+        ),
+        # No reports is no sum, not a sum of 0: Carol and Dave are not below 100, so only Alice and Bob are.
+        TestExpectation(
+            name="filter_by_the_sum_of_the_reports_ids_below_a_bound_leaves_out_who_has_none",
+            query=lambda f: f.find_all([f.name()], f.employees().id_().sum() < 100).order_by(f.name().ascending()),
+        ),
+        # The aggregate against a value of the employee: Alice's 2 * 1 <= 5 and Bob's 2 * 2 <= 4 (the bound is met), Carol's and Dave's are missing.
+        TestExpectation(
+            name="filter_by_the_sum_of_the_reports_ids_against_the_employees_own_id",
+            query=lambda f: f.find_all([f.name()], (f.id_() * 2) <= f.employees().id_().sum() * 1).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            name="filter_by_the_count_of_the_reports_with_another_condition",
+            query=lambda f: f.find_all([f.name()], (f.employees().id_().count() >= 1).and_(f.name().ne("Alice"))).order_by(f.name().ascending()),
+        ),
     ],
 )
 
