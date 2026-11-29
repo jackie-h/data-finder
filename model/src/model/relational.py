@@ -1610,7 +1610,7 @@ class WindowFunctionOperation(Operation, Sortable):
     def over(self, partition_by=None, order_by=None):
         return WindowFunctionOperation(self.element, self.function, self.display_name,
                                        second_arg=self.second_arg, extra_args=list(self.extra_args),
-                                       window=WindowSpecification(partition_by, order_by))
+                                       window=WindowSpecification(partition_by, order_by if order_by is not None else (self.window.order_by if self.window else None)))
 
 
 class ScalarFunctionOperation(UnaryOperation, Sortable):
