@@ -42,5 +42,9 @@ jobs:
       - name: Build package
         run: uv build
 
-      - name: Publish package distributions to PyPI
+      - name: Build the specs package (data only, an sdist) into the same dist folder
+        run: uv build --sdist --out-dir ../dist
+        working-directory: datafinder_specs
+
+      - name: Publish package distributions to PyPI (data-finder and data-finder-specs)
         uses: pypa/gh-action-pypi-publish@release/v1
