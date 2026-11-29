@@ -1,0 +1,1 @@
+SELECT COUNT(t0.price * 2) AS "n", MIN(t0.price * 2) AS "smallest", STDDEV_SAMP(t0.price * 2) AS "std", varSamp(t0.price * 2) AS "var", quantileExactInclusive(0.25)(CAST(t0.price * 2 AS Nullable(Float64))) AS "q25" FROM trading.trades AS t0 WHERE t0.in_z <= '2030-01-01 00:00:00' AND (t0.out_z > '2030-01-01 00:00:00' OR t0.out_z IS NULL)

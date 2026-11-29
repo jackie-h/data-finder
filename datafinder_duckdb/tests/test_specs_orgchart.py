@@ -19,6 +19,7 @@ from datafinder_examples_tests.suite_data import load_duckdb
 
 from datafinder_examples_tests.orgchart_specs import (
     ORGCHART_AGGREGATE_FINDER_SPECS,
+    ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS,
     ORGCHART_DATE_FINDER_SPECS,
     ORGCHART_EXISTS_FINDER_SPECS,
     ORGCHART_FINDER_SPECS,
@@ -78,4 +79,11 @@ def test_orgchart_exists(expectation, employee_finder):
     "expectation", ORGCHART_DATE_FINDER_SPECS.expectations, ids=lambda e: e.name
 )
 def test_orgchart_date(expectation, employee_finder):
+    expectation.run(employee_finder, backend="duckdb")
+
+
+@pytest.mark.parametrize(
+    "expectation", ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS.expectations, ids=lambda e: e.name
+)
+def test_orgchart_aggregate_statistics(expectation, employee_finder):
     expectation.run(employee_finder, backend="duckdb")

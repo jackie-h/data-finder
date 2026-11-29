@@ -12,7 +12,7 @@ to exercise group_by with average().
 from typing import Callable
 
 
-from datafinder import exists
+from datafinder import exists, when
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 FINANCE_MAPPING = "finance_mapping.md"
@@ -246,6 +246,45 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
             name="join_full_keeps_the_rows_of_both_that_find_no_match",
             # the row with no account is first: a missing value is the smallest, so it comes first when ascending
             query=_full_join_of_two_accounts_to_the_trades_over_350,
+        ),
+    ],
+)
+
+
+def _by_account(name: str, column: Callable) -> TestExpectation:
+    """An aggregate of each account's trades (Alpha has two, 100 and 200; Beta two, 300 and 400; Gamma one, 500)."""
+    return TestExpectation(
+        name=name,
+        query=lambda f: f.find_all(None, _AT, [f.account().name(), column(f)]).group_by(f.account().name()).order_by(f.account().name().ascending()),
+    )
+
+
+# The aggregates that every expression has (count, min, std, var, quantile, percentile), on an expression and not a column: twice the price, the price plus one, the
+# length of the symbol and a conditional with missing values. Gamma has a single trade, so its sample deviation and variance are missing; a conditional that is missing
+# for every trade of Alpha gives it no value to count, take the smallest of, or deviate.
+TRADE_GROUP_BY_EXPRESSION_AGGREGATE_FINDER_SPECS = FinderSpec(
+    finder_name="TradeFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        _by_account("count_of_an_expression", lambda f: (f.price() * 2).count()),
+        _by_account("min_of_an_expression", lambda f: (f.price() + 1).min()),
+        _by_account("sample_std_of_an_expression_is_missing_for_a_group_of_one", lambda f: (f.price() * 2).std()),
+        _by_account("population_std_of_an_expression_is_zero_for_a_group_of_one", lambda f: (f.price() * 2).std(ddof=0)),
+        _by_account("sample_var_of_an_expression_is_missing_for_a_group_of_one", lambda f: (f.price() * 2).var()),
+        _by_account("population_var_of_an_expression_is_zero_for_a_group_of_one", lambda f: (f.price() * 2).var(ddof=0)),
+        _by_account("quantile_of_an_expression_interpolates", lambda f: (f.price() * 2).quantile(0.25)),
+        _by_account("quantile_of_an_expression_by_inverted_cdf_is_a_value_that_is_there", lambda f: (f.price() * 2).quantile(0.25, method="inverted_cdf")),
+        _by_account("percentile_of_an_expression_from_the_largest_value", lambda f: (f.price() * 2).percentile(0.25, ascending=False)),
+        _by_account("min_of_the_length_of_a_symbol", lambda f: f.symbol().length().min()),
+        _by_account("std_of_the_length_of_a_symbol", lambda f: f.symbol().length().std()),
+        _by_account("count_of_a_conditional_counts_the_values_that_are_there", lambda f: when(f.price() > 250.0).then(f.price()).count()),
+        _by_account("min_of_a_conditional_is_missing_for_a_group_of_no_values", lambda f: when(f.price() > 250.0).then(f.price()).min()),
+        _by_account("std_of_a_conditional_is_missing_for_a_group_of_fewer_than_two_values", lambda f: when(f.price() > 250.0).then(f.price()).std()),
+        TestExpectation(
+            name="statistics_of_an_expression_over_every_trade",
+            query=lambda f: f.find_all(None, _AT, [
+                (f.price() * 2).count().alias("n"), (f.price() * 2).min().alias("smallest"), (f.price() * 2).std().alias("std"),
+                (f.price() * 2).var().alias("var"), (f.price() * 2).quantile(0.25).alias("q25")]),
         ),
     ],
 )
