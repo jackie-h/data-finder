@@ -351,16 +351,9 @@ def _joined_nodes(query: QuerySpecification) -> list[JoinTreeNodeOperation]:
     join filter set too, not only the nodes an expression refers to directly.
     """
     ordered: dict = {}
-
-    def add(node: JoinTreeNodeOperation):
-        if id(node) in ordered:
-            return
-        if node.parent is not None:
-            add(node.parent)
-        ordered[id(node)] = node
-
     for node in _required_joins(query).values():
-        add(node)
+        for step in reversed(list(node.ancestors(include_self=True))):
+            ordered.setdefault(id(step), step)
     return list(ordered.values())
 
 
