@@ -5,7 +5,7 @@ import itertools
 import re
 import datetime
 from functools import reduce
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Iterator, Sequence
 
 import sqlglot
 import sqlglot.errors
@@ -1173,6 +1173,13 @@ class _ProjectionJoin:
         self.node = node
 
 
+class _CorrelatedStep:
+    """The key of the table that a to-many step has inside the subquery of an aggregate of it, apart from any join the query has of that step."""
+
+    def __init__(self, node: JoinTreeNodeOperation):
+        self.node = node
+
+
 def _is_milestoned_step(node: JoinTreeNodeOperation) -> bool:
     return milestoning_columns_of(node.join.table) is not None
 
@@ -1393,6 +1400,7 @@ class SQLQueryGenerator:
         self.__split_ids: set = set()  # nodes joined once for the WHERE and once for everything else
         self.__projection_keys: dict = {}
         self.__reading_where = False
+        self.__correlated: dict = {}  # id of a step -> its key, while an aggregate of it is written as a subquery
         self.__elidable_ids: set = set()
         self._sub_selects: dict = {}
         self._root_table = None
@@ -1586,6 +1594,8 @@ class SQLQueryGenerator:
         """Cache key for the join target alias. Always keyed by node identity so the
         alias in SELECT matches the alias registered in __add_join. A node that is joined twice is keyed by its own
         identity where the WHERE reads it, and by another where anything else does."""
+        if parent is not None and id(parent) in self.__correlated:
+            return self.__correlated[id(parent)]
         if parent is not None and id(parent) in self.__split_ids and not self.__reading_where:
             return self.__projection_keys.setdefault(id(parent), _ProjectionJoin(parent))
         return parent
@@ -1750,10 +1760,15 @@ class SQLQueryGenerator:
             assert source is not None, f"Join '{join.name}' reads nothing of what it is joined from"
             self._from.add(self.__table_alias_for_table(source.owner_relation))
         target_alias = self.__table_alias_for_table(join.target, key=key)
-        # a sub-select carries the step's filter itself, so it is not repeated in the ON clause
+        condition, on_filter = self.__step_conditions(node, target_alias)
+        self._join.append(Join(join.kind, target_alias, condition, on_filter))
+
+    def __step_conditions(self, node: JoinTreeNodeOperation, target_alias: TableAlias) -> tuple[str, str | None]:
+        """What says which rows of the step's table are the step: the join's own condition, and the step's filter and dates (``None`` when it has
+        none, or the table is a sub-select, which carries the filter itself)."""
+        condition = self.build_filter(self.__sided(node.join.operation, node))
         on_filter = None if isinstance(target_alias.relation, OrderedQuerySpecification) else self._join_filters.get(id(node))
-        condition = self.build_filter(self.__sided(join.operation, node))
-        self._join.append(Join(join.kind, target_alias, condition, self.build_filter(on_filter) if on_filter else None))
+        return condition, self.build_filter(on_filter) if on_filter else None
 
     def __sided(self, op: RelationalOperationElement, node: JoinTreeNodeOperation) -> RelationalOperationElement:
         """A join's condition with each column under the alias of its side: the joined table's under the step's, any
@@ -1845,6 +1860,8 @@ class SQLQueryGenerator:
                              DateExtractOperation, DateArithmeticOperation, DateDiffOperation,
                              AggregateOperation, CountAllOperation, CaseOperation)):
             # an expression compared in a filter, or a conditional that is the filter: it needs its columns' joins, then it is written as in a select list
+            if self.__reading_where:
+                op = self.__correlate_aggregates(op)  # an aggregate of a to-many step is a subquery: a WHERE cannot hold one, and a join would repeat the row
             required_joins: dict = {}
             self.__collect_required_joins(op, required_joins)
             for parent in required_joins.values():
@@ -1852,6 +1869,57 @@ class SQLQueryGenerator:
             return sql_operation_to_string(self.__rewrite_operation(op))
         else:
             raise ValueError(op)
+
+    def __correlate_aggregates(self, op: RelationalOperationElement) -> RelationalOperationElement:
+        """The expression with each aggregate of a to-many step written as the scalar subquery that is its value for the row: it is no
+        join of the step, so the row is not repeated, and no WHERE holds an aggregate."""
+        if isinstance(op, AggregateOperation) and op.window is None:
+            steps: dict = {}
+            self.__collect_required_joins(op, steps)
+            if any(step.many for step in steps.values()):
+                return _RenderedSql(self.__correlated_subquery(op, list(steps.values())))
+            return op
+        if isinstance(op, ArithmeticOperation):
+            return ArithmeticOperation(self.__correlate_aggregates(op.left), op.operator, self.__correlate_aggregates(op.right), op.display_name)
+        if isinstance(op, ScalarFunctionOperation) and isinstance(op.element, RelationalOperationElement):
+            return ScalarFunctionOperation(self.__correlate_aggregates(op.element), op.function, op.display_name, second_arg=op.second_arg,
+                                           extra_args=list(op.extra_args), cast=op.cast)
+        return op
+
+    def __correlated_subquery(self, aggregate: AggregateOperation, reached: list) -> str:
+        """``(SELECT <aggregate> FROM <the to-many step> WHERE <its join to the row> AND <its filter and dates>)``: the steps the aggregate
+        reads below the first are joined in the subquery, each as it is joined in the query."""
+        steps: dict = {}
+        for node in reached:
+            while node is not None:
+                steps[id(node)] = node
+                node = node.parent
+        tops = [node for node in steps.values() if node.parent is None]
+        if len(tops) != 1 or not tops[0].many:
+            raise ValueError("An aggregate in a filter has to read through a to-many step from the row being filtered: "
+                             "the first step it follows is to-one, which a subquery of it cannot be correlated to")
+        top = tops[0]
+        ordered = sorted(steps.values(), key=lambda node: sum(1 for _ in self.__ancestors(node)))
+        outer = self.__correlated
+        self.__correlated = {**outer, **{id(node): _CorrelatedStep(node) for node in ordered}}
+        try:
+            value = sql_operation_to_string(self.__rewrite_operation(aggregate))
+            first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
+            conditions = [part for part in self.__step_conditions(top, first) if part]
+            joins = ''
+            for node in ordered[1:]:
+                target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
+                on = " AND ".join(part for part in self.__step_conditions(node, target) if part)
+                joins += f' {_JOIN_WORDS[node.join.kind]} JOIN {self.__relation_sql(target)} AS {target.name} ON ({on})'
+        finally:
+            self.__correlated = outer
+        return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{joins} WHERE {" AND ".join(conditions)})'
+
+    @staticmethod
+    def __ancestors(node: JoinTreeNodeOperation) -> Iterator[JoinTreeNodeOperation]:
+        while node.parent is not None:
+            node = node.parent
+            yield node
 
     def __table_alias_for_table(self, table: Relation, key=None) -> TableAlias:
         if not isinstance(table, NamedRelation):

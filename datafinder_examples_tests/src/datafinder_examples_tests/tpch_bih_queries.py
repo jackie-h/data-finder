@@ -259,17 +259,16 @@ def _large_volume_customer(lines, p):
 def _potential_part_promotion(q, p):
     """s_suppkey IN (SELECT ps_suppkey ... ps_availqty > (SELECT 0.5 * sum(l_quantity) ... for the same part and supplier)): read from the
     supplies, the line items of a supply are its navigation (LineItemPartSupp), so the quantity sold of the part and supplier is an aggregate
-    of it for each supply; the supplies with more than half of it in stock are the groups kept, and the suppliers are their distinct suppliers."""
+    of it for each supply, asked in the condition as a subquery; the suppliers are the distinct suppliers of the supplies with more than half
+    of it in stock."""
     supplies = q.partsupp
     supplier = supplies.supplier()
     sold = supplies.line_items().filter(
         lambda l: (l.ship_date() >= datetime.date(1994, 1, 1)).and_(l.ship_date() < datetime.date(1995, 1, 1))).quantity().sum()
-    in_stock = supplies.find_all(
-        p.APP_TIME, p.SYS_TIME,
-        [supplier.name().alias("s_name"), supplier.address().alias("s_address"), supplies.avail_qty().alias("avail"), sold.alias("sold")],
-        supplies.part().name().starts_with("forest").and_(supplier.nation().name().eq(p.NATION)),
-    ).group_by(supplier.supplier_key(), supplier.name(), supplier.address(), supplies.part().part_key(), supplies.avail_qty())
-    kept = in_stock.filter(lambda r: r.avail > r.sold * 0.5).select("s_name", "s_address").distinct()
+    kept = supplies.find_all(
+        p.APP_TIME, p.SYS_TIME, [supplier.name().alias("s_name"), supplier.address().alias("s_address")],
+        supplies.part().name().starts_with("forest").and_(supplier.nation().name().eq(p.NATION)).and_(supplies.avail_qty() > sold * 0.5),
+    ).distinct()
     return kept.order_by(kept["s_name"].ascending())
 
 
