@@ -75,18 +75,40 @@ def _table_of(column: Column) -> Table | TableAlias:
     return column.table
 
 
+def _processing_snapshot(mc: SingleProcessingDatetimeColumn, join_node: 'JoinTreeNodeOperation | None') -> DateTimeAttribute:
+    column = mc.processing_datetime_column
+    return DateTimeAttribute('processing_datetime', column.name, column.type, _table_of(column), join_node)
+
+
+def _processing_interval(mc: ProcessingTemporalColumns, join_node: 'JoinTreeNodeOperation | None') -> tuple[DateTimeAttribute, DateTimeAttribute]:
+    """The start and the end of the processing range of the table, read through the step."""
+    start, end = mc.start_at_column, mc.end_at_column
+    return (DateTimeAttribute('start_at', start.name, start.type, _table_of(start), join_node),
+            DateTimeAttribute('end_at', end.name, end.type, _table_of(end), join_node))
+
+
+def _business_interval(mc: BusinessDateRangeColumns, join_node: 'JoinTreeNodeOperation | None') -> tuple[DateAttribute, DateAttribute]:
+    """The start and the end of the business range of the table, read through the step."""
+    start, end = mc.business_date_from_column, mc.business_date_to_column
+    return (DateAttribute('business_date_from', start.name, start.type, _table_of(start), join_node),
+            DateAttribute('business_date_to', end.name, end.type, _table_of(end), join_node))
+
+
+def _business_date(mc: SingleBusinessDateColumn, join_node: 'JoinTreeNodeOperation | None') -> DateAttribute:
+    column = mc.business_date_column
+    return DateAttribute('business_date', column.name, column.type, _table_of(column), join_node)
+
+
 def _processing_predicate(mc: MilestoningColumns, processing_datetime: datetime.datetime | datetime.date | None,
                           join_node: 'JoinTreeNodeOperation | None') -> Operation | None:
     """The table's processing range contains the processing time, or its processing snapshot column equals it."""
     if processing_datetime is None:
         return None
     if isinstance(mc, SingleProcessingDatetimeColumn):
-        snapshot = DateTimeAttribute('processing_datetime', mc.processing_datetime_column.name, mc.processing_datetime_column.type, _table_of(mc.processing_datetime_column), join_node)
-        return snapshot == processing_datetime
+        return _processing_snapshot(mc, join_node) == processing_datetime
     if not isinstance(mc, ProcessingTemporalColumns):
         return None
-    start_at = DateTimeAttribute('start_at', mc.start_at_column.name, mc.start_at_column.type, _table_of(mc.start_at_column), join_node)
-    end_at = DateTimeAttribute('end_at', mc.end_at_column.name, mc.end_at_column.type, _table_of(mc.end_at_column), join_node)
+    start_at, end_at = _processing_interval(mc, join_node)
     return LogicalOperation(start_at <= processing_datetime, LogicalOperator.AND, _open_end_clause(end_at, processing_datetime, mc.processing_infinite_datetime))
 
 
@@ -95,12 +117,11 @@ def _processing_range_predicate(mc: MilestoningColumns, processing_from: datetim
                                 join_node: 'JoinTreeNodeOperation | None') -> Operation | None:
     """The table's processing range overlaps the processing range, or its processing snapshot column is within it."""
     if isinstance(mc, SingleProcessingDatetimeColumn):
-        snapshot = DateTimeAttribute('processing_datetime', mc.processing_datetime_column.name, mc.processing_datetime_column.type, _table_of(mc.processing_datetime_column), join_node)
+        snapshot = _processing_snapshot(mc, join_node)
         return LogicalOperation(snapshot >= processing_from, LogicalOperator.AND, snapshot <= processing_to)
     if not isinstance(mc, ProcessingTemporalColumns):
         return None
-    start_at = DateTimeAttribute('start_at', mc.start_at_column.name, mc.start_at_column.type, _table_of(mc.start_at_column), join_node)
-    end_at = DateTimeAttribute('end_at', mc.end_at_column.name, mc.end_at_column.type, _table_of(mc.end_at_column), join_node)
+    start_at, end_at = _processing_interval(mc, join_node)
     return LogicalOperation(start_at <= processing_to, LogicalOperator.AND, _open_end_clause(end_at, processing_from, mc.processing_infinite_datetime))
 
 
@@ -110,12 +131,10 @@ def _business_predicate(mc: MilestoningColumns, business_date: datetime.date | N
     if business_date is None:
         return None
     if isinstance(mc, BusinessDateRangeColumns):
-        date_from = DateAttribute('business_date_from', mc.business_date_from_column.name, mc.business_date_from_column.type, _table_of(mc.business_date_from_column), join_node)
-        date_to = DateAttribute('business_date_to', mc.business_date_to_column.name, mc.business_date_to_column.type, _table_of(mc.business_date_to_column), join_node)
+        date_from, date_to = _business_interval(mc, join_node)
         return LogicalOperation(date_from <= business_date, LogicalOperator.AND, _open_end_clause(date_to, business_date, mc.business_infinite_datetime))
     if isinstance(mc, SingleBusinessDateColumn):
-        business_att = DateAttribute('business_date', mc.business_date_column.name, mc.business_date_column.type, _table_of(mc.business_date_column), join_node)
-        return business_att == business_date
+        return _business_date(mc, join_node) == business_date
     return None
 
 
@@ -126,11 +145,10 @@ def _business_range_predicate(mc: MilestoningColumns, business_date_from: dateti
     if business_date_from is None or business_date_to is None:
         return None
     if isinstance(mc, BusinessDateRangeColumns):
-        date_from = DateAttribute('business_date_from', mc.business_date_from_column.name, mc.business_date_from_column.type, _table_of(mc.business_date_from_column), join_node)
-        date_to = DateAttribute('business_date_to', mc.business_date_to_column.name, mc.business_date_to_column.type, _table_of(mc.business_date_to_column), join_node)
+        date_from, date_to = _business_interval(mc, join_node)
         return LogicalOperation(date_from <= business_date_to, LogicalOperator.AND, _open_end_clause(date_to, business_date_from, mc.business_infinite_datetime))
     if isinstance(mc, SingleBusinessDateColumn):
-        business_att = DateAttribute('business_date', mc.business_date_column.name, mc.business_date_column.type, _table_of(mc.business_date_column), join_node)
+        business_att = _business_date(mc, join_node)
         return LogicalOperation(business_att >= business_date_from, LogicalOperator.AND, business_att <= business_date_to)
     return None
 
@@ -170,6 +188,17 @@ def build_milestoning_filter_operation(business_date: datetime.date | None,
     assert mc is not None, f"{table.name} is not milestoned"
     return _and_all([_processing_predicate(mc, processing_datetime, join_node),
                      _business_predicate(mc, business_date, join_node)])
+
+
+def _milestoning_filter(table: MilestonedTable | TableAlias, business_date: datetime.date | None, business_date_to: datetime.date | None,
+                        processing_datetime: datetime.datetime | datetime.date | None,
+                        processing_datetime_to: datetime.datetime | datetime.date | None,
+                        join_node: 'JoinTreeNodeOperation | None' = None) -> 'Operation | None':
+    """The milestoning filter of the table for the dates: a point in time on each axis, or a range on the axis given an end."""
+    if business_date_to is not None or processing_datetime_to is not None:
+        return build_milestoning_filter_operation_for_date_range(business_date, business_date_to, processing_datetime, table, join_node,
+                                                                 processing_datetime_to=processing_datetime_to)
+    return build_milestoning_filter_operation(business_date, processing_datetime, table, join_node)
 
 def find_column(operation: RelationalOperationElement) -> ColumnWithJoin:
     if isinstance(operation, UnaryOperation):
@@ -548,12 +577,7 @@ def build_query_specification(business_date: datetime.date | None, processing_da
     as_of = None
     if milestoning_columns_of(table) is not None:
         assert isinstance(table, (MilestonedTable, TableAlias))
-        if business_date_to is not None or processing_datetime_to is not None:
-            as_of = build_milestoning_filter_operation_for_date_range(
-                business_date, business_date_to, processing_datetime, table,
-                processing_datetime_to=processing_datetime_to)
-        else:
-            as_of = build_milestoning_filter_operation(business_date, processing_datetime, table)
+        as_of = _milestoning_filter(table, business_date, business_date_to, processing_datetime, processing_datetime_to)
 
     per_root = _PerRootAggregates(table, [*columns, *([having] if having is not None else []), *(order_by or [])],
                                   (business_date, business_date_to, processing_datetime, processing_datetime_to))
@@ -664,10 +688,7 @@ def _derive_joins(query: QuerySpecification) -> None:
         assert isinstance(node.join.table, (MilestonedTable, TableAlias))
         bd, bd_to, pdt, pdt_to = _dates_for_node(node, as_of.business_date, as_of.business_date_to, as_of.processing_datetime,
                                                  as_of.processing_datetime_to)
-        if bd_to is not None or pdt_to is not None:
-            return build_milestoning_filter_operation_for_date_range(bd, bd_to, pdt, node.join.table, node,
-                                                                     processing_datetime_to=pdt_to)
-        return build_milestoning_filter_operation(bd, pdt, node.join.table, node)
+        return _milestoning_filter(node.join.table, bd, bd_to, pdt, pdt_to, node)
 
     _apply_join_filters(query, milestoning_condition)
     _apply_sub_selects(query, as_of.business_date, as_of.business_date_to, as_of.processing_datetime, as_of.processing_datetime_to)
