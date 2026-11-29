@@ -122,3 +122,9 @@ insert into  placeOfInterestTable (id, locationId, name) values (2, 1,'Columbus 
 insert into  placeOfInterestTable (id, locationId, name) values (3, 2,'Broadway');
 insert into  placeOfInterestTable (id, locationId, name) values (4, 2,'Hoboken City Hall');
 insert into  placeOfInterestTable (id, locationId, name) values (5, 3,'Empire State Building');
+-- PERSON_FIRM_DENORM, from legend-engine core_relational tests/mapping/embedded/testEmbeddedMapping.pure::createTablesAndFillDb, for testExistsWithEmbedded
+Drop table if exists PERSON_FIRM_DENORM;
+Create Table PERSON_FIRM_DENORM(PERSON_ID INT, PERSON_FIRSTNAME VARCHAR(200), PERSON_LASTNAME VARCHAR(200), FIRM_ID INT, FIRM_LEGALNAME VARCHAR(200), PERSON_ADDRESS_NAME VARCHAR(200), PERSON_ADDRESS_TYPE INT, FIRM_ADDRESS_NAME VARCHAR(200), FIRM_ADDRESS_TYPE INT, PRIMARY KEY (PERSON_ID, FIRM_ID));
+insert into PERSON_FIRM_DENORM (PERSON_ID, PERSON_FIRSTNAME, PERSON_LASTNAME, FIRM_ID, FIRM_LEGALNAME, PERSON_ADDRESS_NAME, PERSON_ADDRESS_TYPE, FIRM_ADDRESS_NAME, FIRM_ADDRESS_TYPE) values (1, 'Peter', 'Smith', 1, 'Firm X', '1 the street', 1, '200 west', 1);
+insert into PERSON_FIRM_DENORM (PERSON_ID, PERSON_FIRSTNAME, PERSON_LASTNAME, FIRM_ID, FIRM_LEGALNAME, PERSON_ADDRESS_NAME, PERSON_ADDRESS_TYPE, FIRM_ADDRESS_NAME, FIRM_ADDRESS_TYPE) values (2, 'John', 'Johnson', 1, 'Firm X', '5 Park Ave', 1, '200 west', 1);
+insert into PERSON_FIRM_DENORM (PERSON_ID, PERSON_FIRSTNAME, PERSON_LASTNAME, FIRM_ID, FIRM_LEGALNAME, PERSON_ADDRESS_NAME, PERSON_ADDRESS_TYPE, FIRM_ADDRESS_NAME, FIRM_ADDRESS_TYPE) values (5, 'Fabrice', 'Roberts', 2, 'Firm A', '7 Palo Alto', 2, '3 somewhere', 1);

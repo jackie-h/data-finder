@@ -26,7 +26,8 @@ EXISTS_SPECS = FinderSpec(
                     QUALIFIED_PROPERTIES + ' Also: a class mapping ~filter and a join with a further condition on the root; the main/dep model is not loaded'),
         unsupported("testExistsAsNullWithSubType", f"{_SRC}::testExistsAsNullWithSubType",
                     'select "fn_0".classId is not null as "hasPrivateFn", "fn_2".classId is not null as "hasPublicFn" from main as "root" left outer join (select distinct "fn_1".classId from fn as "fn_1" left outer join publicFn as "publicfn_0" on ("publicfn_0".fnId = "fn_1".id) where "publicfn_0".id is not null) as "fn_0" on ("root".id = "fn_0".classId) left outer join (select distinct "fn_1".classId from fn as "fn_1" left outer join privateFn as "privatefn_0" on ("privatefn_0".fnId = "fn_1".id) where "privatefn_0".id is not null) as "fn_2" on ("root".id = "fn_2".classId)',
-                    'exists over an association, as a column or a filter'),    ],
+                    'a subtype: the property is exists over a to-many step cast to a subtype (functions->subType(@Private)), with a mapping per subtype'),
+    ],
 )
 
 

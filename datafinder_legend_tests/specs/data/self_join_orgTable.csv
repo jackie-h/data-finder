@@ -1,0 +1,10 @@
+id,parentId,name
+1,-1,ROOT
+2,1,Firm X
+3,1,Firm A
+4,2,Securities
+5,2,Banking
+6,2,Federation
+7,5,Banking_c1
+8,5,Banking_c2
+9,7,Banking_c1_c1

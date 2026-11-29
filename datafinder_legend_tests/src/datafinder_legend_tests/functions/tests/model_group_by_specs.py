@@ -26,9 +26,6 @@ MODEL_GROUP_BY_SPECS = FinderSpec(
         unsupported("testUniqueValueOnly2", f"{_SRC}::testUniqueValueOnly2",
                     'select "producttable_0".NAME as "prodName", count(distinct("root".quantity)) as "count", case when count(distinct("root".quantity)) = 1 then max("root".quantity) else -1 end as "uniqueValue" from tradeTable as "root" left outer join productSchema.productTable as "producttable_0" on ("root".prodId = "producttable_0".ID) where "producttable_0".NAME = \'Firm C\' and "root".quantity = cast(45.0 as float) group by "prodName"',
                     'no uniqueValueOnly aggregation'),
-        unsupported("testObjectLevelGroupByWTDSLevelGroupByWTDSExtend", f"{_SRC}::testObjectLevelGroupByWTDSLevelGroupByWTDSExtend",
-                    'select "persontable_0"."FirstName" as "FirstName", "persontable_0"."Case Column" as "Case Column", listagg("LastName", \',\') as "Joined Last Name" from (select "root".FIRSTNAME as "FirstName", "root".LASTNAME as "LastName", "firmtable_0".LEGALNAME as "FirmName", avg(1.0 * "root".AGE) as "Average Age 1", case when avg(1.0 * "root".AGE) < 10 then 10 else avg(1.0 * "root".AGE) * cast(0.9 as float) end as "Case Column" from personTable as "root" left outer join firmTable as "firmtable_0" on ("firmtable_0".ID = "root".FIRMID) group by "FirstName", "LastName", "FirmName" having "firmtable_0".LEGALNAME = \'Firm X\') as "persontable_0" group by "FirstName", "Case Column"',
-                    'a group by over a group by and extend is nested in subselects'),
         ported("testSimple", lambda f: f.find_all([f.product().name(), f.quantity().sum()]).group_by(f.product().name()).order_by(f.product().name().descending())),
         ported("testSimpleOneAggInAnArray", lambda f: f.find_all([f.product().name(), f.quantity().sum()]).group_by(f.product().name()).order_by(f.product().name().descending())),
         ported("testSimpleTwoAggs", lambda f: f.find_all([f.product().name(), f.quantity().sum(), f.quantity().sum() * 2]).group_by(f.product().name()).order_by(f.product().name().descending())),
@@ -69,6 +66,7 @@ MODEL_GROUP_BY_PERSON_SPECS = FinderSpec(
     finder_name="PersonFinder",
     mapping_file="tests/simple_mapping.md",
     expectations=[
+        ported("testObjectLevelGroupByWTDSLevelGroupByWTDSExtend", lambda f: f.find_all([f.first_name().alias("FirstName"), f.last_name().alias("LastName"), f.firm().legal_name().alias("FirmName"), f.age().alias("age")]).group_by(lambda r: r.FirstName, lambda r: r.LastName, lambda r: r.FirmName).aggregate(**{"Average Age 1": lambda r: r.age.average()}).filter(lambda r: r.FirmName.eq("Firm X")).extend(**{"Case Column": lambda r: when(getattr(r, "Average Age 1") < 10).then(10.0).otherwise(getattr(r, "Average Age 1") * 0.9)}).group_by(lambda r: r.FirstName, lambda r: getattr(r, "Case Column")).aggregate(**{"Joined Last Name": lambda r: r.LastName.join(",")})),
         ported("testSimpleJoinStrings", lambda f: f.find_all([f.first_name(), f.last_name().join("*")]).group_by(f.first_name())),
         unsupported("testGroupByWithWavgAggregation", f"{_SRC}::testGroupByWithWavgAggregation",
                     'select dateadd(day, 1, "root".tradeDate) as "tradeDate", count("root".ID) as "id count", (1.0 * sum("root".quantity * "root".weight)) / sum("root".weight) as "Weighted Average (Trade)" from weightedTradeTable as "root" group by "tradeDate" order by "tradeDate" asc',

@@ -27,6 +27,7 @@ _VARIANTS = {
     "tests/mapping/groupBy/group_by_filter_mapping.md": "tests/mapping/groupBy/group_by_data.sql",
     "tests/mapping/groupBy/group_by_two_mapping.md": "tests/mapping/groupBy/group_by_data.sql",
     "tests/mapping/filter/org_filter_mapping.md": "tests/mapping/filter/org_data.sql",
+    "tests/mapping/selfJoin/self_join_mapping.md": "tests/mapping/selfJoin/self_join_data.sql",
     "tests/mapping/filter/org_filter_join_mapping.md": "tests/mapping/filter/org_data.sql",
     "tests/mapping/groupBy/group_by_mapping.md": "tests/mapping/groupBy/group_by_data.sql",
     "milestoning/tests/propagation_mapping.md": "milestoning/tests/propagation_data.sql",

@@ -1,0 +1,11 @@
+orgName,3rd parent,4th parent,dyna operation
+String,String[0..1],String[0..1],Boolean
+ROOT,,,true
+Firm X,,,true
+Firm A,,,true
+Securities,,,true
+Banking,,,true
+Federation,,,true
+Banking_c1,ROOT,,false
+Banking_c2,ROOT,,false
+Banking_c1_c1,Firm X,ROOT,false

@@ -1,0 +1,13 @@
+{
+  "name": "testExistsWithEmbedded",
+  "finder": "FirmFinder",
+  "mapping": "tests/mapping/embedded/denorm_firm_mapping.md",
+  "query_text": "f.find_all([f.legal_name().alias(\"name\")], f.employees().filter(lambda e: e.last_name().eq(\"Smith\")).not_exists())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"alias"},"args":["name"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["e"],"body":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"e"},"name":"last_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Smith"],"kwargs":{}}}],"kwargs":{}},"name":"not_exists"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testExistsWithEmbedded.csv",
+  "source": "functions/tests/testExists.pure::testExistsWithEmbedded",
+  "legend_sql": "testExistsWithEmbedded.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the exists as a join inside the select that reads the distinct firms of a class mapped with ~distinct; the finder joins the distinct query to the table outside it, which returns the same rows"
+  }
+}

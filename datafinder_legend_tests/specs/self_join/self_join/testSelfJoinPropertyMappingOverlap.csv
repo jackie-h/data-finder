@@ -1,0 +1,11 @@
+name,p_name,p_p_name
+String,String[0..1],String[0..1]
+ROOT,,
+Firm X,ROOT,
+Firm A,ROOT,
+Securities,Firm X,ROOT
+Banking,Firm X,ROOT
+Federation,Firm X,ROOT
+Banking_c1,Banking,Firm X
+Banking_c2,Banking,Firm X
+Banking_c1_c1,Banking_c1,Banking

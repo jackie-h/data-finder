@@ -1,0 +1,13 @@
+{
+  "name": "testSubAggregationWithTopLevelIf",
+  "finder": "FirmFinder",
+  "mapping": "tests/simple_mapping.md",
+  "query_text": "f.find_all([when(f.legal_name().eq(\"Firm X\")).then(1.0).otherwise(f.employees().age().average()).alias(\"a\")]).group_by(f.legal_name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Firm X"],"kwargs":{}}],"kwargs":{}},"name":"then"},"args":[1.0],"kwargs":{}},"name":"otherwise"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"age"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"alias"},"args":["a"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "testSubAggregationWithTopLevelIf.csv",
+  "source": "functions/tests/projection/testAggregation.pure::testSubAggregationWithTopLevelIf",
+  "legend_sql": "testSubAggregationWithTopLevelIf.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend aggregates a to-many association per root object in a derived table joined back to the root; here the aggregate is grouped by the root explicitly, which returns the same rows"
+  }
+}

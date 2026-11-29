@@ -1,0 +1,13 @@
+{
+  "name": "testDistinctMappingSelectAll",
+  "finder": "IncomeFunctionFinder",
+  "mapping": "tests/mapping/distinct/distinct_mapping.md",
+  "query_text": "f.find_all([f.code(), f.name()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testDistinctMappingSelectAll.csv",
+  "source": "tests/mapping/distinct/testDistinct.pure::testDistinctMappingSelectAll",
+  "legend_sql": "testDistinctMappingSelectAll.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend writes the distinct into the select of the table when the whole class is fetched; the finder reads a class mapped with ~distinct as a derived table and selects the properties from it, which returns the same rows"
+  }
+}

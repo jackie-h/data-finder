@@ -27,6 +27,6 @@ INLINE_EMBEDDED_MAPPING_SPECS = FinderSpec(
                     QUALIFIED_PROPERTIES),
         unsupported("testInlineEmbeddedMappingWithAssociationFromRootMapping", f"{_SRC}::testInlineEmbeddedMappingWithAssociationFromRootMapping",
                     'select "root".PRODUCT_NAME as "name", "bondclassificationtable_0".type as "bondClassification" from PRODUCT_DENORM as "root" left outer join BondClassificationTable as "bondclassificationtable_0" on ("root".PRODUCT_ID = "bondclassificationtable_0".PRODUCT_ID) where "root".PRODUCT_NAME = \'Product 1\'',
-                    'a join from an embedded object (bondDetails.bondClassification) to a table'),
+                    'an association with an embedded class at one end (BondDetail, embedded in Product): an association is between classes that have a table of their own'),
     ],
 )

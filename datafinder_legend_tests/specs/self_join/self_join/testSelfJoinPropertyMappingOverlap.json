@@ -1,0 +1,10 @@
+{
+  "name": "testSelfJoinPropertyMappingOverlap",
+  "finder": "OrgFinder",
+  "mapping": "tests/mapping/selfJoin/self_join_mapping.md",
+  "query_text": "f.find_all([f.name(), f.parent().name().alias(\"p_name\"), f.parent().parent().name().alias(\"p_p_name\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"parent"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["p_name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"parent"},"args":[],"kwargs":{}},"name":"parent"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"alias"},"args":["p_p_name"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "testSelfJoinPropertyMappingOverlap.csv",
+  "source": "tests/mapping/selfJoin/selfJoin.pure::testSelfJoinPropertyMappingOverlap",
+  "legend_sql": "testSelfJoinPropertyMappingOverlap.legend.sql"
+}
