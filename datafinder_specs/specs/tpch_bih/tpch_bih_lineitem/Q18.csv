@@ -1,0 +1,4 @@
+c_name,c_custkey,o_orderkey,o_orderdate,o_totalprice,sum_quantity
+String,Integer,Integer,Date,Double,Double
+Customer#000000242,242,6160,2005-04-19,273519.29,268.0
+Customer#000000034,34,6273,2008-10-15,247339.12,258.0

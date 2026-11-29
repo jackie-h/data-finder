@@ -1,0 +1,9 @@
+{
+  "name": "K6_app",
+  "finder": "CustomerFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_for_date_range(\"0001-01-01\", \"9999-12-30\", datetime('2010-01-01T00:00:00'), [f.customer_key(), f.acct_bal(), f.visible_time_begin()], (f.acct_bal() > 9990)).order_by(f.customer_key().ascending(), f.acct_bal().ascending(), f.visible_time_begin().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["0001-01-01","9999-12-30",{"kind":"datetime","value":"2010-01-01T00:00:00"},{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer_key"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_bal"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"visible_time_begin"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_bal"},"args":[],"kwargs":{}},"right":9990}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer_key"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_bal"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"visible_time_begin"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "K6_app.csv",
+  "approximate": true
+}

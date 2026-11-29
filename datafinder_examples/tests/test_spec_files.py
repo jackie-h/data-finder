@@ -87,7 +87,8 @@ def test_each_spec_has_its_files_and_each_file_a_spec():
 
 def test_every_table_of_a_suite_has_a_data_file():
     root = spec_files.specs_folder()
-    missing = [f"{suite.name}: {csv}" for suite in spec_files.SUITES for csv in suite.data.values() if not (root / "data" / csv).is_file()]
+    missing = [f"{suite.name}: {csv}" for suite in spec_files.SUITES if suite.generate is None
+               for csv in suite.data.values() if not (root / "data" / csv).is_file()]
     assert missing == []
 
 
@@ -104,3 +105,33 @@ def test_the_tables_of_a_suite_are_read_from_its_schema():
     finance = {t.name: t.csv for t in suite_data.tables("finance_group_by")}
     assert finance["ref_data.price"] is None and finance["trading.trades"] == "finance_trades_group_by.csv"
     assert suite_data.statements("finance_group_by")[0] == "DROP SCHEMA IF EXISTS trading CASCADE"
+
+
+def test_a_suite_that_generates_its_data_names_a_script_that_writes_the_csv_of_each_table(tmp_path):
+    import subprocess
+    import sys
+    for suite in spec_files.SUITES:
+        if suite.generate is not None:
+            script = spec_files.specs_folder() / suite.generate
+            assert script.is_file(), f"{suite.name}: {suite.generate} is not a file"
+            subprocess.run([sys.executable, str(script), "--out", str(tmp_path), "--steps", "10"], check=True, capture_output=True)
+            assert {p.name for p in tmp_path.glob("*.csv")} >= set(suite.data.values())
+
+
+def test_the_expected_rows_of_the_tpch_bih_specs_are_those_of_the_report_sql_cases():
+    """The CSV of a TPC-BiH spec is the master of what its finder query returns; it holds the rows the report's SQL gives (tpch_bih_cases.py)."""
+    import numpy as np
+    from datafinder_examples_tests import typed_csv
+    from datafinder_examples_tests.tpch_bih_cases import CASES
+    root = spec_files.specs_folder() / "tpch_bih"
+    checked = 0
+    for path in sorted(root.glob("*/*.csv")):
+        case = CASES[path.stem]
+        _, _, rows = typed_csv.read(path.read_text(encoding="utf-8"))
+        expected = case.expected()
+        assert rows.shape == expected.shape, path.stem
+        for actual, wanted in zip(rows.tolist(), expected.tolist()):
+            for a, w in zip(actual, wanted):
+                assert (a == w) or (isinstance(w, float) and a is not None and np.isclose(a, w, rtol=1e-9)) or (a is None and w is None), path.stem
+        checked += 1
+    assert checked == 56

@@ -1,0 +1,9 @@
+{
+  "name": "K1_app",
+  "finder": "OrderFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_for_date_range(\"0001-01-01\", \"9999-12-30\", datetime('2010-01-01T00:00:00'), [f.order_key(), f.order_status(), f.total_price(), f.order_date(), f.order_priority(), f.ship_priority(), f.active_time_begin()], f.order_key().eq(6052)).order_by(f.active_time_begin().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["0001-01-01","9999-12-30",{"kind":"datetime","value":"2010-01-01T00:00:00"},{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order_key"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order_status"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"total_price"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order_date"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order_priority"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"ship_priority"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"active_time_begin"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order_key"},"args":[],"kwargs":{}},"name":"eq"},"args":[6052],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"active_time_begin"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "K1_app.csv",
+  "approximate": true
+}

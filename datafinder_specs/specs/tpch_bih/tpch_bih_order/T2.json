@@ -1,0 +1,9 @@
+{
+  "name": "T2",
+  "finder": "OrderFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_all(date('1996-06-01'), datetime('2005-06-01T00:00:00'), [f.total_price().sum().alias(\"revenue\"), count_all().alias(\"count\")], f.order_status().eq(\"O\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"date","value":"1996-06-01"},{"kind":"datetime","value":"2005-06-01T00:00:00"},{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"total_price"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"alias"},"args":["revenue"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}},"name":"alias"},"args":["count"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"order_status"},"args":[],"kwargs":{}},"name":"eq"},"args":["O"],"kwargs":{}}],"kwargs":{}},
+  "result": "T2.csv",
+  "approximate": true
+}

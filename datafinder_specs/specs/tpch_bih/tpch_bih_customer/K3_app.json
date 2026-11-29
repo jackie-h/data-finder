@@ -1,0 +1,9 @@
+{
+  "name": "K3_app",
+  "finder": "CustomerFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_for_date_range(date('1992-01-01'), date('2010-01-01'), datetime('2010-01-01T00:00:00'), [f.acct_bal().min().alias(\"min_balance\")], f.customer_key().eq(136))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":[{"kind":"date","value":"1992-01-01"},{"kind":"date","value":"2010-01-01"},{"kind":"datetime","value":"2010-01-01T00:00:00"},{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_bal"},"args":[],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["min_balance"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer_key"},"args":[],"kwargs":{}},"name":"eq"},"args":[136],"kwargs":{}}],"kwargs":{}},
+  "result": "K3_app.csv",
+  "approximate": true
+}

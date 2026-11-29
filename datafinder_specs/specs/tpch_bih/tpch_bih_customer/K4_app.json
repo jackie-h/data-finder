@@ -1,0 +1,9 @@
+{
+  "name": "K4_app",
+  "finder": "CustomerFinder",
+  "mapping": "tpch_bih_mapping.md",
+  "query_text": "f.find_for_date_range(\"0001-01-01\", \"9999-12-30\", datetime('2010-01-01T00:00:00'), [f.customer_key(), f.name(), f.address(), f.phone(), f.acct_bal(), f.visible_time_begin(), f.visible_time_end()], f.customer_key().eq(136)).order_by(f.visible_time_begin().ascending()).limit(10)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["0001-01-01","9999-12-30",{"kind":"datetime","value":"2010-01-01T00:00:00"},{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer_key"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"address"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"phone"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"acct_bal"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"visible_time_begin"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"visible_time_end"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"customer_key"},"args":[],"kwargs":{}},"name":"eq"},"args":[136],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"visible_time_begin"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"limit"},"args":[10],"kwargs":{}},
+  "result": "K4_app.csv",
+  "approximate": true
+}

@@ -1,0 +1,8 @@
+Customer Key,Name,Address,Phone,Acct Bal,Sys Time Begin
+Integer,String,String,String,Double,DateTime
+136,Customer#000000136,pending pending express,25-926-311-2898,92018.59,2002-06-21T01:03:21
+136,Customer#000000136,pending pending express,25-926-311-2898,242557.65,2003-04-20T03:50:24
+136,Customer#000000136,pending pending express,25-926-311-2898,58937.32,2003-11-25T06:43:12
+136,Customer#000000136,pending pending express,25-926-311-2898,49978.67,2004-05-25T21:07:12
+136,Customer#000000136,pending pending express,25-926-311-2898,45874.37,2004-11-24T11:31:12
+136,Customer#000000136,pending pending express,25-926-311-2898,93707.43,2007-04-12T15:44:38
