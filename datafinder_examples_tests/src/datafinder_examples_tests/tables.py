@@ -1,6 +1,6 @@
 """A table of the example data and the CSV that holds its rows: what an engine loads before it runs the specs. The tables of each suite are in its schema.sql (see suite_data).
 
-The column types are the ones every database spells the same (INT, VARCHAR, DOUBLE, DATE, TIMESTAMP, BOOLEAN), and ``VECTOR(n)``, a vector of n numbers written
+The column types are the ones every database spells the same (INT, VARCHAR, DOUBLE, DATE, TIMESTAMP, BOOLEAN, ``DECIMAL(p,s)``), and ``VECTOR(n)``, a vector of n numbers written
 in the CSV as ``[0.5,0.25]``, which an engine loads as its own array of floats; the rows are in the CSV in the order of the columns.
 """
 from dataclasses import dataclass

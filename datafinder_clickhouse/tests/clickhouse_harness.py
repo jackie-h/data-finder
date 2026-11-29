@@ -18,7 +18,8 @@ def _columns(columns: str) -> list[tuple[str, str]]:
     for part in re.split(r",\s*(?![^()]*\))", columns):
         name, type_ = part.strip().split(None, 1)
         vector = re.fullmatch(r"VECTOR\(\d+\)", type_.strip(), flags=re.IGNORECASE)
-        found.append((name, "Array(Float32)" if vector else f"Nullable({_TYPES[type_.strip().upper()]})"))
+        decimal = re.fullmatch(r"DECIMAL(\(\d+,\s*\d+\))", type_.strip(), flags=re.IGNORECASE)
+        found.append((name, "Array(Float32)" if vector else f"Nullable(Decimal{decimal.group(1)})" if decimal else f"Nullable({_TYPES[type_.strip().upper()]})"))
     return found
 
 

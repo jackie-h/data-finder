@@ -1,0 +1,8 @@
+{
+  "name": "a_decimal_is_equal_to_a_decimal",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_for_date_range(\"2023-01-15\", \"2023-01-17\", \"2023-12-01 12:00:00\", [f.measure_value()], f.measure_value().eq(decimal('0.10')))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["2023-01-15","2023-01-17","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"eq"},"args":[{"kind":"decimal","value":"0.10"}],"kwargs":{}}],"kwargs":{}},
+  "result": "a_decimal_is_equal_to_a_decimal.csv"
+}

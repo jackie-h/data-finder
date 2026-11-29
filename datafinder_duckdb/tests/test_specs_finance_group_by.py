@@ -43,6 +43,8 @@ def _build_repo():
     Table("contractualposition", [("DATE", "DATE"), ("QUANTITY", "DOUBLE"), ("NPV", "DOUBLE"),
                                       ("ACCOUNT_ID", "INT"), ("in_z", "TIMESTAMP"),
                                       ("out_z", "TIMESTAMP")], trd)
+    Table("financialmeasure", [("DATE", "DATE"), ("ACCOUNT_ID", "INT"), ("MEASURE_TYPE", "VARCHAR"),
+                               ("MEASURE_VALUE", "DECIMAL(18,2)"), ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trd)
     Table("trades", [("sym", "VARCHAR"), ("price", "DOUBLE"),
                      ("is_settled", "BOOLEAN"), ("account_id", "INT"),
                      ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trd)

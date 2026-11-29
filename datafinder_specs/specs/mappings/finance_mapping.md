@@ -100,3 +100,20 @@
 | Source Column | Target Table   | Target Column |
 |---------------|----------------|---------------|
 | ACCOUNT_ID    | account_master | ID            |
+
+#### Table: financialmeasure → FinancialMeasure (milestoning: business_date_processing)
+
+| Column        | Type          | Key | Nullable | Property ID  |
+|---------------|---------------|-----|----------|--------------|
+| DATE          | DATE          |     | Y        | businessDate |
+| ACCOUNT_ID    | INT           | FK  | Y        | account      |
+| MEASURE_TYPE  | VARCHAR       |     | Y        | measureType  |
+| MEASURE_VALUE | DECIMAL(18,2) |     | Y        | measureValue |
+| in_z          | TIMESTAMP     |     | Y        | validFrom    |
+| out_z         | TIMESTAMP     |     | Y        | validTo      |
+
+#### Association: MeasureAccount
+
+| Source Column | Target Table   | Target Column |
+|---------------|----------------|---------------|
+| ACCOUNT_ID    | account_master | ID            |

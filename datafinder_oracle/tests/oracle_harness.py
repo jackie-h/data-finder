@@ -2,6 +2,7 @@
 import contextlib
 import csv
 import datetime
+import decimal
 import re
 
 from datafinder import QueryRunnerBase
@@ -11,15 +12,17 @@ from datafinder_examples_tests.tables import TableData
 from datafinder_oracle.oracle_engine import OracleConnect
 
 _TYPES = {"INT": "NUMBER(10)", "VARCHAR": "VARCHAR2(4000)", "DOUBLE": "BINARY_DOUBLE", "DATE": "DATE", "TIMESTAMP": "TIMESTAMP",
-          "BOOLEAN": "NUMBER(1)", "VECTOR": "VARCHAR2(4000)"}
+          "BOOLEAN": "NUMBER(1)", "VECTOR": "VARCHAR2(4000)", "DECIMAL": "NUMBER"}
 
 
 def _split(columns: str) -> list[tuple[str, str]]:
-    """The (name, type) of each column of a ``CREATE TABLE`` list, the type without its size."""
+    """The (name, type) of each column of a ``CREATE TABLE`` list, the type without its size (a DECIMAL keeps its precision and scale, as NUMBER(p,s))."""
     found = []
     for part in re.split(r",\s*(?![^()]*\))", columns):
         name, type_ = part.strip().split(None, 1)
-        found.append((name, re.sub(r"\(.*\)", "", type_).strip().upper()))
+        kind = re.sub(r"\(.*\)", "", type_).strip().upper()
+        size = re.search(r"\(.*\)", type_)
+        found.append((name, kind + size.group(0) if kind == "DECIMAL" and size else kind))
     return found
 
 
@@ -30,6 +33,8 @@ def _value(text: str, type_: str):
         return int(text)
     if type_ == "DOUBLE":
         return float(text)
+    if type_.startswith("DECIMAL"):
+        return decimal.Decimal(text)
     if type_ == "DATE":
         return datetime.datetime.combine(datetime.date.fromisoformat(text), datetime.time())
     if type_ == "TIMESTAMP":
@@ -50,7 +55,7 @@ def load_tables(connection, tables: list[TableData]) -> None:
         quoted = ".".join(f'"{part}"' for part in name.split("."))  # as the SQL names them: Oracle keeps the case of a quoted name
         cursor.execute(f"BEGIN EXECUTE IMMEDIATE 'DROP TABLE {quoted} PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;")
         columns = _split(table.columns)
-        definition = ", ".join('"' + n + '" ' + _TYPES[t] for n, t in columns)
+        definition = ", ".join('"' + n + '" ' + (_TYPES["DECIMAL"] + t[len("DECIMAL"):] if t.startswith("DECIMAL") else _TYPES[t]) for n, t in columns)
         cursor.execute(f"CREATE TABLE {quoted} ({definition})")
         if table.csv is not None:
             with open(example_path(table.csv), newline="", encoding="utf-8") as file:

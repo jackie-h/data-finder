@@ -1,6 +1,6 @@
 """
 Runs ACCOUNT_FINDER_SPECS, TRADE_FINDER_SPECS, TRADE_MULTI_HOP_FINDER_SPECS, TRADE_EXISTS_FINDER_SPECS,
-TRADE_IS_NONE_FINDER_SPECS, TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS, TRADE_VIEW_FINDER_SPECS, and CONTRACTUAL_POSITION_FINDER_SPECS against the DuckDB
+TRADE_IS_NONE_FINDER_SPECS, TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS, TRADE_VIEW_FINDER_SPECS, CONTRACTUAL_POSITION_FINDER_SPECS and FINANCIAL_MEASURE_FINDER_SPECS against the DuckDB
 backend.
 """
 import datetime
@@ -38,6 +38,7 @@ from datafinder_examples_tests.finance_specs import (
     TRADE_TO_MANY_EXISTS_FINDER_SPECS,
     TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS,
     CONTRACTUAL_POSITION_FINDER_SPECS,
+    FINANCIAL_MEASURE_FINDER_SPECS,
 )
 
 _MODS = [
@@ -47,6 +48,7 @@ _MODS = [
     "finance.reference_data.instrument_finder", "finance.reference_data.instrument_finder_base",
     "finance.trade.trade_finder", "finance.trade.trade_finder_base",
     "finance.trade.contractualposition_finder", "finance.trade.contractualposition_finder_base",
+    "finance.trade.financialmeasure_finder", "finance.trade.financialmeasure_finder_base",
 ]
 
 
@@ -66,6 +68,8 @@ def _build_repo():
     Table("contractualposition", [("DATE", "DATE"), ("QUANTITY", "DOUBLE"),
                                   ("NPV", "DOUBLE"), ("ACCOUNT_ID", "INT"), ("in_z", "TIMESTAMP"),
                                   ("out_z", "TIMESTAMP")], trd)
+    Table("financialmeasure", [("DATE", "DATE"), ("ACCOUNT_ID", "INT"), ("MEASURE_TYPE", "VARCHAR"),
+                               ("MEASURE_VALUE", "DECIMAL(18,2)"), ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trd)
     return repo
 
 
@@ -94,8 +98,9 @@ def finance_finders():
     from finance.reference_data.desk_finder import DeskFinder  # pyright: ignore[reportMissingImports]
     from finance.trade.trade_finder import TradeFinder  # pyright: ignore[reportMissingImports]
     from finance.trade.contractualposition_finder import ContractualPositionFinder  # pyright: ignore[reportMissingImports]
+    from finance.trade.financialmeasure_finder import FinancialMeasureFinder  # pyright: ignore[reportMissingImports]
 
-    yield AccountFinder(), TradeFinder(), ContractualPositionFinder(), BranchFinder(), DeskFinder()
+    yield AccountFinder(), TradeFinder(), ContractualPositionFinder(), BranchFinder(), DeskFinder(), FinancialMeasureFinder()
 
     if tmp in sys.path:
         sys.path.remove(tmp)
@@ -259,6 +264,13 @@ def test_trade_view_rows_do_not_change_when_reference_data_changes(finance_finde
 )
 def test_position(expectation, finance_finders):
     expectation.run(finance_finders[2], backend="duckdb")
+
+
+@pytest.mark.parametrize(
+    "expectation", FINANCIAL_MEASURE_FINDER_SPECS.expectations, ids=lambda e: e.name
+)
+def test_financial_measure(expectation, finance_finders):
+    expectation.run(finance_finders[5], backend="duckdb")
 
 
 # Related finders, and the join nodes under them, are shared between queries. A query that is missing a join

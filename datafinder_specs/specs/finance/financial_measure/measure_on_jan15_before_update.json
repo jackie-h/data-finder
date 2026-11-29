@@ -1,0 +1,8 @@
+{
+  "name": "measure_on_jan15_before_update",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(\"2023-01-15\", \"2023-01-12 12:00:00\", [f.measure_value()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2023-01-15","2023-01-12 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "measure_on_jan15_before_update.csv"
+}

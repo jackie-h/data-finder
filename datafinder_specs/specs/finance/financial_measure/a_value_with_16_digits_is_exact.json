@@ -1,0 +1,8 @@
+{
+  "name": "a_value_with_16_digits_is_exact",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(\"2023-01-17\", \"2023-12-01 12:00:00\", [f.measure_value()], (f.measure_value() > 1000000))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2023-01-17","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"right":1000000}],"kwargs":{}},
+  "result": "a_value_with_16_digits_is_exact.csv"
+}
