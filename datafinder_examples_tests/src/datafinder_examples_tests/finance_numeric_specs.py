@@ -28,6 +28,13 @@ TRADE_NUMERIC_FINDER_SPECS = FinderSpec(
         TestExpectation(name="price_lt", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() < 9.0).order_by(f.symbol().ascending())),
         TestExpectation(name="price_ge", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() >= 36.0).order_by(f.symbol().ascending())),
         TestExpectation(name="price_le", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() <= 9.0).order_by(f.symbol().ascending())),
+        # a condition is a boolean column of a result, and can be tested in a list: the prices above 36.0 are MSFT's 100.4 alone
+        TestExpectation(
+            name="a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list",
+            query=lambda f: (lambda r: r.order_by(r["symbol"].ascending()))(
+                f.find_all(None, _AT, [f.symbol().alias("symbol"), (f.price() > 36.0).alias("big")])
+                 .extend(listed=lambda r: r.big.is_in([True, False]), only_true=lambda r: r.big.is_in([True]))),
+        ),
         TestExpectation(name="price_min", query=lambda f: f.find_all(None, _AT, [f.price().min()])),
         TestExpectation(name="price_max", query=lambda f: f.find_all(None, _AT, [f.price().max()])),
         TestExpectation(name="price_average", query=lambda f: f.find_all(None, _AT, [f.price().average()])),
