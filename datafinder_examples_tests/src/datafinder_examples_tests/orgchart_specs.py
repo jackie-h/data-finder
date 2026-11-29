@@ -431,6 +431,22 @@ ORGCHART_DATE_FINDER_SPECS = FinderSpec(
         TestExpectation(name="subtract_days_five", query=lambda f: f.find_all([f.start_date().subtract_days(5)], f.id_().eq(3))),
         TestExpectation(name="add_months_one", query=lambda f: f.find_all([f.start_date().add_months(1)], f.id_().eq(1))),
         TestExpectation(name="add_years_one", query=lambda f: f.find_all([f.start_date().add_years(1)], f.id_().eq(2))),
+        # a month that is short takes the last day of it: 31 December plus two months is 29 February
+        TestExpectation(name="add_months_takes_the_last_day_of_a_short_month", query=lambda f: f.find_all([f.start_date().add_months(2)], f.id_().eq(1))),
+        # but the last day of a month is not carried to the last day of the month it reaches: the 30th of April plus a month is the 30th of May,
+        # and the 28th of February 2019 plus a year is the 28th of February 2020 (not the 29th, the last day of it)
+        TestExpectation(
+            name="add_months_to_the_last_day_of_a_month_keeps_the_day",
+            query=lambda f: f.find_all([constant(datetime.date(2021, 4, 30)).add_months(1)], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="add_years_to_the_last_day_of_february_keeps_the_day",
+            query=lambda f: f.find_all([constant(datetime.date(2019, 2, 28)).add_years(1)], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="subtract_months_takes_the_last_day_of_a_short_month",
+            query=lambda f: f.find_all([constant(datetime.date(2020, 3, 31)).subtract_months(1)], f.id_().eq(1)),
+        ),
         # --- Date diff: the days, months or years from the date to the one given ---
         TestExpectation(name="diff_days", query=lambda f: f.find_all([f.start_date().diff_days(datetime.date(2020, 1, 10))], f.id_().eq(1))),
         TestExpectation(name="diff_months", query=lambda f: f.find_all([f.start_date().diff_months(datetime.date(2020, 5, 29))], f.id_().eq(2))),
