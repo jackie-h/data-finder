@@ -1760,10 +1760,15 @@ class SQLQueryGenerator:
             assert source is not None, f"Join '{join.name}' reads nothing of what it is joined from"
             self._from.add(self.__table_alias_for_table(source.owner_relation))
         target_alias = self.__table_alias_for_table(join.target, key=key)
-        # a sub-select carries the step's filter itself, so it is not repeated in the ON clause
+        condition, on_filter = self.__step_conditions(node, target_alias)
+        self._join.append(Join(join.kind, target_alias, condition, on_filter))
+
+    def __step_conditions(self, node: JoinTreeNodeOperation, target_alias: TableAlias) -> tuple[str, str | None]:
+        """What says which rows of the step's table are the step: the join's own condition, and the step's filter and dates (``None`` when it has
+        none, or the table is a sub-select, which carries the filter itself)."""
+        condition = self.build_filter(self.__sided(node.join.operation, node))
         on_filter = None if isinstance(target_alias.relation, OrderedQuerySpecification) else self._join_filters.get(id(node))
-        condition = self.build_filter(self.__sided(join.operation, node))
-        self._join.append(Join(join.kind, target_alias, condition, self.build_filter(on_filter) if on_filter else None))
+        return condition, self.build_filter(on_filter) if on_filter else None
 
     def __sided(self, op: RelationalOperationElement, node: JoinTreeNodeOperation) -> RelationalOperationElement:
         """A join's condition with each column under the alias of its side: the joined table's under the step's, any
@@ -1900,16 +1905,12 @@ class SQLQueryGenerator:
         try:
             value = sql_operation_to_string(self.__rewrite_operation(aggregate))
             first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
-            conditions = [self.build_filter(self.__sided(top.join.operation, top))]
-            if id(top) in self._join_filters:
-                conditions.append(self.build_filter(self._join_filters[id(top)]))
+            conditions = [part for part in self.__step_conditions(top, first) if part]
             joins = ''
             for node in ordered[1:]:
                 target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
-                on = [self.build_filter(self.__sided(node.join.operation, node))]
-                if id(node) in self._join_filters:
-                    on.append(self.build_filter(self._join_filters[id(node)]))
-                joins += f' {_JOIN_WORDS[node.join.kind]} JOIN {self.__relation_sql(target)} AS {target.name} ON ({" AND ".join(on)})'
+                on = " AND ".join(part for part in self.__step_conditions(node, target) if part)
+                joins += f' {_JOIN_WORDS[node.join.kind]} JOIN {self.__relation_sql(target)} AS {target.name} ON ({on})'
         finally:
             self.__correlated = outer
         return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{joins} WHERE {" AND ".join(conditions)})'
