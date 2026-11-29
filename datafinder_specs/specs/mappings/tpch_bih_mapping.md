@@ -168,6 +168,12 @@
 |---------------|--------------|---------------|
 | o_custkey     | customer     | c_custkey     |
 
+#### Association: OrderCustomerVersions
+
+| Source Column | Target Table | Target Column | Condition |
+|---------------|--------------|---------------|-----------|
+| o_custkey     | customer     | c_custkey     | customer.sys_time_end > orders.sys_time_begin AND orders.sys_time_end > customer.sys_time_begin |
+
 #### Table: lineitem → LineItem (milestoning: active_time)
 
 | Column            | Type      | Key | Nullable | Property ID     |
@@ -210,3 +216,9 @@
 | Source Column | Target Table | Target Column |
 |---------------|--------------|---------------|
 | l_suppkey     | supplier     | s_suppkey     |
+
+#### Association: LineItemPartSupp
+
+| Source Column | Target Table | Target Column | Condition |
+|---------------|--------------|---------------|-----------|
+| l_partkey     | partsupp     | ps_partkey    | lineitem.l_suppkey = partsupp.ps_suppkey |

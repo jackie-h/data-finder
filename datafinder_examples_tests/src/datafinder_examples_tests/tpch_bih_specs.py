@@ -33,7 +33,7 @@ from datafinder_examples_tests.tpch_bih_queries import QUERIES, Unsupported
 TPCH_BIH_MAPPING = "tpch_bih_mapping.md"
 
 #: the cases whose query combines the results of several finders, which a spec (one finder) cannot hold
-SEVERAL_FINDERS = ["R5", "Q9", "Q13", "Q15", "Q20", "Q22"]
+SEVERAL_FINDERS = ["Q13", "Q15", "Q20", "Q22"]
 
 #: the cases of the report that have no spec file: the finders cannot ask them as the report does, or they read several finders
 NOT_FILES = [case_id for case_id in CASES if isinstance(QUERIES[case_id], Unsupported) or case_id in SEVERAL_FINDERS]
@@ -53,6 +53,6 @@ def _specs(finder_name: str, case_ids: list[str]) -> FinderSpec:
 
 
 TPCH_BIH_PARTSUPP_SPECS = _specs("PartSuppFinder", ["T1", "R4", "R7", *[f"B5_{n}" for n in range(1, 12)], "Q2", "Q11", "Q16"])
-TPCH_BIH_ORDER_SPECS = _specs("OrderFinder", ["T2", "T4_sys", "T4_app", "T6_sys", "T6_app", "T8", "T9", "K1_sys", "K1_app", "R2_sys", "R2_app", "R3a", "R3b"])
-TPCH_BIH_LINEITEM_SPECS = _specs("LineItemFinder", ["H1", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q12", "Q14", "Q17", "Q18", "Q19", "Q21"])
+TPCH_BIH_ORDER_SPECS = _specs("OrderFinder", ["T2", "T4_sys", "T4_app", "T6_sys", "T6_app", "T8", "T9", "K1_sys", "K1_app", "R2_sys", "R2_app", "R3a", "R3b", "R5"])
+TPCH_BIH_LINEITEM_SPECS = _specs("LineItemFinder", ["H1", "Q3", "Q4", "Q5", "Q6", "Q7", "Q8", "Q9", "Q12", "Q14", "Q17", "Q18", "Q19", "Q21"])
 TPCH_BIH_CUSTOMER_SPECS = _specs("CustomerFinder", [*[f"K{n}_{axis}" for n in range(2, 7) for axis in ("sys", "app")], "R1_sys", "R1_app", "Q10"])

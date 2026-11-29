@@ -192,6 +192,18 @@ columns are declared in the mapping, not here.
 |------|--------|----------------------|--------------------|---------------------|--------|----------------------|--------------------|---------------------|-------------|
 | OrderOtherVersion | Order | Other Version | otherVersion | 0..1 | Order | | | * | The same order at another date: give the navigation its own business date or processing time |
 
+### Association: OrderCustomerVersions
+
+| Name | Source | Source Property Name | Source Property ID | Source Multiplicity | Target | Target Property Name | Target Property ID | Target Multiplicity | Description |
+|------|--------|----------------------|--------------------|---------------------|--------|----------------------|--------------------|---------------------|-------------|
+| OrderCustomerVersions | Order | Customer Versions | customerVersions | * | Customer | | | * | The versions of the order's customer whose system period overlaps the order's own (the temporal join of TPC-BiH R5) |
+
+### Association: LineItemPartSupp
+
+| Name | Source | Source Property Name | Source Property ID | Source Multiplicity | Target | Target Property Name | Target Property ID | Target Multiplicity | Description |
+|------|--------|----------------------|--------------------|---------------------|--------|----------------------|--------------------|---------------------|-------------|
+| LineItemPartSupp | LineItem | Part Supp | partSupp | 0..1 | PartSupp | Line Items | lineItems | * | The supply of the line's part by its supplier: a composite key, which the join's condition spells out |
+
 ### Association: CustomerOtherVersion
 
 | Name | Source | Source Property Name | Source Property ID | Source Multiplicity | Target | Target Property Name | Target Property ID | Target Multiplicity | Description |

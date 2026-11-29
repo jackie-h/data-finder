@@ -196,23 +196,16 @@ def _minimum_cost_supplier(ps, p):
                              cheapest["s_name"].ascending(), cheapest["p_partkey"].ascending()).limit(100)
 
 
-def _product_type_profit(lines, supplies, p):
-    """PARTSUPP is joined on a composite key, ps_partkey = l_partkey and ps_suppkey = l_suppkey: the lines and the supplies are
-    two queries joined on both."""
-    sold = lines.find_all(
+def _product_type_profit(lines, p):
+    """PARTSUPP is joined on a composite key, ps_partkey = l_partkey and ps_suppkey = l_suppkey: the line's supply is a navigation of the model
+    (LineItemPartSupp), read at the dates of the query."""
+    supply = lines.part_supp(business_date=p.APP_TIME, processing_time=p.SYS_TIME)
+    nation, year = lines.supplier().nation().name(), lines.order().order_date().year()
+    return lines.find_all(
         p.APP_TIME, p.SYS_TIME,
-        [lines.part().part_key().alias("l_partkey"), lines.supplier().supplier_key().alias("l_suppkey"),
-         lines.supplier().nation().name().alias("nation"), lines.order().order_date().year().alias("o_year"),
-         _revenue(lines).alias("revenue"), lines.quantity().alias("quantity")],
-        lines.part().name().contains("green"))
-    supplied = supplies.find_all(
-        p.APP_TIME, p.SYS_TIME,
-        [supplies.part().part_key().alias("ps_partkey"), supplies.supplier().supplier_key().alias("ps_suppkey"),
-         supplies.supply_cost().alias("supplycost")])
-    profit = sold.join(supplied, lambda l, ps: (l.l_partkey == ps.ps_partkey) & (l.l_suppkey == ps.ps_suppkey), how="inner") \
-        .extend(amount=lambda r: r.revenue - r.supplycost * r.quantity)
-    by_nation = profit.group_by(lambda r: (r.nation, r.o_year)).aggregate(sum_profit=lambda r: r.amount.sum())
-    return by_nation.order_by(by_nation["nation"].ascending(), by_nation["o_year"].descending())
+        [nation.alias("nation"), year.alias("o_year"), (_revenue(lines) - supply.supply_cost() * lines.quantity()).sum().alias("sum_profit")],
+        lines.part().name().contains("green").and_(supply.supply_cost().is_not_none()),
+    ).group_by(nation, year).order_by(nation.ascending(), year.descending())
 
 
 def _customer_distribution(q, p):
@@ -400,7 +393,7 @@ TPCH = {
         .and_(q.lineitem.part().type_().eq(p.TYPE)),
     ).group_by(q.lineitem.order().order_date().year()).order_by(q.lineitem.order().order_date().year().ascending())),
 
-    "Q9": FinderQuery(["nation", "o_year", "sum_profit"], lambda q, p: _product_type_profit(q.lineitem, q.partsupp, p)),
+    "Q9": FinderQuery(["nation", "o_year", "sum_profit"], lambda q, p: _product_type_profit(q.lineitem, p)),
 
     "Q10": FinderQuery(
         ["c_custkey", "c_name", "revenue", "c_acctbal", "n_name", "c_address", "c_phone", "c_comment"],
@@ -646,22 +639,15 @@ def _extreme_stock_levels(supplies, p):
 
 
 def _temporal_join(q, p):
-    """The orders and the customers whose system periods overlap, joined on the customer: the condition is not an equality, and
-    each side is the rows of the history in the range."""
-    def in_range(finder):
-        return (finder.sys_time_begin() < p.SYS_TIME_END).and_(finder.sys_time_end() > p.SYS_TIME_BEGIN)
-
-    customers = q.customer.find_all(
-        None, None, [q.customer.customer_key().alias("c_custkey"), q.customer.sys_time_begin().alias("c_begin"),
-                     q.customer.sys_time_end().alias("c_end")],
-        in_range(q.customer).and_(q.customer.acct_bal() < 5000))
-    orders = q.order.find_all(
-        None, None, [q.order.customer().customer_key().alias("o_custkey"), q.order.order_key().alias("o_orderkey"),
-                     q.order.sys_time_begin().alias("o_begin"), q.order.sys_time_end().alias("o_end")],
-        in_range(q.order).and_(q.order.order_status().eq("O")).and_(q.order.total_price() > 10))
-    overlapping = customers.join(
-        orders, lambda c, o: (c.c_custkey == o.o_custkey) & (c.c_end > o.o_begin) & (o.o_end > c.c_begin), how="inner")
-    return overlapping.aggregate(orders=lambda r: r.o_orderkey.count_distinct())
+    """The orders and the customers whose system periods overlap, joined on the customer: the condition is not an equality, and each side is the
+    rows of the history in the range. The customer's versions that overlap the order are a navigation of the model (OrderCustomerVersions)."""
+    orders, customers = q.order, q.order.customer_versions()
+    return orders.find_all(
+        None, None, [orders.order_key().count_distinct().alias("orders")],
+        (orders.sys_time_begin() < p.SYS_TIME_END).and_(orders.sys_time_end() > p.SYS_TIME_BEGIN)
+        .and_(orders.order_status().eq("O")).and_(orders.total_price() > 10)
+        .and_(customers.acct_bal() < 5000)
+        .and_(customers.sys_time_begin() < p.SYS_TIME_END).and_(customers.sys_time_end() > p.SYS_TIME_BEGIN))
 
 
 B4 = {
