@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", MAX(t0.name) OVER (PARTITION BY t0.category ORDER BY t0.id ASC NULLS FIRST) AS "latest", MIN(t0.name) OVER (PARTITION BY t0.category ORDER BY t0.id ASC NULLS FIRST) AS "earliest" FROM main.companies AS t0 ORDER BY t0.id ASC NULLS FIRST

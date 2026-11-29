@@ -1015,3 +1015,50 @@ FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
         ),
     ],
 )
+
+
+# Windows over the measures of an account (see FINANCIAL_MEASURE_FINDER_SPECS for the rows): the running totals are sums of decimals, which a double would not add exactly.
+FINANCIAL_MEASURE_WINDOW_FINDER_SPECS = FinderSpec(
+    finder_name="FinancialMeasureFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        # account 1: 1250.75, then -310.20, then 0.20; account 2 (whose name is not in the account master yet): 0.10, then 12345678901234.56
+        TestExpectation(
+            name="a_running_sum_of_decimals_in_each_account_has_no_rounding_error",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [
+                f.business_date(), f.measure_value(),
+                f.measure_value().sum().over(partition_by=[f.account().name()], order_by=[f.business_date().ascending()]).alias("running"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
+        ),
+        # the measures of two accounts on one date tie in the ordering, so each of them has the running sum of both
+        TestExpectation(
+            name="a_running_sum_of_decimals_gives_rows_that_tie_the_same_sum",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [
+                f.business_date(), f.measure_value(),
+                f.measure_value().sum().over(order_by=[f.business_date().ascending()]).alias("running"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="a_running_minimum_and_maximum_of_decimals",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [
+                f.business_date(), f.measure_value(),
+                f.measure_value().min().over(order_by=[f.business_date().ascending()]).alias("smallest"),
+                f.measure_value().max().over(order_by=[f.business_date().ascending()]).alias("largest"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
+        ),
+    ],
+)
+
+# GOOG is valid for 731 days, AAPL for the rest of time: a running minimum of the interval, from GOOG, is 731 days for both
+TRADE_WINDOW_FINDER_SPECS = FinderSpec(
+    finder_name="TradeFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="a_running_minimum_of_an_interval",
+            query=lambda f: f.find_all(None, _BOTH_AT, [
+                f.symbol(), (f.valid_to() - f.valid_from()).min().over(order_by=[f.symbol().descending()]).alias("shortest"),
+            ]).order_by(f.symbol().ascending()),
+        ),
+    ],
+)

@@ -39,6 +39,8 @@ from datafinder_examples_tests.finance_specs import (
     TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS,
     CONTRACTUAL_POSITION_FINDER_SPECS,
     FINANCIAL_MEASURE_FINDER_SPECS,
+    FINANCIAL_MEASURE_WINDOW_FINDER_SPECS,
+    TRADE_WINDOW_FINDER_SPECS,
 )
 
 _MODS = [
@@ -310,3 +312,17 @@ def test_trade_specs_pass_when_each_query_is_rendered_after_the_next_is_built(fi
         result.to_sql()
         df = result.to_pandas()
         assert list(df.columns) == expectation.checks().columns, expectation.name
+
+
+@pytest.mark.parametrize(
+    "expectation", FINANCIAL_MEASURE_WINDOW_FINDER_SPECS.expectations, ids=lambda e: e.name
+)
+def test_financial_measure_window(expectation, finance_finders):
+    expectation.run(finance_finders[5], backend="duckdb")
+
+
+@pytest.mark.parametrize(
+    "expectation", TRADE_WINDOW_FINDER_SPECS.expectations, ids=lambda e: e.name
+)
+def test_trade_window(expectation, finance_finders):
+    expectation.run(finance_finders[1], backend="duckdb")

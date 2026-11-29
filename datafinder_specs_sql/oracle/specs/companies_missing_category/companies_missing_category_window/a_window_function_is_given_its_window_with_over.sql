@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", RANK() OVER (PARTITION BY "t0"."category" ORDER BY "t0"."id" DESC NULLS LAST) AS "rank_in_category", LAG("t0"."id", 1) OVER (PARTITION BY "t0"."category" ORDER BY "t0"."id" ASC NULLS FIRST) AS "before_in_category" FROM "main"."companies" "t0" ORDER BY "t0"."id" ASC NULLS FIRST
