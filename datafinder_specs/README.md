@@ -14,8 +14,8 @@ files only, with no Python, except one script: `specs/tpch_bih/generate_data.py`
 - `specs/<suite>/<group>/`: the finder specs, each a JSON file with the query (a tree of calls of the finder API, and
   the same query as Python in `query_text`), the finder and mapping it reads, and the checks, and a CSV of the expected
   result: a row of column names, a row of types (`Integer`, `Double`, `String[0..1]`, `Date`, ...), then the rows. A
-  missing value is an empty cell and the empty string is `""`. Next to it is a `<name>.<engine>.sql` for each of `duckdb`,
-  `spark`, `oracle`, `postgres` and `clickhouse`: the full SQL that engine sends to its database for the query (none for an engine the
+  missing value is an empty cell and the empty string is `""`. The full SQL that an engine sends to its database for the query is not here: each engine's is a
+  project of its own (`datafinder_specs_sql/<engine>`), with a `specs/<suite>/<group>/<name>.sql` at the path of the spec (none for an engine the
   spec is skipped for). The JSON may also have `sql_not_contains` fragments that the SQL must not contain. `skip` gives, per
   backend, why a spec does not apply, and `approximate` compares doubles to a relative 1e-9.
 

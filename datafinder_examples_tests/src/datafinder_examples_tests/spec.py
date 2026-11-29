@@ -135,6 +135,7 @@ class TestExpectation:
         """The SQL the engine writes is the file, whole. With ``DATAFINDER_UPDATE_SQL=1`` the file is written from the engine instead, to be read
         and committed like any change: it is a record of the SQL, so its result is checked by the CSV, never by the SQL."""
         if os.environ.get("DATAFINDER_UPDATE_SQL"):
+            expected_file.parent.mkdir(parents=True, exist_ok=True)
             expected_file.write_text(actual_sql.strip() + "\n", encoding="utf-8")
             return
         assert expected_file.is_file(), f"[{self.name}] {expected_file} is missing: run with DATAFINDER_UPDATE_SQL=1 to write it"
