@@ -1,0 +1,8 @@
+{
+  "name": "sub_timedelta_days",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([(f.start_date() - interval(432000000000))], f.id_().eq(3))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"binary","op":"-","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"start_date"},"args":[],"kwargs":{}},"right":{"kind":"interval","value":432000000000}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[3],"kwargs":{}}],"kwargs":{}},
+  "result": "sub_timedelta_days.csv"
+}

@@ -58,8 +58,7 @@ from datafinder_examples_tests.orgchart_inheritance_specs import (
     EMPLOYEE_INHERITANCE_FINDER_SPECS,
     PROJECT_FINDER_SPECS,
 )
-from datafinder_examples_tests.orgchart_specs import ORGCHART_AGGREGATE_FINDER_SPECS, ORGCHART_FINDER_SPECS
-from datafinder_examples_tests.positions_specs import POSITION_DATE_FINDER_SPECS
+from datafinder_examples_tests.orgchart_specs import ORGCHART_AGGREGATE_FINDER_SPECS, ORGCHART_DATE_FINDER_SPECS, ORGCHART_FINDER_SPECS
 from datafinder_examples_tests.spec import FinderSpec
 
 BACKEND = "graphql"
@@ -75,11 +74,6 @@ def _companies(csv_name: str) -> Callable[[], dict[str, GraphQLTable]]:
         "id": ("id", int), "name": "name", "category": "category"})}
 
 
-def _positions() -> dict[str, GraphQLTable]:
-    return {"positions": csv_table("positions_date.csv", {
-        "id": ("id", int), "tradeDate": "trade_date", "npv": ("npv", float)})}
-
-
 def _null_end_prices() -> dict[str, GraphQLTable]:
     table = csv_table("null_end_prices.csv", {"symbol": "sym", "price": ("price", float)},
                       internal={"_in_z": ("in_z", str), "_out_z": ("out_z", str)}, processing_milestoned=True)
@@ -93,7 +87,7 @@ def _diamond() -> dict[str, GraphQLTable]:
 
 
 def _orgchart() -> dict[str, GraphQLTable]:
-    employees = csv_table("employees.csv", {"id": ("id", int), "name": "name"},
+    employees = csv_table("employees.csv", {"id": ("id", int), "name": "name", "startDate": "start_date"},
                           internal={"_manager_id": ("manager_id", int)})
     employees.nested = {"manager": NestedVersions("_manager_id", employees.rows)}
     return {"employees": employees}
@@ -156,14 +150,13 @@ _SCENARIOS = [
              [("companies", COMPANY_FINDER_SPECS), ("constant_functions", COMPANIES_CONSTANT_SPECS)]),
     Scenario("companies_scalar", "companies_graphql_mapping.md", _companies("companies_scalar.csv"),
              [("companies_scalar", COMPANIES_STRING_SCALAR_SPECS)]),
-    Scenario("positions", "positions_graphql_mapping.md", _positions,
-             [("positions", POSITION_DATE_FINDER_SPECS)]),
     Scenario("null_end", "null_end_milestoning_graphql_mapping.md", _null_end_prices,
              [("null_end", NULL_END_PRICE_FINDER_SPECS)]),
     Scenario("diamond", "diamond_graphql_mapping.md", _diamond,
              [("diamond", DIAMOND_FINDER_SPECS)]),
     Scenario("orgchart", "orgchart_graphql_mapping.md", _orgchart,
-             [("orgchart", ORGCHART_FINDER_SPECS), ("orgchart_aggregate", ORGCHART_AGGREGATE_FINDER_SPECS)]),
+             [("orgchart", ORGCHART_FINDER_SPECS), ("orgchart_aggregate", ORGCHART_AGGREGATE_FINDER_SPECS),
+              ("orgchart_date", ORGCHART_DATE_FINDER_SPECS)]),
     Scenario("orgchart_inheritance", "orgchart_inheritance_graphql_mapping.md", _orgchart_inheritance,
              [("employee", EMPLOYEE_INHERITANCE_FINDER_SPECS), ("project", PROJECT_FINDER_SPECS)]),
 ]

@@ -12,6 +12,7 @@
 |------------|---------|-----|----------|----------|
 | id         | INT     | PK  | N        | id       |
 | name       | VARCHAR |     | Y        | name     |
+| start_date | DATE    |     | Y        | startDate |
 | manager_id | INT     | FK  | Y        | manager  |
 
 #### Association: EmployeeManager

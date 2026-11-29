@@ -1,10 +1,17 @@
 """
 Test specifications for the simple org chart domain (orgchart_mapping.md).
 
-    hr.employees — id INT, name VARCHAR, manager_id INT
-"""
+    hr.employees — id INT, name VARCHAR, manager_id INT, start_date DATE
 
-from datafinder import constant, when
+Data rows (the dates are chosen for the edge cases of date functions: the end of a year, a leap day, a Monday and a Friday):
+    id=1 Alice, no manager, start_date=2019-12-31 (a Tuesday, in the first ISO week of 2020)
+    id=2 Bob,   manager 1,  start_date=2020-02-29 (a Saturday, a leap day)
+    id=3 Carol, manager 1,  start_date=2021-03-01 (a Monday, the day after the end of February)
+    id=4 Dave,  manager 2,  start_date=2023-07-14 (a Friday)
+"""
+import datetime
+
+from datafinder import DayOfWeek, constant, first_day_of_this_month, first_day_of_this_quarter, first_day_of_this_year, now, previous_day_of_week, today, when
 from datafinder.expressions import count_all
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
@@ -327,5 +334,144 @@ ORGCHART_EXISTS_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.name(), f.employees().name()], f.employees().exists())
             .order_by(f.id_().ascending(), f.employees().name().ascending()),
         ),
+    ],
+)
+
+
+_D2 = datetime.date(2020, 2, 29)
+_D3 = datetime.date(2021, 3, 1)
+_WEEK = [datetime.date(2024, 3, 4) + datetime.timedelta(days=n) for n in range(7)]  # Monday to Sunday
+
+ORGCHART_DATE_FINDER_SPECS = FinderSpec(
+    finder_name="EmployeeFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        # --- Date extract ---
+        TestExpectation(name="year_extract", query=lambda f: f.find_all([f.start_date().year()], f.id_().eq(2))),
+        TestExpectation(name="month_extract", query=lambda f: f.find_all([f.start_date().month()], f.id_().eq(2))),
+        TestExpectation(name="day_extract", query=lambda f: f.find_all([f.start_date().day()], f.id_().eq(2))),
+        TestExpectation(name="quarter_extract", query=lambda f: f.find_all([f.start_date().quarter()], f.id_().eq(4))),
+        # the last day of 2019 is in the first week of 2020 by ISO 8601
+        TestExpectation(name="week_extract", query=lambda f: f.find_all([f.start_date().week_of_year()], f.id_().eq(1))),
+        # --- A condition is a boolean column of a result ---
+        TestExpectation(
+            name="a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list",
+            query=lambda f: (lambda r: r.order_by(r["id"].ascending()))(
+                f.find_all([f.id_().alias("id"), (f.start_date() > datetime.date(2020, 12, 31)).alias("late")])
+                 .extend(listed=lambda r: r.late.is_in([True, False]), only_true=lambda r: r.late.is_in([True]))),
+        ),
+        # --- Day of the year, the name of the day, and a datetime as a date ---
+        TestExpectation(
+            name="day_of_year_extract",
+            # 31 + 29: 2020 is a leap year and the 29th of February is its 60th day
+            query=lambda f: f.find_all([f.start_date().day_of_year()], f.id_().eq(2)),
+        ),
+        TestExpectation(name="day_of_week_name", query=lambda f: f.find_all([f.start_date().day_of_week_name()], f.id_().eq(2))),
+        TestExpectation(name="a_filter_on_the_name_of_the_day", query=lambda f: f.find_all([f.id_()], f.start_date().day_of_week_name().eq("Saturday"))),
+        TestExpectation(
+            name="the_date_of_a_datetime",
+            query=lambda f: f.find_all([constant(datetime.datetime(2024, 3, 15, 13, 45, 10)).date()], f.id_().eq(1)),
+        ),
+        # every day of the week, from constants: the name of the day is spelled out in SQL, so each of the seven is checked
+        TestExpectation(
+            name="the_number_of_each_day_of_the_week_is_the_iso_number",
+            # Monday is 1 and Sunday is 7
+            query=lambda f: f.find_all([constant(day).day_of_week().alias(str(day)) for day in _WEEK], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="the_name_of_each_day_of_the_week",
+            query=lambda f: f.find_all([constant(day).day_of_week_name().alias(str(day)) for day in _WEEK], f.id_().eq(1)),
+        ),
+        # --- Weeks and microseconds ---
+        TestExpectation(
+            name="add_weeks",
+            # a week is 7 days: ANSI has no week unit
+            query=lambda f: f.find_all([f.start_date().add_weeks(1)], f.id_().eq(2)),
+        ),
+        TestExpectation(name="subtract_weeks", query=lambda f: f.find_all([f.start_date().subtract_weeks(2)], f.id_().eq(1))),
+        TestExpectation(
+            name="add_microseconds_to_a_datetime",
+            # a microsecond is a millionth of a second: ANSI has no microsecond unit (the SQL has INTERVAL '0.123456' SECOND)
+            query=lambda f: f.find_all([constant(datetime.datetime(2014, 12, 4, 15, 22, 23)).add_microseconds(123456)], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="a_timedelta_with_microseconds_is_added_to_a_datetime",
+            query=lambda f: f.find_all([constant(datetime.datetime(2014, 12, 4, 15, 22, 23)) + datetime.timedelta(seconds=1, microseconds=500000)],
+                                       f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="a_filter_on_a_date_a_day_later",
+            query=lambda f: f.find_all([f.id_()], f.start_date().eq(constant(datetime.date(2020, 2, 28)).add_days(1))),
+        ),
+        # --- The most recent and the previous day of the week ---
+        TestExpectation(
+            name="most_recent_monday",
+            query=lambda f: f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.MONDAY)], f.id_().eq(2)),
+        ),
+        TestExpectation(
+            name="the_most_recent_friday_of_a_friday_is_that_day",
+            query=lambda f: f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4)),
+        ),
+        TestExpectation(
+            name="the_previous_friday_of_a_friday_is_a_week_before",
+            query=lambda f: f.find_all([f.start_date().previous_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4)),
+        ),
+        TestExpectation(
+            name="the_previous_sunday",
+            query=lambda f: f.find_all([f.start_date().previous_day_of_week(DayOfWeek.SUNDAY)], f.id_().eq(2)),
+        ),
+        # --- Relative to now: today(), now() and the first day of this period ---
+        TestExpectation(name="rows_before_today", query=lambda f: f.find_all([f.id_()], f.start_date() < today()).order_by(f.id_().ascending())),
+        TestExpectation(name="no_row_is_today", query=lambda f: f.find_all([f.id_()], f.start_date().eq(today()))),
+        TestExpectation(name="rows_before_now", query=lambda f: f.find_all([f.id_()], f.start_date() < now()).order_by(f.id_().ascending())),
+        TestExpectation(
+            name="rows_before_the_first_day_of_this_month_quarter_and_year",
+            query=lambda f: f.find_all([f.id_()], (f.start_date() < first_day_of_this_month())
+                                       .and_(f.start_date() < first_day_of_this_quarter())
+                                       .and_(f.start_date() < first_day_of_this_year())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(name="rows_after_the_previous_monday", query=lambda f: f.find_all([f.id_()], f.start_date() > previous_day_of_week(DayOfWeek.MONDAY))),
+        # --- First day of the week, month, quarter or year ---
+        TestExpectation(name="first_day_of_week", query=lambda f: f.find_all([f.start_date().first_day_of_week()], f.id_().eq(1))),
+        TestExpectation(name="first_day_of_month", query=lambda f: f.find_all([f.start_date().first_day_of_month()], f.id_().eq(2))),
+        TestExpectation(name="first_day_of_quarter", query=lambda f: f.find_all([f.start_date().first_day_of_quarter()], f.id_().eq(3))),
+        TestExpectation(name="first_day_of_year", query=lambda f: f.find_all([f.start_date().first_day_of_year()], f.id_().eq(4))),
+        TestExpectation(
+            name="filter_on_first_day_of_month",
+            query=lambda f: f.find_all([f.id_()], f.start_date().first_day_of_month() == datetime.date(2020, 2, 1)),
+        ),
+        # --- Earliest and latest date ---
+        TestExpectation(name="earliest_and_latest_date", query=lambda f: f.find_all([f.start_date().min(), f.start_date().max()])),
+        # --- Date arithmetic: the 29th of February is the day that has no same day in the year after or before ---
+        TestExpectation(name="subtract_months_one", query=lambda f: f.find_all([f.start_date().subtract_months(1)], f.id_().eq(2))),
+        TestExpectation(name="add_days_ten", query=lambda f: f.find_all([f.start_date().add_days(10)], f.id_().eq(1))),
+        TestExpectation(name="subtract_days_five", query=lambda f: f.find_all([f.start_date().subtract_days(5)], f.id_().eq(3))),
+        TestExpectation(name="add_months_one", query=lambda f: f.find_all([f.start_date().add_months(1)], f.id_().eq(1))),
+        TestExpectation(name="add_years_one", query=lambda f: f.find_all([f.start_date().add_years(1)], f.id_().eq(2))),
+        # --- Date diff: the days, months or years from the date to the one given ---
+        TestExpectation(name="diff_days", query=lambda f: f.find_all([f.start_date().diff_days(datetime.date(2020, 1, 10))], f.id_().eq(1))),
+        TestExpectation(name="diff_months", query=lambda f: f.find_all([f.start_date().diff_months(datetime.date(2020, 5, 29))], f.id_().eq(2))),
+        TestExpectation(name="diff_years", query=lambda f: f.find_all([f.start_date().diff_years(datetime.date(2026, 3, 1))], f.id_().eq(3))),
+        # --- DateAttribute extra operations ---
+        TestExpectation(
+            name="day_of_week",
+            # 2020-02-29 is a Saturday: ISO day 6 (Monday is 1)
+            query=lambda f: f.find_all([f.start_date().day_of_week()], f.id_().eq(2)),
+        ),
+        TestExpectation(name="subtract_years_one", query=lambda f: f.find_all([f.start_date().subtract_years(1)], f.id_().eq(2))),
+        TestExpectation(name="add_timedelta_days", query=lambda f: f.find_all([f.start_date() + datetime.timedelta(days=5)], f.id_().eq(1))),
+        TestExpectation(name="sub_timedelta_days", query=lambda f: f.find_all([f.start_date() - datetime.timedelta(days=5)], f.id_().eq(3))),
+        # --- DateAttribute comparisons ---
+        TestExpectation(name="start_date_eq", query=lambda f: f.find_all([f.id_()], f.start_date().eq(_D2))),
+        TestExpectation(name="start_date_gt", query=lambda f: f.find_all([f.id_()], f.start_date() > _D3).order_by(f.id_().ascending())),
+        TestExpectation(name="start_date_lt", query=lambda f: f.find_all([f.id_()], f.start_date() < _D2)),
+        TestExpectation(name="start_date_ge", query=lambda f: f.find_all([f.id_()], f.start_date() >= _D3).order_by(f.id_().ascending())),
+        TestExpectation(name="start_date_le", query=lambda f: f.find_all([f.id_()], f.start_date() <= _D3).order_by(f.id_().ascending())),
+        # --- IntegerAttribute comparisons ---
+        TestExpectation(name="id_eq_operator", query=lambda f: f.find_all([f.id_()], f.id_() == 1)),
+        TestExpectation(name="id_gt", query=lambda f: f.find_all([f.id_()], f.id_() > 1).order_by(f.id_().ascending())),
+        TestExpectation(name="id_lt", query=lambda f: f.find_all([f.id_()], f.id_() < 3).order_by(f.id_().ascending())),
+        TestExpectation(name="id_ge", query=lambda f: f.find_all([f.id_()], f.id_() >= 2).order_by(f.id_().ascending())),
+        TestExpectation(name="id_le", query=lambda f: f.find_all([f.id_()], f.id_() <= 2).order_by(f.id_().ascending())),
     ],
 )

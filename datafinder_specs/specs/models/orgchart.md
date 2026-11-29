@@ -12,6 +12,7 @@
 |----------|---------|----------|--------------|-----|-------------------------|
 | Id       | id      | Integer  | 1            | Y   |                         |
 | Name     | name    | String   | 1            |     | Full name of employee   |
+| Start Date | startDate | Date   | 1            |     | The day the employee joined the firm |
 
 ### Association: EmployeeManager
 

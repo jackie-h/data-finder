@@ -1,7 +1,7 @@
 """
 Runs ORGCHART_FINDER_SPECS (self-join, manager navigation), ORGCHART_AGGREGATE_FINDER_SPECS (aggregates over
-a to-many association) and ORGCHART_EXISTS_FINDER_SPECS (exists on a to-many association) against the
-DuckDB backend.
+a to-many association), ORGCHART_EXISTS_FINDER_SPECS (exists on a to-many association) and
+ORGCHART_DATE_FINDER_SPECS (date functions of the start date) against the DuckDB backend.
 """
 import shutil
 import sys
@@ -19,6 +19,7 @@ from datafinder_examples_tests.suite_data import load_duckdb
 
 from datafinder_examples_tests.orgchart_specs import (
     ORGCHART_AGGREGATE_FINDER_SPECS,
+    ORGCHART_DATE_FINDER_SPECS,
     ORGCHART_EXISTS_FINDER_SPECS,
     ORGCHART_FINDER_SPECS,
 )
@@ -70,4 +71,11 @@ def test_orgchart_aggregate(expectation, employee_finder):
     "expectation", ORGCHART_EXISTS_FINDER_SPECS.expectations, ids=lambda e: e.name
 )
 def test_orgchart_exists(expectation, employee_finder):
+    expectation.run(employee_finder, backend="duckdb")
+
+
+@pytest.mark.parametrize(
+    "expectation", ORGCHART_DATE_FINDER_SPECS.expectations, ids=lambda e: e.name
+)
+def test_orgchart_date(expectation, employee_finder):
     expectation.run(employee_finder, backend="duckdb")
