@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, SUM(t0.id) OVER (PARTITION BY t0.category ORDER BY t0.name ASC NULLS LAST) AS `none_last`, SUM(t0.id) OVER (PARTITION BY t0.category ORDER BY t0.name ASC) AS `none_first` FROM main.companies AS t0 ORDER BY t0.id ASC

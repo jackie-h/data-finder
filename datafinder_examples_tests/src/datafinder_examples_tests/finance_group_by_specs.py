@@ -249,3 +249,50 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         ),
     ],
 )
+
+
+# Windows over the trades of that dataset: Alpha Fund has AAPL (100) and GOOG (200), Beta Fund MSFT (300) and TSLA (400, not settled), Gamma Fund GS (500) alone.
+TRADE_GROUP_BY_WINDOW_FINDER_SPECS = FinderSpec(
+    finder_name="TradeFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="a_running_sum_in_each_account_ordered_by_price",
+            query=lambda f: f.find_all(None, _AT, [
+                f.symbol(), f.price().sum().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("running"),
+            ]).order_by(f.price().ascending()),
+        ),
+        TestExpectation(
+            name="a_running_sum_in_each_account_ordered_by_price_descending",
+            query=lambda f: f.find_all(None, _AT, [
+                f.symbol(), f.price().sum().over(partition_by=[f.account().name()], order_by=[f.price().descending()]).alias("running"),
+            ]).order_by(f.price().ascending()),
+        ),
+        TestExpectation(
+            name="a_running_average_minimum_maximum_and_count_in_each_account",
+            query=lambda f: f.find_all(None, _AT, [
+                f.symbol(),
+                f.price().average().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("average"),
+                f.price().min().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("smallest"),
+                f.price().max().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("largest"),
+                f.price().count().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("trades"),
+            ]).order_by(f.price().ascending()),
+        ),
+        # rows that tie in the ordering are peers: each sees the whole of its tie, as SQL's default frame (RANGE) has it
+        TestExpectation(
+            name="rows_that_tie_in_the_ordering_have_the_same_running_sum",
+            query=lambda f: f.find_all(None, _AT, [
+                f.symbol(), f.price().sum().over(order_by=[f.account().name().ascending()]).alias("running"),
+            ]).order_by(f.price().ascending()),
+        ),
+        # a boolean aggregate is all() or any() of a boolean: whether every trade so far (by price) of the account is settled, and whether any is dearer than 350, from the dearest
+        TestExpectation(
+            name="a_running_all_and_any_of_booleans_in_each_account",
+            query=lambda f: f.find_all(None, _AT, [
+                f.symbol(),
+                f.is_settled().is_true().all().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("all_settled"),
+                (f.price() > 350.0).any().over(partition_by=[f.account().name()], order_by=[f.price().descending()]).alias("any_dear"),
+            ]).order_by(f.price().ascending()),
+        ),
+    ],
+)

@@ -18,6 +18,7 @@ from datafinder_examples_tests.suite_data import load_duckdb
 
 from datafinder_examples_tests.companies_missing_category_specs import (
     COMPANIES_MISSING_CATEGORY_SPECS,
+    COMPANIES_MISSING_CATEGORY_WINDOW_SPECS,
 )
 
 _MODS = ["company_finder"]
@@ -53,4 +54,11 @@ def company_missing_finder():
     "expectation", COMPANIES_MISSING_CATEGORY_SPECS.expectations, ids=lambda e: e.name
 )
 def test_company_missing_category(expectation, company_missing_finder):
+    expectation.run(company_missing_finder, backend="duckdb")
+
+
+@pytest.mark.parametrize(
+    "expectation", COMPANIES_MISSING_CATEGORY_WINDOW_SPECS.expectations, ids=lambda e: e.name
+)
+def test_company_missing_category_window(expectation, company_missing_finder):
     expectation.run(company_missing_finder, backend="duckdb")

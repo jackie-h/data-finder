@@ -144,3 +144,96 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
         ),
     ],
 )
+
+
+# Windows over the companies of that dataset: the category is missing for ids 2, 4 and 5 (which form one partition: a missing value is a partition of its own),
+# and the name is missing for id 5. Technology is id 1 alone and Finance id 3 alone.
+COMPANIES_MISSING_CATEGORY_WINDOW_SPECS = FinderSpec(
+    finder_name="CompanyFinder",
+    mapping_file="companies_mapping.md",
+    expectations=[
+        # --- a missing value in the ordering is put where the sort says: the partition of ids 2, 4 and 5 has the names Beta Corp, Delta Ltd and none ---
+        TestExpectation(
+            name="a_running_sum_puts_a_missing_ordering_value_where_it_is_told",
+            query=lambda f: f.find_all([
+                f.id_(),
+                f.id_().sum().over(partition_by=[f.category()], order_by=[f.name().ascending(nulls="last")]).alias("none_last"),
+                f.id_().sum().over(partition_by=[f.category()], order_by=[f.name().ascending(nulls="first")]).alias("none_first"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        # --- shift: the row before (or after) in the partition, and the fill value where there is none ---
+        TestExpectation(
+            name="shift_takes_the_previous_row_of_the_partition_and_is_missing_at_its_start",
+            query=lambda f: f.find_all([
+                f.id_(), f.id_().shift(1, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("before"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="shift_fills_the_start_of_each_partition_with_the_fill_value",
+            query=lambda f: f.find_all([
+                f.id_(), f.id_().shift(1, fill_value=0, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("before"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="shift_ahead_fills_the_end_of_each_partition_with_the_fill_value",
+            query=lambda f: f.find_all([
+                f.id_(), f.id_().shift(-1, fill_value=-1, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("after"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        # --- qcut in each partition: ntile of 3 rows into 2 buckets is 1, 1, 2, and into 4 buckets (more than rows) 1, 2, 3 ---
+        TestExpectation(
+            name="qcut_two_buckets_in_each_partition",
+            query=lambda f: f.find_all([
+                f.id_(), f.id_().qcut(2, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("half"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="qcut_with_more_buckets_than_rows_gives_each_row_its_own_bucket",
+            query=lambda f: f.find_all([
+                f.id_(), f.id_().qcut(4, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("quarter"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        # --- rank: tied missing values share a rank, and the next one skips (min) or does not (dense) ---
+        TestExpectation(
+            name="tied_missing_values_share_a_rank_and_the_next_rank_skips",
+            query=lambda f: f.find_all([
+                f.id_(),
+                f.id_().rank(method="min", order_by=[f.category().ascending(nulls="first")]).alias("min_rank"),
+                f.id_().rank(method="dense", order_by=[f.category().ascending(nulls="first")]).alias("dense_rank"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        # the ``ascending`` of rank is accepted as pandas has it, and does not change the order: that is the window's
+        TestExpectation(
+            name="rank_ascending_false_is_not_a_descending_order_but_the_window_is",
+            query=lambda f: f.find_all([
+                f.id_(),
+                f.id_().rank(ascending=False, order_by=[f.id_().ascending()]).alias("asked_descending"),
+                f.id_().rank(order_by=[f.id_().descending()]).alias("window_descending"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        # --- a window function given its window afterwards: .over() on a rank and on a shift ---
+        TestExpectation(
+            name="a_window_function_is_given_its_window_with_over",
+            query=lambda f: f.find_all([
+                f.id_(),
+                f.id_().rank().over(partition_by=[f.category()], order_by=[f.id_().descending()]).alias("rank_in_category"),
+                f.id_().shift(1).over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("before_in_category"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        # --- over on the aggregate of a string, and of a missing measure: id 5 has no name ---
+        TestExpectation(
+            name="a_running_maximum_and_minimum_of_a_string_in_a_partition",
+            query=lambda f: f.find_all([
+                f.id_(),
+                f.name().max().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("latest"),
+                f.name().min().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("earliest"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_running_count_does_not_count_a_missing_value",
+            query=lambda f: f.find_all([
+                f.id_(), f.name().count().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("named"),
+            ]).order_by(f.id_().ascending()),
+        ),
+    ],
+)
