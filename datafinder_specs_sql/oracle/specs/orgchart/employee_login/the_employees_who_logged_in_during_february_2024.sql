@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."login_events" "t1" ON ("t0"."id" = "t1"."employee_id") WHERE TRUNC(CAST(TRUNC("t1"."logged_in_at", 'MM') AS DATE)) = '2024-02-01' ORDER BY "t0"."id" ASC NULLS FIRST

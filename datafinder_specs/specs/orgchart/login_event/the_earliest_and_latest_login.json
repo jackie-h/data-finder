@@ -1,0 +1,8 @@
+{
+  "name": "the_earliest_and_latest_login",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.logged_in_at().min().alias(\"first\"), f.logged_in_at().max().alias(\"last\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["first"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}},"name":"alias"},"args":["last"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "the_earliest_and_latest_login.csv"
+}

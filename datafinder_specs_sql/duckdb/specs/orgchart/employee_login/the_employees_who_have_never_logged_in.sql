@@ -1,0 +1,1 @@
+SELECT t0.name AS "Name" FROM hr.employees AS t0 LEFT OUTER JOIN (SELECT DISTINCT t2.employee_id AS "employee_id" FROM hr.login_events AS t2) AS t1 ON (t0.id = t1.employee_id) WHERE t1.employee_id IS NULL ORDER BY t0.id ASC NULLS FIRST

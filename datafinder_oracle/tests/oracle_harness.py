@@ -5,6 +5,8 @@ import datetime
 import decimal
 import re
 
+import oracledb
+
 from datafinder import QueryRunnerBase
 from datafinder_examples import example_path
 from datafinder_examples_tests import engine_ddl
@@ -55,6 +57,8 @@ def load_tables(connection, suite: str) -> None:
                 reader = csv.reader(file)
                 next(reader)
                 rows = [[_value(cell, t) for cell, (_, t) in zip(row, columns)] for row in reader]
+            # a datetime is bound as a DATE, which has no fraction of a second, unless the column is said to be a TIMESTAMP
+            cursor.setinputsizes(*[oracledb.DB_TYPE_TIMESTAMP if t == "TIMESTAMP" else None for _, t in columns])
             cursor.executemany(f"INSERT INTO {quoted} VALUES ({', '.join(f':{i + 1}' for i in range(len(columns)))})", rows)
     connection.commit()
 

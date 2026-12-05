@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, CAST(DATE_TRUNC('WEEK', t0.logged_in_at) AS DATE) AS `week`, CAST(DATE_TRUNC('MONTH', t0.logged_in_at) AS DATE) AS `month`, CAST(DATE_TRUNC('QUARTER', t0.logged_in_at) AS DATE) AS `quarter`, CAST(DATE_TRUNC('YEAR', t0.logged_in_at) AS DATE) AS `year` FROM hr.login_events AS t0 ORDER BY t0.id ASC

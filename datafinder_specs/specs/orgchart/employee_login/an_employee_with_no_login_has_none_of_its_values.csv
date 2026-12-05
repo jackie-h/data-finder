@@ -1,0 +1,7 @@
+Name,Logins Logged In At
+String,DateTime[0..1]
+Alice,2024-02-29T10:00:00
+Alice,2024-12-31T23:59:59.500000
+Bob,2025-01-01T00:00:00
+Carol,2024-03-10T08:55:30.250000
+Dave,
