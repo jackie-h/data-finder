@@ -31,7 +31,6 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ArithmeticOperator, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, \
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
-    WrittenRelation,
     TableAliasColumn,
     _apply_join_filters,
     _column_type,
@@ -51,6 +50,7 @@ from datafinder.sql_query_builder import (
     map_operation,
 )
 from datafinder.sql_strings import (
+    relation_string,
     join_string,
     query_to_string,
     sql_condition_to_string,
@@ -296,18 +296,31 @@ class SQLQueryGenerator:
         sorts = [SortOperation(Alias(s.column, constants[id(s.column)]) if id(s.column) in constants else self.__sort_expression(s.column),
                                s.direction, s.nulls_first)
                  for s in order_by]
-        # the relations that are not tables are written now, the one that is read from and then each that is joined, in that order
-        table = self.__written(self._from[0]) if self._from else None
+        # the relations that are not tables are planned now, the one that is read from and then each that is joined, in that order
+        table = self.__planned_alias(self._from[0]) if self._from else None
         resolved = OrderedQuerySpecification(self._select, cast(Operation, where), sorts, group_by, query.limit if ordered else None, table,
                                              query.distinct, query.offset if ordered else None, cast(Operation | None, having))
-        resolved.joins = [JoinOperation(j.name, self.__written(cast(TableAlias, j.target)), j.operation, j.kind, j.filter) for j in self._join]
+        resolved.joins = [JoinOperation(j.name, self.__planned_alias(cast(TableAlias, j.target)), j.operation, j.kind, j.filter) for j in self._join]
         self.query = resolved
 
-    def __written(self, alias: TableAlias) -> TableAlias:
-        """The alias of a relation as the query that reads it is written with it: a table as it is, any other relation written."""
+    def __planned_alias(self, alias: TableAlias) -> TableAlias:
+        """The alias of a relation as the query that reads it is written with it: a table as it is, any other relation planned as a query of its own."""
         if isinstance(alias.relation, Table):
             return alias
-        return TableAlias(WrittenRelation(self.__relation_sql(alias)), alias.name)
+        assert isinstance(alias.relation, QueryExpression), f"Not a relation to read from: {alias.relation!r}"
+        return TableAlias(self.__planned(alias.relation), alias.name)
+
+    def __planned(self, relation: QueryExpression) -> QueryExpression:
+        """A query, or the union of two, resolved by a generator of its own that numbers its aliases after this one's."""
+        if isinstance(relation, UnionOperation):
+            left = self.__planned(relation.left)
+            return UnionOperation(left, self.__planned(relation.right), relation.all)
+        assert isinstance(relation, QuerySpecification)
+        nested = SQLQueryGenerator(first_alias=self.__table_alias_incr)
+        nested.generate(relation)
+        self.__table_alias_incr = nested.__table_alias_incr
+        assert nested.query is not None
+        return nested.query
 
     def __group_by(self, query: QuerySpecification) -> list[RelationalOperationElement]:
         """The GROUP BY of a query: the grouping it was given, else the grouping its columns imply.
@@ -479,7 +492,7 @@ class SQLQueryGenerator:
             return IsNotNullOperation(reference) if isinstance(op, ExistsOperation) else IsNullOperation(reference)
         elif isinstance(op, RelationExistsOperation):
             inner = self.__table_alias_for_table(op.relation)
-            return _RenderedSql('EXISTS (SELECT 1 FROM ' + self.__relation_sql(inner) + ' AS ' + inner.name + ' WHERE ' + self.build_filter(op.condition) + ')')
+            return _RenderedSql('EXISTS (SELECT 1 FROM ' + relation_string(self.__planned_alias(inner)) + ' AS ' + inner.name + ' WHERE ' + self.build_filter(op.condition) + ')')
         elif isinstance(op, InOperation):
             return InOperation(self.__condition(op.element), op.values)
         elif isinstance(op, NotInOperation):
@@ -558,7 +571,7 @@ class SQLQueryGenerator:
                 joins.append(JoinOperation(node.join.name, target, condition, node.join.kind, on_filter))
         finally:
             self.__correlated = outer
-        return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{"".join(map(self.__join_sql, joins))} WHERE {" AND ".join(conditions)})'
+        return f'(SELECT {value} FROM {relation_string(self.__planned_alias(first))} AS {first.name}{"".join(map(self.__join_sql, joins))} WHERE {" AND ".join(conditions)})'
 
     def __table_alias_for_table(self, table: Relation, key=None) -> TableAlias:
         if not isinstance(table, NamedRelation):
@@ -580,37 +593,8 @@ class SQLQueryGenerator:
         self.__table_alias_incr += 1
         return ta
 
-    def __relation_sql(self, alias: TableAlias) -> str:
-        """What follows FROM or JOIN: the table's name, or the query in parentheses, written by a generator of its own
-        that numbers its aliases after this one's."""
-        relation = alias.relation
-        if isinstance(relation, Table):
-            return relation.qualified_name
-        assert isinstance(relation, QueryExpression), f"Not a relation to read from: {relation!r}"
-        return '(' + self.__query_sql(relation) + ')'
-
-    def __query_sql(self, relation: 'QueryExpression') -> str:
-        """A query written by a generator of its own that numbers its aliases after this one's; a union is its two queries."""
-        if isinstance(relation, UnionOperation):
-            return self.__union_side_sql(relation.left) + (' UNION ALL ' if relation.all else ' UNION ') \
-                + self.__union_side_sql(relation.right)
-        assert isinstance(relation, QuerySpecification)
-        nested = SQLQueryGenerator(first_alias=self.__table_alias_incr)
-        nested.generate(relation)
-        sql = nested.build_query_string()  # it names its own relations as it is written, so read its count after
-        self.__table_alias_incr = nested.__table_alias_incr
-        return sql
-
-    def __union_side_sql(self, side: 'QueryExpression') -> str:
-        """One side of a union: in brackets if it has an ORDER BY, a row limit or an offset, as SQL needs for them to belong
-        to that side and not to the whole union."""
-        sql = self.__query_sql(side)
-        if isinstance(side, OrderedQuerySpecification) and (side.order_by or side.limit is not None or side.offset):
-            return '(' + sql + ')'
-        return sql
-
     def __join_sql(self, j: JoinOperation) -> str:
-        return join_string(j, self.__relation_sql(cast(TableAlias, j.target)))
+        return join_string(j, relation_string(self.__planned_alias(cast(TableAlias, j.target))))
 
     def build_query_string(self) -> str:
         assert self.query is not None, "A query is written once generate has resolved it"
