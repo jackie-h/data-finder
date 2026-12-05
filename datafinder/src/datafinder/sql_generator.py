@@ -5,7 +5,7 @@ import itertools
 import re
 import datetime
 from functools import reduce
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Sequence, cast
 
 import sqlglot
 import sqlglot.errors
@@ -236,10 +236,7 @@ def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict
         else:
             const = StringConstantOperation(str(value))
         ops.append(ComparisonOperation(col, ComparisonOperator.EQUAL, const))
-    result = ops[0]
-    for op in ops[1:]:
-        result = LogicalOperation(result, LogicalOperator.AND, op)
-    return result
+    return cast(Operation, _and_all(ops))
 
 
 def collect_required_joins(op: RelationalOperationElement | None, required_joins: dict,
@@ -374,10 +371,8 @@ def _apply_join_filters(query: QuerySpecification,
         milestoned = milestoning_condition(node)
         if milestoned is not None:
             parts.append(milestoned)
-        if parts:
-            combined = parts[0]
-            for part in parts[1:]:
-                combined = LogicalOperation(combined, LogicalOperator.AND, part)
+        combined = _and_all(parts)
+        if combined is not None:
             query.join_filters[id(node)] = combined
 
 
@@ -1975,13 +1970,6 @@ def _as_of_root_column(column: Column) -> Column:
     return Column(column.name, column.type, _table_of(column))
 
 
-def _as_of_and(ops: list):
-    result = ops[0]
-    for op in ops[1:]:
-        result = LogicalOperation(result, LogicalOperator.AND, op)
-    return result
-
-
 def _as_of_interval_contains(start: Column, end: Column, point: Column, infinite_datetime: str | None,
                              node: JoinTreeNodeOperation):
     """``start <= point AND end > point`` (or ``end IS NULL`` when open ends are NULL)."""
@@ -2049,7 +2037,7 @@ def build_as_of_join_condition(root_table: Table, node: JoinTreeNodeOperation) -
         else:
             conditions.append(_as_of_interval_contains(child.business_date_from_column, child.business_date_to_column,
                                                        _as_of_root_column(point), child.business_infinite_datetime, node))
-    return _as_of_and(conditions) if conditions else None
+    return _and_all(conditions)
 
 
 def check_view_joins(view: View) -> None:
