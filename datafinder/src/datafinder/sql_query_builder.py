@@ -35,10 +35,6 @@ class ResolvedRelationExists(RelationExistsOperation):
         self.alias_name = alias_name
 
 
-class NullableNotIn(NotInOperation):
-    """A NOT IN of a column that can be missing. NULL NOT IN (...) is not true in SQL, so the rows with no value are matched too."""
-
-
 _OPERATION_LEAVES = (Column, Relation, str, Attribute, ColumnWithJoin, TableAliasColumn)
 
 

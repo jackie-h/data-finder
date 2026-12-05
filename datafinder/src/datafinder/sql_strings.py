@@ -9,7 +9,7 @@ import sqlglot
 import sqlglot.errors
 from datafinder.pgvector_dialect import PgVector
 from model.relational import NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
-from datafinder.sql_query_builder import NullableNotIn, ResolvedRelationExists, TableAliasColumn, _column_type, _is_condition
+from datafinder.sql_query_builder import ResolvedRelationExists, TableAliasColumn, _column_type, _is_condition
 
 
 _JOIN_WORDS = {JoinKind.INNER: 'INNER', JoinKind.LEFT: 'LEFT OUTER', JoinKind.RIGHT: 'RIGHT OUTER', JoinKind.FULL: 'FULL OUTER'}
@@ -309,9 +309,7 @@ def sql_condition_to_string(op: RelationalOperationElement) -> str:
     elif isinstance(op, InOperation):
         return _in_operand_string(op.element) + ' IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
     elif isinstance(op, NotInOperation):
-        column = _in_operand_string(op.element)
-        sql = column + ' NOT IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
-        return '(' + sql + ' OR ' + column + ' IS NULL)' if isinstance(op, NullableNotIn) else sql
+        return _in_operand_string(op.element) + ' NOT IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
     elif isinstance(op, NotOperation):
         return 'NOT (' + sql_condition_to_string(op.element) + ')'
     elif isinstance(op, IsNotNullOperation):

@@ -31,7 +31,6 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ArithmeticOperator, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, \
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
-    NullableNotIn,
     ResolvedRelationExists,
     TableAliasColumn,
     _apply_join_filters,
@@ -491,10 +490,11 @@ class SQLQueryGenerator:
             return InOperation(self.__condition(op.element), op.values)
         elif isinstance(op, NotInOperation):
             element = self.__condition(op.element)
+            not_in = NotInOperation(element, op.values)
             # NULL NOT IN (...) is not true in SQL, so a nullable column has to match its NULLs explicitly
             if isinstance(op.element, ColumnWithJoin) and self.__resolve(op.element)[0].nullable:
-                return NullableNotIn(element, op.values)
-            return NotInOperation(element, op.values)
+                return LogicalOperation(not_in, LogicalOperator.OR, IsNullOperation(element))
+            return not_in
         elif isinstance(op, (NotOperation, IsNotNullOperation, IsNullOperation)):
             return type(op)(self.__condition(op.element))
         elif isinstance(op, LogicalOperation):
