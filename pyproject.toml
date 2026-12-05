@@ -93,8 +93,10 @@ source = [
   "datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_clickhouse/src",
   "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src",
   "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src",
-  "mapping_markdown/src", "datafinder_graphql/src",
+  "mapping_markdown/src", "datafinder_graphql/src", "calc/src", "example",
 ]
+# the finders in example/generated are written by the generator, not by hand
+omit = ["example/generated/*"]
 relative_files = true
 branch = true
 
