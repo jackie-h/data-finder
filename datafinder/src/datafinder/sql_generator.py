@@ -31,6 +31,7 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ArithmeticOperator, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, \
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
+    WrittenRelation,
     TableAliasColumn,
     _apply_join_filters,
     _column_type,
@@ -50,6 +51,8 @@ from datafinder.sql_query_builder import (
     map_operation,
 )
 from datafinder.sql_strings import (
+    join_string,
+    query_to_string,
     sql_condition_to_string,
     SOURCE_DIALECT,
     _RenderedSql,
@@ -139,15 +142,12 @@ class SQLQueryGenerator:
     _from: list[TableAlias]
     _join: list[JoinOperation]
     __table_alias_incr: int
-    _where: str
 
     def __init__(self, first_alias: int = 0):
-        self._having = ''
         self._select = []
         self._from = []
         self._join = []
-        self._group_by_parts = []
-        self._order_by_parts = []
+        self.query: OrderedQuerySpecification | None = None  # what generate resolves the query it is given to: see query_to_string
         self.__table_alias_incr = first_alias
         self.__table_aliases_by_table = {}
         self.__added_join_ids = set()
@@ -273,7 +273,7 @@ class SQLQueryGenerator:
         self.select(query.columns)
         self.__reading_where = True
         try:
-            self._where = self.build_filter(self.__guarded(asked))
+            where = self.__condition(self.__guarded(asked))
         finally:
             self.__reading_where = False
         required_joins: dict = {}
@@ -283,27 +283,33 @@ class SQLQueryGenerator:
             self.__collect_required_joins(sort_op.column, required_joins)
         for parent in required_joins.values():
             self.__add_join(parent)
-        self._group_by_parts = self.__group_by_parts(query)
-        self._having = ''
-        having = query.having
-        if having is not None:
+        group_by = self.__group_by(query)
+        having = None
+        if query.having is not None:
             having_joins: dict = {}
-            self.__collect_required_joins(having, having_joins)
+            self.__collect_required_joins(query.having, having_joins)
             for parent in having_joins.values():
                 self.__add_join(parent)
-            self._having = self.build_filter(self.__guarded(having, guard=False))
+            having = self.__condition(self.__guarded(query.having, guard=False))
         constants = {id(c.element): c.name for c in query.columns if isinstance(c, Alias) and isinstance(c.element, ConstantOperation)}
-        self._order_by_parts = [
-            # a constant is sorted by the name it is selected under: a literal in ORDER BY is not a column (a number is a position)
-            ('"' + constants[id(s.column)].replace('"', '""') + '"' if id(s.column) in constants else self.__sort_expression(s.column))
-            + _sort_suffix(s)
-            for s in order_by
-        ]
-        self._limit = query.limit if ordered else None
-        self._distinct = query.distinct
-        self._offset = query.offset if ordered else None
+        # a constant is sorted by the name it is selected under: a literal in ORDER BY is not a column (a number is a position)
+        sorts = [SortOperation(Alias(s.column, constants[id(s.column)]) if id(s.column) in constants else self.__sort_expression(s.column),
+                               s.direction, s.nulls_first)
+                 for s in order_by]
+        # the relations that are not tables are written now, the one that is read from and then each that is joined, in that order
+        table = self.__written(self._from[0]) if self._from else None
+        resolved = OrderedQuerySpecification(self._select, cast(Operation, where), sorts, group_by, query.limit if ordered else None, table,
+                                             query.distinct, query.offset if ordered else None, cast(Operation | None, having))
+        resolved.joins = [JoinOperation(j.name, self.__written(cast(TableAlias, j.target)), j.operation, j.kind, j.filter) for j in self._join]
+        self.query = resolved
 
-    def __group_by_parts(self, query: QuerySpecification) -> list[str]:
+    def __written(self, alias: TableAlias) -> TableAlias:
+        """The alias of a relation as the query that reads it is written with it: a table as it is, any other relation written."""
+        if isinstance(alias.relation, Table):
+            return alias
+        return TableAlias(WrittenRelation(self.__relation_sql(alias)), alias.name)
+
+    def __group_by(self, query: QuerySpecification) -> list[RelationalOperationElement]:
         """The GROUP BY of a query: the grouping it was given, else the grouping its columns imply.
 
         Columns that are not aggregated are what the aggregates are computed for, so a query that selects both is
@@ -312,32 +318,26 @@ class SQLQueryGenerator:
         by too. A query that selects only aggregates over the root's own columns is not grouped: the aggregate covers
         every row."""
         if query.group_by or not isinstance(query, OrderedQuerySpecification):
-            return [self.__attr_to_col_string(a) if isinstance(a, (Attribute, ColumnWithJoin, Column))
-                    else sql_operation_to_string(self.__rewrite_operation(a)) for a in query.group_by]
+            return [self.__rewrite_operation(a) for a in query.group_by]
         aggregates = [c for c in query.columns if contains_aggregate(c)]
         if not aggregates:
             return []
         per_root = query.table is not None and any(_reaches_to_many(c) for c in aggregates)
-        keys = [self.__attr_to_col_string(c) for c in query.table.primary_key] \
+        keys = [self.__rewrite_operation(c) for c in query.table.primary_key] \
             if per_root and isinstance(query.table, Table) else []
-        grouped = [sql_operation_to_string(shown.element) for column, shown in zip(query.columns, self._select)
-                   if not contains_aggregate_or_window(column)]
-        return list(dict.fromkeys([*keys, *grouped]))
+        grouped = [shown.element for column, shown in zip(query.columns, self._select) if not contains_aggregate_or_window(column)]
+        unique: dict = {}
+        for expression in [*keys, *grouped]:
+            unique.setdefault(sql_operation_to_string(expression), expression)
+        return list(unique.values())
 
-    def __sort_expression(self, expression: RelationalOperationElement) -> str:
-        """What a sort orders by: a column, an expression such as an aggregate, or a column of the select by the name it is given there."""
+    def __sort_expression(self, expression: RelationalOperationElement) -> RelationalOperationElement:
+        """What a sort orders by: a column, an expression such as an aggregate, or a column of the select by the name it is given there (an ``Alias``)."""
         if isinstance(expression, Alias):
-            return '"' + expression.name.replace('"', '""') + '"'
+            return expression
         if isinstance(expression, (ColumnWithJoin, Attribute)):
-            return self.build_filter(expression)
-        return sql_operation_to_string(self.__rewrite_operation(expression))
-
-    def __attr_to_col_string(self, attr: 'Attribute | ColumnWithJoin | Column') -> str:
-        if isinstance(attr, Column):
-            return _column_reference(self.__table_alias_for_table(attr.owner_relation).name, attr.name)
-        column, parent = self.__resolve(attr)
-        ta = self.__table_alias_for_table(column.owner_relation, key=self.__join_target_key(parent) if parent is not None else None)
-        return _column_reference(ta.name, column.name)
+            return self.__condition(expression)
+        return self.__rewrite_operation(expression)
 
     def __join_target_key(self, parent: JoinTreeNodeOperation | None):
         """Cache key for the join target alias. Always keyed by node identity so the
@@ -610,48 +610,11 @@ class SQLQueryGenerator:
         return sql
 
     def __join_sql(self, j: JoinOperation) -> str:
-        assert isinstance(j.target, TableAlias), f"A join is written against the alias of its relation: {j.target!r}"
-        on_filter = sql_condition_to_string(j.filter) if j.filter is not None else ''
-        return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + sql_condition_to_string(j.operation) \
-            + (' AND ' + on_filter if on_filter else '') + ')'
+        return join_string(j, self.__relation_sql(cast(TableAlias, j.target)))
 
     def build_query_string(self) -> str:
-        joins = map(self.__join_sql, self._join)
-        from_sql = ','.join(map(lambda ta: self.__relation_sql(ta) + ' AS ' + ta.name, self._from))
-        return ('SELECT DISTINCT ' if self._distinct else 'SELECT ') + ','.join(map(lambda ca: sql_operation_to_string(ca), self._select)) \
-            + ' FROM ' + from_sql \
-            + ''.join(joins) \
-            + self.__build_where() \
-            + self.__build_group_by() \
-            + self.__build_having() \
-            + self.__build_order_by() \
-            + self.__build_limit() \
-            + self.__build_offset()
-
-    def __build_where(self) -> str:
-        where = ''.join(self._where)
-        return ' WHERE ' + where if where else ''
-
-    def __build_group_by(self) -> str:
-        if not self._group_by_parts:
-            return ''
-        return ' GROUP BY ' + ', '.join(self._group_by_parts)
-
-    def __build_having(self) -> str:
-        return ' HAVING ' + self._having if self._having else ''
-
-    def __build_order_by(self) -> str:
-        if not self._order_by_parts:
-            return ''
-        return ' ORDER BY ' + ', '.join(self._order_by_parts)
-
-    def __build_offset(self) -> str:
-        return '' if self._offset is None else ' OFFSET ' + str(self._offset)
-
-    def __build_limit(self) -> str:
-        if self._limit is None:
-            return ''
-        return ' LIMIT ' + str(self._limit)
+        assert self.query is not None, "A query is written once generate has resolved it"
+        return query_to_string(self.query)
 
 
 def to_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,

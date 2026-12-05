@@ -8,8 +8,8 @@ from typing import Any, cast
 import sqlglot
 import sqlglot.errors
 from datafinder.pgvector_dialect import PgVector
-from model.relational import NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
-from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
+from model.relational import Table, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from datafinder.sql_query_builder import WrittenRelation, TableAliasColumn, _column_type, _is_condition
 
 
 _JOIN_WORDS = {JoinKind.INNER: 'INNER', JoinKind.LEFT: 'LEFT OUTER', JoinKind.RIGHT: 'RIGHT OUTER', JoinKind.FULL: 'FULL OUTER'}
@@ -460,3 +460,59 @@ def _extra_arg_sql(arg) -> str:
     if isinstance(arg, str):
         return sql_string_literal(arg)
     return _vector_literal(arg) if isinstance(arg, VectorValue) else str(arg)
+
+
+# --- a query ------------------------------------------------------------------------------------------------------------------------
+
+
+def relation_string(alias: TableAlias) -> str:
+    """What follows FROM or JOIN: the name of a table, or a relation already written (``WrittenRelation``)."""
+    relation = alias.relation
+    if isinstance(relation, Table):
+        return relation.qualified_name
+    if isinstance(relation, WrittenRelation):
+        return relation.sql
+    raise TypeError(f"A relation is written once it is a table or has been written: {relation!r}")
+
+
+def join_string(join: JoinOperation, relation_sql: str) -> str:
+    """``LEFT OUTER JOIN <relation> AS t1 ON (<condition> [AND <filter>])``, for a join whose target is an alias and whose condition is resolved."""
+    assert isinstance(join.target, TableAlias), f"A join is written against the alias of its relation: {join.target!r}"
+    on_filter = sql_condition_to_string(join.filter) if join.filter is not None else ''
+    return _join_word(join.kind) + relation_sql + ' AS ' + join.target.name + ' ON (' + sql_condition_to_string(join.operation) \
+        + (' AND ' + on_filter if on_filter else '') + ')'
+
+
+def _sort_string(sort: SortOperation) -> str:
+    """What a sort orders by: a column or an expression, or by its name a column of the select (an ``Alias``, as a literal in ORDER BY is not a
+    column: a number is a position)."""
+    if isinstance(sort.column, Alias):
+        return '"' + sort.column.name.replace('"', '""') + '"' + _sort_suffix(sort)
+    return sql_operation_to_string(sort.column) + _sort_suffix(sort)
+
+
+def query_to_string(query: QuerySpecification) -> str:
+    """A query as SQL. The query is resolved: its columns, filter, grouping, having and sorts are expressions whose columns are ``TableAliasColumn``s
+    (each read under the alias of its table), its ``table`` and the targets of its ``joins`` are aliases, and a relation that is not a table has been
+    written (``WrittenRelation``). ``SQLQueryGenerator`` resolves a query that a finder asked for into such a query."""
+    ordered = isinstance(query, OrderedQuerySpecification)
+    assert query.table is None or isinstance(query.table, TableAlias), f"A resolved query reads from an alias: {query.table!r}"
+    sql = ('SELECT DISTINCT ' if query.distinct else 'SELECT ') + ','.join(sql_operation_to_string(column) for column in query.columns)
+    sql += ' FROM ' + (relation_string(query.table) + ' AS ' + query.table.name if query.table is not None else '')
+    sql += ''.join(join_string(join, relation_string(cast(TableAlias, join.target))) for join in query.joins)
+    where = sql_condition_to_string(query.filter)
+    if where:
+        sql += ' WHERE ' + where
+    if query.group_by:
+        sql += ' GROUP BY ' + ', '.join(sql_operation_to_string(group) for group in query.group_by)
+    having = sql_condition_to_string(query.having) if query.having is not None else ''
+    if having:
+        sql += ' HAVING ' + having
+    if isinstance(query, OrderedQuerySpecification):
+        if query.order_by:
+            sql += ' ORDER BY ' + ', '.join(_sort_string(sort) for sort in query.order_by)
+        if query.limit is not None:
+            sql += ' LIMIT ' + str(query.limit)
+        if query.offset is not None:
+            sql += ' OFFSET ' + str(query.offset)
+    return sql
