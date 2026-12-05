@@ -5,7 +5,7 @@ import itertools
 import re
 import datetime
 from functools import reduce
-from typing import Any, Callable, Iterable, Sequence, cast
+from typing import Any, Callable, Iterable, Iterator, Sequence, cast
 
 import sqlglot
 import sqlglot.errors
@@ -43,6 +43,46 @@ class TableAliasColumn(RelationalOperationElement):
         super().__init__()
         self.column = column
         self.table_alias = table_alias
+
+
+_OPERATION_LEAVES = (Column, Relation, str, Attribute, ColumnWithJoin, TableAliasColumn)
+
+
+def _operation_parts(op: Any) -> Iterator[Any]:
+    """The expressions an expression is made of: its operands, its sorts, and the partition and order of its window; none for a column, a relation or a constant."""
+    if isinstance(op, _OPERATION_LEAVES) or not isinstance(op, (RelationalOperationElement, SortOperation, WindowSpecification)):
+        return
+    for value in vars(op).values():
+        if isinstance(value, (RelationalOperationElement, SortOperation, WindowSpecification)):
+            yield value
+        elif isinstance(value, (list, tuple)):
+            yield from (each for each in value if isinstance(each, (RelationalOperationElement, SortOperation, WindowSpecification)))
+
+
+def map_operation(op: Any, replace: Callable[[Any], Any]) -> Any:
+    """``op`` with each expression in it replaced as ``replace`` says: it returns the expression that takes the place of the one it is given, or None
+    to keep that one and look at what it is made of. An expression none of whose parts changed is returned as it is."""
+    replaced = replace(op)
+    if replaced is not None:
+        return replaced
+    if isinstance(op, _OPERATION_LEAVES) or not isinstance(op, (RelationalOperationElement, SortOperation, WindowSpecification)):
+        return op
+    changes: dict = {}
+    for name, value in vars(op).items():
+        if isinstance(value, (RelationalOperationElement, SortOperation, WindowSpecification)):
+            new = map_operation(value, replace)
+            if new is not value:
+                changes[name] = new
+        elif isinstance(value, (list, tuple)):
+            items = [map_operation(each, replace) for each in value]
+            if any(new is not each for new, each in zip(items, value)):
+                changes[name] = type(value)(items)
+    if not changes:
+        return op
+    copied = copy.copy(op)
+    for name, value in changes.items():
+        setattr(copied, name, value)
+    return copied
 
 
 class Join:
@@ -460,24 +500,19 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
                                                    old.processing_datetime)
         return steps[id(old)]
 
+    def reroot_column(op: Any) -> Any:
+        if not isinstance(op, (Attribute, ColumnWithJoin)):
+            return None
+        column, parent = (op.column(), op.parent()) if isinstance(op, Attribute) else (op.column, op.parent)
+        if parent is node:
+            return own(column)
+        if parent is None or not _is_below(parent, node):
+            raise NotImplementedError(
+                f"A filter of a step that reads through another step reads only that step and the steps below it, not {column.name}")
+        return ColumnWithJoin(column, step_of(parent))
+
     def reroot(op: Any) -> Any:
-        if isinstance(op, (Attribute, ColumnWithJoin)):
-            column, parent = (op.column(), op.parent()) if isinstance(op, Attribute) else (op.column, op.parent)
-            if parent is node:
-                return own(column)
-            if parent is None or not _is_below(parent, node):
-                raise NotImplementedError(
-                    f"A filter of a step that reads through another step reads only that step and the steps below it, not {column.name}")
-            return ColumnWithJoin(column, step_of(parent))
-        if isinstance(op, (Column, Relation, str)) or not isinstance(op, RelationalOperationElement):
-            return op
-        copied = copy.copy(op)
-        for name, value in vars(op).items():
-            if isinstance(value, RelationalOperationElement):
-                setattr(copied, name, reroot(value))
-            elif isinstance(value, (list, tuple)):
-                setattr(copied, name, type(value)(reroot(each) for each in value))
-        return copied
+        return map_operation(op, reroot_column)
 
     read: dict = {}
     refs: dict = {}
@@ -602,19 +637,15 @@ class _PerRootAggregates:
         """``op`` with each aggregate of an aggregate reading the inner one as a column of the step to its query."""
         if self.alias is None:
             return op
-        if _is_aggregate_of_aggregate(op):
-            copied = copy.copy(op)
-            inner = op.element
-            copied.element = ColumnWithJoin(self.alias.column(self.names[_aggregate_key(inner)], _column_type(inner)), self.node)
-            return copied
-        if isinstance(op, (Column, Relation, str, Attribute, ColumnWithJoin)) or not isinstance(op, (RelationalOperationElement, SortOperation)):
-            return op
+        return map_operation(op, self.__read_inner)
+
+    def __read_inner(self, op: Any) -> Any:
+        if not _is_aggregate_of_aggregate(op):
+            return None
+        assert self.alias is not None
         copied = copy.copy(op)
-        for name, value in vars(op).items():
-            if isinstance(value, (RelationalOperationElement, SortOperation)):
-                setattr(copied, name, self.rewrite(value))
-            elif isinstance(value, (list, tuple)):
-                setattr(copied, name, type(value)(self.rewrite(each) for each in value))
+        inner = op.element
+        copied.element = ColumnWithJoin(self.alias.column(self.names[_aggregate_key(inner)], _column_type(inner)), self.node)
         return copied
 
 
@@ -626,16 +657,7 @@ def _aggregates_of_aggregates(op: Any) -> list[AggregateOperation]:
     """The aggregates in ``op`` of an aggregate."""
     if _is_aggregate_of_aggregate(op):
         return [op]
-    if isinstance(op, (Column, Relation, str, Attribute, ColumnWithJoin)) or not isinstance(op, (RelationalOperationElement, SortOperation)):
-        return []
-    found: list[AggregateOperation] = []
-    for value in vars(op).values():
-        if isinstance(value, (RelationalOperationElement, SortOperation)):
-            found.extend(_aggregates_of_aggregates(value))
-        elif isinstance(value, (list, tuple)):
-            for each in value:
-                found.extend(_aggregates_of_aggregates(each))
-    return found
+    return [found for part in _operation_parts(op) for found in _aggregates_of_aggregates(part)]
 
 
 def _aggregate_key(op: RelationalOperationElement) -> tuple:
@@ -1590,13 +1612,6 @@ class SQLQueryGenerator:
         key = self.__join_target_key(parent) if parent is not None else None
         return self.__table_alias_for_table(column.owner_relation, key=key)
 
-    def __rewrite_window_spec(self, window: WindowSpecification | None):
-        if window is None:
-            return None
-        partition_by = [self.__rewrite_operation(p) for p in window.partition_by]
-        order_by = [SortOperation(self.__rewrite_operation(s.column), s.direction, s.nulls_first) for s in window.order_by]
-        return WindowSpecification(partition_by, order_by)
-
     def __case_sql(self, case: CaseOperation) -> str:
         """The CASE written out now: its condition can only be rendered while the query is being built."""
         def branch(value: RelationalOperationElement) -> str:
@@ -1608,50 +1623,20 @@ class SQLQueryGenerator:
         return sql + ' END'
 
     def __rewrite_operation(self, op: RelationalOperationElement):
+        return map_operation(op, self.__rewritten)
+
+    def __rewritten(self, op: Any):
+        """What takes the place of a column, a CASE or a condition in a SELECT or a WHERE; None for any other expression, which is rewritten by what it is made of."""
         if isinstance(op, (Attribute, ColumnWithJoin)):
             column, parent = self.__resolve(op)
             return TableAliasColumn(column, self.__table_alias_for_column(column, parent))
         elif isinstance(op, Column):
             return TableAliasColumn(op, self.__table_alias_for_table(op.owner_relation))
-        elif isinstance(op, AggregateOperation):
-            return AggregateOperation(self.__rewrite_operation(op.element), op.operator, op.display_name,
-                                      self.__rewrite_window_spec(op.window), op.separator,
-                                      [SortOperation(self.__rewrite_operation(s.column), s.direction, s.nulls_first) for s in op.order_by],
-                                      op.fraction, op.from_largest)
-        elif isinstance(op, ScalarFunctionOperation):
-            return ScalarFunctionOperation(self.__rewrite_operation(op.element), op.function, op.display_name,
-                                           second_arg=op.second_arg, extra_args=list(op.extra_args), cast=op.cast)
-        elif isinstance(op, IntervalOperation):
-            return IntervalOperation(self.__rewrite_operation(op.left), self.__rewrite_operation(op.right), op.display_name)
-        elif isinstance(op, ArithmeticOperation):
-            return ArithmeticOperation(self.__rewrite_operation(op.left), op.operator,
-                                       self.__rewrite_operation(op.right), op.display_name)
-        elif isinstance(op, ConcatOperation):
-            return ConcatOperation([self.__rewrite_operation(part) for part in op.parts], op.display_name)
         elif isinstance(op, CaseOperation):
             return _RenderedSql(self.__case_sql(op))
         elif _is_condition(op):  # a condition inside an expression, such as the argument of an aggregate
             return _RenderedSql(self.build_filter(op))
-        elif isinstance(op, DateExtractOperation):
-            return DateExtractOperation(self.__rewrite_operation(op.element), op.part, op.display_name)
-        elif isinstance(op, RecentDayOfWeekOperation):
-            return RecentDayOfWeekOperation(self.__rewrite_operation(op.element), op.day, op.inclusive, op.display_name)
-        elif isinstance(op, DateTruncOperation):
-            return DateTruncOperation(self.__rewrite_operation(op.element), op.part, op.display_name)
-        elif isinstance(op, DateArithmeticOperation):
-            return DateArithmeticOperation(self.__rewrite_operation(op.element), op.n, op.unit, op.is_add,
-                                           op.display_name)
-        elif isinstance(op, DateDiffOperation):
-            other = self.__rewrite_operation(op.other) if isinstance(op.other, RelationalOperationElement) else op.other
-            return DateDiffOperation(self.__rewrite_operation(op.element), other, op.unit, op.display_name)
-        elif isinstance(op, WindowFunctionOperation):
-            element = None if op.element is None else self.__rewrite_operation(op.element)
-            return WindowFunctionOperation(element, op.function, op.display_name, second_arg=op.second_arg,
-                                           extra_args=list(op.extra_args),
-                                           window=self.__rewrite_window_spec(op.window))
-        elif isinstance(op, Alias):
-            return Alias(self.__rewrite_operation(op.element), op.name)
-        return op
+        return None
 
     def __collect_required_joins(self, op: RelationalOperationElement | None, required_joins: dict):
         collect_required_joins(op, required_joins, resolve=self.__resolve)
@@ -1806,18 +1791,17 @@ class SQLQueryGenerator:
 
     def __correlate_aggregates(self, op: RelationalOperationElement) -> RelationalOperationElement:
         """The expression with each aggregate of a to-many step written as the scalar subquery that is its value for the row: it is no
-        join of the step, so the row is not repeated, and no WHERE holds an aggregate."""
+        join of the step, so the row is not repeated, and no WHERE holds an aggregate. Only arithmetic and functions are looked into."""
+        return map_operation(op, self.__as_subquery)
+
+    def __as_subquery(self, op: Any):
         if isinstance(op, AggregateOperation) and op.window is None:
             steps: dict = {}
             self.__collect_required_joins(op, steps)
             if any(step.many for step in steps.values()):
                 return _RenderedSql(self.__correlated_subquery(op, list(steps.values())))
-            return op
-        if isinstance(op, ArithmeticOperation):
-            return ArithmeticOperation(self.__correlate_aggregates(op.left), op.operator, self.__correlate_aggregates(op.right), op.display_name)
-        if isinstance(op, ScalarFunctionOperation) and isinstance(op.element, RelationalOperationElement):
-            return ScalarFunctionOperation(self.__correlate_aggregates(op.element), op.function, op.display_name, second_arg=op.second_arg,
-                                           extra_args=list(op.extra_args), cast=op.cast)
+        elif isinstance(op, (ArithmeticOperation, ScalarFunctionOperation)):
+            return None
         return op
 
     def __correlated_subquery(self, aggregate: AggregateOperation, reached: list) -> str:
