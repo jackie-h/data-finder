@@ -17,7 +17,8 @@ from pyiceberg.types import (
     ListType, MapType,
 )
 
-from model.relational import DataCatalog, Schema as RelationalSchema, Table
+from mapping_markdown.catalog_reader import schema_included
+from model.relational import Column, DataCatalog, Schema as RelationalSchema, Table
 
 _log = logging.getLogger(__name__)
 
@@ -51,7 +52,7 @@ def _map_type(iceberg_type: IcebergType) -> str:
     if isinstance(iceberg_type, StructType):
         return "STRUCT"
     if isinstance(iceberg_type, ListType):
-        return "LIST"
+        return "FLOAT[]" if isinstance(iceberg_type.element_type, (FloatType, DoubleType)) else "LIST"
     if isinstance(iceberg_type, MapType):
         return "MAP"
     return "VARCHAR"
@@ -60,7 +61,7 @@ def _map_type(iceberg_type: IcebergType) -> str:
 def schema_to_table(schema: Schema, table_name: str) -> Table:
     """Convert a pyiceberg Schema to a relational Table."""
     identifier_ids = set(schema.identifier_field_ids)
-    return Table(table_name, [(field.name, _map_type(field.field_type)) for field in schema.fields],
+    return Table(table_name, [Column(field.name, _map_type(field.field_type), nullable=not field.required) for field in schema.fields],
                  primary_key=[field.name for field in schema.fields if field.field_id in identifier_ids])
 
 
@@ -92,14 +93,6 @@ def load_schema_from_catalog(
     return schema_to_table(iceberg_table.schema(), table_name)
 
 
-def _schema_included(name: str, include: list[str], exclude: list[str]) -> bool:
-    if include and not any(fnmatch.fnmatch(name, p) for p in include):
-        return False
-    if any(fnmatch.fnmatch(name, p) for p in exclude):
-        return False
-    return True
-
-
 def read_repository_from_catalog(
     catalog,
     fail_on_error: bool = True,
@@ -118,7 +111,7 @@ def read_repository_from_catalog(
 
     for namespace in catalog.list_namespaces():
         namespace_name = ".".join(str(part) for part in namespace)
-        if not _schema_included(namespace_name, include, exclude):
+        if not schema_included(namespace_name, include, exclude):
             _log.debug("Skipping namespace '%s' (filtered)", namespace_name)
             continue
         schema = RelationalSchema(namespace_name, repo)
@@ -156,3 +149,20 @@ def read_repository_from_iceberg_catalog(
         include_schemas=include_schemas,
         exclude_schemas=exclude_schemas,
     )
+
+
+class IcebergCatalogReader:
+    """Reads the namespaces and tables of an Iceberg catalog (a pyiceberg Catalog that is made, or the URI of a REST catalog)."""
+
+    def __init__(self, catalog):
+        self._catalog = catalog
+
+    @classmethod
+    def from_url(cls, url: str, name: str | None = None, credentials: Optional[dict] = None) -> 'IcebergCatalogReader':
+        """``iceberg+http://host:8181`` or ``iceberg+https://host/api`` is the REST catalog at that address."""
+        uri = url.removeprefix("iceberg+")
+        properties = {"uri": uri, **(credentials or {})}
+        return cls(RestCatalog(name or uri, **properties))
+
+    def read(self, include_schemas: list[str] | None = None, exclude_schemas: list[str] | None = None, fail_on_error: bool = True) -> DataCatalog:
+        return read_repository_from_catalog(self._catalog, fail_on_error=fail_on_error, include_schemas=include_schemas, exclude_schemas=exclude_schemas)

@@ -37,6 +37,10 @@
 - To add a spec: write the `TestExpectation(name, query)`, run `uv run datafinder_examples/tools/write_spec_files.py` (it writes the JSON, and keeps what else the JSON has), write the CSV by hand, from the values you worked out, and run the tests of each engine with `DATAFINDER_UPDATE_SQL=1` to write its `.sql` files (`uv run pytest datafinder_duckdb datafinder_spark datafinder_clickhouse`, and `uv run pytest -m "oracle or postgres" datafinder_oracle datafinder_postgres` for the containers; `datafinder_examples/tests/test_recorded_sql.py` checks the SQL of every engine without a database, in the default run). Read the files: they are a record of the SQL, so a result is checked by the CSV and never by the SQL. A test fails when a query no longer matches its JSON, or a spec has no file or a file no spec.
 - A query is recorded by running its lambda against a stand-in for the finder (`query_json.py`), so it must be built from calls of the finder API and not branch on a value of the query.
 
+### Catalog readers
+
+- Refreshing a mapping from a backend (`mapping_markdown/src/mapping_markdown/refresh_mapping.py`, the one command for every backend) reads its tables with the backend's reader (`<engine>_reader.py`, a `SqlCatalogReader` for the SQL databases and `IcebergCatalogReader` for a catalog), in the types of the specs. They are tested together, as the specs are: `datafinder_examples_tests/catalog_reader_checks.py` compares what a reader reads from the tables of each suite's `schema.sql` with the tables that file describes, and each engine's `test_<engine>_catalog_reader.py` (and `datafinder_iceberg/tests/test_iceberg_catalog_reader_shared.py`) runs it. A type a backend cannot keep as written is listed, with its reason, in `READS_BACK_AS`; any other difference fails. A new backend gets a reader and one such test file.
+
 ## Git Workflow
 
 - Create a branch for each feature or bug fix before changing files.

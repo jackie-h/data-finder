@@ -403,11 +403,15 @@ This writes one `<classname>_finder.py` file per mapped class, organised into th
 
 ### Refreshing a mapping from a live database
 
-If you have a DuckDB database you can auto-populate the mapping skeleton from the live schema:
+If you have a database or a catalog you can auto-populate the mapping skeleton from the live schema, or refresh an existing mapping from it (a new column is added, a column that is gone is removed, the properties and keys of the rest are kept). The source is a URL whose scheme says the backend (DuckDB, PostgreSQL, Oracle, ClickHouse, Spark or an Iceberg REST catalog):
 
 ```bash
-uv run datafinder_duckdb/src/datafinder_duckdb/refresh_mapping.py path/to/finance.db finance_mapping.md
+uv run mapping_markdown/src/mapping_markdown/refresh_mapping.py duckdb:///path/to/finance.db finance_mapping.md
+uv run mapping_markdown/src/mapping_markdown/refresh_mapping.py postgres://user:password@host:5432/finance finance_mapping.md --include 'trading*'
+uv run mapping_markdown/src/mapping_markdown/refresh_mapping.py iceberg+http://localhost:8181 finance_mapping.md --existing-only
 ```
+
+Every backend reads the same thing, with the types of the specs (`INT`, `VARCHAR`, `DECIMAL(18,2)`, ...): `mapping_markdown.catalog_reader` has the reader that each backend's package (`<engine>_reader.py`) implements.
 
 ### Exporting the model and mappings to JSON
 
