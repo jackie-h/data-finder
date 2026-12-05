@@ -961,6 +961,10 @@ _ONE = decimal.Decimal("1")
 #     2023-01-16 account 2      0.10
 #     2023-01-17 account 1      0.20
 #     2023-01-17 account 2  12345678901234.56  (16 digits: more than a double holds exactly)
+#     2023-01-18 account 1      2.50   (a tie of rounding: half away from zero is 3, half to even is 2)
+#     2023-01-18 account 2     -2.50
+#     2023-01-19 account 1   none      (a measure with no value)
+# The specs of the first three dates read up to 2023-01-17 and are not changed by the rows after it.
 FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
     finder_name="FinancialMeasureFinder",
     mapping_file=FINANCE_MAPPING,
@@ -1012,6 +1016,73 @@ FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
             name="the_measure_of_each_account",
             # the name is the account's when the measure was made: account 2 is not in the account master until 2024
             query=lambda f: f.find_all("2023-01-16", _AT, [f.account().name(), f.measure_value()], f.measure_value() < 0),
+        ),
+        # --- The functions of a Decimal: the rows after 2023-01-17 are the cases that break them (a tie of rounding, a negative, no value) ---
+        TestExpectation(
+            name="abs_ceil_and_floor_of_a_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), f.measure_value().abs().alias("abs"), f.measure_value().ceil().alias("ceil"), f.measure_value().floor().alias("floor"),
+            ], f.measure_value() < 1000).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            # a tie is rounded away from zero (2.50 to 3, -2.50 to -3); a negative number of places rounds the tens, even for the 16 digit value
+            name="round_of_a_decimal_to_places_that_include_ties_and_tens",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), f.measure_value().round().alias("whole"), f.measure_value().round(1).alias("tenths"), f.measure_value().round(-1).alias("tens"),
+            ], f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="arithmetic_of_a_decimal_with_a_decimal_and_an_integer_is_exact",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), (f.measure_value() + decimal.Decimal("0.05")).alias("plus"), (f.measure_value() - 1).alias("minus"),
+                (f.measure_value() * decimal.Decimal("1.1")).alias("times"), (f.measure_value() + f.measure_value()).alias("twice"),
+            ], f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            # engines give a decimal of their own scale, or a double, for a division: they agree to 1e-9
+            name="division_of_a_decimal_by_an_integer_and_by_a_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), (f.measure_value() / 4).alias("quarter"), (f.measure_value() / decimal.Decimal("0.3")).alias("over_three_tenths"),
+            ], f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            # the remainder has the sign of the dividend: -2.50 mod 2 is -0.50
+            name="mod_of_a_decimal_keeps_the_sign_of_the_dividend",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [f.measure_value(), f.measure_value().mod(2).alias("rest")],
+                                                  f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="power_square_root_exponential_and_logarithm_of_a_positive_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), f.measure_value().power(2).alias("squared"), f.measure_value().sqrt().alias("root"),
+                f.measure_value().exp().alias("exp"), f.measure_value().log().alias("log"),
+            ], (f.measure_value() > 0).and_(f.measure_value() < 1000)).order_by(f.measure_value().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            # the sample and the population versions, of the six values under 5000 (the 16 digit value would hide the rest)
+            name="standard_deviation_and_variance_of_decimals",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value().std().alias("std"), f.measure_value().var().alias("var"),
+                f.measure_value().std(ddof=0).alias("std_population"), f.measure_value().var(ddof=0).alias("var_population"),
+            ], f.measure_value() < 5000),
+            approximate=True,
+        ),
+        TestExpectation(
+            # the median of an even number of values is between the two in the middle, or the one nearest to it that is there
+            name="quantiles_of_decimals_interpolated_and_nearest",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value().quantile(0.5).alias("median"), f.measure_value().quantile(0.25).alias("lower_quartile"),
+                f.measure_value().percentile(0.9).alias("p90"), f.measure_value().quantile(0.5, method="inverted_cdf").alias("nearest_median"),
+            ], f.measure_value() < 5000),
+            approximate=True,
+        ),
+        TestExpectation(
+            name="a_missing_decimal_is_filled_and_a_function_of_it_is_missing",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.business_date(), f.measure_value(), f.measure_value().fill_null(0).alias("filled"), f.measure_value().abs().alias("abs"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
         ),
     ],
 )

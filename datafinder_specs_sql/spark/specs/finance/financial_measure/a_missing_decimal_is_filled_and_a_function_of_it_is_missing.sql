@@ -1,0 +1,1 @@
+SELECT t0.DATE AS `Business Date`, t0.MEASURE_VALUE AS `Measure Value`, COALESCE(t0.MEASURE_VALUE, 0) AS `filled`, ABS(t0.MEASURE_VALUE) AS `abs` FROM trading.financialmeasure AS t0 WHERE t0.in_z <= '2023-12-01 12:00:00' AND (t0.out_z > '2023-12-01 12:00:00' OR t0.out_z IS NULL) AND t0.DATE >= '2023-01-15' AND t0.DATE <= '2023-01-19' ORDER BY t0.DATE ASC, t0.MEASURE_VALUE ASC

@@ -1,1 +1,1 @@
-SELECT SUM(t0.MEASURE_VALUE) AS "Sum Measure Value" FROM trading.financialmeasure AS t0 WHERE t0.MEASURE_VALUE < 1 AND t0.in_z <= '2023-12-01 12:00:00' AND (t0.out_z > '2023-12-01 12:00:00' OR t0.out_z IS NULL) AND t0.DATE >= '2023-01-16' AND t0.DATE <= '2023-01-17'
+SELECT SUM(t0.MEASURE_VALUE) AS "Sum Measure Value" FROM trading.financialmeasure AS t0 WHERE t0.MEASURE_VALUE < CAST('1' AS DECIMAL(1, 0)) AND t0.in_z <= '2023-12-01 12:00:00' AND (t0.out_z > '2023-12-01 12:00:00' OR t0.out_z IS NULL) AND t0.DATE >= '2023-01-16' AND t0.DATE <= '2023-01-17'
