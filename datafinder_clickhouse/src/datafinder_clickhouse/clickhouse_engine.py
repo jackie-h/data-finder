@@ -47,6 +47,8 @@ def _arrow(query: str, timeout_ms: int, types: Sequence[str] = ()) -> pa.Table:
     session = _session()
     try:
         session.query("SET session_timezone = 'UTC'")  # a timestamp has no zone in the specs
+        # a LEFT JOIN row with no match is NULL in every column, as in SQL; ClickHouse's default fills a column that is not Nullable with 0 or '' instead
+        session.query("SET join_use_nulls = 1")
         session.query(f"SET max_execution_time = {max(timeout_ms / 1000, 0.001)}")
         table = session.query(query, "ArrowTable")
     except Exception as error:
