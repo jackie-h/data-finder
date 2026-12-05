@@ -1,0 +1,5 @@
+Manager Name,total
+String[0..1],Integer[0..1]
+,5
+Alice,4
+Bob,4
