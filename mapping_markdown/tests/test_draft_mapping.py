@@ -5,7 +5,7 @@ import duckdb
 import pytest
 
 from mapping_markdown.markdown_mapping import draft_from_repository, load
-from datafinder_duckdb.duckdb_reader import read_repository_from_duckdb
+from datafinder_duckdb.duckdb_reader import DuckDBCatalogReader
 from model.relational import Database, Schema, Table
 
 
@@ -82,41 +82,41 @@ class TestDuckDbReader:
             os.unlink(wal)
 
     def test_repository_name(self):
-        repo = read_repository_from_duckdb(self.db_file, "test_repo")
+        repo = DuckDBCatalogReader(self.db_file, "test_repo").read()
         assert repo.name == "test_repo"
 
     def test_repository_location(self):
-        repo = read_repository_from_duckdb(self.db_file)
+        repo = DuckDBCatalogReader(self.db_file).read()
         assert repo.location == f"duckdb://{self.db_file}"
 
     def test_schemas_discovered(self):
-        repo = read_repository_from_duckdb(self.db_file)
+        repo = DuckDBCatalogReader(self.db_file).read()
         schema_names = {s.name for s in repo.schemas}
         assert "trading" in schema_names
         assert "ref_data" in schema_names
 
     def test_tables_discovered(self):
-        repo = read_repository_from_duckdb(self.db_file)
+        repo = DuckDBCatalogReader(self.db_file).read()
         tables = {t.name for s in repo.schemas for t in s.tables}
         assert "trades" in tables
         assert "account_master" in tables
 
     def test_columns_discovered(self):
-        repo = read_repository_from_duckdb(self.db_file)
+        repo = DuckDBCatalogReader(self.db_file).read()
         trades = next(t for s in repo.schemas for t in s.tables if t.name == "trades")
         col_names = [c.name for c in trades.columns]
         assert col_names == ["sym", "price", "account_id"]
 
     def test_column_types(self):
-        repo = read_repository_from_duckdb(self.db_file)
+        repo = DuckDBCatalogReader(self.db_file).read()
         trades = next(t for s in repo.schemas for t in s.tables if t.name == "trades")
         col_types = {c.name: c.type for c in trades.columns}
         assert col_types["sym"] == "VARCHAR"
         assert col_types["price"] == "DOUBLE"
-        assert col_types["account_id"] == "INTEGER"
+        assert col_types["account_id"] == "INT"  # the type is the one of the specs
 
     def test_draft_from_duckdb(self):
-        repo = read_repository_from_duckdb(self.db_file, "finance_db")
+        repo = DuckDBCatalogReader(self.db_file, "finance_db").read()
         draft = draft_from_repository("Finance Draft", repo)
         assert "#### Table: trades → ?" in draft
         assert "#### Table: account_master → ?" in draft
