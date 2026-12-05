@@ -94,6 +94,7 @@ source = [
   "mapping_markdown/src", "datafinder_graphql/src",
 ]
 relative_files = true
+branch = true
 
 [tool.coverage.report]
 show_missing = false
