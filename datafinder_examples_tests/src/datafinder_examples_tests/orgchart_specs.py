@@ -226,6 +226,58 @@ ORGCHART_FINDER_SPECS = FinderSpec(
             name="ceil_and_floor_of_an_integer_are_the_integer",
             query=lambda f: f.find_all([f.id_(), f.id_().ceil().alias("ceil"), f.id_().floor().alias("floor")]).order_by(f.id_().ascending()),
         ),
+        # A negative integer is a constant (the result of integer arithmetic has no functions of its own)
+        TestExpectation(
+            name="abs_of_a_negative_integer_zero_and_a_positive_integer",
+            query=lambda f: f.find_all([constant(-2).abs().alias("negative"), constant(0).abs().alias("zero"), constant(2).abs().alias("positive")], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            # the remainder has the sign of the dividend, whatever the sign of the divisor
+            name="mod_of_integers_of_each_sign_has_the_sign_of_the_dividend",
+            query=lambda f: f.find_all([constant(7).mod(3).alias("both_positive"), constant(-7).mod(3).alias("negative_dividend"),
+                                        constant(7).mod(-3).alias("negative_divisor"), constant(-7).mod(-3).alias("both_negative")], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="power_of_a_negative_integer_is_negative_to_an_odd_power",
+            query=lambda f: f.find_all([constant(-3).power(2).alias("squared"), constant(-3).power(3).alias("cubed"), constant(-3).power(0).alias("zeroth")],
+                                       f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="sqrt_exp_and_log_of_an_integer",
+            query=lambda f: f.find_all([f.id_(), f.id_().sqrt().alias("root"), f.id_().exp().alias("exp"), f.id_().log().alias("log")]).order_by(f.id_().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            # a tie of the tens (5 and 15, and -5 and -15) is rounded away from zero
+            name="round_of_an_integer_to_the_tens",
+            query=lambda f: f.find_all([constant(5).round(-1).alias("five"), constant(15).round(-1).alias("fifteen"), constant(14).round(-1).alias("fourteen"),
+                                        constant(-5).round(-1).alias("minus_five"), constant(-15).round(-1).alias("minus_fifteen")], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            # a division of integers is a double, 7 / 2 is 3.5: the library types it so, as it does a division in Python
+            name="division_of_an_integer_is_a_double",
+            query=lambda f: f.find_all([f.id_(), (f.id_() / 2).alias("half"), (7 / f.id_()).alias("seven_over")]).order_by(f.id_().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            # Alice has no manager: what is read of a missing integer is missing, and fill_null gives it a value
+            name="an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing",
+            query=lambda f: f.find_all([f.name(), f.manager().id_().alias("manager"), f.manager().id_().fill_null(0).alias("filled"),
+                                        (f.manager().id_() + 1).alias("next"), f.manager().id_().abs().alias("abs")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="average_deviation_and_variance_of_the_integer_ids",
+            query=lambda f: f.find_all([f.id_().average().alias("average"), f.id_().std().alias("std"), f.id_().var().alias("var"),
+                                        f.id_().std(ddof=0).alias("std_population"), f.id_().var(ddof=0).alias("var_population")]),
+            approximate=True,
+        ),
+        TestExpectation(
+            # the median of 1, 2, 3 and 4 is 2.5, or 2 as the one nearest to it that is there
+            name="quantiles_of_the_integer_ids",
+            query=lambda f: f.find_all([f.id_().quantile(0.5).alias("median"), f.id_().quantile(0.25).alias("lower_quartile"),
+                                        f.id_().percentile(0.9).alias("p90"), f.id_().quantile(0.5, method="inverted_cdf").alias("nearest_median")]),
+            approximate=True,
+        ),
     ],
 )
 

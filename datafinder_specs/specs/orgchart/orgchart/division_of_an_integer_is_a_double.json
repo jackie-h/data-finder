@@ -1,0 +1,12 @@
+{
+  "name": "division_of_an_integer_is_a_double",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_(), (f.id_() / 2).alias(\"half\"), (7 / f.id_()).alias(\"seven_over\")]).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"/","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":2},"name":"alias"},"args":["half"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"/","left":7,"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}},"name":"alias"},"args":["seven_over"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "division_of_an_integer_is_a_double.csv",
+  "approximate": true,
+  "skip": {
+    "graphql": "The GraphQL engine does not compute an arithmetic column"
+  }
+}

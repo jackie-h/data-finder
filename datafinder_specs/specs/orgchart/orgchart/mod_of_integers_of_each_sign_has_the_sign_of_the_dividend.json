@@ -1,0 +1,11 @@
+{
+  "name": "mod_of_integers_of_each_sign_has_the_sign_of_the_dividend",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([constant(7).mod(3).alias(\"both_positive\"), constant(-7).mod(3).alias(\"negative_dividend\"), constant(7).mod(-3).alias(\"negative_divisor\"), constant(-7).mod(-3).alias(\"both_negative\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[7],"kwargs":{}},"name":"mod"},"args":[3],"kwargs":{}},"name":"alias"},"args":["both_positive"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-7],"kwargs":{}},"name":"mod"},"args":[3],"kwargs":{}},"name":"alias"},"args":["negative_dividend"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[7],"kwargs":{}},"name":"mod"},"args":[-3],"kwargs":{}},"name":"alias"},"args":["negative_divisor"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-7],"kwargs":{}},"name":"mod"},"args":[-3],"kwargs":{}},"name":"alias"},"args":["both_negative"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "mod_of_integers_of_each_sign_has_the_sign_of_the_dividend.csv",
+  "skip": {
+    "graphql": "The GraphQL engine does not compute a function of a constant"
+  }
+}

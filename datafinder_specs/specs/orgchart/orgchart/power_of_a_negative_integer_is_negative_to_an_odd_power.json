@@ -1,0 +1,11 @@
+{
+  "name": "power_of_a_negative_integer_is_negative_to_an_odd_power",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([constant(-3).power(2).alias(\"squared\"), constant(-3).power(3).alias(\"cubed\"), constant(-3).power(0).alias(\"zeroth\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-3],"kwargs":{}},"name":"power"},"args":[2],"kwargs":{}},"name":"alias"},"args":["squared"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-3],"kwargs":{}},"name":"power"},"args":[3],"kwargs":{}},"name":"alias"},"args":["cubed"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-3],"kwargs":{}},"name":"power"},"args":[0],"kwargs":{}},"name":"alias"},"args":["zeroth"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "power_of_a_negative_integer_is_negative_to_an_odd_power.csv",
+  "skip": {
+    "graphql": "The GraphQL engine does not compute a function of a constant"
+  }
+}

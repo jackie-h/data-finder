@@ -309,8 +309,10 @@ class Arithmetic(_Operand, Generic[K]):
             operand = _constant_operand(other)
         me = self._arithmetic_operand()
         left, right = (operand, me) if reflected else (me, operand)
-        kind = _arithmetic_result_kind(operator, getattr(self, '_number_kind', None), _number_kind_of(other))
-        return _ARITHMETIC_RESULTS[kind](left, operator, right)
+        mine, theirs = getattr(self, '_number_kind', None), _number_kind_of(other)
+        result = _ARITHMETIC_RESULTS[_arithmetic_result_kind(operator, mine, theirs)](left, operator, right)
+        result.integer_operands = mine is int and theirs is int
+        return result
 
     @overload
     def __add__(self: 'Arithmetic[int]', other: 'int | Arithmetic[int]') -> 'IntegerArithmeticOperation': ...  # pyright: ignore[reportOverlappingOverload]
@@ -1361,6 +1363,7 @@ class ArithmeticOperation(BinaryOperation, Sortable):
     depends on the kind of number it gives, so that is a subclass: Integer, Double or Decimal ArithmeticOperation, or
     UntypedArithmeticOperation when the kind of an operand is not known."""
     operator: ArithmeticOperator
+    integer_operands: bool = False  # both operands are integers: a division of them is a double, though some SQL gives an integer
 
     def __init__(self, left: RelationalOperationElement, operator: ArithmeticOperator,
                  right: RelationalOperationElement, display_name: str | None = None):

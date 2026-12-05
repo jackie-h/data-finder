@@ -1,0 +1,12 @@
+{
+  "name": "average_deviation_and_variance_of_the_integer_ids",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_().average().alias(\"average\"), f.id_().std().alias(\"std\"), f.id_().var().alias(\"var\"), f.id_().std(ddof=0).alias(\"std_population\"), f.id_().var(ddof=0).alias(\"var_population\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"average"},"args":[],"kwargs":{}},"name":"alias"},"args":["average"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"std"},"args":[],"kwargs":{}},"name":"alias"},"args":["std"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"var"},"args":[],"kwargs":{}},"name":"alias"},"args":["var"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"std"},"args":[],"kwargs":{"ddof":0}},"name":"alias"},"args":["std_population"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"var"},"args":[],"kwargs":{"ddof":0}},"name":"alias"},"args":["var_population"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "average_deviation_and_variance_of_the_integer_ids.csv",
+  "approximate": true,
+  "skip": {
+    "graphql": "The GraphQL engine has no sample deviation or variance"
+  }
+}
