@@ -14,6 +14,7 @@
 | name       | VARCHAR |     | Y        | name     |
 | start_date | DATE    |     | Y        | startDate |
 | manager_id | INT     | FK  | Y        | manager  |
+| last_login | TIMESTAMP |   | Y        | lastLogin |
 
 #### Association: EmployeeManager
 

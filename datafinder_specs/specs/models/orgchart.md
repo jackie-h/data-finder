@@ -13,6 +13,7 @@
 | Id       | id      | Integer  | 1            | Y   |                         |
 | Name     | name    | String   | 1            |     | Full name of employee   |
 | Start Date | startDate | Date   | 1            |     | The day the employee joined the firm |
+| Last Login | lastLogin | DateTime | 0..1       |     | When the employee last logged in; none if they never have |
 
 ### Association: EmployeeManager
 

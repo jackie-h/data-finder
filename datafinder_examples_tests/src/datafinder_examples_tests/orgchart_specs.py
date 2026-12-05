@@ -1,13 +1,19 @@
 """
 Test specifications for the simple org chart domain (orgchart_mapping.md).
 
-    hr.employees — id INT, name VARCHAR, manager_id INT, start_date DATE
+    hr.employees — id INT, name VARCHAR, manager_id INT, start_date DATE, last_login TIMESTAMP
 
 Data rows (the dates are chosen for the edge cases of date functions: the end of a year, a leap day, a Monday and a Friday):
     id=1 Alice, no manager, start_date=2019-12-31 (a Tuesday, in the first ISO week of 2020)
     id=2 Bob,   manager 1,  start_date=2020-02-29 (a Saturday, a leap day)
     id=3 Carol, manager 1,  start_date=2021-03-01 (a Monday, the day after the end of February)
     id=4 Dave,  manager 2,  start_date=2023-07-14 (a Friday)
+
+The last login is a datetime, for the functions of a datetime column (a person who never logged in has none, as Dave has not):
+    id=1 Alice  2024-12-31 23:59:59.500000 (a Tuesday, the 366th day of a leap year, half a second before the new year)
+    id=2 Bob    2025-01-01 00:00:00        (a Wednesday, the first day of the year, in the same ISO week as Alice's)
+    id=3 Carol  2024-03-10 08:55:30.250000 (a Sunday, which is the last day of its ISO week, in a leap year)
+    id=4 Dave   none
 """
 import datetime
 
@@ -201,6 +207,24 @@ ORGCHART_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="filter_by_manager_bob",
             query=lambda f: f.find_all([f.name()], f.manager().name().eq("Bob")),
+        ),
+        # --- Maths of an Integer column: the ids are 1 to 4 ---
+        TestExpectation(
+            name="trigonometric_functions_of_an_integer",
+            query=lambda f: f.find_all([f.id_(), f.id_().sin().alias("sin"), f.id_().cos().alias("cos"), f.id_().tan().alias("tan"),
+                                        f.id_().atan().alias("atan"), f.id_().atan2(2).alias("atan2")]).order_by(f.id_().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            # asin and acos are of 0 and 1 only: id mod 2 is 1, 0, 1, 0
+            name="asin_and_acos_of_an_integer_modulo_two",
+            query=lambda f: f.find_all([f.id_(), f.id_().mod(2).alias("odd"), f.id_().mod(2).asin().alias("asin"), f.id_().mod(2).acos().alias("acos")])
+                             .order_by(f.id_().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            name="ceil_and_floor_of_an_integer_are_the_integer",
+            query=lambda f: f.find_all([f.id_(), f.id_().ceil().alias("ceil"), f.id_().floor().alias("floor")]).order_by(f.id_().ascending()),
         ),
     ],
 )
@@ -535,6 +559,41 @@ ORGCHART_DATE_FINDER_SPECS = FinderSpec(
         TestExpectation(name="id_lt", query=lambda f: f.find_all([f.id_()], f.id_() < 3).order_by(f.id_().ascending())),
         TestExpectation(name="id_ge", query=lambda f: f.find_all([f.id_()], f.id_() >= 2).order_by(f.id_().ascending())),
         TestExpectation(name="id_le", query=lambda f: f.find_all([f.id_()], f.id_() <= 2).order_by(f.id_().ascending())),
+        # --- A datetime column: the last login of each employee (Dave has none, so each function of it is missing) ---
+        TestExpectation(
+            name="first_day_of_the_week_month_quarter_and_year_of_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.last_login().first_day_of_week().alias("week"), f.last_login().first_day_of_month().alias("month"),
+                                        f.last_login().first_day_of_quarter().alias("quarter"), f.last_login().first_day_of_year().alias("year")])
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="weeks_added_to_and_subtracted_from_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.last_login().add_weeks(1).alias("next_week"), f.last_login().subtract_weeks(2).alias("two_weeks_before")])
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a microsecond is carried over a day and a year: Alice's half second plus 750000 is in the new year, and Bob's minus one is in the old one
+            name="microseconds_added_to_and_subtracted_from_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.last_login().add_microseconds(750000).alias("plus"), f.last_login().subtract_microseconds(1).alias("minus_one"),
+                                        f.last_login().subtract_microseconds(500000).alias("minus_half_a_second")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="the_day_of_the_year_the_day_of_the_week_and_its_name_of_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.last_login().day_of_year().alias("day_of_year"), f.last_login().day_of_week().alias("day_of_week"),
+                                        f.last_login().day_of_week_name().alias("name_of_the_day")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.last_login().most_recent_day_of_week(DayOfWeek.MONDAY).alias("recent_monday"),
+                                        f.last_login().most_recent_day_of_week(DayOfWeek.SUNDAY).alias("recent_sunday"),
+                                        f.last_login().previous_day_of_week(DayOfWeek.SUNDAY).alias("previous_sunday"),
+                                        f.last_login().previous_day_of_week(DayOfWeek.WEDNESDAY).alias("previous_wednesday")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_datetime_column_is_compared_with_a_datetime",
+            query=lambda f: f.find_all([f.id_()], f.last_login() > datetime.datetime(2024, 12, 31, 23, 59, 59)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(name="the_earliest_and_latest_last_login", query=lambda f: f.find_all([f.last_login().min().alias("first"), f.last_login().max().alias("last")])),
     ],
 )
 

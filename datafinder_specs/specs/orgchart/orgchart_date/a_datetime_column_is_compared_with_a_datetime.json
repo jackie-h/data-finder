@@ -1,0 +1,11 @@
+{
+  "name": "a_datetime_column_is_compared_with_a_datetime",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], (f.last_login() > datetime('2024-12-31T23:59:59'))).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_login"},"args":[],"kwargs":{}},"right":{"kind":"datetime","value":"2024-12-31T23:59:59"}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_datetime_column_is_compared_with_a_datetime.csv",
+  "skip": {
+    "graphql": "The GraphQL finder compares a datetime as text, so a fraction of a second is not compared"
+  }
+}

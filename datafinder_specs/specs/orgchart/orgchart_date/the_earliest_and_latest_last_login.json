@@ -1,0 +1,11 @@
+{
+  "name": "the_earliest_and_latest_last_login",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.last_login().min().alias(\"first\"), f.last_login().max().alias(\"last\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_login"},"args":[],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["first"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"last_login"},"args":[],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}},"name":"alias"},"args":["last"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "the_earliest_and_latest_last_login.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no aggregate of a datetime"
+  }
+}

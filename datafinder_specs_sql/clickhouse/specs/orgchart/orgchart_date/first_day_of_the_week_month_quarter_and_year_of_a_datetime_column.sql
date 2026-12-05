@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", CAST(dateTrunc('WEEK', t0.last_login) AS Nullable(Date32)) AS "week", CAST(dateTrunc('MONTH', t0.last_login) AS Nullable(Date32)) AS "month", CAST(dateTrunc('QUARTER', t0.last_login) AS Nullable(Date32)) AS "quarter", CAST(dateTrunc('YEAR', t0.last_login) AS Nullable(Date32)) AS "year" FROM hr.employees AS t0 ORDER BY t0.id ASC NULLS FIRST

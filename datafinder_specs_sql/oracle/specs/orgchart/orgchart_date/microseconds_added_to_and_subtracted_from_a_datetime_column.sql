@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", "t0"."last_login" + INTERVAL '0.750000' SECOND(9) AS "plus", "t0"."last_login" - INTERVAL '0.000001' SECOND(9) AS "minus_one", "t0"."last_login" - INTERVAL '0.500000' SECOND(9) AS "minus_half_a_second" FROM "hr"."employees" "t0" ORDER BY "t0"."id" ASC NULLS FIRST

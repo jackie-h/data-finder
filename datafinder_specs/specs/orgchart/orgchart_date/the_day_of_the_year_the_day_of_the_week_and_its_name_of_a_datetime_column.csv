@@ -1,0 +1,6 @@
+Id,day_of_year,day_of_week,name_of_the_day
+Integer,Integer[0..1],Integer[0..1],String[0..1]
+1,366,2,Tuesday
+2,1,3,Wednesday
+3,70,7,Sunday
+4,,,
