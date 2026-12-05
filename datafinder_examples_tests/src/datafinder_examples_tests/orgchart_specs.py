@@ -718,6 +718,17 @@ EMPLOYEE_LOGIN_FINDER_SPECS = FinderSpec(
             name="an_employee_with_no_login_has_none_of_its_values",
             query=lambda f: f.find_all([f.name(), f.logins().logged_in_at()]).order_by(f.id_().ascending(), f.logins().logged_in_at().ascending()),
         ),
+        # --- A navigation filtered by the value of a property, of each type: a Date and a DateTime (an employee with no match has none) ---
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_datetime",
+            query=lambda f: f.find_all([f.name(), f.logins(loggedInAt=datetime.datetime(2024, 2, 29, 10, 0, 0)).id_().alias("login")])
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_date",
+            # the managers that started on the last day of 2019 are Alice: her reports Bob and Carol have her as their manager
+            query=lambda f: f.find_all([f.name(), f.manager(startDate=datetime.date(2019, 12, 31)).name().alias("manager")]).order_by(f.id_().ascending()),
+        ),
         TestExpectation(
             name="the_employees_who_have_logged_in",
             query=lambda f: f.find_all([f.name()], f.logins().exists()).order_by(f.id_().ascending()),

@@ -1,0 +1,11 @@
+{
+  "name": "a_filter_on_a_decimal_that_the_query_computes",
+  "finder": "FirmSizeFinder",
+  "mapping": "sql_queries_mapping.md",
+  "query_text": "f.find_all([f.id_()], (f.weight() > decimal('0.5')))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"weight"},"args":[],"kwargs":{}},"right":{"kind":"decimal","value":"0.5"}}],"kwargs":{}},
+  "result": "a_filter_on_a_decimal_that_the_query_computes.csv",
+  "skip": {
+    "graphql": "The GraphQL finder does not read a mapping's SQL queries"
+  }
+}

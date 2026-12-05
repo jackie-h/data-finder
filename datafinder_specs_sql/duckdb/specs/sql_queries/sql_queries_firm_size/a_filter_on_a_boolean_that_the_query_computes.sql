@@ -1,0 +1,1 @@
+SELECT t0.firm_id AS "Id" FROM (SELECT t1.firm_id AS "firm_id", t1.headcount AS "headcount", CASE WHEN t1.headcount > 1 THEN TRUE ELSE FALSE END AS "is_large", t1.headcount * 0.5 AS "weight" FROM (SELECT t2.firm_id AS "firm_id", COUNT(*) AS "headcount" FROM org.people AS t2 GROUP BY t2.firm_id) AS t1) AS t0 WHERE t0.is_large = TRUE

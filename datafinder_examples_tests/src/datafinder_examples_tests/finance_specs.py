@@ -57,6 +57,33 @@ ACCOUNT_FINDER_SPECS = FinderSpec(
             name="account_by_id",
             query=lambda f: f.find_all(None, _AT, [f.id_(), f.name()], f.id_().eq(1)),
         ),
+        # A navigation filtered by the value of a Boolean: the account has an unsettled trade (GOOG) and a settled one (AAPL) at this time
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_boolean_true",
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.name(), f.trades(isSettled=True).symbol().alias("settled")]),
+        ),
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_boolean_false",
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.name(), f.trades(isSettled=False).symbol().alias("unsettled")]),
+        ),
+        # The same, by the value of a Decimal (a measure of an account): at this time both accounts are live, Acme Corp and Beta Inc
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_decimal",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT, [f.name()], f.measures(measureValue=decimal.Decimal("0.10")).exists()),
+        ),
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_decimal_of_sixteen_digits",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT, [f.name()], f.measures(measureValue=decimal.Decimal("12345678901234.56")).exists()),
+        ),
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_decimal_that_no_measure_has",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT, [f.name()], f.measures(measureValue=decimal.Decimal("0.11")).exists()),
+        ),
+        TestExpectation(
+            name="a_value_is_read_through_a_navigation_filtered_by_a_decimal",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT,
+                                       [f.name(), f.measures(measureValue=decimal.Decimal("0.20")).business_date().alias("on")]).order_by(f.id_().ascending()),
+        ),
     ],
 )
 

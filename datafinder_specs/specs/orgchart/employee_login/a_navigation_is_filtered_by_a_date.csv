@@ -1,0 +1,6 @@
+Name,manager
+String,String[0..1]
+Alice,
+Bob,Alice
+Carol,Alice
+Dave,
