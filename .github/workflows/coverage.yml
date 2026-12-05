@@ -28,7 +28,7 @@ jobs:
       with:
         python-version: "3.11"
 
-    - name: Set up Java for the Spark tests
+    - name: Set up Java for the Spark integration specs
       uses: actions/setup-java@v4
       with:
         distribution: temurin
@@ -40,7 +40,7 @@ jobs:
     - name: Install the project
       run: uv sync --locked --all-extras --dev
 
-    - name: Run all the tests with coverage, the Oracle and PostgreSQL container specs too
+    - name: Run all the tests with coverage, the Oracle and PostgreSQL integration specs too
       # ``-m ""`` takes off the default filter of pyproject.toml that leaves out the container specs (Docker is on the runner).
       # The sources and the report folder are in [tool.coverage] of pyproject.toml
       run: uv run pytest -m "" --cov --cov-report=term --cov-report=html --cov-report=xml

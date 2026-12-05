@@ -33,7 +33,7 @@ jobs:
       - name: Run tests
         run: uv run pytest
 
-      - name: Run the specs on PostgreSQL and Oracle in containers
+      - name: Run the integration specs on PostgreSQL and Oracle in containers
         run: uv run pytest -m "oracle or postgres" datafinder_oracle datafinder_postgres
 
       - name: Build package
