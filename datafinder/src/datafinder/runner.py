@@ -2,10 +2,10 @@ import datetime
 from typing import Any, Callable, Literal, Mapping, Sequence, Union, overload
 
 from datafinder import Attribute, Operation, DataFrame
-from datafinder.sql_generator import (
+from datafinder.sql_generator import query_sql_to_string, view_sql_to_string
+from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
-    made_distinct, query_sql_to_string, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken,
-    view_sql_to_string, _with_clauses)
+    made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses)
 from datafinder.typed_attributes import typed_attribute
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
