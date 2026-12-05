@@ -31,7 +31,6 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ArithmeticOperator, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, \
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
-    Join,
     TableAliasColumn,
     _apply_join_filters,
     _column_type,
@@ -138,7 +137,7 @@ def _split_milestoned_joins(query: QuerySpecification, asked: Operation, elidabl
 class SQLQueryGenerator:
     _select: list[Alias]
     _from: set[TableAlias]
-    _join: list[Join]
+    _join: list[JoinOperation]
     __table_alias_incr: int
     _where: str
 
@@ -382,7 +381,7 @@ class SQLQueryGenerator:
             self._from.add(self.__table_alias_for_table(self._root_table))
         for join in self._query_joins:  # the query's own joins, always written: the relations are named in the order they are joined
             target = self.__table_alias_for_table(join.target)
-            self._join.append(Join(join.kind, target, self.__condition(join.operation)))
+            self._join.append(JoinOperation(join.name, target, self.__condition(join.operation), join.kind))
 
         for col in cols:
             self.__collect_required_joins(col, required_joins)
@@ -415,7 +414,7 @@ class SQLQueryGenerator:
             self._from.add(self.__table_alias_for_table(source.owner_relation))
         target_alias = self.__table_alias_for_table(join.target, key=key)
         condition, on_filter = self.__step_conditions(node, target_alias)
-        self._join.append(Join(join.kind, target_alias, condition, on_filter))
+        self._join.append(JoinOperation(join.name, target_alias, condition, join.kind, on_filter))
 
     def __step_conditions(self, node: JoinTreeNodeOperation, target_alias: TableAlias) -> tuple[RelationalOperationElement, RelationalOperationElement | None]:
         """What says which rows of the step's table are the step: the join's own condition, and the step's filter and dates (``None`` when it has
@@ -550,7 +549,8 @@ class SQLQueryGenerator:
             joins = []
             for node in ordered[1:]:
                 target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
-                joins.append(Join(node.join.kind, target, *self.__step_conditions(node, target)))
+                condition, on_filter = self.__step_conditions(node, target)
+                joins.append(JoinOperation(node.join.name, target, condition, node.join.kind, on_filter))
         finally:
             self.__correlated = outer
         return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{"".join(map(self.__join_sql, joins))} WHERE {" AND ".join(conditions)})'
@@ -604,9 +604,10 @@ class SQLQueryGenerator:
             return '(' + sql + ')'
         return sql
 
-    def __join_sql(self, j: Join) -> str:
+    def __join_sql(self, j: JoinOperation) -> str:
+        assert isinstance(j.target, TableAlias), f"A join is written against the alias of its relation: {j.target!r}"
         on_filter = sql_condition_to_string(j.filter) if j.filter is not None else ''
-        return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + sql_condition_to_string(j.condition) \
+        return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + sql_condition_to_string(j.operation) \
             + (' AND ' + on_filter if on_filter else '') + ')'
 
     def build_query_string(self) -> str:

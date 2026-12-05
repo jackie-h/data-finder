@@ -25,16 +25,6 @@ class TableAliasColumn(RelationalOperationElement):
         self.table_alias = table_alias
 
 
-class Join:
-    """A join as the query has it: what is joined, how, and the condition and the filter in ON, each resolved, with its columns read under the alias
-    of their table. The filter is the step's own (its milestoning dates and kwargs), which a sub-select carries itself, so then it is ``None``."""
-    def __init__(self, kind: JoinKind, target: TableAlias, condition: RelationalOperationElement, filter: RelationalOperationElement | None = None):
-        self.kind = kind
-        self.target = target
-        self.condition = condition
-        self.filter = filter
-
-
 _OPERATION_LEAVES = (Column, Relation, str, Attribute, ColumnWithJoin, TableAliasColumn)
 
 
