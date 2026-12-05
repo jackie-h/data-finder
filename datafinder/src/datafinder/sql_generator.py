@@ -826,17 +826,21 @@ def select_over(query: QuerySpecification) -> tuple[OrderedQuerySpecification, T
     return build_query_specification(None, None, columns, alias, NoOperation()), alias
 
 
+def _shown_column(query: QuerySpecification, column: RelationalOperationElement):
+    """The column of ``query``'s select list that ``column`` is, or None if the query does not show it."""
+    ref = _column_of(column)
+    for shown in query.columns:
+        element = shown.element if isinstance(shown, Alias) else shown
+        if shown is column or element is column or (ref is not None and _column_of(element) is ref):
+            return shown
+    return None
+
+
 def _own_sorts(query: QuerySpecification, alias: TableAlias, sorts: Sequence[SortOperation]) -> list[SortOperation]:
     """The sorts, which are of the columns ``query`` shows, as a SELECT over it reads them: the columns of ``alias``."""
     result = []
     for sort in sorts:
-        found = None
-        ref = _column_of(sort.column)
-        for shown in query.columns:
-            element = shown.element if isinstance(shown, Alias) else shown
-            if shown is sort.column or element is sort.column or (ref is not None and _column_of(element) is ref):
-                found = shown
-                break
+        found = _shown_column(query, sort.column)
         if found is None:
             names = [_column_name(c) for c in query.columns]
             raise ValueError(f"The rows after a limit or an offset are ordered by the columns of the result: {names} "
@@ -848,12 +852,7 @@ def _own_sorts(query: QuerySpecification, alias: TableAlias, sorts: Sequence[Sor
 
 def _orders_by_what_it_shows(query: OrderedQuerySpecification) -> bool:
     """Whether every sort of the query is of a column it shows, as SELECT DISTINCT ... ORDER BY needs."""
-    for sort in query.order_by:
-        ref = _column_of(sort.column)
-        if not any((shown.element if isinstance(shown, Alias) else shown) is sort.column
-                   or (ref is not None and _column_of(shown.element if isinstance(shown, Alias) else shown) is ref) for shown in query.columns):
-            return False
-    return True
+    return all(_shown_column(query, sort.column) is not None for sort in query.order_by)
 
 
 def made_distinct(query: OrderedQuerySpecification) -> OrderedQuerySpecification:
