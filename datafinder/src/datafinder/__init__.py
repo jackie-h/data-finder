@@ -7,7 +7,7 @@ from .conditional import when
 from .runner import *
 from .sql_generator import to_sql, query_sql_to_string, view_sql_to_string
 from .sql_query_builder import build_query_specification, column_types
-from .sql_strings import sql_for_dialect, register_dialect, SOURCE_DIALECT
+from .sql_strings import sql_for_dialect, SOURCE_DIALECT
 from .runner import FinderResult, exists, convert_inputs_and_select_for_date_range, convert_inputs_and_select_for_processing_range
 from model.relational import DayOfWeek, JoinOperation, WindowFunction, WindowFunctionOperation, WindowSpecification
 from model.view import ViewDefinitionError

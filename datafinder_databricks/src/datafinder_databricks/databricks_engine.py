@@ -4,7 +4,7 @@ import threading
 import time
 from typing import Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
 from model.relational import Relation
@@ -19,14 +19,13 @@ from sqlglot.generators.databricks import DatabricksGenerator
 _log = logging.getLogger(__name__)
 
 
-class _Databricks(Databricks):
+class DatabricksDialect(Databricks):
     """Databricks as sqlglot writes it, changed as Spark is (``spark_sql``): Databricks is Spark."""
 
     class Generator(SparkFixes, DatabricksGenerator):
         TRANSFORMS = spark_transforms(DatabricksGenerator.TRANSFORMS)
 
 
-register_dialect("databricks", _Databricks)
 # how long a timed out query is given to stop after it has been cancelled, before it is left to the server to end
 _CANCEL_GRACE_SECONDS = 10.0
 
@@ -58,7 +57,7 @@ def _to_databricks_sql(business_date: datetime.date | None, processing_datetime:
                          order_by, group_by, limit, validate_sqlglot=False,
                          business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
                          processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, 'databricks')
+    return sql_for_dialect(generic_sql, DatabricksDialect)
 
 
 class DatabricksConnect(QueryRunnerBase):

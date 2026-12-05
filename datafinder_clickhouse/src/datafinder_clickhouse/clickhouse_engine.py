@@ -6,7 +6,7 @@ from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase,
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from datafinder.sql_generator import view_select_to_string
 
-import datafinder_clickhouse.clickhouse_dialect  # noqa: F401  (registers the dialect)
+from datafinder_clickhouse.clickhouse_dialect import ClickHouseDialect
 import numpy as np
 import pandas as pd
 import pyarrow as pa
@@ -40,7 +40,7 @@ def _to_clickhouse_sql(business_date: datetime.date | None, processing_datetime:
                          order_by, group_by, limit, validate_sqlglot=False,
                          business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
                          processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, 'clickhouse')
+    return sql_for_dialect(generic_sql, ClickHouseDialect)
 
 
 def _arrow(query: str, timeout_ms: int, types: Sequence[str] = ()) -> pa.Table:
@@ -95,7 +95,7 @@ class ClickHouseConnect(QueryRunnerBase):
 
     @staticmethod
     def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), 'clickhouse')
+        return sql_for_dialect(view_select_to_string(view), ClickHouseDialect)
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],

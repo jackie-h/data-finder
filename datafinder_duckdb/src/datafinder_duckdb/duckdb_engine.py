@@ -2,6 +2,7 @@ import datetime
 from typing import Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
+from datafinder_duckdb.duckdb_dialect import DuckDBDialect
 from datafinder.sql_generator import view_select_to_string
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
 
@@ -31,11 +32,11 @@ class DuckDbConnect(QueryRunnerBase):
             offset: int | None = None, having=None,
             processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
         query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-        return sql_for_dialect(query, 'duckdb')
+        return sql_for_dialect(query, DuckDBDialect)
 
     @staticmethod
     def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), 'duckdb')
+        return sql_for_dialect(view_select_to_string(view), DuckDBDialect)
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],

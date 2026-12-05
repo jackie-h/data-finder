@@ -1,13 +1,13 @@
 """The SQL string of a query, written from the class form of ``sql_query_builder``: the spelling of operators, literals, dates, intervals and
 functions, an expression written out, and a SQL string written for the dialect of an engine (``sql_for_dialect``)."""
 import decimal
-import importlib
 import re
 import datetime
 from functools import singledispatch
 from typing import Any, Sequence, cast
 import sqlglot
 import sqlglot.errors
+from sqlglot.dialects.dialect import Dialect
 from datafinder.pgvector_dialect import PgVector
 from model.relational import Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
@@ -67,27 +67,11 @@ _PLAIN_IDENTIFIER = re.compile(r'[A-Za-z_][A-Za-z0-9_]*$')
 SOURCE_DIALECT = "postgres"
 
 
-_DIALECTS: dict[str, Any] = {"postgres": PgVector}
-# The module of the engine that registers the dialect of a database, which is imported the first time SQL is written for that dialect, so that
-# a view or a changelog written for Databricks is written as the Databricks engine writes it. An engine that is not installed is not needed.
-_DIALECT_MODULES: dict[str, str] = {"databricks": "datafinder_databricks.databricks_engine", "spark": "datafinder_spark.spark_engine",
-                                    "duckdb": "datafinder_duckdb.duckdb_dialect", "clickhouse": "datafinder_clickhouse.clickhouse_dialect"}
-
-
-def register_dialect(name: str, dialect: Any) -> None:
-    """Have ``sql_for_dialect`` write ``name`` with ``dialect`` (a sqlglot dialect) in place of sqlglot's own, as an engine needs it to."""
-    _DIALECTS[name] = dialect
-
-
-def sql_for_dialect(sql: str, dialect: str, identify: bool = False) -> str:
-    """The generated SQL as ``dialect`` (a sqlglot dialect: ``duckdb``, ``databricks``, ...) spells it. ``identify`` quotes every identifier, for a database
-    that reads a quoted name as it is written and an unquoted one in one case (PostgreSQL's lower, Oracle's upper), as the SQL quotes the names it gives."""
-    if dialect not in _DIALECTS and dialect in _DIALECT_MODULES:
-        try:
-            importlib.import_module(_DIALECT_MODULES[dialect])  # registers the dialect
-        except ImportError:
-            pass  # the engine is not installed: sqlglot's own dialect
-    return sqlglot.transpile(sql, read=PgVector, write=_DIALECTS.get(dialect, dialect), identify=identify)[0]
+def sql_for_dialect(sql: str, dialect: 'str | type[Dialect]', identify: bool = False) -> str:
+    """The generated SQL as ``dialect`` spells it: a sqlglot dialect, by name (``snowflake``) or as the class an engine defines for its database, which is
+    where the fixes of a database are. ``identify`` quotes every identifier, for a database that reads a quoted name as it is written and an unquoted one
+    in one case (PostgreSQL's lower, Oracle's upper), as the SQL quotes the names it gives."""
+    return sqlglot.transpile(sql, read=PgVector, write=dialect, identify=identify)[0]
 
 
 _DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')

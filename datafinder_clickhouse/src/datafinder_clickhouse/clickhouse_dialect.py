@@ -5,7 +5,6 @@ from sqlglot import exp
 from sqlglot.dialects.clickhouse import ClickHouse
 from sqlglot.generators.clickhouse import ClickHouseGenerator
 
-from datafinder import register_dialect
 
 _MICROS = {"DAY": 86_400_000_000, "HOUR": 3_600_000_000, "MINUTE": 60_000_000, "SECOND": 1_000_000}
 _SECONDS = {"DAY": 86_400, "HOUR": 3_600, "MINUTE": 60, "SECOND": 1}
@@ -42,7 +41,7 @@ def _sample(generator, function: str, expression: exp.Expr) -> str:
     return f"if(isNaN({value}), NULL, {value})"
 
 
-class _ClickHouse(ClickHouse):
+class ClickHouseDialect(ClickHouse):
     class Generator(ClickHouseGenerator):
         TYPE_MAPPING = {**ClickHouseGenerator.TYPE_MAPPING, exp.DType.TIMESTAMP: "DateTime64(6)", exp.DType.DATE: "Date32", exp.DType.VECTOR: "Array(Float32)"}
         TRANSFORMS = {**ClickHouseGenerator.TRANSFORMS, exp.DotProduct: lambda self, e: _distance(self, "dotProduct", e),
@@ -127,4 +126,3 @@ class _ClickHouse(ClickHouse):
             return "cume_dist()"
 
 
-register_dialect("clickhouse", _ClickHouse)

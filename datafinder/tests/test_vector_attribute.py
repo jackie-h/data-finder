@@ -6,6 +6,7 @@ import math
 import pytest
 
 from datafinder import sql_for_dialect, to_sql
+from datafinder.pgvector_dialect import PgVector
 from datafinder.typed_attributes import VectorAttribute, typed_attribute
 from model.relational import DoubleFunctionOperation, NoOperation, Table
 
@@ -66,6 +67,6 @@ def test_the_generated_sql_is_pgvectors_and_postgres_writes_it_as_it_is():
     vector = "CAST(ARRAY[1.0, 0.5, 0.0] AS VECTOR(3))"
     assert f"COSINE_DISTANCE(t0.embedding, {vector})" in query and f"L2_DISTANCE(t0.embedding, {vector})" in query \
         and f"INNER_PRODUCT(t0.embedding, {vector})" in query
-    postgres = sql_for_dialect(query, "postgres")
+    postgres = sql_for_dialect(query, PgVector)
     assert f"L2_DISTANCE(t0.embedding, {vector})" in postgres and f"INNER_PRODUCT(t0.embedding, {vector})" in postgres
     assert "EUCLIDEAN_DISTANCE" not in postgres and "DOT_PRODUCT" not in postgres  # not sqlglot's own names for them
