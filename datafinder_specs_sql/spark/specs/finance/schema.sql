@@ -20,12 +20,12 @@ CREATE TABLE ref_data.price (SYM STRING, PRICE DOUBLE, in_z TIMESTAMP, out_z TIM
 
 DROP TABLE IF EXISTS trading.trades
 
-CREATE TABLE trading.trades (sym STRING, price DOUBLE, is_settled BOOLEAN, account_id INT, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
+CREATE TABLE trading.trades (sym STRING, price DOUBLE, is_settled BOOLEAN, account_id INT NOT NULL, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
 
 DROP TABLE IF EXISTS trading.contractualposition
 
-CREATE TABLE trading.contractualposition (DATE DATE, QUANTITY DOUBLE, NPV DOUBLE, ACCOUNT_ID INT, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
+CREATE TABLE trading.contractualposition (DATE DATE, QUANTITY DOUBLE, NPV DOUBLE, ACCOUNT_ID INT NOT NULL, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
 
 DROP TABLE IF EXISTS trading.financialmeasure
 
-CREATE TABLE trading.financialmeasure (DATE DATE, ACCOUNT_ID INT, MEASURE_TYPE STRING, MEASURE_VALUE DECIMAL(18,2), in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
+CREATE TABLE trading.financialmeasure (DATE DATE, ACCOUNT_ID INT NOT NULL, MEASURE_TYPE STRING, MEASURE_VALUE DECIMAL(18,2), in_z TIMESTAMP, out_z TIMESTAMP) USING parquet

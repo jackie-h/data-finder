@@ -11,3 +11,5 @@ class TableData:
     name: str  # as the mapping reads it, with its schema: ``trading.trades``, or ``main.companies`` where the mapping gives none (``main`` is the default schema)
     columns: str  # the definition of the columns: ``id INT, name VARCHAR``
     csv: str | None = None  # the file with its rows (with a header): the absolute path of the CSV in datafinder_specs/specs/data, or of the file a suite's script generated; none for a table with no rows
+    primary_key: tuple[str, ...] = ()  # the columns the schema.sql made ``PRIMARY KEY`` (they are not null as well)
+    not_null: tuple[str, ...] = ()  # the columns it made ``NOT NULL``; ``columns`` has neither constraint

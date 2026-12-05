@@ -14,8 +14,8 @@ CREATE TABLE "ref_data"."desk" ("ID" INT, "NAME" VARCHAR)
 
 CREATE TABLE "ref_data"."price" ("SYM" VARCHAR, "PRICE" DOUBLE PRECISION, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
 
-CREATE TABLE "trading"."trades" ("sym" VARCHAR, "price" DOUBLE PRECISION, "is_settled" BOOLEAN, "account_id" INT, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
+CREATE TABLE "trading"."trades" ("sym" VARCHAR, "price" DOUBLE PRECISION, "is_settled" BOOLEAN, "account_id" INT NOT NULL, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
 
-CREATE TABLE "trading"."contractualposition" ("DATE" DATE, "QUANTITY" DOUBLE PRECISION, "NPV" DOUBLE PRECISION, "ACCOUNT_ID" INT, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
+CREATE TABLE "trading"."contractualposition" ("DATE" DATE, "QUANTITY" DOUBLE PRECISION, "NPV" DOUBLE PRECISION, "ACCOUNT_ID" INT NOT NULL, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
 
-CREATE TABLE "trading"."financialmeasure" ("DATE" DATE, "ACCOUNT_ID" INT, "MEASURE_TYPE" VARCHAR, "MEASURE_VALUE" DECIMAL(18,2), "in_z" TIMESTAMP, "out_z" TIMESTAMP)
+CREATE TABLE "trading"."financialmeasure" ("DATE" DATE, "ACCOUNT_ID" INT NOT NULL, "MEASURE_TYPE" VARCHAR, "MEASURE_VALUE" DECIMAL(18,2), "in_z" TIMESTAMP, "out_z" TIMESTAMP)
