@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, t0.logged_in_at + INTERVAL '0.750000' SECOND AS `plus`, t0.logged_in_at - INTERVAL '0.000001' SECOND AS `minus_one`, t0.logged_in_at - INTERVAL '0.500000' SECOND AS `minus_half_a_second` FROM hr.login_events AS t0 ORDER BY t0.id ASC

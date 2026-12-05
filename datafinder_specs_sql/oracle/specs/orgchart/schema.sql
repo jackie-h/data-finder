@@ -4,4 +4,8 @@ CREATE USER "hr" IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS
 
 BEGIN EXECUTE IMMEDIATE 'DROP TABLE "hr"."employees" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
 
-CREATE TABLE "hr"."employees" ("id" NUMBER(10), "name" VARCHAR2(4000), "manager_id" NUMBER(10), "start_date" DATE, "last_login" TIMESTAMP)
+CREATE TABLE "hr"."employees" ("id" NUMBER(10), "name" VARCHAR2(4000), "manager_id" NUMBER(10), "start_date" DATE)
+
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE "hr"."login_events" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
+
+CREATE TABLE "hr"."login_events" ("id" NUMBER(10), "employee_id" NUMBER(10), "logged_in_at" TIMESTAMP)

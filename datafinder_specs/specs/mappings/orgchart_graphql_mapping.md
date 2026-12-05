@@ -11,7 +11,6 @@
 | id    | id          |
 | name  | name        |
 | startDate | startDate |
-| lastLogin | lastLogin |
 
 #### Association: EmployeeManager
 

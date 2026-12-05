@@ -1,1 +1,0 @@
-SELECT t0.id AS "Id", t0.last_login + INTERVAL 750000 MICROSECOND AS "plus", t0.last_login - INTERVAL 1 MICROSECOND AS "minus_one", t0.last_login - INTERVAL 500000 MICROSECOND AS "minus_half_a_second" FROM hr.employees AS t0 ORDER BY t0.id ASC NULLS FIRST

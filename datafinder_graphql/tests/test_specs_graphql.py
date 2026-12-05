@@ -87,7 +87,7 @@ def _diamond() -> dict[str, GraphQLTable]:
 
 
 def _orgchart() -> dict[str, GraphQLTable]:
-    employees = csv_table("employees.csv", {"id": ("id", int), "name": "name", "startDate": "start_date", "lastLogin": "last_login"},
+    employees = csv_table("employees.csv", {"id": ("id", int), "name": "name", "startDate": "start_date"},
                           internal={"_manager_id": ("manager_id", int)})
     employees.nested = {"manager": NestedVersions("_manager_id", employees.rows)}
     return {"employees": employees}

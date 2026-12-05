@@ -14,10 +14,23 @@
 | name       | VARCHAR |     | Y        | name     |
 | start_date | DATE    |     | Y        | startDate |
 | manager_id | INT     | FK  | Y        | manager  |
-| last_login | TIMESTAMP |   | Y        | lastLogin |
 
 #### Association: EmployeeManager
 
 | Source Column | Target Table | Target Column |
 |---------------|--------------|---------------|
 | manager_id    | employees    | id            |
+
+#### Table: login_events → LoginEvent
+
+| Column       | Type      | Key | Nullable | Property ID |
+|--------------|-----------|-----|----------|-------------|
+| id           | INT       | PK  | N        | id          |
+| employee_id  | INT       | FK  | N        | employee    |
+| logged_in_at | TIMESTAMP |     | N        | loggedInAt  |
+
+#### Association: EmployeeLogin
+
+| Source Column | Target Table | Target Column |
+|---------------|--------------|---------------|
+| employee_id   | employees    | id            |

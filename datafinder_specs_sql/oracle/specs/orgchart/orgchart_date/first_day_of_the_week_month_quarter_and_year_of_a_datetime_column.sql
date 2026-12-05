@@ -1,1 +1,0 @@
-SELECT "t0"."id" AS "Id", TRUNC(CAST(TRUNC("t0"."last_login", 'IW') AS DATE)) AS "week", TRUNC(CAST(TRUNC("t0"."last_login", 'MM') AS DATE)) AS "month", TRUNC(CAST(TRUNC("t0"."last_login", 'Q') AS DATE)) AS "quarter", TRUNC(CAST(TRUNC("t0"."last_login", 'YYYY') AS DATE)) AS "year" FROM "hr"."employees" "t0" ORDER BY "t0"."id" ASC NULLS FIRST
