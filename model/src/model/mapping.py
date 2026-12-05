@@ -25,8 +25,8 @@ class NavigationPropertyMapping(PropertyMapping):
 
 
 class MilestonePropertyMapping:
-    def __init(self):
-        pass
+    pass
+
 
 class ProcessingDateMilestonesPropertyMapping(MilestonePropertyMapping):
     def __init__(self, _in: PropertyMapping, _out: PropertyMapping, processing_infinite_datetime: str | None = None):

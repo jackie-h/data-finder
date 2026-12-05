@@ -60,15 +60,6 @@ class RelationalClassMapping(ClassMapping):
         """What the class is mapped to: the table its properties are columns of, or the query that it is mapped to, whose columns they are."""
         return next((pm.target.table for pm in self.property_mappings if isinstance(pm.target, Column) and pm.target.table is not None), None)
 
-    @property
-    def main_table_alias(self) -> TableAlias | None:
-        """What the class is mapped to, under a name: the query's own alias, or an alias of the table named
-        as the table is. Its ``relation`` is the table or the query."""
-        relation = self.main_relation
-        if relation is None or isinstance(relation, TableAlias):
-            return relation
-        return TableAlias(relation, relation.name)
-
 
 class RelationalUnionMapping(UnionMapping[RelationalClassMapping], RelationalClassMapping):
     """A class that is the union of relational sets: its sets, each a class mapping to a query, and the union of their queries, a query of its own that its
