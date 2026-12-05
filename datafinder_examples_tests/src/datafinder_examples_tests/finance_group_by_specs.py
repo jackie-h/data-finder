@@ -83,9 +83,9 @@ def _account_totals(f):
         total_account=lambda r: r.account).select("total_account", "total")
 
 
-def _dearer_trades(f):
-    """The trades over 350, as a relation of their own: ``dear_account``, ``dear_sym``."""
-    dear = _trades(f).filter(lambda r: r.price > 350.0)
+def _dearer_trades(f, over: float = 350.0):
+    """The trades over a price (350), as a relation of their own: ``dear_account``, ``dear_sym``."""
+    dear = _trades(f).filter(lambda r: r.price > over)
     return dear.extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym")
 
 
@@ -109,6 +109,16 @@ def _accounts_that_have_a_trade_over_350(f, has):
     dearer = _dearer_trades(f)
     kept = accounts.filter(lambda r: exists(dearer, lambda t: t.dear_account == r.total_account) if has
                            else ~exists(dearer, lambda t: t.dear_account == r.total_account))
+    return kept.order_by(kept["total_account"].ascending())
+
+
+def _accounts_with_a_trade_over_350_of_a_symbol_that_has_one_over_450(f):
+    """An EXISTS inside the condition of an EXISTS: each reads a relation of its own, which is a query written with aliases of its own, so the
+    numbers of the aliases show the order in which the relations are written."""
+    accounts = _account_totals(f).select("total_account")
+    dear, dearer = _dearer_trades(f), _dearer_trades(f, 450.0)
+    kept = accounts.filter(lambda r: exists(dear, lambda t: (t.dear_account == r.total_account)
+                                            & exists(dearer, lambda u: u.dear_sym == t.dear_sym)))
     return kept.order_by(kept["total_account"].ascending())
 
 
@@ -233,6 +243,12 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="exists_keeps_the_rows_that_have_a_match",
             query=lambda f: _accounts_that_have_a_trade_over_350(f, True),
+        ),
+        # The trades over 350 are Beta's TSLA (400) and Gamma's GS (500), and the one trade over 450 is GS: the account whose trade over 350 is of a
+        # symbol that has one over 450 is Gamma's.
+        TestExpectation(
+            name="exists_in_the_condition_of_an_exists",
+            query=_accounts_with_a_trade_over_350_of_a_symbol_that_has_one_over_450,
         ),
         TestExpectation(
             name="not_exists_keeps_the_rows_that_have_none",
