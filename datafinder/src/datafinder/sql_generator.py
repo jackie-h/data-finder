@@ -136,7 +136,7 @@ def _split_milestoned_joins(query: QuerySpecification, asked: Operation, elidabl
 
 class SQLQueryGenerator:
     _select: list[Alias]
-    _from: set[TableAlias]
+    _from: list[TableAlias]
     _join: list[JoinOperation]
     __table_alias_incr: int
     _where: str
@@ -144,7 +144,7 @@ class SQLQueryGenerator:
     def __init__(self, first_alias: int = 0):
         self._having = ''
         self._select = []
-        self._from = set()
+        self._from = []
         self._join = []
         self._group_by_parts = []
         self._order_by_parts = []
@@ -378,7 +378,7 @@ class SQLQueryGenerator:
     def select(self, cols: Sequence[RelationalOperationElement]):
         required_joins: dict = {}
         if self._root_table is not None:
-            self._from.add(self.__table_alias_for_table(self._root_table))
+            self.__add_from(self.__table_alias_for_table(self._root_table))
         for join in self._query_joins:  # the query's own joins, always written: the relations are named in the order they are joined
             target = self.__table_alias_for_table(join.target)
             self._join.append(JoinOperation(join.name, target, self.__condition(join.operation), join.kind))
@@ -399,6 +399,11 @@ class SQLQueryGenerator:
         for node in required_joins.values():
             self.__add_join(node)
 
+    def __add_from(self, alias: TableAlias):
+        """The relation a query reads from, once, in the order they are first needed."""
+        if not any(alias is each for each in self._from):
+            self._from.append(alias)
+
     def __add_join(self, node: JoinTreeNodeOperation):
         key = self.__join_target_key(node)
         if id(key) in self.__added_join_ids:
@@ -411,7 +416,7 @@ class SQLQueryGenerator:
         if node.parent is None:
             source = next((c for c in join.columns() if not join.is_target(c)), None)
             assert source is not None, f"Join '{join.name}' reads nothing of what it is joined from"
-            self._from.add(self.__table_alias_for_table(source.owner_relation))
+            self.__add_from(self.__table_alias_for_table(source.owner_relation))
         target_alias = self.__table_alias_for_table(join.target, key=key)
         condition, on_filter = self.__step_conditions(node, target_alias)
         self._join.append(JoinOperation(join.name, target_alias, condition, join.kind, on_filter))
