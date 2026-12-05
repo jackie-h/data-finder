@@ -6,7 +6,7 @@ import pytest
 from datafinder import IntegerAttribute, to_sql
 from datafinder.sql_planner import plan_condition
 from datafinder.sql_query_builder import build_milestoning_filter_operation
-from datafinder.sql_strings import needs_parentheses, sql_condition_to_string
+from datafinder.sql_strings import needs_parentheses, to_sql_string
 from model.relational import Column, Table, LogicalOperation, LogicalOperator, NoOperation
 from model.relational import Table as _OwnerTable
 _OWNER_T = _OwnerTable('t', [])
@@ -29,7 +29,7 @@ class TestNullEndMilestoning:
         dt = datetime.datetime(2024, 6, 1, 12, 0, 0)
         op = build_milestoning_filter_operation(None, dt, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert "IS NULL" not in sql
         assert "out_z" in sql
 
@@ -38,7 +38,7 @@ class TestNullEndMilestoning:
         dt = datetime.datetime(2024, 6, 1, 12, 0, 0)
         op = build_milestoning_filter_operation(None, dt, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert "IS NULL" in sql
         assert "out_z" in sql
 
@@ -47,7 +47,7 @@ class TestNullEndMilestoning:
         dt = datetime.datetime(2024, 6, 1, 12, 0, 0)
         op = build_milestoning_filter_operation(None, dt, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert " OR " in sql
         gt_pos = sql.index("out_z >")
         or_pos = sql.index(" OR ")
@@ -94,7 +94,7 @@ class TestProcessingDateRendering:
     def test_date_on_a_joined_milestoned_table(self):
         op = build_milestoning_filter_operation(None, datetime.date(2017, 6, 11), self._table())
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert "'2017-06-11'" in sql and "00:00:00" not in sql
 
     def test_datetime_attribute_compares_with_a_date(self):
@@ -102,4 +102,4 @@ class TestProcessingDateRendering:
         attr = DTA("start_at", "in_z", "TIMESTAMP", _OWNER_TRADES)
         for op, text in ((attr <= datetime.date(2017, 6, 11), "<="), (attr > datetime.date(2017, 6, 11), ">"),
                          (attr == datetime.date(2017, 6, 11), "=")):
-            assert f" {text} '2017-06-11'" in sql_condition_to_string(plan_condition(op))
+            assert f" {text} '2017-06-11'" in to_sql_string(plan_condition(op))
