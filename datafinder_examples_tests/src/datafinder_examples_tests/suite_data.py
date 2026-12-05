@@ -22,6 +22,7 @@ from datafinder_examples_tests.spec_files import specs_folder
 from datafinder_examples_tests.tables import TableData
 
 _TABLE = re.compile(r"^CREATE TABLE\s+(\S+)\s*\((.*)\)\s*$", re.DOTALL | re.IGNORECASE)
+_CONSTRAINT = re.compile(r"\s+(PRIMARY\s+KEY|NOT\s+NULL)\b", re.IGNORECASE)
 
 
 def statements(suite: str) -> list[str]:
@@ -78,7 +79,13 @@ def tables(suite: str) -> list[TableData]:
         match = _TABLE.match(statement)
         if match is not None:
             name, columns = match.groups()
-            found.append(TableData(name if "." in name else f"main.{name}", columns, _csv(suite, name)))
+            plain, keys, required = [], [], []
+            for part in re.split(r",\s*(?![^()]*\))", columns):  # a column's type can have a comma in it: DECIMAL(18,2)
+                constraints = {" ".join(each.upper().split()) for each in _CONSTRAINT.findall(part)}
+                column = part.split()[0]
+                (keys if "PRIMARY KEY" in constraints else required if "NOT NULL" in constraints else []).append(column)
+                plain.append(_CONSTRAINT.sub("", part).strip())
+            found.append(TableData(name if "." in name else f"main.{name}", ", ".join(plain), _csv(suite, name), tuple(keys), tuple(required)))
     return found
 
 

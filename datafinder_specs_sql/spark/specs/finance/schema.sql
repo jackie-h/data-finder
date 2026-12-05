@@ -4,19 +4,19 @@ CREATE DATABASE IF NOT EXISTS trading
 
 DROP TABLE IF EXISTS ref_data.account_master
 
-CREATE TABLE ref_data.account_master (ID INT, ACCT_NAME STRING, BRANCH_ID INT, DESK_ID INT, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
+CREATE TABLE ref_data.account_master (ID INT NOT NULL, ACCT_NAME STRING, BRANCH_ID INT, DESK_ID INT, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
 
 DROP TABLE IF EXISTS ref_data.branch
 
-CREATE TABLE ref_data.branch (ID INT, CITY STRING) USING parquet
+CREATE TABLE ref_data.branch (ID INT NOT NULL, CITY STRING) USING parquet
 
 DROP TABLE IF EXISTS ref_data.desk
 
-CREATE TABLE ref_data.desk (ID INT, NAME STRING) USING parquet
+CREATE TABLE ref_data.desk (ID INT NOT NULL, NAME STRING) USING parquet
 
 DROP TABLE IF EXISTS ref_data.price
 
-CREATE TABLE ref_data.price (SYM STRING, PRICE DOUBLE, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
+CREATE TABLE ref_data.price (SYM STRING NOT NULL, PRICE DOUBLE, in_z TIMESTAMP, out_z TIMESTAMP) USING parquet
 
 DROP TABLE IF EXISTS trading.trades
 
