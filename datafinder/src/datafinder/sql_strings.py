@@ -4,11 +4,11 @@ import decimal
 import importlib
 import re
 import datetime
-from typing import Any, cast
+from typing import Any, Sequence, cast
 import sqlglot
 import sqlglot.errors
 from datafinder.pgvector_dialect import PgVector
-from model.relational import RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from model.relational import Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
 
@@ -90,7 +90,7 @@ def constant_value_string(op:ConstantOperation) -> str:
     elif isinstance(op, CurrentTimestampOperation):
         return 'CURRENT_TIMESTAMP'
     elif isinstance(op, IntervalConstantOperation):
-        return "INTERVAL '" + format(op.value.total_seconds(), 'f').rstrip('0').rstrip('.') + "' SECOND"
+        return _interval_literal(format(op.value.total_seconds(), 'f').rstrip('0').rstrip('.'), 'SECOND')
     else:
         raise ValueError
 
@@ -129,10 +129,67 @@ def sql_for_dialect(sql: str, dialect: str, identify: bool = False) -> str:
 _DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 
 
+# --- the keywords and the clauses they make: each is written by one of these functions and no other ---------------------------------
+
+
+def _cast(sql: str, sql_type: str) -> str:
+    return f'CAST({sql} AS {sql_type})'
+
+
+def _extract(part: str, sql: str) -> str:
+    return f'EXTRACT({part} FROM {sql})'
+
+
+def _date_trunc(part: str, sql: str) -> str:
+    return f"DATE_TRUNC('{part}', {sql})"
+
+
+def _interval_literal(amount: str, unit: str) -> str:
+    return f"INTERVAL '{amount}' {unit}"
+
+
+def _call(function: str, *arguments: str) -> str:
+    """``function(argument, ...)``."""
+    return function + '(' + ', '.join(arguments) + ')'
+
+
+def _distinct(distinct: bool) -> str:
+    """``DISTINCT `` (it is followed by what is made distinct, a select list or an aggregate's argument), or nothing."""
+    return 'DISTINCT ' if distinct else ''
+
+
+def _as(sql: str, name: str) -> str:
+    """``<sql> AS <name>``: the name of a relation in FROM or JOIN, or the name given to a selected column (which is quoted by the caller)."""
+    return sql + ' AS ' + name
+
+
+def _case(operand: str | None, whens: Sequence[tuple[str, str]], default: str | None) -> str:
+    """``CASE [operand] WHEN <when> THEN <then> ... [ELSE <default>] END``: searched when there is no operand, simple when there is one."""
+    return 'CASE' + (' ' + operand if operand is not None else '') + ''.join(f' WHEN {when} THEN {then}' for when, then in whens) \
+        + (' ELSE ' + default if default is not None else '') + ' END'
+
+
+def _count(argument: str) -> str:
+    return _call('COUNT', argument)
+
+
+def _order_by(items: Sequence[str]) -> str:
+    """``ORDER BY`` and what is ordered by."""
+    return 'ORDER BY ' + ', '.join(items)
+
+
+def _in_string(element: str, values: Sequence[str], negated: bool) -> str:
+    return element + (' NOT IN (' if negated else ' IN (') + ', '.join(values) + ')'
+
+
+def _direction_string(direction: SortDirection) -> str:
+    return 'ASC' if direction == SortDirection.ASC else 'DESC'
+
+
 def _days_between(start: str, end: str) -> str:
     """The days from one date to another, as the DAY of the interval between them: a date minus a date is the number of days in Postgres and DuckDB and an
     interval in Spark, but a difference of two timestamps is an interval in all of them, and ANSI's EXTRACT takes the DAY of an interval."""
-    return f'EXTRACT(DAY FROM (CAST({end} AS TIMESTAMP) - CAST({start} AS TIMESTAMP)))'
+    return _extract('DAY', '(' + _cast(end, 'TIMESTAMP') + ' - ' + _cast(start, 'TIMESTAMP') + ')')
 
 
 def _date_diff_string(unit: DatePart, element: str, other: str) -> str:
@@ -140,20 +197,20 @@ def _date_diff_string(unit: DatePart, element: str, other: str) -> str:
     week, on a Monday, an hour a change of hour), as DuckDB's DATE_DIFF counts them for all but a week, in standard operators and EXTRACT, DATE_TRUNC and CAST, which Postgres and the other
     databases all have, where DATE_DIFF is DuckDB's own."""
     if unit in (DatePart.YEAR, DatePart.MONTH):
-        a, b = f'CAST({element} AS DATE)', f'CAST({other} AS DATE)'
-        years = f'(EXTRACT(YEAR FROM {b}) - EXTRACT(YEAR FROM {a}))'
+        a, b = _cast(element, 'DATE'), _cast(other, 'DATE')
+        years = f'({_extract("YEAR", b)} - {_extract("YEAR", a)})'
         if unit == DatePart.YEAR:
             return years
-        return f'({years} * 12 + EXTRACT(MONTH FROM {b}) - EXTRACT(MONTH FROM {a}))'
+        return f'({years} * 12 + {_extract("MONTH", b)} - {_extract("MONTH", a)})'
     if unit == DatePart.DAY:
-        return _days_between(f'CAST({element} AS DATE)', f'CAST({other} AS DATE)')
+        return _days_between(_cast(element, 'DATE'), _cast(other, 'DATE'))
     if unit == DatePart.WEEK:  # the Mondays between: the days from the Monday of one week to the Monday of the other, in weeks
-        weeks = lambda date: f"CAST(DATE_TRUNC('week', CAST({date} AS DATE)) AS DATE)"  # noqa: E731
-        return f'CAST({_days_between(weeks(element), weeks(other))} / 7 AS BIGINT)'
+        weeks = lambda date: _cast(_date_trunc('week', _cast(date, 'DATE')), 'DATE')  # noqa: E731
+        return _cast(f'{_days_between(weeks(element), weeks(other))} / 7', 'BIGINT')
     if unit in (DatePart.HOUR, DatePart.MINUTE, DatePart.SECOND):
         part, seconds = unit.value.lower(), {DatePart.HOUR: 3600, DatePart.MINUTE: 60, DatePart.SECOND: 1}[unit]
-        return (f"CAST(EXTRACT(EPOCH FROM (DATE_TRUNC('{part}', CAST({other} AS TIMESTAMP)) - "
-                f"DATE_TRUNC('{part}', CAST({element} AS TIMESTAMP)))) / {seconds} AS BIGINT)")
+        between = '(' + _date_trunc(part, _cast(other, 'TIMESTAMP')) + ' - ' + _date_trunc(part, _cast(element, 'TIMESTAMP')) + ')'
+        return _cast(f"{_extract('EPOCH', between)} / {seconds}", 'BIGINT')
     raise ValueError(f"A difference between dates is counted in years, months, weeks, days, hours, minutes or seconds, not {unit.value}")
 
 
@@ -163,15 +220,15 @@ def _interval_string(n: int, unit: DatePart) -> str:
     if unit == DatePart.WEEK:
         n, unit = n * 7, DatePart.DAY
     elif unit == DatePart.MICROSECOND:
-        return "INTERVAL '" + format(decimal.Decimal(n).scaleb(-6), 'f') + "' SECOND"
+        return _interval_literal(format(decimal.Decimal(n).scaleb(-6), 'f'), 'SECOND')
     elif unit in (DatePart.QUARTER, DatePart.ISODOW, DatePart.DOY):
         raise ValueError(f"A length of time is not counted in {unit.value}")
-    return "INTERVAL '" + str(n) + "' " + unit.value
+    return _interval_literal(str(n), unit.value)
 
 
 def _vector_literal(vector: VectorValue) -> str:
     """A vector as pgvector has it: a list of numbers cast to ``VECTOR(n)``."""
-    return 'CAST(ARRAY[' + ', '.join(repr(number) for number in vector.values) + f'] AS VECTOR({len(vector)}))'
+    return _cast('ARRAY[' + ', '.join(repr(number) for number in vector.values) + ']', f'VECTOR({len(vector)})')
 
 
 def _column_reference(alias_name: str, column_name: str) -> str:
@@ -245,12 +302,16 @@ def _sort_suffix(sort: SortOperation) -> str:
     """`` ASC`` or `` DESC`` and where a missing value goes, written every time. The SQL is Postgres, where it is last when ascending and first
     when descending, and each engine it is translated for has its own default, so the sort says it: the same rows come in the same order
     on every engine."""
-    return (' ASC' if sort.direction == SortDirection.ASC else ' DESC') + (' NULLS FIRST' if sort.nulls_first else ' NULLS LAST')
+    return ' ' + _direction_string(sort.direction) + (' NULLS FIRST' if sort.nulls_first else ' NULLS LAST')
 
 
-def _over(window: WindowSpecification | None, default: str = '') -> str:
-    """The OVER clause that follows a function, with a space before it; ``default`` when the function has no window."""
-    return ' ' + _window_spec_to_string(window) if window is not None else default
+def _over(window: WindowSpecification | None, always: bool = False) -> str:
+    """The OVER clause that follows a function, with a space before it: nothing when the function has no window, unless a window function, which is
+    over all the rows (``OVER ()``) when it has none."""
+    if window is None:
+        window = WindowSpecification() if always else None
+    return ' ' + _window_spec_to_string(window) if window is not None else ''
+
 
 
 def _window_spec_to_string(window: WindowSpecification) -> str:
@@ -258,10 +319,7 @@ def _window_spec_to_string(window: WindowSpecification) -> str:
     if window.partition_by:
         parts.append('PARTITION BY ' + ', '.join(sql_operation_to_string(part) for part in window.partition_by))
     if window.order_by:
-        parts.append('ORDER BY ' + ', '.join(
-            sql_operation_to_string(sort.column) + _sort_suffix(sort)
-            for sort in window.order_by
-        ))
+        parts.append(_order_by_string(window.order_by))
     return 'OVER (' + ' '.join(parts) + ')'
 
 
@@ -305,9 +363,9 @@ def sql_condition_to_string(op: RelationalOperationElement) -> str:
     if isinstance(op, NoOperation):
         return ''
     elif isinstance(op, InOperation):
-        return _in_operand_string(op.element) + ' IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
+        return _in_string(_in_operand_string(op.element), [constant_value_string(v) for v in op.values], negated=False)
     elif isinstance(op, NotInOperation):
-        return _in_operand_string(op.element) + ' NOT IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
+        return _in_string(_in_operand_string(op.element), [constant_value_string(v) for v in op.values], negated=True)
     elif isinstance(op, NotOperation):
         return 'NOT (' + sql_condition_to_string(op.element) + ')'
     elif isinstance(op, IsNotNullOperation):
@@ -334,7 +392,7 @@ def sql_condition_to_string(op: RelationalOperationElement) -> str:
         return constant_value_string(op)
     elif isinstance(op, RelationExistsOperation):
         assert isinstance(op.relation, TableAlias), f"An EXISTS is written once the relation it reads is an alias: {op.relation!r}"
-        return 'EXISTS (SELECT 1 FROM ' + relation_string(op.relation) + ' AS ' + op.relation.name + ' WHERE ' + sql_condition_to_string(op.condition) + ')'
+        return 'EXISTS (' + _select_string('1', op.relation, [], sql_condition_to_string(op.condition)) + ')'
     elif _is_condition(op):
         raise TypeError(f"A condition is written once its columns and joins are resolved: {op!r}")
     else:
@@ -345,23 +403,18 @@ def _case_string(case: CaseOperation) -> str:
     """The CASE, its condition resolved: constants in its branches are written as they are in a comparison."""
     def branch(value: RelationalOperationElement) -> str:
         return constant_value_string(value) if isinstance(value, ConstantOperation) else sql_operation_to_string(value)
-    sql = 'CASE WHEN ' + sql_condition_to_string(case.condition) + ' THEN ' + branch(case.then)
-    if case.default is not None:
-        sql += ' ELSE ' + branch(case.default)
-    return sql + ' END'
+    return _case(None, [(sql_condition_to_string(case.condition), branch(case.then))], branch(case.default) if case.default is not None else None)
 
 
 def sql_operation_to_string(operation: RelationalOperationElement) -> str:
     if isinstance(operation, TableAliasColumn):
         return table_alias_column_string(operation)
     elif isinstance(operation, AggregateOperation) and operation.operator == AggregateOperator.COUNT_DISTINCT:
-        return 'COUNT(DISTINCT ' + sql_operation_to_string(operation.element) + ')'
+        return _count(_distinct(True) + sql_operation_to_string(operation.element))
     elif isinstance(operation, AggregateOperation) and operation.operator == AggregateOperator.STRING_AGG:
         sql = 'STRING_AGG(' + sql_operation_to_string(operation.element) + ", '" + (operation.separator or '').replace("'", "''") + "'"
         if operation.order_by:
-            sql += ' ORDER BY ' + ', '.join(
-                sql_operation_to_string(s.column) + _sort_suffix(s)
-                for s in operation.order_by)
+            sql += ' ' + _order_by_string(operation.order_by)
         sql += ')'
         return sql + _over(operation.window)
     elif isinstance(operation, AggregateOperation) and operation.operator in (AggregateOperator.PERCENTILE_CONT, AggregateOperator.PERCENTILE_DISC):
@@ -369,13 +422,13 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         # percentile interpolates, so it takes the values as floating point
         values = sql_operation_to_string(operation.element)
         if operation.operator == AggregateOperator.PERCENTILE_CONT:
-            values = f'CAST({values} AS DOUBLE PRECISION)'
+            values = _cast(values, 'DOUBLE PRECISION')
         function = 'PERCENTILE_CONT' if operation.operator == AggregateOperator.PERCENTILE_CONT else 'PERCENTILE_DISC'
-        return f"{function}({operation.fraction!r}) WITHIN GROUP (ORDER BY {values} {'DESC' if operation.from_largest else 'ASC'})"
+        direction = _direction_string(SortDirection.DESC if operation.from_largest else SortDirection.ASC)
+        return f"{_call(function, repr(operation.fraction))} WITHIN GROUP ({_order_by([f'{values} {direction}'])})"
     elif isinstance(operation, AggregateOperation):
         fn = _AGGREGATE_SQL_NAMES.get(operation.operator, operation.operator.name)
-        sql = fn + '(' + sql_operation_to_string(operation.element) + ')'
-        return sql + _over(operation.window)
+        return _call(fn, sql_operation_to_string(operation.element)) + _over(operation.window)
     elif isinstance(operation, WindowFunctionOperation):
         fn = _WINDOW_SQL_NAMES[operation.function]
         parts = []
@@ -384,34 +437,33 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         if operation.second_arg is not None:
             parts.append(str(operation.second_arg))
         parts.extend(_extra_arg_sql(arg) for arg in operation.extra_args)
-        sql = fn + '(' + ', '.join(parts) + ')'
-        return sql + _over(operation.window, ' OVER ()')
+        return _call(fn, *parts) + _over(operation.window, always=True)
     elif isinstance(operation, ScalarFunctionOperation) and operation.function == ScalarFunction.DAY_NAME:
         # the name of the day is spelled out, as there is no standard function for it
-        whens = ' '.join(f"WHEN {number} THEN '{name}'" for number, name in enumerate(_DAY_NAMES, 1))
-        return f'CASE EXTRACT(ISODOW FROM {sql_operation_to_string(operation.element)}) {whens} END'
+        return _case(_extract('ISODOW', sql_operation_to_string(operation.element)),
+                     [(str(number), f"'{name}'") for number, name in enumerate(_DAY_NAMES, 1)], None)
     elif isinstance(operation, ScalarFunctionOperation):
         fn = _SCALAR_SQL_NAMES[operation.function]
         parts = [sql_operation_to_string(operation.element)]
         if operation.second_arg is not None:
             parts.append(str(operation.second_arg))
         parts.extend(_extra_arg_sql(arg) for arg in operation.extra_args)
-        sql = fn + '(' + ', '.join(parts) + ')'
-        return f'CAST({sql} AS {operation.cast})' if operation.cast else sql
+        sql = _call(fn, *parts)
+        return _cast(sql, operation.cast) if operation.cast else sql
     elif isinstance(operation, DateExtractOperation):
-        return 'EXTRACT(' + operation.part.value + ' FROM ' + sql_operation_to_string(operation.element) + ')'
+        return _extract(operation.part.value, sql_operation_to_string(operation.element))
     elif isinstance(operation, RecentDayOfWeekOperation):
-        date = 'CAST(' + sql_operation_to_string(operation.element) + ' AS DATE)'
+        date = _cast(sql_operation_to_string(operation.element), 'DATE')
         # the days back to that day of the week: 0 to 6 on or before the date, 1 to 7 before it
-        back = f'((EXTRACT(ISODOW FROM {date}) - {operation.day.value} + {7 if operation.inclusive else 6}) % 7' + ('' if operation.inclusive else ' + 1') + ')'
-        return f'({date} - CAST({back} AS INTEGER))'
+        back = f'(({_extract("ISODOW", date)} - {operation.day.value} + {7 if operation.inclusive else 6}) % 7' + ('' if operation.inclusive else ' + 1') + ')'
+        return f'({date} - {_cast(back, "INTEGER")})'
     elif isinstance(operation, DateTruncOperation):
-        return "CAST(DATE_TRUNC('" + operation.part.value.lower() + "', " + sql_operation_to_string(operation.element) + ') AS DATE)'
+        return _cast(_date_trunc(operation.part.value.lower(), sql_operation_to_string(operation.element)), 'DATE')
     elif isinstance(operation, DateArithmeticOperation):
-        op = '+' if operation.is_add else '-'
+        op = (ArithmeticOperator.ADD if operation.is_add else ArithmeticOperator.SUBTRACT).value
         moved = sql_operation_to_string(operation.element) + ' ' + op + ' ' + _interval_string(operation.n, operation.unit)
         if _column_type(operation.element).upper() == 'DATE':
-            return f'CAST({moved} AS DATE)'  # a date moved by days, months or years is a date: DuckDB and Postgres make it a timestamp at midnight
+            return _cast(moved, 'DATE')  # a date moved by days, months or years is a date: DuckDB and Postgres make it a timestamp at midnight
         return moved
     elif isinstance(operation, DateDiffOperation):
         if isinstance(operation.other, RelationalOperationElement):
@@ -422,13 +474,13 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
             other_sql = sql_format_date(operation.other)
         return _date_diff_string(operation.unit, sql_operation_to_string(operation.element), other_sql)
     elif isinstance(operation, CountAllOperation):
-        return 'COUNT(*)'
+        return _count('*')
     elif isinstance(operation, ConstantOperation):
         return _selected_constant_string(operation)
     elif isinstance(operation, ConcatOperation):
         return ' || '.join(_operand_string(part) for part in operation.parts)
     elif isinstance(operation, IntervalOperation):  # the datetimes are typed, as a select list's constants are
-        return sql_operation_to_string(operation.left) + ' - ' + sql_operation_to_string(operation.right)
+        return sql_operation_to_string(operation.left) + f' {ArithmeticOperator.SUBTRACT.value} ' + sql_operation_to_string(operation.right)
     elif isinstance(operation, ArithmeticOperation):
         left = _operand_string(operation.left)
         right = _operand_string(operation.right)
@@ -445,7 +497,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
     elif _is_condition(operation):  # a condition in an expression, or selected as a column
         return sql_condition_to_string(operation)
     elif isinstance(operation, Alias):
-        return sql_operation_to_string(operation.element) + ' AS "' + operation.name + '"'
+        return _as(sql_operation_to_string(operation.element), '"' + operation.name + '"')
     else:
         raise TypeError(operation)
 
@@ -486,12 +538,17 @@ def _union_side_string(side: QueryExpression) -> str:
     return sql
 
 
-def join_string(join: JoinOperation, relation_sql: str) -> str:
+def _aliased_relation(alias: TableAlias) -> str:
+    """``<relation> AS t1``: what follows FROM or JOIN, or an EXISTS reads."""
+    return _as(relation_string(alias), alias.name)
+
+
+def join_string(join: JoinOperation) -> str:
     """``LEFT OUTER JOIN <relation> AS t1 ON (<condition> [AND <filter>])``, for a join whose target is an alias and whose condition is resolved."""
     assert isinstance(join.target, TableAlias), f"A join is written against the alias of its relation: {join.target!r}"
-    on_filter = sql_condition_to_string(join.filter) if join.filter is not None else ''
-    return _join_word(join.kind) + relation_sql + ' AS ' + join.target.name + ' ON (' + sql_condition_to_string(join.operation) \
-        + (' AND ' + on_filter if on_filter else '') + ')'
+    condition = join.operation if join.filter is None or isinstance(join.filter, NoOperation) \
+        else LogicalOperation(cast(Operation, join.operation), LogicalOperator.AND, join.filter)
+    return _join_word(join.kind) + _aliased_relation(join.target) + ' ON (' + sql_condition_to_string(condition) + ')'
 
 
 def _sort_string(sort: SortOperation) -> str:
@@ -502,18 +559,25 @@ def _sort_string(sort: SortOperation) -> str:
     return sql_operation_to_string(sort.column) + _sort_suffix(sort)
 
 
+def _order_by_string(sorts: Sequence[SortOperation]) -> str:
+    """``ORDER BY`` and the sorts: of a query, of a window and of an aggregate's values."""
+    return _order_by([_sort_string(sort) for sort in sorts])
+
+
+def _select_string(columns: str, table: TableAlias | None, joins: Sequence[JoinOperation], where: str, distinct: bool = False) -> str:
+    """``SELECT [DISTINCT] <columns> FROM <table> AS t0 [<joins>] [WHERE <where>]``: the part of a query that an EXISTS has too."""
+    sql = 'SELECT ' + _distinct(distinct) + columns + ' FROM ' + (_aliased_relation(table) if table is not None else '')
+    sql += ''.join(join_string(join) for join in joins)
+    return sql + (' WHERE ' + where if where else '')
+
+
 def query_to_string(query: QuerySpecification) -> str:
     """A query as SQL. The query is resolved: its columns, filter, grouping, having and sorts are expressions whose columns are ``TableAliasColumn``s
     (each read under the alias of its table), its ``table`` and the targets of its ``joins`` are aliases, and a relation that is not a table is a query
     or a union that is resolved the same way. ``plan_query`` (``sql_planner``) resolves a query that a finder asked for into such a query."""
-    ordered = isinstance(query, OrderedQuerySpecification)
     assert query.table is None or isinstance(query.table, TableAlias), f"A resolved query reads from an alias: {query.table!r}"
-    sql = ('SELECT DISTINCT ' if query.distinct else 'SELECT ') + ','.join(sql_operation_to_string(column) for column in query.columns)
-    sql += ' FROM ' + (relation_string(query.table) + ' AS ' + query.table.name if query.table is not None else '')
-    sql += ''.join(join_string(join, relation_string(cast(TableAlias, join.target))) for join in query.joins)
-    where = sql_condition_to_string(query.filter)
-    if where:
-        sql += ' WHERE ' + where
+    sql = _select_string(','.join(sql_operation_to_string(column) for column in query.columns), query.table, query.joins,
+                         sql_condition_to_string(query.filter), query.distinct)
     if query.group_by:
         sql += ' GROUP BY ' + ', '.join(sql_operation_to_string(group) for group in query.group_by)
     having = sql_condition_to_string(query.having) if query.having is not None else ''
@@ -521,7 +585,7 @@ def query_to_string(query: QuerySpecification) -> str:
         sql += ' HAVING ' + having
     if isinstance(query, OrderedQuerySpecification):
         if query.order_by:
-            sql += ' ORDER BY ' + ', '.join(_sort_string(sort) for sort in query.order_by)
+            sql += ' ' + _order_by_string(query.order_by)
         if query.limit is not None:
             sql += ' LIMIT ' + str(query.limit)
         if query.offset is not None:

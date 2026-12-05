@@ -52,7 +52,6 @@ from datafinder.sql_query_builder import (
 )
 from datafinder.sql_strings import (
     relation_string,
-    join_string,
     query_to_string,
     sql_condition_to_string,
     SOURCE_DIALECT,
