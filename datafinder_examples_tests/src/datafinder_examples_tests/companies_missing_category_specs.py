@@ -202,13 +202,24 @@ COMPANIES_MISSING_CATEGORY_WINDOW_SPECS = FinderSpec(
                 f.id_().rank(method="dense", order_by=[f.category().ascending(nulls="first")]).alias("dense_rank"),
             ]).order_by(f.id_().ascending()),
         ),
-        # the ``ascending`` of rank is accepted as pandas has it, and does not change the order: that is the window's
+        # with no order_by, rank, qcut and shift order by the column itself: smallest first, or largest first with ascending=False
         TestExpectation(
-            name="rank_ascending_false_is_not_a_descending_order_but_the_window_is",
+            name="rank_with_no_order_ranks_by_the_column_and_ascending_false_ranks_from_the_largest",
             query=lambda f: f.find_all([
                 f.id_(),
-                f.id_().rank(ascending=False, order_by=[f.id_().ascending()]).alias("asked_descending"),
-                f.id_().rank(order_by=[f.id_().descending()]).alias("window_descending"),
+                f.id_().rank().alias("id_up"),
+                f.id_().rank(ascending=False).alias("id_down"),
+                f.category().rank().alias("category_up"),
+                f.category().rank(ascending=False).alias("category_down"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="qcut_and_shift_with_no_order_go_by_the_column",
+            query=lambda f: f.find_all([
+                f.id_(),
+                f.id_().qcut(2).alias("half"),
+                f.id_().shift(1).alias("id_before"),
+                f.name().shift(1).alias("name_before"),
             ]).order_by(f.id_().ascending()),
         ),
         # --- a window function given its window afterwards: .over() on a rank and on a shift ---

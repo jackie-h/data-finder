@@ -5,7 +5,7 @@ import itertools
 import re
 import datetime
 from functools import reduce
-from typing import Any, Callable, Iterable, Sequence
+from typing import Any, Callable, Iterable, Sequence, cast
 
 import sqlglot
 import sqlglot.errors
@@ -236,10 +236,7 @@ def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict
         else:
             const = StringConstantOperation(str(value))
         ops.append(ComparisonOperation(col, ComparisonOperator.EQUAL, const))
-    result = ops[0]
-    for op in ops[1:]:
-        result = LogicalOperation(result, LogicalOperator.AND, op)
-    return result
+    return cast(Operation, _and_all(ops))
 
 
 def collect_required_joins(op: RelationalOperationElement | None, required_joins: dict,
@@ -374,10 +371,8 @@ def _apply_join_filters(query: QuerySpecification,
         milestoned = milestoning_condition(node)
         if milestoned is not None:
             parts.append(milestoned)
-        if parts:
-            combined = parts[0]
-            for part in parts[1:]:
-                combined = LogicalOperation(combined, LogicalOperator.AND, part)
+        combined = _and_all(parts)
+        if combined is not None:
             query.join_filters[id(node)] = combined
 
 
@@ -831,17 +826,21 @@ def select_over(query: QuerySpecification) -> tuple[OrderedQuerySpecification, T
     return build_query_specification(None, None, columns, alias, NoOperation()), alias
 
 
+def _shown_column(query: QuerySpecification, column: RelationalOperationElement):
+    """The column of ``query``'s select list that ``column`` is, or None if the query does not show it."""
+    ref = _column_of(column)
+    for shown in query.columns:
+        element = shown.element if isinstance(shown, Alias) else shown
+        if shown is column or element is column or (ref is not None and _column_of(element) is ref):
+            return shown
+    return None
+
+
 def _own_sorts(query: QuerySpecification, alias: TableAlias, sorts: Sequence[SortOperation]) -> list[SortOperation]:
     """The sorts, which are of the columns ``query`` shows, as a SELECT over it reads them: the columns of ``alias``."""
     result = []
     for sort in sorts:
-        found = None
-        ref = _column_of(sort.column)
-        for shown in query.columns:
-            element = shown.element if isinstance(shown, Alias) else shown
-            if shown is sort.column or element is sort.column or (ref is not None and _column_of(element) is ref):
-                found = shown
-                break
+        found = _shown_column(query, sort.column)
         if found is None:
             names = [_column_name(c) for c in query.columns]
             raise ValueError(f"The rows after a limit or an offset are ordered by the columns of the result: {names} "
@@ -853,12 +852,7 @@ def _own_sorts(query: QuerySpecification, alias: TableAlias, sorts: Sequence[Sor
 
 def _orders_by_what_it_shows(query: OrderedQuerySpecification) -> bool:
     """Whether every sort of the query is of a column it shows, as SELECT DISTINCT ... ORDER BY needs."""
-    for sort in query.order_by:
-        ref = _column_of(sort.column)
-        if not any((shown.element if isinstance(shown, Alias) else shown) is sort.column
-                   or (ref is not None and _column_of(shown.element if isinstance(shown, Alias) else shown) is ref) for shown in query.columns):
-            return False
-    return True
+    return all(_shown_column(query, sort.column) is not None for sort in query.order_by)
 
 
 def made_distinct(query: OrderedQuerySpecification) -> OrderedQuerySpecification:
@@ -1122,6 +1116,11 @@ def _sort_suffix(sort: SortOperation) -> str:
     return (' ASC' if sort.direction == SortDirection.ASC else ' DESC') + (' NULLS FIRST' if sort.nulls_first else ' NULLS LAST')
 
 
+def _over(window: WindowSpecification | None, default: str = '') -> str:
+    """The OVER clause that follows a function, with a space before it; ``default`` when the function has no window."""
+    return ' ' + _window_spec_to_string(window) if window is not None else default
+
+
 def _window_spec_to_string(window: WindowSpecification) -> str:
     parts = []
     if window.partition_by:
@@ -1241,9 +1240,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
                 sql_operation_to_string(s.column) + _sort_suffix(s)
                 for s in operation.order_by)
         sql += ')'
-        if operation.window is not None:
-            sql += ' ' + _window_spec_to_string(operation.window)
-        return sql
+        return sql + _over(operation.window)
     elif isinstance(operation, AggregateOperation) and operation.operator in (AggregateOperator.PERCENTILE_CONT, AggregateOperator.PERCENTILE_DISC):
         # ANSI's ordered-set aggregate: the fraction is the argument, and the values it is taken from are ordered in the group. A continuous
         # percentile interpolates, so it takes the values as floating point
@@ -1255,9 +1252,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
     elif isinstance(operation, AggregateOperation):
         fn = _AGGREGATE_SQL_NAMES.get(operation.operator, operation.operator.name)
         sql = fn + '(' + sql_operation_to_string(operation.element) + ')'
-        if operation.window is not None:
-            sql += ' ' + _window_spec_to_string(operation.window)
-        return sql
+        return sql + _over(operation.window)
     elif isinstance(operation, WindowFunctionOperation):
         fn = _WINDOW_SQL_NAMES[operation.function]
         parts = []
@@ -1265,11 +1260,9 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
             parts.append(sql_operation_to_string(operation.element))
         if operation.second_arg is not None:
             parts.append(str(operation.second_arg))
-        for arg in operation.extra_args:
-            parts.append(sql_string_literal(arg) if isinstance(arg, str) else str(arg))
+        parts.extend(_extra_arg_sql(arg) for arg in operation.extra_args)
         sql = fn + '(' + ', '.join(parts) + ')'
-        sql += ' ' + _window_spec_to_string(operation.window) if operation.window is not None else ' OVER ()'
-        return sql
+        return sql + _over(operation.window, ' OVER ()')
     elif isinstance(operation, ScalarFunctionOperation) and operation.function == ScalarFunction.DAY_NAME:
         # the name of the day is spelled out, as there is no standard function for it
         whens = ' '.join(f"WHEN {number} THEN '{name}'" for number, name in enumerate(_DAY_NAMES, 1))
@@ -1279,8 +1272,7 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         parts = [sql_operation_to_string(operation.element)]
         if operation.second_arg is not None:
             parts.append(str(operation.second_arg))
-        for arg in operation.extra_args:
-            parts.append(sql_string_literal(arg) if isinstance(arg, str) else _vector_literal(arg) if isinstance(arg, VectorValue) else str(arg))
+        parts.extend(_extra_arg_sql(arg) for arg in operation.extra_args)
         sql = fn + '(' + ', '.join(parts) + ')'
         return f'CAST({sql} AS {operation.cast})' if operation.cast else sql
     elif isinstance(operation, DateExtractOperation):
@@ -1331,6 +1323,13 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
 
 _NAMEABLE = (ArithmeticOperation, ConcatOperation, AggregateOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation,
              DateArithmeticOperation, DateDiffOperation, WindowFunctionOperation)
+
+
+def _extra_arg_sql(arg) -> str:
+    """An extra argument of a function, written as a literal: a string quoted, a vector as the engine's vector literal, a number as it is."""
+    if isinstance(arg, str):
+        return sql_string_literal(arg)
+    return _vector_literal(arg) if isinstance(arg, VectorValue) else str(arg)
 
 
 def display_alias(col: RelationalOperationElement) -> str:
@@ -1842,14 +1841,13 @@ class SQLQueryGenerator:
             value = sql_operation_to_string(self.__rewrite_operation(aggregate))
             first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
             conditions = [part for part in self.__step_conditions(top, first) if part]
-            joins = ''
+            joins = []
             for node in ordered[1:]:
                 target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
-                on = " AND ".join(part for part in self.__step_conditions(node, target) if part)
-                joins += f' {_JOIN_WORDS[node.join.kind]} JOIN {self.__relation_sql(target)} AS {target.name} ON ({on})'
+                joins.append(Join(node.join.kind, target, *self.__step_conditions(node, target)))
         finally:
             self.__correlated = outer
-        return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{joins} WHERE {" AND ".join(conditions)})'
+        return f'(SELECT {value} FROM {self.__relation_sql(first)} AS {first.name}{"".join(map(self.__join_sql, joins))} WHERE {" AND ".join(conditions)})'
 
     def __table_alias_for_table(self, table: Relation, key=None) -> TableAlias:
         if not isinstance(table, NamedRelation):
@@ -1900,12 +1898,12 @@ class SQLQueryGenerator:
             return '(' + sql + ')'
         return sql
 
-    def build_query_string(self) -> str:
-        def join_sql(j: Join) -> str:
-            return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + j.condition \
-                + (' AND ' + j.filter_sql if j.filter_sql else '') + ')'
+    def __join_sql(self, j: Join) -> str:
+        return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + j.condition \
+            + (' AND ' + j.filter_sql if j.filter_sql else '') + ')'
 
-        joins = map(join_sql, self._join)
+    def build_query_string(self) -> str:
+        joins = map(self.__join_sql, self._join)
         from_sql = ','.join(map(lambda ta: self.__relation_sql(ta) + ' AS ' + ta.name, self._from))
         return ('SELECT DISTINCT ' if self._distinct else 'SELECT ') + ','.join(map(lambda ca: sql_operation_to_string(ca), self._select)) \
             + ' FROM ' + from_sql \
@@ -1978,13 +1976,6 @@ def _as_of_root_column(column: Column) -> Column:
     return Column(column.name, column.type, _table_of(column))
 
 
-def _as_of_and(ops: list):
-    result = ops[0]
-    for op in ops[1:]:
-        result = LogicalOperation(result, LogicalOperator.AND, op)
-    return result
-
-
 def _as_of_interval_contains(start: Column, end: Column, point: Column, infinite_datetime: str | None,
                              node: JoinTreeNodeOperation):
     """``start <= point AND end > point`` (or ``end IS NULL`` when open ends are NULL)."""
@@ -2052,7 +2043,7 @@ def build_as_of_join_condition(root_table: Table, node: JoinTreeNodeOperation) -
         else:
             conditions.append(_as_of_interval_contains(child.business_date_from_column, child.business_date_to_column,
                                                        _as_of_root_column(point), child.business_infinite_datetime, node))
-    return _as_of_and(conditions) if conditions else None
+    return _and_all(conditions)
 
 
 def check_view_joins(view: View) -> None:
