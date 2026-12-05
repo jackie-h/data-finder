@@ -1,0 +1,1 @@
+SELECT ROUND(CAST(5 AS DECIMAL), -1) AS "five", ROUND(CAST(15 AS DECIMAL), -1) AS "fifteen", ROUND(CAST(14 AS DECIMAL), -1) AS "fourteen", ROUND(CAST(-5 AS DECIMAL), -1) AS "minus_five", ROUND(CAST(-15 AS DECIMAL), -1) AS "minus_fifteen" FROM "hr"."employees" AS "t0" WHERE "t0"."id" = 1

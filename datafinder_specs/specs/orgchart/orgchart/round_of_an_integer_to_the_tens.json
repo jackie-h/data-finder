@@ -1,0 +1,11 @@
+{
+  "name": "round_of_an_integer_to_the_tens",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([constant(5).round(-1).alias(\"five\"), constant(15).round(-1).alias(\"fifteen\"), constant(14).round(-1).alias(\"fourteen\"), constant(-5).round(-1).alias(\"minus_five\"), constant(-15).round(-1).alias(\"minus_fifteen\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[5],"kwargs":{}},"name":"round"},"args":[-1],"kwargs":{}},"name":"alias"},"args":["five"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[15],"kwargs":{}},"name":"round"},"args":[-1],"kwargs":{}},"name":"alias"},"args":["fifteen"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[14],"kwargs":{}},"name":"round"},"args":[-1],"kwargs":{}},"name":"alias"},"args":["fourteen"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-5],"kwargs":{}},"name":"round"},"args":[-1],"kwargs":{}},"name":"alias"},"args":["minus_five"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-15],"kwargs":{}},"name":"round"},"args":[-1],"kwargs":{}},"name":"alias"},"args":["minus_fifteen"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "round_of_an_integer_to_the_tens.csv",
+  "skip": {
+    "graphql": "The GraphQL engine does not compute a function of a constant"
+  }
+}

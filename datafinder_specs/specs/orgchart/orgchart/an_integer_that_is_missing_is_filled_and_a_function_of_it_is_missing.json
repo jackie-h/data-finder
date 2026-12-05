@@ -1,0 +1,11 @@
+{
+  "name": "an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.name(), f.manager().id_().alias(\"manager\"), f.manager().id_().fill_null(0).alias(\"filled\"), (f.manager().id_() + 1).alias(\"next\"), f.manager().id_().abs().alias(\"abs\")]).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"manager"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["manager"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"manager"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"fill_null"},"args":[0],"kwargs":{}},"name":"alias"},"args":["filled"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"manager"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"right":1},"name":"alias"},"args":["next"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"manager"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"abs"},"args":[],"kwargs":{}},"name":"alias"},"args":["abs"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing.csv",
+  "skip": {
+    "graphql": "The GraphQL engine does not compute an arithmetic column"
+  }
+}
