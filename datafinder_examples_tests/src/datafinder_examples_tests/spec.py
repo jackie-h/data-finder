@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import decimal
 import math
 import os
 from dataclasses import dataclass, field
@@ -31,8 +32,10 @@ def _assert_rows_close(actual: np.ndarray, expected: np.ndarray, name: str) -> N
     assert actual.shape == expected.shape, f"[{name}] Result shape mismatch: {actual.shape} actual, {expected.shape} expected"
     for index in np.ndindex(actual.shape):
         a, e = actual[index], expected[index]
-        if isinstance(a, float) and isinstance(e, float):
-            assert math.isclose(a, e, rel_tol=1e-9, abs_tol=1e-9), f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
+        numbers = (float, decimal.Decimal)
+        if isinstance(a, numbers) and isinstance(e, numbers) and (isinstance(a, float) or isinstance(e, float)):
+            # an engine gives a decimal where another gives a double (the square root of a decimal): they are equal when they agree to 1e-9
+            assert math.isclose(float(a), float(e), rel_tol=1e-9, abs_tol=1e-9), f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
         else:
             assert a == e, f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
 

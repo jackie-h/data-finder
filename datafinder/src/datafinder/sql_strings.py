@@ -264,9 +264,20 @@ def _date_constant(node: DateConstantOperation | DateTimeConstantOperation, as_o
 
 @to_sql_string.register(IntegerConstantOperation)
 @to_sql_string.register(FloatConstantOperation)
-@to_sql_string.register(DecimalConstantOperation)
-def _number_constant(node: IntegerConstantOperation | FloatConstantOperation | DecimalConstantOperation, as_operand: bool = False) -> str:
+def _number_constant(node: IntegerConstantOperation | FloatConstantOperation, as_operand: bool = False) -> str:
     return str(node.value)
+
+
+@to_sql_string.register(DecimalConstantOperation)
+def _decimal_constant(node: DecimalConstantOperation, as_operand: bool = False) -> str:
+    """A decimal is written as the DECIMAL it is, from its digits as text: a bare ``0.05`` is a double in ClickHouse, which makes a sum with a decimal column a double."""
+    if not isinstance(node.value, decimal.Decimal) or not node.value.is_finite():
+        return str(node.value)  # a whole number that a decimal column is compared with, as it is written
+    sign, digits, exponent = node.value.as_tuple()
+    assert isinstance(exponent, int)
+    scale = max(-exponent, 0)
+    precision = max(len(digits) + max(exponent, 0), scale, 1)
+    return f"CAST('{node.value:f}' AS DECIMAL({precision}, {scale}))"
 
 
 @to_sql_string.register(BooleanConstantOperation)

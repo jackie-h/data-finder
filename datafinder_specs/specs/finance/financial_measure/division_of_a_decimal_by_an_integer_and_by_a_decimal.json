@@ -1,0 +1,13 @@
+{
+  "name": "division_of_a_decimal_by_an_integer_and_by_a_decimal",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_for_date_range(\"2023-01-15\", \"2023-01-19\", \"2023-12-01 12:00:00\", [f.measure_value(), (f.measure_value() / 4).alias(\"quarter\"), (f.measure_value() / decimal('0.3')).alias(\"over_three_tenths\")], f.measure_value().is_not_none()).order_by(f.measure_value().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["2023-01-15","2023-01-19","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"/","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"right":4},"name":"alias"},"args":["quarter"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"/","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"right":{"kind":"decimal","value":"0.3"}},"name":"alias"},"args":["over_three_tenths"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"is_not_none"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "division_of_a_decimal_by_an_integer_and_by_a_decimal.csv",
+  "approximate": true,
+  "skip": {
+    "spark": "Spark divides a Decimal by a Decimal into a Decimal of at most 6 places after the point when the precision is full, so -2.50 / 0.3 is -8.333333",
+    "clickhouse": "ClickHouse divides a Decimal into a Decimal of the scale of the dividend, so -2.50 / 4 is -0.62; the SQL does not say whether an operand is a Decimal, so a division cannot be written as a double without changing the integer divisions"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "mod_of_a_decimal_keeps_the_sign_of_the_dividend",
+  "finder": "FinancialMeasureFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_for_date_range(\"2023-01-15\", \"2023-01-19\", \"2023-12-01 12:00:00\", [f.measure_value(), f.measure_value().mod(2).alias(\"rest\")], f.measure_value().is_not_none()).order_by(f.measure_value().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["2023-01-15","2023-01-19","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"mod"},"args":[2],"kwargs":{}},"name":"alias"},"args":["rest"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"is_not_none"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "mod_of_a_decimal_keeps_the_sign_of_the_dividend.csv",
+  "skip": {
+    "clickhouse": "ClickHouse takes a Decimal modulo an integer as a modulo of whole numbers, so -310.20 % 2 is 0; the SQL does not say whether an operand is a Decimal, so it cannot be told from an integer modulo"
+  }
+}
