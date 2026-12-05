@@ -31,6 +31,8 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ArithmeticOperator, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, \
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
+    NullableNotIn,
+    ResolvedRelationExists,
     TableAliasColumn,
     _apply_join_filters,
     _column_type,
@@ -50,6 +52,7 @@ from datafinder.sql_query_builder import (
     map_operation,
 )
 from datafinder.sql_strings import (
+    sql_condition_to_string,
     SOURCE_DIALECT,
     _RenderedSql,
     _column_reference,
@@ -340,11 +343,6 @@ class SQLQueryGenerator:
             return self.build_filter(expression)
         return sql_operation_to_string(self.__rewrite_operation(expression))
 
-    def __in_operand(self, element: RelationalOperationElement) -> str:
-        """What IN is of: a condition is bracketed, as a comparison and an AND are looser than IN."""
-        sql = self.build_filter(element)
-        return '(' + sql + ')' if _is_condition(element) and not isinstance(element, (InOperation, NotInOperation)) else sql
-
     def __attr_to_col_string(self, attr: 'Attribute | ColumnWithJoin | Column') -> str:
         if isinstance(attr, Column):
             return _column_reference(self.__table_alias_for_table(attr.owner_relation).name, attr.name)
@@ -366,16 +364,6 @@ class SQLQueryGenerator:
         key = self.__join_target_key(parent) if parent is not None else None
         return self.__table_alias_for_table(column.owner_relation, key=key)
 
-    def __case_sql(self, case: CaseOperation) -> str:
-        """The CASE written out now: its condition can only be rendered while the query is being built."""
-        def branch(value: RelationalOperationElement) -> str:
-            return constant_value_string(value) if isinstance(value, ConstantOperation) \
-                else sql_operation_to_string(self.__rewrite_operation(value))
-        sql = 'CASE WHEN ' + self.build_filter(self.__guarded(case.condition)) + ' THEN ' + branch(case.then)
-        if case.default is not None:
-            sql += ' ELSE ' + branch(case.default)
-        return sql + ' END'
-
     def __rewrite_operation(self, op: RelationalOperationElement):
         return map_operation(op, self.__rewritten)
 
@@ -387,9 +375,12 @@ class SQLQueryGenerator:
         elif isinstance(op, Column):
             return TableAliasColumn(op, self.__table_alias_for_table(op.owner_relation))
         elif isinstance(op, CaseOperation):
-            return _RenderedSql(self.__case_sql(op))
+            condition = self.__condition(self.__guarded(op.condition))
+            then = op.then if isinstance(op.then, ConstantOperation) else self.__rewrite_operation(op.then)
+            default = op.default if op.default is None or isinstance(op.default, ConstantOperation) else self.__rewrite_operation(op.default)
+            return CaseOperation(condition, then, default, op.display_name)
         elif _is_condition(op):  # a condition inside an expression, such as the argument of an aggregate
-            return _RenderedSql(self.build_filter(op))
+            return self.__condition(op)
         return None
 
     def __collect_required_joins(self, op: RelationalOperationElement | None, required_joins: dict):
@@ -407,10 +398,10 @@ class SQLQueryGenerator:
             self.__collect_required_joins(col, required_joins)
             rewritten = self.__rewrite_operation(col)
             if _is_condition(col):
-                rewritten = _RenderedSql(self.build_filter(self.__guarded(col)))
+                rewritten = self.__condition(self.__guarded(col))
 
             if isinstance(col, Alias):
-                inner = _RenderedSql(self.build_filter(self.__guarded(col.element))) if _is_condition(col.element) \
+                inner = self.__condition(self.__guarded(col.element)) if _is_condition(col.element) \
                     else self.__rewrite_operation(col.element)
                 self._select.append(Alias(inner, col.name))
             else:
@@ -468,67 +459,56 @@ class SQLQueryGenerator:
             op = ComparisonOperation(op.right, op.operator, op.left)
         return side(op)
 
-    def build_filter(self, op:RelationalOperationElement) -> str:
+    def build_filter(self, op: RelationalOperationElement) -> str:
+        return sql_condition_to_string(self.__condition(op))
+
+    def __column_reference(self, op: 'ColumnWithJoin | Column') -> TableAliasColumn:
+        """The column read under the alias of its table, with the join it is read through added to the query."""
+        if isinstance(op, Column):
+            return TableAliasColumn(op, self.__table_alias_for_table(op.owner_relation))
+        column, node = self.__resolve(op)
+        if node is not None:
+            alias = self.__table_alias_for_table(column.owner_relation, key=self.__join_target_key(node))
+            self.__add_join(node)
+        else:
+            alias = self.__table_alias_for_table(column.owner_relation)
+        return TableAliasColumn(column, alias)
+
+    def __condition(self, op: RelationalOperationElement) -> RelationalOperationElement:
+        """The condition (or the value in it) with each column read under the alias of its table, each join it needs added to the query, and
+        the parts that depend on the query written out: a missing value that a NOT IN has to match, the relation an EXISTS reads, a to-many
+        aggregate as the subquery that is its value. ``sql_condition_to_string`` writes the result."""
         if isinstance(op, NoOperation):
-            return ''
-        elif isinstance(op, ExistsOperation):
-            col = op.node.join.keys()[1]
-            return self.build_filter(ColumnWithJoin(col, op.node)) + ' IS NOT NULL'
+            return op
+        elif isinstance(op, (ExistsOperation, NotExistsOperation)):
+            reference = self.__column_reference(ColumnWithJoin(op.node.join.keys()[1], op.node))
+            return IsNotNullOperation(reference) if isinstance(op, ExistsOperation) else IsNullOperation(reference)
         elif isinstance(op, RelationExistsOperation):
             inner = self.__table_alias_for_table(op.relation)
-            return 'EXISTS (SELECT 1 FROM ' + self.__relation_sql(inner) + ' AS ' + inner.name + ' WHERE ' \
-                + self.build_filter(op.condition) + ')'
-        elif isinstance(op, NotExistsOperation):
-            col = op.node.join.keys()[1]
-            return self.build_filter(ColumnWithJoin(col, op.node)) + ' IS NULL'
+            source = self.__relation_sql(inner)
+            return ResolvedRelationExists(op.relation, self.__condition(op.condition), source, inner.name)
         elif isinstance(op, InOperation):
-            return self.__in_operand(op.element) + ' IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
+            return InOperation(self.__condition(op.element), op.values)
         elif isinstance(op, NotInOperation):
-            column = self.__in_operand(op.element)
-            sql = column + ' NOT IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
+            element = self.__condition(op.element)
             # NULL NOT IN (...) is not true in SQL, so a nullable column has to match its NULLs explicitly
             if isinstance(op.element, ColumnWithJoin) and self.__resolve(op.element)[0].nullable:
-                return '(' + sql + ' OR ' + column + ' IS NULL)'
-            return sql
-        elif isinstance(op, NotOperation):
-            return 'NOT (' + self.build_filter(op.element) + ')'
-        elif isinstance(op, IsNotNullOperation):
-            return self.build_filter(op.element) + ' IS NOT NULL'
-        elif isinstance(op, IsNullOperation):
-            return self.build_filter(op.element) + ' IS NULL'
+                return NullableNotIn(element, op.values)
+            return NotInOperation(element, op.values)
+        elif isinstance(op, (NotOperation, IsNotNullOperation, IsNullOperation)):
+            return type(op)(self.__condition(op.element))
         elif isinstance(op, LogicalOperation):
-            left_str = self.build_filter(op.left)
-            right_str = self.build_filter(op.right)
-            if needs_parentheses(op, op.left):
-                left_str = '(' + left_str + ')'
-            if needs_parentheses(op, op.right):
-                right_str = '(' + right_str + ')'
-            return left_str + logical_operator_string(op.operator) + right_str
-        elif isinstance(op, ComparisonOperation) and op.operator == ComparisonOperator.MATCHES:
-            return self.build_filter(op.left) + ' ~ ' + self.build_filter(op.right)
+            left = self.__condition(op.left)
+            return LogicalOperation(left, op.operator, self.__condition(op.right))
         elif isinstance(op, ComparisonOperation):
-            sql = self.build_filter(op.left) + comparison_operator_string(op.operator) + self.build_filter(op.right)
-            if op.operator in (ComparisonOperator.LIKE, ComparisonOperator.NOT_LIKE) \
-                    and isinstance(op.right, StringConstantOperation) and LIKE_ESCAPE in op.right.value:
-                sql += " ESCAPE '" + LIKE_ESCAPE + "'"  # the pattern has a literal %, _ or escape character in it
-            return sql
+            left = self.__condition(op.left)
+            return ComparisonOperation(left, op.operator, self.__condition(op.right))
         elif isinstance(op, BooleanAttribute):
-            return self.build_filter(op.is_true())  # a boolean column alone is the condition: it is the same as .eq(True)
-        elif isinstance(op, ConstantOperation):
-            return constant_value_string(op)
-        elif isinstance(op, TableAliasColumn):
-            return table_alias_column_string(op)
-        elif isinstance(op, ColumnWithJoin):
-            column, node = self.__resolve(op)
-            if node is not None:
-                ta = self.__table_alias_for_table(column.owner_relation, key=self.__join_target_key(node))
-                self.__add_join(node)
-            else:
-                ta = self.__table_alias_for_table(column.owner_relation)
-            return _column_reference(ta.name, column.name)
-        elif isinstance(op, Column):
-            ta = self.__table_alias_for_table(op.owner_relation)
-            return _column_reference(ta.name, op.name)
+            return self.__condition(op.is_true())  # a boolean column alone is the condition: it is the same as .eq(True)
+        elif isinstance(op, (ConstantOperation, TableAliasColumn)):
+            return op
+        elif isinstance(op, (ColumnWithJoin, Column)):
+            return self.__column_reference(op)
         elif isinstance(op, (ArithmeticOperation, ConcatOperation, ScalarFunctionOperation, DateTruncOperation,
                              DateExtractOperation, DateArithmeticOperation, DateDiffOperation,
                              AggregateOperation, CountAllOperation, CaseOperation)):
@@ -539,7 +519,7 @@ class SQLQueryGenerator:
             self.__collect_required_joins(op, required_joins)
             for parent in required_joins.values():
                 self.__add_join(parent)
-            return sql_operation_to_string(self.__rewrite_operation(op))
+            return self.__rewrite_operation(op)
         else:
             raise ValueError(op)
 

@@ -25,6 +25,20 @@ class TableAliasColumn(RelationalOperationElement):
         self.table_alias = table_alias
 
 
+class ResolvedRelationExists(RelationExistsOperation):
+    """A ``RelationExistsOperation`` with its relation named and written: ``source_sql`` is what follows FROM, under ``alias_name``, and its condition is
+    resolved, with each column read under the alias of its table."""
+
+    def __init__(self, relation: Relation, condition: RelationalOperationElement, source_sql: str, alias_name: str):
+        super().__init__(relation, condition)
+        self.source_sql = source_sql
+        self.alias_name = alias_name
+
+
+class NullableNotIn(NotInOperation):
+    """A NOT IN of a column that can be missing. NULL NOT IN (...) is not true in SQL, so the rows with no value are matched too."""
+
+
 _OPERATION_LEAVES = (Column, Relation, str, Attribute, ColumnWithJoin, TableAliasColumn)
 
 

@@ -8,8 +8,8 @@ from typing import Any, cast
 import sqlglot
 import sqlglot.errors
 from datafinder.pgvector_dialect import PgVector
-from model.relational import LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
-from datafinder.sql_query_builder import TableAliasColumn, _column_type
+from model.relational import NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from datafinder.sql_query_builder import NullableNotIn, ResolvedRelationExists, TableAliasColumn, _column_type, _is_condition
 
 
 _JOIN_WORDS = {JoinKind.INNER: 'INNER', JoinKind.LEFT: 'LEFT OUTER', JoinKind.RIGHT: 'RIGHT OUTER', JoinKind.FULL: 'FULL OUTER'}
@@ -293,9 +293,68 @@ def _operand_string(operation: RelationalOperationElement) -> str:
         else sql_operation_to_string(operation)
 
 
+def _in_operand_string(element: RelationalOperationElement) -> str:
+    """What IN is of: a condition is bracketed, as a comparison and an AND are looser than IN."""
+    sql = sql_condition_to_string(element)
+    return '(' + sql + ')' if _is_condition(element) and not isinstance(element, (InOperation, NotInOperation)) else sql
+
+
+def sql_condition_to_string(op: RelationalOperationElement) -> str:
+    """A condition written as SQL, where it is a filter: a WHERE, a HAVING, a join's ON, a CASE's WHEN or a selected condition. Each column in it is
+    a ``TableAliasColumn``, as the generator resolves them, and a constant is written as it is in a comparison, not typed as in a select list."""
+    if isinstance(op, NoOperation):
+        return ''
+    elif isinstance(op, ResolvedRelationExists):
+        return 'EXISTS (SELECT 1 FROM ' + op.source_sql + ' AS ' + op.alias_name + ' WHERE ' + sql_condition_to_string(op.condition) + ')'
+    elif isinstance(op, InOperation):
+        return _in_operand_string(op.element) + ' IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
+    elif isinstance(op, NotInOperation):
+        column = _in_operand_string(op.element)
+        sql = column + ' NOT IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
+        return '(' + sql + ' OR ' + column + ' IS NULL)' if isinstance(op, NullableNotIn) else sql
+    elif isinstance(op, NotOperation):
+        return 'NOT (' + sql_condition_to_string(op.element) + ')'
+    elif isinstance(op, IsNotNullOperation):
+        return sql_condition_to_string(op.element) + ' IS NOT NULL'
+    elif isinstance(op, IsNullOperation):
+        return sql_condition_to_string(op.element) + ' IS NULL'
+    elif isinstance(op, LogicalOperation):
+        left_str = sql_condition_to_string(op.left)
+        right_str = sql_condition_to_string(op.right)
+        if needs_parentheses(op, op.left):
+            left_str = '(' + left_str + ')'
+        if needs_parentheses(op, op.right):
+            right_str = '(' + right_str + ')'
+        return left_str + logical_operator_string(op.operator) + right_str
+    elif isinstance(op, ComparisonOperation) and op.operator == ComparisonOperator.MATCHES:
+        return sql_condition_to_string(op.left) + ' ~ ' + sql_condition_to_string(op.right)
+    elif isinstance(op, ComparisonOperation):
+        sql = sql_condition_to_string(op.left) + comparison_operator_string(op.operator) + sql_condition_to_string(op.right)
+        if op.operator in (ComparisonOperator.LIKE, ComparisonOperator.NOT_LIKE) \
+                and isinstance(op.right, StringConstantOperation) and LIKE_ESCAPE in op.right.value:
+            sql += " ESCAPE '" + LIKE_ESCAPE + "'"  # the pattern has a literal %, _ or escape character in it
+        return sql
+    elif isinstance(op, ConstantOperation):
+        return constant_value_string(op)
+    elif _is_condition(op):
+        raise TypeError(f"A condition is written once its columns and joins are resolved: {op!r}")
+    else:
+        return sql_operation_to_string(op)  # a column or an expression: written as in a select list
+
+
+def _case_string(case: CaseOperation) -> str:
+    """The CASE, its condition resolved: constants in its branches are written as they are in a comparison."""
+    def branch(value: RelationalOperationElement) -> str:
+        return constant_value_string(value) if isinstance(value, ConstantOperation) else sql_operation_to_string(value)
+    sql = 'CASE WHEN ' + sql_condition_to_string(case.condition) + ' THEN ' + branch(case.then)
+    if case.default is not None:
+        sql += ' ELSE ' + branch(case.default)
+    return sql + ' END'
+
+
 class _RenderedSql(RelationalOperationElement):
-    """A condition already written as SQL, to be selected as a column. A condition is rendered where its columns can
-    be resolved to table aliases, which is while the query is being built, not when its text is put together."""
+    """A scalar subquery already written as SQL. It is written where its columns can be resolved to table aliases, which is while the query is
+    being built, not when its text is put together."""
 
     def __init__(self, sql: str):
         super().__init__()
@@ -390,6 +449,10 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         return left + ' ' + operation.operator.value + ' ' + right
     elif isinstance(operation, _RenderedSql):
         return operation.sql
+    elif isinstance(operation, CaseOperation):
+        return _case_string(operation)
+    elif _is_condition(operation):  # a condition in an expression, or selected as a column
+        return sql_condition_to_string(operation)
     elif isinstance(operation, Alias):
         return sql_operation_to_string(operation.element) + ' AS "' + operation.name + '"'
     else:
