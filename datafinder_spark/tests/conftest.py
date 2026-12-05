@@ -23,3 +23,10 @@ def spark(tmp_path_factory):
     session.sparkContext.setLogLevel("OFF")
     yield session
     session.stop()
+
+
+def pytest_collection_modifyitems(items):
+    """A test that uses the Spark session is a ``spark`` test, which the default run leaves out (``pytest -m spark`` runs it, in its own CI job)."""
+    for item in items:
+        if "spark" in getattr(item, "fixturenames", ()):
+            item.add_marker(pytest.mark.spark)
