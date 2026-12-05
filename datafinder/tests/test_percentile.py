@@ -60,24 +60,24 @@ def test_a_method_that_sql_cannot_write_is_refused(method):
 
 
 def test_the_engine_of_a_dialect_is_imported_when_sql_is_written_for_it(monkeypatch):
-    from datafinder import register_dialect, sql_for_dialect, sql_generator
+    from datafinder import register_dialect, sql_for_dialect, sql_strings
     imported = []
 
     def import_module(name):  # the engine registers its dialect when it is imported
         imported.append(name)
         register_dialect("fakedb", "duckdb")
 
-    monkeypatch.setitem(sql_generator._DIALECT_MODULES, "fakedb", "fake_engine_module")
-    monkeypatch.setattr(sql_generator, "importlib", types.SimpleNamespace(import_module=import_module))  # not importlib itself: sqlglot imports its dialects with it
+    monkeypatch.setitem(sql_strings._DIALECT_MODULES, "fakedb", "fake_engine_module")
+    monkeypatch.setattr(sql_strings, "importlib", types.SimpleNamespace(import_module=import_module))  # not importlib itself: sqlglot imports its dialects with it
     try:
         assert sql_for_dialect("SELECT a ~ 'b' FROM t", "fakedb") == "SELECT REGEXP_MATCHES(a, 'b') FROM t"
         sql_for_dialect("SELECT 1", "fakedb")
         assert imported == ["fake_engine_module"]  # once: after that the dialect is registered
     finally:
-        sql_generator._DIALECTS.pop("fakedb", None)
+        sql_strings._DIALECTS.pop("fakedb", None)
 
 
 def test_an_engine_that_is_not_installed_is_not_needed(monkeypatch):
-    from datafinder import sql_for_dialect, sql_generator
-    monkeypatch.setitem(sql_generator._DIALECT_MODULES, "snowflake", "no_such_engine_module_anywhere")
+    from datafinder import sql_for_dialect, sql_strings
+    monkeypatch.setitem(sql_strings._DIALECT_MODULES, "snowflake", "no_such_engine_module_anywhere")
     assert sql_for_dialect("SELECT a ~ 'b' FROM t", "snowflake") == "SELECT REGEXP_LIKE(a, 'b') FROM t"  # sqlglot's own dialect
