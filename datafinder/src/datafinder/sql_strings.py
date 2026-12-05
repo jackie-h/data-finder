@@ -93,7 +93,7 @@ def sql_for_dialect(sql: str, dialect: str, identify: bool = False) -> str:
 _DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 
 
-# --- the keywords and the clauses they make: each is written by one of these functions and no other ---------------------------------
+# --- the constructs that more than one kind of node writes: a function that has the same syntax wherever it is used ----------------------
 
 
 def _cast(sql: str, sql_type: str) -> str:
@@ -117,33 +117,15 @@ def _call(function: str, *arguments: str) -> str:
     return function + '(' + ', '.join(arguments) + ')'
 
 
-def _distinct(distinct: bool) -> str:
-    """``DISTINCT `` (it is followed by what is made distinct, a select list or an aggregate's argument), or nothing."""
-    return 'DISTINCT ' if distinct else ''
-
-
-def _as(sql: str, name: str) -> str:
-    """``<sql> AS <name>``: the name of a relation in FROM or JOIN, or the name given to a selected column (which is quoted by the caller)."""
-    return sql + ' AS ' + name
-
-
 def _case(operand: str | None, whens: Sequence[tuple[str, str]], default: str | None) -> str:
     """``CASE [operand] WHEN <when> THEN <then> ... [ELSE <default>] END``: searched when there is no operand, simple when there is one."""
     return 'CASE' + (' ' + operand if operand is not None else '') + ''.join(f' WHEN {when} THEN {then}' for when, then in whens) \
         + (' ELSE ' + default if default is not None else '') + ' END'
 
 
-def _count(argument: str) -> str:
-    return _call('COUNT', argument)
-
-
 def _order_by(items: Sequence[SortOperation | str]) -> str:
     """``ORDER BY`` and what is ordered by: sorts, or what has been written as one (a percentile's values)."""
     return 'ORDER BY ' + ', '.join(item if isinstance(item, str) else to_sql_string(item) for item in items)
-
-
-def _direction_string(direction: SortDirection) -> str:
-    return 'ASC' if direction == SortDirection.ASC else 'DESC'
 
 
 def _column_reference(alias_name: str, column_name: str) -> str:
@@ -356,7 +338,7 @@ def _sort(node: SortOperation, as_operand: bool = False) -> str:
     first when descending, and each engine it is translated for has its own default, so the sort says it: the same rows come in the same order on every
     engine. A column of the select (an ``Alias``) is sorted by its name, as a literal in ORDER BY is not a column: a number is a position."""
     what = '"' + node.column.name.replace('"', '""') + '"' if isinstance(node.column, Alias) else to_sql_string(node.column)
-    return what + ' ' + _direction_string(node.direction) + (' NULLS FIRST' if node.nulls_first else ' NULLS LAST')
+    return what + (' ASC' if node.direction == SortDirection.ASC else ' DESC') + (' NULLS FIRST' if node.nulls_first else ' NULLS LAST')
 
 
 @to_sql_string.register(CaseOperation)
@@ -366,19 +348,19 @@ def _case_operation(node: CaseOperation, as_operand: bool = False) -> str:
 
 @to_sql_string.register(Alias)
 def _alias(node: Alias, as_operand: bool = False) -> str:
-    return _as(to_sql_string(node.element), '"' + node.name + '"')
+    return to_sql_string(node.element) + ' AS "' + node.name + '"'
 
 
 @to_sql_string.register(CountAllOperation)
 def _count_all(node: CountAllOperation, as_operand: bool = False) -> str:
-    return _count('*')
+    return _call('COUNT', '*')
 
 
 @to_sql_string.register(AggregateOperation)
 def _aggregate(node: AggregateOperation, as_operand: bool = False) -> str:
     element = to_sql_string(node.element)
     if node.operator == AggregateOperator.COUNT_DISTINCT:
-        return _count(_distinct(True) + element)
+        return _call('COUNT', 'DISTINCT ' + element)
     if node.operator == AggregateOperator.STRING_AGG:
         sql = 'STRING_AGG(' + element + ", '" + (node.separator or '').replace("'", "''") + "'"
         if node.order_by:
@@ -390,7 +372,7 @@ def _aggregate(node: AggregateOperation, as_operand: bool = False) -> str:
         if node.operator == AggregateOperator.PERCENTILE_CONT:
             element = _cast(element, 'DOUBLE PRECISION')
         function = 'PERCENTILE_CONT' if node.operator == AggregateOperator.PERCENTILE_CONT else 'PERCENTILE_DISC'
-        direction = _direction_string(SortDirection.DESC if node.from_largest else SortDirection.ASC)
+        direction = 'DESC' if node.from_largest else 'ASC'
         return f"{_call(function, repr(node.fraction))} WITHIN GROUP ({_order_by([f'{element} {direction}'])})"
     return _call(_AGGREGATE_SQL_NAMES.get(node.operator, node.operator.name), element) + _over(node.window)
 
@@ -532,7 +514,7 @@ def _table(node: Table, as_operand: bool = False) -> str:
 @to_sql_string.register(TableAlias)
 def _table_alias(node: TableAlias, as_operand: bool = False) -> str:
     """``<relation> AS t1``: what follows FROM or JOIN, or an EXISTS reads."""
-    return _as(to_sql_string(node.relation), node.name)
+    return to_sql_string(node.relation) + ' AS ' + node.name
 
 
 @to_sql_string.register(QuerySpecification)
@@ -568,7 +550,7 @@ def _join(node: JoinOperation, as_operand: bool = False) -> str:
 
 def _select_string(columns: str, table: TableAlias | None, joins: Sequence[JoinOperation], where: str, distinct: bool = False) -> str:
     """``SELECT [DISTINCT] <columns> FROM <table> AS t0 [<joins>] [WHERE <where>]``: the part of a query that an EXISTS has too."""
-    sql = 'SELECT ' + _distinct(distinct) + columns + ' FROM ' + (to_sql_string(table) if table is not None else '')
+    sql = 'SELECT ' + ('DISTINCT ' if distinct else '') + columns + ' FROM ' + (to_sql_string(table) if table is not None else '')
     sql += ''.join(to_sql_string(join) for join in joins)
     return sql + (' WHERE ' + where if where else '')
 
