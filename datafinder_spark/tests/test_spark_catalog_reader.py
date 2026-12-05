@@ -1,4 +1,6 @@
 """The catalog reader of Spark on the tables of every suite: the tests are made by ``catalog_runner``, as the specs' are."""
+import pytest
+
 from datafinder_examples_tests import catalog_checks, engine_ddl
 from datafinder_examples_tests.catalog_runner import register
 from datafinder_spark.spark_reader import SparkCatalogReader
@@ -12,4 +14,4 @@ def _load(spark, suite):
     return SparkCatalogReader(spark)
 
 
-register(globals(), "spark", _load, fixture="spark")
+register(globals(), "spark", _load, fixture="spark", marks=(pytest.mark.spark,))  # not run by default: ``pytest -m spark``

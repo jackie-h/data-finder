@@ -74,9 +74,11 @@ datafinder_generator = ["templates/*.txt"]
 
 
 [tool.pytest.ini_options]
-# the specs that run on a database in a container are not run by default: ``pytest -m oracle`` or ``pytest -m postgres`` runs them (in their own CI jobs)
-addopts = '-m "not oracle and not postgres"'
+# the tests that run on Spark (which needs Java) and on a database in a container are not run by default: ``pytest -m spark``, ``pytest -m oracle`` or ``pytest -m postgres``
+# runs them (in their own CI jobs), and ``pytest -m ""`` runs everything
+addopts = '-m "not spark and not oracle and not postgres"'
 markers = [
+  "spark: runs on a Spark session in the process (needs Java)",
   "oracle: runs the specs on Oracle XE in a container (needs Docker)",
   "postgres: runs the specs on PostgreSQL with pgvector in a container (needs Docker)",
 ]
