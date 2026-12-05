@@ -4,6 +4,7 @@ from typing import Sequence
 
 import sqlglot
 import sqlglot.errors
+from sqlglot.dialects.dialect import Dialect
 
 from datafinder.sql_planner import plan_query
 from datafinder.sql_query_builder import _apply_join_filters, build_as_of_join_condition, build_query_specification, check_view_joins
@@ -48,8 +49,9 @@ def view_select_to_string(view: View) -> str:
     return query_sql_to_string(view, validate_sqlglot=False)
 
 
-def view_sql_to_string(view: View, dialect: str | None = None) -> str:
-    """``CREATE OR REPLACE VIEW`` DDL for the view, in the SQL the generator writes (Postgres) or transpiled to ``dialect`` (e.g. 'databricks')."""
+def view_sql_to_string(view: View, dialect: 'str | type[Dialect] | None' = None) -> str:
+    """``CREATE OR REPLACE VIEW`` DDL for the view, in the SQL the generator writes (Postgres) or transpiled to ``dialect``: a sqlglot dialect by name, or
+    the class an engine defines for its database (``DatabricksDialect``), which is where that database's fixes are."""
     sql = f"CREATE OR REPLACE VIEW {view.qualified_name} AS " + view_select_to_string(view)
     if dialect is None:
         sqlglot.transpile(sql, read=SOURCE_DIALECT, error_level=sqlglot.ErrorLevel.RAISE)

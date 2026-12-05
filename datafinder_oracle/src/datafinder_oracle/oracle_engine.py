@@ -2,7 +2,7 @@ import datetime
 import decimal
 from typing import Any, Callable, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect, column_types
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from datafinder.sql_generator import view_select_to_string
 from model.view import View
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
@@ -65,7 +65,7 @@ def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
     return expression
 
 
-class _Oracle(Oracle):
+class OracleDialect(Oracle):
     """Oracle as sqlglot writes it, with what Oracle 21c lacks written another way: booleans, LEFT, RIGHT, REPEAT, EXTRACT fields, TRUNC and DATE casts."""
 
     class Generator(OracleGenerator):
@@ -174,7 +174,6 @@ class _Oracle(Oracle):
             return self.func("RPAD", expression.this, length, expression.this)
 
 
-register_dialect("oracle", _Oracle)
 
 
 def _to_oracle_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
@@ -187,7 +186,7 @@ def _to_oracle_sql(business_date: datetime.date | None, processing_datetime: dat
                          order_by, group_by, limit, validate_sqlglot=False,
                          business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
                          processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, 'oracle', identify=True)  # Oracle reads an unquoted name as upper case
+    return sql_for_dialect(generic_sql, OracleDialect, identify=True)  # Oracle reads an unquoted name as upper case
 
 
 def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ()) -> pa.Table:
@@ -229,7 +228,7 @@ class OracleConnect(QueryRunnerBase):
 
     @staticmethod
     def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), 'oracle', identify=True)
+        return sql_for_dialect(view_select_to_string(view), OracleDialect, identify=True)
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,

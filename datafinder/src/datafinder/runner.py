@@ -1,5 +1,6 @@
 import datetime
 from typing import Any, Callable, Literal, Mapping, Sequence, Union, overload
+from sqlglot.dialects.dialect import Dialect
 
 from datafinder import Attribute, Operation, DataFrame
 from datafinder.sql_generator import query_sql_to_string, view_sql_to_string
@@ -613,8 +614,8 @@ class FinderResult(DataFrame):
 class ViewDefinition(View):
     """A relational View that can render itself as DDL and be read back through a ViewResult."""
 
-    def to_sql(self, dialect: str | None = None) -> str:
-        """``CREATE OR REPLACE VIEW`` DDL, in generic SQL or transpiled to ``dialect`` (e.g. 'databricks')."""
+    def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
+        """``CREATE OR REPLACE VIEW`` DDL, in generic SQL or transpiled to ``dialect`` (a sqlglot dialect by name, or an engine's ``DatabricksDialect``)."""
         return view_sql_to_string(self, dialect)
 
     def result(self) -> 'ViewResult':
@@ -654,7 +655,7 @@ class ViewResult(DataFrame):
         runner.create_view(self._view)
         return runner.select_view(self._view, self._order_by, self._timeout_ms)
 
-    def to_sql(self, dialect: str | None = None) -> str:
+    def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
         return view_sql_to_string(self._view, dialect)
 
     def runner_sql(self) -> str:

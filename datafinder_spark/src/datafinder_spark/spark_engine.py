@@ -4,7 +4,7 @@ import threading
 from typing import Any, Sequence
 
 from datafinder.sql_generator import view_select_to_string
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect, column_types
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
 from model.relational import Relation
@@ -17,14 +17,13 @@ from sqlglot.dialects.spark import Spark
 from sqlglot.generators.spark import SparkGenerator
 
 
-class _Spark(Spark):
+class SparkDialect(Spark):
     """Spark as sqlglot writes it, changed where Spark 3.5 gives other rows than Postgres, DuckDB and the other engines (``spark_sql``)."""
 
     class Generator(SparkFixes, SparkGenerator):
         TRANSFORMS = spark_transforms(SparkGenerator.TRANSFORMS)
 
 
-register_dialect("spark", _Spark)
 
 _JOB_GROUPS = itertools.count(1)
 
@@ -39,7 +38,7 @@ def _to_spark_sql(business_date: datetime.date | None, processing_datetime: date
                          order_by, group_by, limit, validate_sqlglot=False,
                          business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
                          processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, 'spark')
+    return sql_for_dialect(generic_sql, SparkDialect)
 
 
 _ARROW_TYPES = {
@@ -100,7 +99,7 @@ class SparkConnect(QueryRunnerBase):
 
     @staticmethod
     def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), 'spark')
+        return sql_for_dialect(view_select_to_string(view), SparkDialect)
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,

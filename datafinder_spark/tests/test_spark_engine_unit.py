@@ -5,6 +5,7 @@ import time
 import pytest
 
 from datafinder import StringAttribute, sql_for_dialect
+from datafinder_spark.spark_engine import SparkDialect
 from datafinder_spark import spark_engine
 from datafinder_spark.spark_engine import SparkConnect, _arrow_table
 from model.relational import NoOperation, Table
@@ -42,5 +43,5 @@ def test_a_result_with_no_rows_has_the_types_of_its_columns(spark):
 
 
 def test_a_percentile_is_written_as_the_exact_one_and_not_the_approximation():
-    sql = sql_for_dialect("SELECT PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY x DESC) FROM t", "spark")
+    sql = sql_for_dialect("SELECT PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY x DESC) FROM t", SparkDialect)
     assert "PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY x DESC" in sql and "PERCENTILE_APPROX" not in sql

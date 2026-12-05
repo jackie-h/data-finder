@@ -3,10 +3,11 @@
 The specs (``sample_std_of_an_expression_is_missing_for_a_group_of_one`` and the rest) cannot tell the two apart, since a spec reads both as a missing
 value, so this runs the SQL that the dialect writes on the session."""
 from datafinder import sql_for_dialect
+from datafinder_clickhouse.clickhouse_dialect import ClickHouseDialect
 
 
 def _row(clickhouse, sql: str) -> list[str]:
-    return clickhouse.query(sql_for_dialect(sql, "clickhouse"), "CSV").bytes().decode().split()[0].split(",")
+    return clickhouse.query(sql_for_dialect(sql, ClickHouseDialect), "CSV").bytes().decode().split()[0].split(",")
 
 
 def test_a_sample_of_one_value_has_no_deviation_or_variance(clickhouse):
