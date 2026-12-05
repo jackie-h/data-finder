@@ -31,7 +31,6 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ArithmeticOperator, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, \
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
-    ResolvedRelationExists,
     TableAliasColumn,
     _apply_join_filters,
     _column_type,
@@ -484,8 +483,7 @@ class SQLQueryGenerator:
             return IsNotNullOperation(reference) if isinstance(op, ExistsOperation) else IsNullOperation(reference)
         elif isinstance(op, RelationExistsOperation):
             inner = self.__table_alias_for_table(op.relation)
-            source = self.__relation_sql(inner)
-            return ResolvedRelationExists(op.relation, self.__condition(op.condition), source, inner.name)
+            return _RenderedSql('EXISTS (SELECT 1 FROM ' + self.__relation_sql(inner) + ' AS ' + inner.name + ' WHERE ' + self.build_filter(op.condition) + ')')
         elif isinstance(op, InOperation):
             return InOperation(self.__condition(op.element), op.values)
         elif isinstance(op, NotInOperation):

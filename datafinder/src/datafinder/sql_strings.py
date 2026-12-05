@@ -9,7 +9,7 @@ import sqlglot
 import sqlglot.errors
 from datafinder.pgvector_dialect import PgVector
 from model.relational import NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
-from datafinder.sql_query_builder import ResolvedRelationExists, TableAliasColumn, _column_type, _is_condition
+from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
 
 _JOIN_WORDS = {JoinKind.INNER: 'INNER', JoinKind.LEFT: 'LEFT OUTER', JoinKind.RIGHT: 'RIGHT OUTER', JoinKind.FULL: 'FULL OUTER'}
@@ -304,8 +304,6 @@ def sql_condition_to_string(op: RelationalOperationElement) -> str:
     a ``TableAliasColumn``, as the generator resolves them, and a constant is written as it is in a comparison, not typed as in a select list."""
     if isinstance(op, NoOperation):
         return ''
-    elif isinstance(op, ResolvedRelationExists):
-        return 'EXISTS (SELECT 1 FROM ' + op.source_sql + ' AS ' + op.alias_name + ' WHERE ' + sql_condition_to_string(op.condition) + ')'
     elif isinstance(op, InOperation):
         return _in_operand_string(op.element) + ' IN (' + ', '.join(constant_value_string(v) for v in op.values) + ')'
     elif isinstance(op, NotInOperation):
@@ -351,8 +349,8 @@ def _case_string(case: CaseOperation) -> str:
 
 
 class _RenderedSql(RelationalOperationElement):
-    """A scalar subquery already written as SQL. It is written where its columns can be resolved to table aliases, which is while the query is
-    being built, not when its text is put together."""
+    """A subquery already written as SQL (an EXISTS, or the scalar subquery of an aggregate). It is written where its columns can be resolved to table
+    aliases and its relation can be written, which is while the query is being built, not when its text is put together."""
 
     def __init__(self, sql: str):
         super().__init__()
