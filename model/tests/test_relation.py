@@ -1,7 +1,7 @@
 """Relations: a relation has columns, a named relation has a name, and a table alias is a relation under a name."""
 from model.relational import (
     Alias, Column, NamedRelation, NoOperation, OrderedQuerySpecification, QueryExpression, QuerySpecification, Relation,
-    Table, TableAlias)
+    RelationalOperationElement, Table, TableAlias, UnionOperation)
 from model.view import View
 from model.relational import Table as _OwnerTable
 _OWNER_ACCOUNTS = _OwnerTable('accounts', [])
@@ -16,6 +16,17 @@ def test_a_table_and_a_view_are_named_relations():
     for named in (_TABLE, view):
         assert isinstance(named, NamedRelation) and isinstance(named, Relation)
     assert _TABLE.name == "accounts" and view.name == "v"
+
+
+def test_a_select_is_an_expression_as_well_as_a_relation_but_a_union_is_not():
+    """A SELECT of one column can stand where a value does (a scalar subquery); a union of two cannot. The specs that read a subquery in a filter
+    show how it is written; this is only the type a query has."""
+    select = QuerySpecification([_ID], NoOperation(), table=_TABLE)
+    ordered = OrderedQuerySpecification([_ID], NoOperation(), table=_TABLE)
+    view = View("v", "s", _TABLE, [Alias(_NAME, "name")])
+    for query in (select, ordered, view):
+        assert isinstance(query, RelationalOperationElement) and isinstance(query, Relation)
+    assert not isinstance(UnionOperation(select, select), RelationalOperationElement)
 
 
 def test_a_query_is_a_relation_that_has_no_name():
