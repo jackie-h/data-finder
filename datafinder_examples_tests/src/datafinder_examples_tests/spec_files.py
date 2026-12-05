@@ -104,7 +104,7 @@ SUITES = [
                                   "processing_snapshot_specs.PROCESSING_SNAPSHOT_POSITION_FINDER_SPECS"],
           {"mkt.quotes": "processing_snapshot_quotes.csv", "mkt.positions": "processing_snapshot_positions.csv"}),
     Suite("sql_queries", [f"sql_queries_specs.SQL_QUERIES_{name}_FINDER_SPECS" for name in (
-        "FIRM", "POSITION", "FIRM_X_PERSON", "TAG", "SHOUT", "RATE", "QUOTE", "HOLDER", "UNIT")],
+        "FIRM", "POSITION", "FIRM_X_PERSON", "TAG", "FIRM_SIZE", "SHOUT", "RATE", "QUOTE", "HOLDER", "UNIT")],
           {f"org.{t}": f"sql_queries_{t}.csv" for t in ("people", "firms", "trades", "rates", "quotes", "holders", "units")}),
     Suite("sql_query_sets", ["sql_query_sets_specs.SQL_QUERY_SETS_CUSTOMER_FINDER_SPECS", "sql_query_sets_specs.SQL_QUERY_SETS_APPLICATION_FINDER_SPECS"],
           {**{f"org.{t}": f"sql_query_sets_{t}.csv" for t in ("retail_customers", "corporate_customers", "orders")},

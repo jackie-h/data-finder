@@ -5,6 +5,8 @@ PostgreSQL, and a query over the class is a query over that SQL, written as a de
     org.people — person_id, first_name, age, firm_id, firm_name; org.firms — id, name; org.trades — acc_num, gsn, qty
 """
 
+import decimal
+
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 SQL_QUERIES_MAPPING = "sql_queries_mapping.md"
@@ -49,6 +51,26 @@ SQL_QUERIES_FIRM_X_PERSON_FINDER_SPECS = FinderSpec(
             name="a_query_restricted_by_an_inner_join_and_a_filter",
             # only the people of the firm called Firm X
             query=lambda f: f.find_all([f.id_(), f.first_name()]).order_by(f.id_().ascending()),
+        ),
+    ],
+)
+
+# The people of each firm are counted by a query in the FROM of the query of the class: Firm X has two (Peter and Mary), Beta and Gamma one each
+SQL_QUERIES_FIRM_SIZE_FINDER_SPECS = FinderSpec(
+    finder_name="FirmSizeFinder",
+    mapping_file=SQL_QUERIES_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals",
+            query=lambda f: f.find_all([f.id_(), f.headcount(), f.is_large(), f.weight()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_filter_on_a_boolean_that_the_query_computes",
+            query=lambda f: f.find_all([f.id_()], f.is_large().is_true()),
+        ),
+        TestExpectation(
+            name="a_filter_on_a_decimal_that_the_query_computes",
+            query=lambda f: f.find_all([f.id_()], f.weight() > decimal.Decimal("0.5")),
         ),
     ],
 )

@@ -47,6 +47,19 @@
 | Id       | id   | Integer | 1            | Y   |             |
 | Text     | text | String  | 1            |     |             |
 
+### Class: FirmSize
+
+| Name     | Description                                                              |
+|----------|--------------------------------------------------------------------------|
+| FirmSize | The people of a firm counted by a query over a query in its FROM         |
+
+| Property  | Id        | Type    | Multiplicity | Key | Description                             |
+|-----------|-----------|---------|--------------|-----|-----------------------------------------|
+| Id        | id        | Integer | 1            | Y   |                                         |
+| Headcount | headcount | Integer | 1            |     | How many people the firm has            |
+| IsLarge   | isLarge   | Boolean | 1            |     | Whether it has more than one person     |
+| Weight    | weight    | Decimal | 1            |     | Half the headcount, a decimal           |
+
 ### Class: FirmXPerson
 
 | Name        | Description                              |

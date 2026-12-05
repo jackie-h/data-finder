@@ -98,6 +98,22 @@ FROM people
 | person_id | INT     | PK  | N        | id          |
 | text      | VARCHAR |     | Y        | text        |
 
+A query can read a query written in its own FROM, and say the value of a column with a literal (`TRUE`, `0.5`) and `COUNT(*)`.
+
+#### Query: FIRM_SIZE → FirmSize
+
+```sql
+SELECT s.firm_id, s.headcount, CASE WHEN s.headcount > 1 THEN TRUE ELSE FALSE END AS is_large, s.headcount * 0.5 AS weight
+FROM (SELECT firm_id, COUNT(*) AS headcount FROM people GROUP BY firm_id) AS s
+```
+
+| Column    | Type          | Key | Nullable | Property ID |
+|-----------|---------------|-----|----------|-------------|
+| firm_id   | INT           | PK  | N        | id          |
+| headcount | INT           |     | N        | headcount   |
+| is_large  | BOOLEAN       |     | N        | isLarge     |
+| weight    | DECIMAL(10,1) |     | N        | weight      |
+
 A query can read another query, which is read as a derived table inside it.
 
 #### Query: SHOUT_VIEW → Shout
