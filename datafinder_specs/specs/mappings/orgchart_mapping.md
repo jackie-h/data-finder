@@ -11,7 +11,7 @@
 | Column     | Type    | Key | Nullable | Property ID |
 |------------|---------|-----|----------|----------|
 | id         | INT     | PK  | N        | id       |
-| name       | VARCHAR |     | Y        | name     |
+| name       | VARCHAR |     | N        | name     |
 | start_date | DATE    |     | Y        | startDate |
 | manager_id | INT     | FK  | Y        | manager  |
 

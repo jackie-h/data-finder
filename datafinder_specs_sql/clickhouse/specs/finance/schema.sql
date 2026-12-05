@@ -10,9 +10,9 @@ CREATE DATABASE "trading"
 
 CREATE TABLE "ref_data"."account_master" ("ID" Nullable(Int32), "ACCT_NAME" Nullable(String), "BRANCH_ID" Nullable(Int32), "DESK_ID" Nullable(Int32), "in_z" Nullable(DateTime64(6)), "out_z" Nullable(DateTime64(6))) ENGINE = Memory
 
-CREATE TABLE "ref_data"."branch" ("ID" Nullable(Int32), "CITY" Nullable(String)) ENGINE = Memory
+CREATE TABLE "ref_data"."branch" ("ID" Int32, "CITY" Nullable(String)) ENGINE = Memory
 
-CREATE TABLE "ref_data"."desk" ("ID" Nullable(Int32), "NAME" Nullable(String)) ENGINE = Memory
+CREATE TABLE "ref_data"."desk" ("ID" Int32, "NAME" String) ENGINE = Memory
 
 CREATE TABLE "ref_data"."price" ("SYM" Nullable(String), "PRICE" Nullable(Float64), "in_z" Nullable(DateTime64(6)), "out_z" Nullable(DateTime64(6))) ENGINE = Memory
 

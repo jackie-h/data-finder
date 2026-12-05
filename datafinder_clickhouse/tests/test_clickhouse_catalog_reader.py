@@ -1,15 +1,13 @@
-"""The catalog reader of ClickHouse, on the suites' tables: the shared checks of ``catalog_reader_checks``, as every backend has them. The tables are in memory
-and have no primary key, but every column of them is ``Nullable``, as the checks say."""
-import pytest
-
+"""The catalog reader of ClickHouse on the tables of every suite: the tests are made by ``catalog_runner``, as the specs' are."""
 from datafinder_clickhouse.clickhouse_reader import ClickHouseCatalogReader
-from datafinder_examples_tests import catalog_reader_checks as checks, engine_ddl
+from datafinder_examples_tests import engine_ddl
+from datafinder_examples_tests.catalog_runner import register
 
 
-@pytest.mark.parametrize("suite", checks.SUITE_NAMES)
-def test_reads_the_tables_of_the_suite(clickhouse, suite):
+def _load(clickhouse, suite):
     for statement in engine_ddl.read("clickhouse", suite):
         clickhouse.query(statement)
-    repository = ClickHouseCatalogReader(clickhouse).read(include_schemas=checks.schemas_of(suite))
-    checks.check_tables(repository, suite, "clickhouse")
-    checks.check_mapping_refresh(repository, suite)
+    return ClickHouseCatalogReader(clickhouse)
+
+
+register(globals(), "clickhouse", _load, fixture="clickhouse")

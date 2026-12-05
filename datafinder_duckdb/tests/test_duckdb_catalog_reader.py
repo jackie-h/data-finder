@@ -1,23 +1,16 @@
-"""The catalog reader of DuckDB, on the suites' tables: the shared checks of ``catalog_reader_checks``, as every backend has them."""
+"""The catalog reader of DuckDB on the tables of every suite: the tests are made by ``catalog_runner``, as the specs' are."""
 import duckdb
-import pytest
 
 from datafinder_duckdb.duckdb_reader import DuckDBCatalogReader
-from datafinder_examples_tests import catalog_reader_checks as checks, engine_ddl
+from datafinder_examples_tests import engine_ddl
+from datafinder_examples_tests.catalog_runner import register
 
 
-@pytest.mark.parametrize("suite", checks.SUITE_NAMES)
-def test_reads_the_tables_of_the_suite(suite):
+def _load(_, suite):
     connection = duckdb.connect()
     for statement in engine_ddl.read("duckdb", suite):
         connection.execute(statement)
-    repository = DuckDBCatalogReader(connection).read(include_schemas=checks.schemas_of(suite))
-    checks.check_tables(repository, suite, "duckdb")
-    checks.check_mapping_refresh(repository, suite)
+    return DuckDBCatalogReader(connection)
 
 
-def test_reads_a_primary_key():
-    connection = duckdb.connect()
-    connection.execute("CREATE SCHEMA main2")
-    connection.execute("CREATE TABLE main2.keyed (ID INT PRIMARY KEY, NAME VARCHAR)")
-    checks.check_keyed(DuckDBCatalogReader(connection).read(), "main2", "keyed")
+register(globals(), "duckdb", _load)
