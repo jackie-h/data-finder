@@ -4,12 +4,11 @@
 
 - This project uses `uv` and a `.venv`. Run Python scripts with `uv run` rather than invoking `python` directly.
 - Run the full test suite with `uv run --extra test pytest`. The root project's test dependencies are in the `test` optional dependency group.
-- Run `uv run pyright` and the full test suite before every push. CI runs both, and a pyright error fails the build even when the tests pass. Fix the type; do not add an ignore comment to silence it.
 - Add packages with `uv add`, not `pip install`.
 
 ## Before raising a PR
 
-- Run `uv run --extra test pytest` and `uv run pyright` before raising (and before pushing to) a PR, and fix what fails. The default run needs no Docker: it runs DuckDB, Spark and ClickHouse live, and checks the recorded SQL of every engine, Oracle and PostgreSQL included, without a database (`datafinder_examples/tests/test_recorded_sql.py`).
+- Run `uv run --extra test pytest` and `uv run pyright` before raising a PR and before every push, and fix what fails. CI runs both, and a pyright error fails the build even when the tests pass: fix the type, and do not add an ignore comment to silence it. The default test run needs no Docker: it runs DuckDB, Spark and ClickHouse live, and checks the recorded SQL of every engine, Oracle and PostgreSQL included, without a database (`datafinder_examples/tests/test_recorded_sql.py`).
 - Do not run the container tests (`-m oracle`, `-m postgres`, or `-m ""` for everything) as a matter of course: they are slow and CI runs them. Run them only when the change is for those backends specifically (their engine, dialect, reader or DDL, or a spec that has an Oracle or PostgreSQL `skip`), and then only for the backend that the change is for.
 
 ## Dependencies
