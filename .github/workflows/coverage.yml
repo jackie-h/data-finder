@@ -1,4 +1,4 @@
-# Code coverage report: runs on main after a merge and publishes an HTML report as a build artifact.
+# Code coverage report: runs every test, the container specs too, on main after a merge and publishes an HTML report as a build artifact.
 # It is not part of the pull request checks, so it never blocks a merge.
 
 name: Coverage
@@ -40,9 +40,10 @@ jobs:
     - name: Install the project
       run: uv sync --locked --all-extras --dev
 
-    - name: Run the tests with coverage
-      # the sources and the report folder are in [tool.coverage] of pyproject.toml
-      run: uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml
+    - name: Run all the tests with coverage, the Oracle and PostgreSQL container specs too
+      # ``-m ""`` takes off the default filter of pyproject.toml that leaves out the container specs (Docker is on the runner).
+      # The sources and the report folder are in [tool.coverage] of pyproject.toml
+      run: uv run pytest -m "" --cov --cov-report=term --cov-report=html --cov-report=xml
 
     - name: Show the total in the job summary
       if: always()

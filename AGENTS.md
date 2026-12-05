@@ -44,4 +44,4 @@
 
 ## Coverage
 
-- `.github/workflows/coverage.yml` runs the default tests with coverage on `main` after each merge (and by hand) and uploads an HTML report as a build artifact. It is not a pull request check and blocks nothing. Locally: `uv run pytest --cov --cov-report=html` writes `htmlcov/`; the sources are in `[tool.coverage]` of `pyproject.toml`.
+- `.github/workflows/coverage.yml` runs all the tests, the Oracle and PostgreSQL container specs too, with coverage on `main` after each merge (and by hand) and uploads an HTML report as a build artifact. It is not a pull request check and blocks nothing. Locally: `uv run pytest --cov --cov-report=html` writes `htmlcov/`; the sources are in `[tool.coverage]` of `pyproject.toml`.
