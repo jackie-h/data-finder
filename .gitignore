@@ -10,3 +10,5 @@ example/generated/
 # Coverage
 .coverage
 coverage.json
+htmlcov/
+coverage.xml

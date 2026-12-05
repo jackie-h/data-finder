@@ -41,3 +41,7 @@
 ## Releases
 
 - The version is written in the pyproject of data-finder, of `datafinder_specs` and of each engine's project in `datafinder_specs_sql` (which also pins `data-finder-specs` to it), and in `uv.lock`. Set them with `uv run datafinder_examples/tools/bump_version.py X.Y.Z`; a test fails when they differ. The publish workflow builds data-finder and all of those projects.
+
+## Coverage
+
+- `.github/workflows/coverage.yml` runs all the tests, the Oracle and PostgreSQL container specs too, with coverage on `main` after each merge (and by hand) and uploads an HTML report as a build artifact. It is not a pull request check and blocks nothing. Locally: `uv run pytest --cov --cov-report=html` writes `htmlcov/`; the sources are in `[tool.coverage]` of `pyproject.toml`.

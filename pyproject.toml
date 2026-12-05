@@ -83,3 +83,23 @@ markers = [
 pythonpath = [
   ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_clickhouse/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_clickhouse/tests", "datafinder_postgres/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"
 ]
+
+
+[tool.coverage.run]
+# the code the report is about: the library, not its tests or the spec files
+source = [
+  "datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_clickhouse/src",
+  "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src",
+  "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src",
+  "mapping_markdown/src", "datafinder_graphql/src",
+]
+relative_files = true
+branch = true
+
+[tool.coverage.report]
+show_missing = false
+skip_empty = true
+
+[tool.coverage.html]
+directory = "htmlcov"
+title = "data-finder coverage"
