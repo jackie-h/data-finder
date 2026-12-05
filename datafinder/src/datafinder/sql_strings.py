@@ -8,7 +8,7 @@ from typing import Any, cast
 import sqlglot
 import sqlglot.errors
 from datafinder.pgvector_dialect import PgVector
-from model.relational import Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from model.relational import RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
 
@@ -332,6 +332,9 @@ def sql_condition_to_string(op: RelationalOperationElement) -> str:
         return sql
     elif isinstance(op, ConstantOperation):
         return constant_value_string(op)
+    elif isinstance(op, RelationExistsOperation):
+        assert isinstance(op.relation, TableAlias), f"An EXISTS is written once the relation it reads is an alias: {op.relation!r}"
+        return 'EXISTS (SELECT 1 FROM ' + relation_string(op.relation) + ' AS ' + op.relation.name + ' WHERE ' + sql_condition_to_string(op.condition) + ')'
     elif _is_condition(op):
         raise TypeError(f"A condition is written once its columns and joins are resolved: {op!r}")
     else:
@@ -346,15 +349,6 @@ def _case_string(case: CaseOperation) -> str:
     if case.default is not None:
         sql += ' ELSE ' + branch(case.default)
     return sql + ' END'
-
-
-class _RenderedSql(RelationalOperationElement):
-    """A subquery already written as SQL (an EXISTS, or the scalar subquery of an aggregate). It is written where its columns can be resolved to table
-    aliases and its relation can be written, which is while the query is being built, not when its text is put together."""
-
-    def __init__(self, sql: str):
-        super().__init__()
-        self.sql = sql
 
 
 def sql_operation_to_string(operation: RelationalOperationElement) -> str:
@@ -443,8 +437,9 @@ def sql_operation_to_string(operation: RelationalOperationElement) -> str:
         if arithmetic_needs_parentheses(operation, operation.right, True):
             right = '(' + right + ')'
         return left + ' ' + operation.operator.value + ' ' + right
-    elif isinstance(operation, _RenderedSql):
-        return operation.sql
+    elif isinstance(operation, QuerySpecification):  # a query of one column is a value: the scalar subquery of an aggregate
+        assert len(operation.columns) == 1, "A query is a value when it has one column"
+        return '(' + query_to_string(operation) + ')'
     elif isinstance(operation, CaseOperation):
         return _case_string(operation)
     elif _is_condition(operation):  # a condition in an expression, or selected as a column

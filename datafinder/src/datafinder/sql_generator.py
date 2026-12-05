@@ -32,6 +32,7 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
     TableAliasColumn,
+    _and_all,
     _apply_join_filters,
     _column_type,
     _compute_elidable_nodes,
@@ -55,7 +56,6 @@ from datafinder.sql_strings import (
     query_to_string,
     sql_condition_to_string,
     SOURCE_DIALECT,
-    _RenderedSql,
     _column_reference,
     _join_word,
     _sort_suffix,
@@ -492,7 +492,8 @@ class SQLQueryGenerator:
             return IsNotNullOperation(reference) if isinstance(op, ExistsOperation) else IsNullOperation(reference)
         elif isinstance(op, RelationExistsOperation):
             inner = self.__table_alias_for_table(op.relation)
-            return _RenderedSql('EXISTS (SELECT 1 FROM ' + relation_string(self.__planned_alias(inner)) + ' AS ' + inner.name + ' WHERE ' + self.build_filter(op.condition) + ')')
+            relation = self.__planned_alias(inner)
+            return RelationExistsOperation(relation, self.__condition(op.condition))
         elif isinstance(op, InOperation):
             return InOperation(self.__condition(op.element), op.values)
         elif isinstance(op, NotInOperation):
@@ -540,14 +541,14 @@ class SQLQueryGenerator:
             steps: dict = {}
             self.__collect_required_joins(op, steps)
             if any(step.many for step in steps.values()):
-                return _RenderedSql(self.__correlated_subquery(op, list(steps.values())))
+                return self.__correlated_subquery(op, list(steps.values()))
         elif isinstance(op, (ArithmeticOperation, ScalarFunctionOperation)):
             return None
         return op
 
-    def __correlated_subquery(self, aggregate: AggregateOperation, reached: list) -> str:
-        """``(SELECT <aggregate> FROM <the to-many step> WHERE <its join to the row> AND <its filter and dates>)``: the steps the aggregate
-        reads below the first are joined in the subquery, each as it is joined in the query."""
+    def __correlated_subquery(self, aggregate: AggregateOperation, reached: list) -> QuerySpecification:
+        """``SELECT <aggregate> FROM <the to-many step> WHERE <its join to the row> AND <its filter and dates>``, a query of one column, which is the
+        value of the aggregate where it is read: the steps the aggregate reads below the first are joined in the subquery, each as it is joined in the query."""
         steps: dict = {}
         for node in reached:
             for step in node.ancestors(include_self=True):
@@ -561,9 +562,10 @@ class SQLQueryGenerator:
         outer = self.__correlated
         self.__correlated = {**outer, **{id(node): _CorrelatedStep(node) for node in ordered}}
         try:
-            value = sql_operation_to_string(self.__rewrite_operation(aggregate))
+            value = self.__rewrite_operation(aggregate)
             first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
-            conditions = [sql for sql in (sql_condition_to_string(part) for part in self.__step_conditions(top, first) if part is not None) if sql]
+            conditions = _and_all(cast(Operation, part) for part in self.__step_conditions(top, first)
+                                  if part is not None and not isinstance(part, NoOperation))
             joins = []
             for node in ordered[1:]:
                 target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
@@ -571,7 +573,10 @@ class SQLQueryGenerator:
                 joins.append(JoinOperation(node.join.name, target, condition, node.join.kind, on_filter))
         finally:
             self.__correlated = outer
-        return f'(SELECT {value} FROM {relation_string(self.__planned_alias(first))} AS {first.name}{"".join(map(self.__join_sql, joins))} WHERE {" AND ".join(conditions)})'
+        planned_first = self.__planned_alias(first)
+        query = QuerySpecification([value], conditions if conditions is not None else NoOperation(), [], planned_first)
+        query.joins = [JoinOperation(j.name, self.__planned_alias(cast(TableAlias, j.target)), j.operation, j.kind, j.filter) for j in joins]
+        return query
 
     def __table_alias_for_table(self, table: Relation, key=None) -> TableAlias:
         if not isinstance(table, NamedRelation):
@@ -592,9 +597,6 @@ class SQLQueryGenerator:
         ta = TableAlias(relation, "t" + str(self.__table_alias_incr))
         self.__table_alias_incr += 1
         return ta
-
-    def __join_sql(self, j: JoinOperation) -> str:
-        return join_string(j, relation_string(self.__planned_alias(cast(TableAlias, j.target))))
 
     def build_query_string(self) -> str:
         assert self.query is not None, "A query is written once generate has resolved it"

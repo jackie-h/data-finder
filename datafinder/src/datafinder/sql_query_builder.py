@@ -25,7 +25,7 @@ class TableAliasColumn(RelationalOperationElement):
         self.table_alias = table_alias
 
 
-_OPERATION_LEAVES = (Column, Relation, str, Attribute, ColumnWithJoin, TableAliasColumn)
+_OPERATION_LEAVES = (QuerySpecification, Column, Relation, str, Attribute, ColumnWithJoin, TableAliasColumn)
 
 
 def _operation_parts(op: Any) -> Iterator[Any]:
@@ -647,6 +647,9 @@ def _column_type(element: RelationalOperationElement) -> str:
     """The database type of what a result column holds, so a query over the result can compare it as that type."""
     if isinstance(element, Alias):
         return _column_type(element.element)
+    if isinstance(element, QuerySpecification):  # a query that is a value has one column, and is of its type
+        assert len(element.columns) == 1, "A query is a value when it has one column"
+        return _column_type(element.columns[0])
     if isinstance(element, Attribute):
         return element.column().type
     if isinstance(element, ColumnWithJoin):
