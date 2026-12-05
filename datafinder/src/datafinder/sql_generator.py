@@ -31,6 +31,7 @@ from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableA
     OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ArithmeticOperator, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, \
     JoinKind, StringFunctionOperation
 from datafinder.sql_query_builder import (
+    Join,
     TableAliasColumn,
     _apply_join_filters,
     _column_type,
@@ -64,15 +65,6 @@ from datafinder.sql_strings import (
     sql_operation_to_string,
     table_alias_column_string,
 )
-
-
-class Join:
-    """A join as the query writes it: what is joined, how, and the condition and filter in ON."""
-    def __init__(self, kind: JoinKind, target: TableAlias, condition: str, filter_sql: str | None = None):
-        self.kind = kind
-        self.target = target
-        self.condition = condition
-        self.filter_sql = filter_sql
 
 
 # --- the steps written after a query, folded into SELECTs ---------------------------------------------------------------------
@@ -390,7 +382,7 @@ class SQLQueryGenerator:
             self._from.add(self.__table_alias_for_table(self._root_table))
         for join in self._query_joins:  # the query's own joins, always written: the relations are named in the order they are joined
             target = self.__table_alias_for_table(join.target)
-            self._join.append(Join(join.kind, target, self.build_filter(join.operation)))
+            self._join.append(Join(join.kind, target, self.__condition(join.operation)))
 
         for col in cols:
             self.__collect_required_joins(col, required_joins)
@@ -425,12 +417,12 @@ class SQLQueryGenerator:
         condition, on_filter = self.__step_conditions(node, target_alias)
         self._join.append(Join(join.kind, target_alias, condition, on_filter))
 
-    def __step_conditions(self, node: JoinTreeNodeOperation, target_alias: TableAlias) -> tuple[str, str | None]:
+    def __step_conditions(self, node: JoinTreeNodeOperation, target_alias: TableAlias) -> tuple[RelationalOperationElement, RelationalOperationElement | None]:
         """What says which rows of the step's table are the step: the join's own condition, and the step's filter and dates (``None`` when it has
         none, or the table is a sub-select, which carries the filter itself)."""
-        condition = self.build_filter(self.__sided(node.join.operation, node))
+        condition = self.__condition(self.__sided(node.join.operation, node))
         on_filter = None if isinstance(target_alias.relation, OrderedQuerySpecification) else self._join_filters.get(id(node))
-        return condition, self.build_filter(on_filter) if on_filter else None
+        return condition, self.__condition(on_filter) if on_filter else None
 
     def __sided(self, op: RelationalOperationElement, node: JoinTreeNodeOperation) -> RelationalOperationElement:
         """A join's condition with each column under the alias of its side: the joined table's under the step's, any
@@ -554,7 +546,7 @@ class SQLQueryGenerator:
         try:
             value = sql_operation_to_string(self.__rewrite_operation(aggregate))
             first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
-            conditions = [part for part in self.__step_conditions(top, first) if part]
+            conditions = [sql for sql in (sql_condition_to_string(part) for part in self.__step_conditions(top, first) if part is not None) if sql]
             joins = []
             for node in ordered[1:]:
                 target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
@@ -613,8 +605,9 @@ class SQLQueryGenerator:
         return sql
 
     def __join_sql(self, j: Join) -> str:
-        return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + j.condition \
-            + (' AND ' + j.filter_sql if j.filter_sql else '') + ')'
+        on_filter = sql_condition_to_string(j.filter) if j.filter is not None else ''
+        return _join_word(j.kind) + self.__relation_sql(j.target) + ' AS ' + j.target.name + ' ON (' + sql_condition_to_string(j.condition) \
+            + (' AND ' + on_filter if on_filter else '') + ')'
 
     def build_query_string(self) -> str:
         joins = map(self.__join_sql, self._join)
