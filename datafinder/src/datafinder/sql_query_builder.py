@@ -1,7 +1,7 @@
 """The query as a class form: a ``QuerySpecification`` of the relational operations of ``model.relational``, built from what a finder asked.
 
 It holds what the query reads and how: the milestoning predicates of each table, the joins and the steps of the join tree, the filters on a join, the
-sub-selects, and the stages of distinct, sort, limit and offset. It writes no SQL: ``sql_generator`` turns the query into the string.
+sub-selects, and the stages of distinct, sort, limit and offset. It writes no SQL: ``sql_planner`` resolves the query and ``sql_strings`` writes it, into the string.
 """
 import copy
 import decimal

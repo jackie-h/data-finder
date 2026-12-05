@@ -34,13 +34,13 @@ def test_a_table_is_written_by_its_qualified_name():
     assert to_sql(None, None, [attribute], table, NoOperation()) == 'SELECT t0.ID AS "Id" FROM vt.trades AS t0'
 
 
-def test_the_generator_names_each_relation_it_reads_with_a_table_alias():
-    from datafinder.sql_generator import SQLQueryGenerator, build_query_specification
+def test_the_planner_names_each_relation_it_reads_with_a_table_alias():
+    from datafinder.sql_planner import plan_query
+    from datafinder.sql_query_builder import build_query_specification
     query = build_query_specification(None, None, [StringAttribute("Name", "NAME", "VARCHAR", _TABLE)], _TABLE, NoOperation())
-    generator = SQLQueryGenerator()
-    generator.generate(query)
-    assert all(isinstance(alias, TableAlias) for alias in generator._from)
-    assert [(alias.name, getattr(alias.relation, "name", None)) for alias in generator._from] == [("t0", "accounts")]
+    planned = plan_query(query)
+    assert isinstance(planned.table, TableAlias)
+    assert (planned.table.name, getattr(planned.table.relation, "name", None)) == ("t0", "accounts")
 
 
 def test_reading_a_column_that_belongs_to_no_relation_is_a_clear_error():

@@ -505,7 +505,7 @@ def _sort_string(sort: SortOperation) -> str:
 def query_to_string(query: QuerySpecification) -> str:
     """A query as SQL. The query is resolved: its columns, filter, grouping, having and sorts are expressions whose columns are ``TableAliasColumn``s
     (each read under the alias of its table), its ``table`` and the targets of its ``joins`` are aliases, and a relation that is not a table is a query
-    or a union that is resolved the same way. ``SQLQueryGenerator`` resolves a query that a finder asked for into such a query."""
+    or a union that is resolved the same way. ``plan_query`` (``sql_planner``) resolves a query that a finder asked for into such a query."""
     ordered = isinstance(query, OrderedQuerySpecification)
     assert query.table is None or isinstance(query.table, TableAlias), f"A resolved query reads from an alias: {query.table!r}"
     sql = ('SELECT DISTINCT ' if query.distinct else 'SELECT ') + ','.join(sql_operation_to_string(column) for column in query.columns)

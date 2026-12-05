@@ -3,7 +3,8 @@ from model.relational import JoinKind
 import datetime
 import pytest
 
-from datafinder.sql_generator import build_as_of_join_condition, check_view_joins, view_sql_to_string
+from datafinder.sql_generator import view_sql_to_string
+from datafinder.sql_query_builder import build_as_of_join_condition, check_view_joins
 from model.milestoning import MilestonedTable, ProcessingTemporalColumns, SingleBusinessDateColumn, \
     BusinessDateAndProcessingTemporalColumns, BiTemporalColumns
 from model.relational import Column, Table, Alias, ColumnWithJoin, ComparisonOperation, JoinOperation, \
@@ -102,7 +103,8 @@ def test_rendering_refuses_a_view_whose_joins_fail_the_check():
 
 def test_building_one_query_does_not_change_another_on_a_shared_join():
     from datafinder import StringAttribute
-    from datafinder.sql_generator import build_query_specification, query_sql_to_string
+    from datafinder.sql_generator import query_sql_to_string
+    from datafinder.sql_query_builder import build_query_specification
     from model.relational import NoOperation
     root, child = _processing("root"), _processing("child")
     node = _node(child)

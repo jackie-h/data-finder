@@ -1,5 +1,5 @@
 """A column of a result is named as it was asked to be named, so a name that is not a plain identifier is quoted where it is read."""
-from datafinder.sql_generator import _column_reference
+from datafinder.sql_strings import _column_reference
 
 
 def test_a_plain_name_is_not_quoted():

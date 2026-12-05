@@ -20,7 +20,7 @@ class Attribute(RelationalOperationElement, Aliasable):
 
         ``embedded``, when set, is a fully-built alternate Attribute pointing at a flat column
         that satisfies this same property without the join ``parent`` depends on. The SQL
-        generator decides at query-build time whether to use it (see sql_generator elision).
+        generator decides at query-build time whether to use it (see sql_planner elision).
 
         ``nullable`` is whether the column can hold NULL, and ``optional`` is whether the property can be missing (its
         multiplicity starts at 0, or a navigation to it does). They are not the same fact, and each is used for

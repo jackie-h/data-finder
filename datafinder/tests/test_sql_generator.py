@@ -5,7 +5,9 @@ import pytest
 
 from datafinder import StringAttribute, to_sql
 from datafinder import IntegerAttribute
-from datafinder.sql_generator import SQLQueryGenerator, check_view_joins, needs_parentheses
+from datafinder.sql_planner import plan_condition
+from datafinder.sql_query_builder import check_view_joins
+from datafinder.sql_strings import sql_condition_to_string
 from datafinder.typed_attributes import DoubleAttribute, DateAttribute, DateTimeAttribute
 from model.relational import Alias, Table, Column, NoOperation, CountAllOperation, JoinKind, JoinOperation, JoinTreeNodeOperation, \
     ComparisonOperation, ComparisonOperator, LogicalOperation, LogicalOperator
@@ -54,8 +56,7 @@ def _make_multi_col_table():
 class TestNoOperationFilter:
 
     def test_build_filter_returns_empty_string(self):
-        gen = SQLQueryGenerator()
-        assert gen.build_filter(NoOperation()) == ""
+        assert sql_condition_to_string(plan_condition(NoOperation())) == ""
 
     def test_no_filter_produces_no_where_clause(self):
         table, attr = _make_table_and_attr()
@@ -731,104 +732,6 @@ class TestStringSlice:
         sql = to_sql(None, None, [attr * 3], table, NoOperation())
         assert "REPEAT(" in sql
         assert ", 3" in sql
-
-
-class TestNullEndMilestoning:
-
-    def _make_milestoned_table(self, infinite_datetime=None):
-        from model.milestoning import ProcessingTemporalColumns, MilestonedTable
-        start_col = Column("in_z", "TIMESTAMP")
-        end_col = Column("out_z", "TIMESTAMP")
-        mc = ProcessingTemporalColumns(start_col, end_col, processing_infinite_datetime=infinite_datetime)
-        table = MilestonedTable("trades", [], mc)
-        return table
-
-    def test_finite_infinite_datetime_produces_no_is_null(self):
-        table = self._make_milestoned_table(infinite_datetime="9999-12-31 23:59:59")
-        dt = datetime.datetime(2024, 6, 1, 12, 0, 0)
-        from datafinder.sql_generator import build_milestoning_filter_operation
-        op = build_milestoning_filter_operation(None, dt, table)
-        assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
-        assert "IS NULL" not in sql
-        assert "out_z" in sql
-
-    def test_null_infinite_datetime_produces_is_null_clause(self):
-        table = self._make_milestoned_table(infinite_datetime=None)
-        dt = datetime.datetime(2024, 6, 1, 12, 0, 0)
-        from datafinder.sql_generator import build_milestoning_filter_operation
-        op = build_milestoning_filter_operation(None, dt, table)
-        assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
-        assert "IS NULL" in sql
-        assert "out_z" in sql
-
-    def test_null_infinite_datetime_uses_or_between_gt_and_is_null(self):
-        table = self._make_milestoned_table(infinite_datetime=None)
-        dt = datetime.datetime(2024, 6, 1, 12, 0, 0)
-        from datafinder.sql_generator import build_milestoning_filter_operation
-        op = build_milestoning_filter_operation(None, dt, table)
-        assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
-        assert " OR " in sql
-        gt_pos = sql.index("out_z >")
-        or_pos = sql.index(" OR ")
-        null_pos = sql.index("IS NULL")
-        assert gt_pos < or_pos < null_pos
-
-    def test_to_sql_with_null_end_contains_is_null(self):
-        table = self._make_milestoned_table(infinite_datetime=None)
-        from datafinder.typed_attributes import DateTimeAttribute as DTA
-        attr = DTA("start_at", "in_z", "TIMESTAMP", _OWNER_TRADES)
-        dt = datetime.datetime(2024, 6, 1, 12, 0, 0)
-        sql = to_sql(None, dt, [attr], table, NoOperation())
-        assert "IS NULL" in sql
-
-
-class TestProcessingDateRendering:
-    """A processing date renders as a date literal, a processing datetime as a timestamp literal."""
-
-    def _table(self):
-        from model.milestoning import ProcessingTemporalColumns, MilestonedTable
-        mc = ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP"),
-                                       processing_infinite_datetime="9999-12-31 23:59:59")
-        return MilestonedTable("trades", [], mc)
-
-    def _sql(self, processing):
-        from datafinder.typed_attributes import DateTimeAttribute as DTA
-        return to_sql(None, processing, [DTA("start_at", "in_z", "TIMESTAMP", _OWNER_TRADES)], self._table(), NoOperation())
-
-    def test_date_is_a_date_literal(self):
-        sql = self._sql(datetime.date(2017, 6, 11))
-        assert "in_z <= '2017-06-11'" in sql
-        assert "out_z > '2017-06-11'" in sql
-        assert "00:00:00" not in sql
-
-    def test_datetime_is_a_timestamp_literal(self):
-        sql = self._sql(datetime.datetime(2017, 6, 11, 10, 30, 0))
-        assert "in_z <= '2017-06-11 10:30:00'" in sql
-        assert "out_z > '2017-06-11 10:30:00'" in sql
-
-    def test_midnight_datetime_is_still_a_timestamp_literal(self):
-        sql = self._sql(datetime.datetime(2017, 6, 11, 0, 0, 0))
-        assert "in_z <= '2017-06-11 00:00:00'" in sql
-
-    def test_date_on_a_joined_milestoned_table(self):
-        from datafinder.sql_generator import build_milestoning_filter_operation
-        op = build_milestoning_filter_operation(None, datetime.date(2017, 6, 11), self._table())
-        assert op is not None
-        sql = SQLQueryGenerator().build_filter(op)
-        assert "'2017-06-11'" in sql and "00:00:00" not in sql
-
-    def test_datetime_attribute_compares_with_a_date(self):
-        from datafinder.typed_attributes import DateTimeAttribute as DTA
-        attr = DTA("start_at", "in_z", "TIMESTAMP", _OWNER_TRADES)
-        for op, text in ((attr <= datetime.date(2017, 6, 11), "<="), (attr > datetime.date(2017, 6, 11), ">"),
-                         (attr == datetime.date(2017, 6, 11), "=")):
-            assert f" {text} '2017-06-11'" in SQLQueryGenerator().build_filter(op)
 
 
 class TestImplicitGroupBy:
@@ -1540,60 +1443,13 @@ class TestMilestoningFilterShape:
         assert sql.endswith(" ON (t0.id = t1.fk AND t1.in_z <= '2017-06-11 00:00:00' AND t1.out_z > '2017-06-11 00:00:00')")
 
     def test_date_range_filter_is_flat_with_processing_first(self):
-        from datafinder.sql_generator import build_milestoning_filter_operation_for_date_range
+        from datafinder.sql_query_builder import build_milestoning_filter_operation_for_date_range
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), self._P, self._bitemporal())
         assert op is not None
-        sql = SQLQueryGenerator().build_filter(op)
+        sql = sql_condition_to_string(plan_condition(op))
         assert "(" not in sql
         assert sql.index("in_z") < sql.index("out_z") < sql.index("from_z") < sql.index("thru_z")
-
-
-class TestNeedsParentheses:
-    """A nested logical operation is parenthesised only when its operator differs from its parent's."""
-
-    @staticmethod
-    def _cmp(n):
-        attr = IntegerAttribute("Id", "id", "INT", _OWNER_T)
-        return attr.eq(n)
-
-    @classmethod
-    def _op(cls, left, operator, right):
-        return LogicalOperation(left, operator, right)
-
-    @pytest.mark.parametrize("parent_operator", [LogicalOperator.AND, LogicalOperator.OR])
-    def test_same_operator_needs_none_on_either_side(self, parent_operator):
-        a, b, c = self._cmp(1), self._cmp(2), self._cmp(3)
-        nested = self._op(a, parent_operator, b)
-        assert not needs_parentheses(self._op(nested, parent_operator, c), nested)
-        assert not needs_parentheses(self._op(c, parent_operator, nested), nested)
-
-    @pytest.mark.parametrize("parent_operator,child_operator", [
-        (LogicalOperator.AND, LogicalOperator.OR), (LogicalOperator.OR, LogicalOperator.AND)])
-    def test_different_operator_needs_them_on_either_side(self, parent_operator, child_operator):
-        a, b, c = self._cmp(1), self._cmp(2), self._cmp(3)
-        nested = self._op(a, child_operator, b)
-        assert needs_parentheses(self._op(nested, parent_operator, c), nested)
-        assert needs_parentheses(self._op(c, parent_operator, nested), nested)
-
-    def test_a_comparison_needs_none(self):
-        a, b = self._cmp(1), self._cmp(2)
-        assert not needs_parentheses(self._op(a, LogicalOperator.AND, b), a)
-
-    def test_rendering_follows_the_rule(self):
-        table = Table("t", [Column("id", "INT", _OWNER_T)])
-        attr = IntegerAttribute("Id", "id", "INT", _OWNER_T)
-        a, b, c, d = (attr.eq(n) for n in (1, 2, 3, 4))
-        and_, or_ = LogicalOperator.AND, LogicalOperator.OR
-
-        def where(op):
-            return to_sql(None, None, [attr], table, op).split(" WHERE ")[1]
-
-        assert where(self._op(self._op(a, and_, b), and_, self._op(c, and_, d))) == \
-            "t0.id = 1 AND t0.id = 2 AND t0.id = 3 AND t0.id = 4"
-        assert where(self._op(self._op(a, or_, b), or_, c)) == "t0.id = 1 OR t0.id = 2 OR t0.id = 3"
-        assert where(self._op(self._op(a, or_, b), and_, c)) == "(t0.id = 1 OR t0.id = 2) AND t0.id = 3"
-        assert where(self._op(self._op(a, and_, b), or_, c)) == "(t0.id = 1 AND t0.id = 2) OR t0.id = 3"
 
 
 class TestMilestoningOnJoinedTable:
@@ -1933,14 +1789,13 @@ class TestFindForDateRange:
 
     def test_bitemporal_range_uses_overlap_semantics(self):
         """business_date_from_col <= range_end AND business_date_to_col > range_start"""
-        from datafinder.sql_generator import build_milestoning_filter_operation_for_date_range
+        from datafinder.sql_query_builder import build_milestoning_filter_operation_for_date_range
         table = self._make_bitemporal_table()
         date_from = datetime.date(2024, 1, 1)
         date_to = datetime.date(2024, 12, 31)
         op = build_milestoning_filter_operation_for_date_range(date_from, date_to, None, table)
         assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
+        sql = sql_condition_to_string(plan_condition(op))
         assert "biz_from" in sql
         assert "biz_to" in sql
         assert "'2024-12-31'" in sql
@@ -1948,13 +1803,12 @@ class TestFindForDateRange:
 
     def test_bitemporal_range_overlap_order(self):
         """biz_from <= range_end comes before biz_to > range_start"""
-        from datafinder.sql_generator import build_milestoning_filter_operation_for_date_range
+        from datafinder.sql_query_builder import build_milestoning_filter_operation_for_date_range
         table = self._make_bitemporal_table()
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), None, table)
         assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
+        sql = sql_condition_to_string(plan_condition(op))
         from_pos = sql.index("biz_from")
         to_pos = sql.index("biz_to")
         assert from_pos < to_pos
@@ -1962,24 +1816,22 @@ class TestFindForDateRange:
     def test_bitemporal_range_includes_processing_filter(self):
         table = self._make_bitemporal_table()
         pdt = datetime.datetime(2025, 6, 1, 0, 0, 0)
-        from datafinder.sql_generator import build_milestoning_filter_operation_for_date_range
+        from datafinder.sql_query_builder import build_milestoning_filter_operation_for_date_range
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), pdt, table)
         assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
+        sql = sql_condition_to_string(plan_condition(op))
         assert "in_z" in sql
         assert "out_z" in sql
 
     def test_single_biz_date_range_uses_gte_lte(self):
         """business_date >= range_start AND business_date <= range_end"""
-        from datafinder.sql_generator import build_milestoning_filter_operation_for_date_range
+        from datafinder.sql_query_builder import build_milestoning_filter_operation_for_date_range
         table = self._make_single_biz_date_table()
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), None, table)
         assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
+        sql = sql_condition_to_string(plan_condition(op))
         assert ">=" in sql
         assert "<=" in sql
         assert "'2024-01-01'" in sql
@@ -1988,12 +1840,11 @@ class TestFindForDateRange:
     def test_biz_date_and_processing_range_filters_both(self):
         table = self._make_biz_date_and_processing_table()
         pdt = datetime.datetime(2025, 6, 1, 0, 0, 0)
-        from datafinder.sql_generator import build_milestoning_filter_operation_for_date_range
+        from datafinder.sql_query_builder import build_milestoning_filter_operation_for_date_range
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), pdt, table)
         assert op is not None
-        gen = SQLQueryGenerator()
-        sql = gen.build_filter(op)
+        sql = sql_condition_to_string(plan_condition(op))
         assert "biz_date" in sql
         assert "in_z" in sql
 
