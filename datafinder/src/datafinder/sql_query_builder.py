@@ -25,6 +25,15 @@ class TableAliasColumn(RelationalOperationElement):
         self.table_alias = table_alias
 
 
+class WrittenRelation(Relation):
+    """A relation already written as SQL: what follows FROM or JOIN, in brackets if it is a query. The relations that a query reads are written while
+    it is planned, until they are planned as the query that reads them is, so the query can be written without the generator."""
+
+    def __init__(self, sql: str):
+        super().__init__([])
+        self.sql = sql
+
+
 _OPERATION_LEAVES = (Column, Relation, str, Attribute, ColumnWithJoin, TableAliasColumn)
 
 
