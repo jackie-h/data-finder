@@ -2371,11 +2371,14 @@ class QueryExpression(Relation):
     It has no ORDER BY or row limit: a table is a set of rows with no order. An OrderedQuerySpecification adds those."""
 
 
-class QuerySpecification(QueryExpression):
+class QuerySpecification(QueryExpression, RelationalOperationElement):
     """A single SELECT over a root table, as ANSI SQL's ``<query specification>`` with its ``<table expression>``: what to
     show, which rows qualify, how they are grouped, which groups qualify (HAVING) and whether duplicates are removed
     (DISTINCT). It is the part of a SELECT that ANSI SQL also allows in a view definition, so it has no ORDER BY or
     row limit; an OrderedQuerySpecification, which is run rather than stored, sets them.
+
+    It is also an expression: a SELECT of one column, in brackets, is a value (a scalar subquery), as in ``(SELECT SUM(x) FROM ...) > 4``.
+    A UnionOperation is not: a scalar subquery is a single SELECT.
     """
 
     def __init__(self, columns: Sequence[RelationalOperationElement], filter: Operation,
