@@ -7,7 +7,7 @@ from datafinder import StringAttribute, to_sql
 from datafinder import IntegerAttribute
 from datafinder.sql_planner import plan_condition
 from datafinder.sql_query_builder import check_view_joins
-from datafinder.sql_strings import sql_condition_to_string
+from datafinder.sql_strings import to_sql_string
 from datafinder.typed_attributes import DoubleAttribute, DateAttribute, DateTimeAttribute
 from model.relational import Alias, Table, Column, NoOperation, CountAllOperation, JoinKind, JoinOperation, JoinTreeNodeOperation, \
     ComparisonOperation, ComparisonOperator, LogicalOperation, LogicalOperator
@@ -56,7 +56,7 @@ def _make_multi_col_table():
 class TestNoOperationFilter:
 
     def test_build_filter_returns_empty_string(self):
-        assert sql_condition_to_string(plan_condition(NoOperation())) == ""
+        assert to_sql_string(plan_condition(NoOperation())) == ""
 
     def test_no_filter_produces_no_where_clause(self):
         table, attr = _make_table_and_attr()
@@ -1447,7 +1447,7 @@ class TestMilestoningFilterShape:
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), self._P, self._bitemporal())
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert "(" not in sql
         assert sql.index("in_z") < sql.index("out_z") < sql.index("from_z") < sql.index("thru_z")
 
@@ -1795,7 +1795,7 @@ class TestFindForDateRange:
         date_to = datetime.date(2024, 12, 31)
         op = build_milestoning_filter_operation_for_date_range(date_from, date_to, None, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert "biz_from" in sql
         assert "biz_to" in sql
         assert "'2024-12-31'" in sql
@@ -1808,7 +1808,7 @@ class TestFindForDateRange:
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), None, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         from_pos = sql.index("biz_from")
         to_pos = sql.index("biz_to")
         assert from_pos < to_pos
@@ -1820,7 +1820,7 @@ class TestFindForDateRange:
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), pdt, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert "in_z" in sql
         assert "out_z" in sql
 
@@ -1831,7 +1831,7 @@ class TestFindForDateRange:
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), None, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert ">=" in sql
         assert "<=" in sql
         assert "'2024-01-01'" in sql
@@ -1844,7 +1844,7 @@ class TestFindForDateRange:
         op = build_milestoning_filter_operation_for_date_range(
             datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), pdt, table)
         assert op is not None
-        sql = sql_condition_to_string(plan_condition(op))
+        sql = to_sql_string(plan_condition(op))
         assert "biz_date" in sql
         assert "in_z" in sql
 

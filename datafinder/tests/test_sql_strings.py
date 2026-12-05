@@ -6,7 +6,7 @@ import pytest
 from datafinder import IntegerAttribute, to_sql
 from datafinder.sql_planner import plan_condition
 from datafinder.sql_query_builder import build_milestoning_filter_operation
-from datafinder.sql_strings import needs_parentheses, sql_condition_to_string
+from datafinder.sql_strings import needs_parentheses, to_sql_string
 from model.relational import Column, Table, LogicalOperation, LogicalOperator
 from model.relational import Table as _OwnerTable
 _OWNER_T = _OwnerTable('t', [])

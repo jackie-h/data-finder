@@ -53,18 +53,12 @@ from datafinder.sql_query_builder import (
 from datafinder.sql_strings import (
     relation_string,
     query_to_string,
-    sql_condition_to_string,
     SOURCE_DIALECT,
-    _column_reference,
     _join_word,
     _sort_suffix,
-    comparison_operator_string,
-    constant_value_string,
-    logical_operator_string,
     needs_parentheses,
     sql_for_dialect,
-    sql_operation_to_string,
-    table_alias_column_string,
+    to_sql_string,
 )
 
 
@@ -338,7 +332,7 @@ class _QueryPlanner:
         grouped = [shown.element for column, shown in zip(query.columns, self._select) if not contains_aggregate_or_window(column)]
         unique: dict = {}
         for expression in [*keys, *grouped]:
-            unique.setdefault(sql_operation_to_string(expression), expression)
+            unique.setdefault(to_sql_string(expression), expression)
         return list(unique.values())
 
     def __sort_expression(self, expression: RelationalOperationElement) -> RelationalOperationElement:
@@ -481,7 +475,7 @@ class _QueryPlanner:
     def __condition(self, op: RelationalOperationElement) -> RelationalOperationElement:
         """The condition (or the value in it) with each column read under the alias of its table, each join it needs added to the query, and
         the parts that depend on the query written out: a missing value that a NOT IN has to match, the relation an EXISTS reads, a to-many
-        aggregate as the subquery that is its value. ``sql_condition_to_string`` writes the result."""
+        aggregate as the subquery that is its value. ``to_sql_string`` writes the result."""
         if isinstance(op, NoOperation):
             return op
         elif isinstance(op, (ExistsOperation, NotExistsOperation)):
@@ -604,5 +598,5 @@ def plan_query(query: QuerySpecification) -> OrderedQuerySpecification:
 
 
 def plan_condition(condition: RelationalOperationElement) -> RelationalOperationElement:
-    """A condition (or the value in it) resolved on its own, as the filter of a query that reads the one table it is about: ``sql_condition_to_string`` writes it."""
+    """A condition (or the value in it) resolved on its own, as the filter of a query that reads the one table it is about: ``to_sql_string`` writes it."""
     return _QueryPlanner().plan_condition(condition)
