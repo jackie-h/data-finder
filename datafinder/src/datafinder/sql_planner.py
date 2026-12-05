@@ -51,11 +51,8 @@ from datafinder.sql_query_builder import (
     map_operation,
 )
 from datafinder.sql_strings import (
-    relation_string,
     query_to_string,
     SOURCE_DIALECT,
-    _join_word,
-    _sort_suffix,
     needs_parentheses,
     sql_for_dialect,
     to_sql_string,
