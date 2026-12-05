@@ -1,7 +1,7 @@
-# The specs that run on a database in a container (Oracle XE, PostgreSQL with pgvector). They are not run by the default pytest, so they have their own
-# jobs, on one version of Python.
+# The integration spec tests that run on a database in a container (Oracle XE, PostgreSQL with pgvector). They are not run by the default pytest, so they
+# have their own workflow, a job for each database, on one version of Python.
 
-name: Container tests
+name: Integration Spec Tests (Containers)
 
 on:
   push:
@@ -11,6 +11,7 @@ on:
 
 jobs:
   specs:
+    name: ${{ matrix.database }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -31,5 +32,5 @@ jobs:
     - name: Install the project
       run: uv sync --locked --all-extras --dev
 
-    - name: Run the specs on ${{ matrix.database }}
+    - name: Run the integration specs on ${{ matrix.database }}
       run: uv run pytest -m ${{ matrix.database }} datafinder_${{ matrix.database }}

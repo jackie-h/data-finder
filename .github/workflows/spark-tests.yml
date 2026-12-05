@@ -1,7 +1,7 @@
-# The tests that run on a Spark session (which needs Java): the shared specs and the catalog reader on Spark. They are not run by the default pytest, so they have their
-# own job, on one version of Python.
+# The integration spec tests that run on a Spark session (which needs Java): the shared specs and the catalog reader on Spark. They are not run by the
+# default pytest, so they have their own workflow, on one version of Python.
 
-name: Spark tests
+name: Integration Spec Tests (Spark)
 
 on:
   push:
@@ -11,6 +11,7 @@ on:
 
 jobs:
   spark:
+    name: Spark
     runs-on: ubuntu-latest
 
     steps:
@@ -33,5 +34,5 @@ jobs:
     - name: Install the project
       run: uv sync --locked --all-extras --dev
 
-    - name: Run the tests on Spark
+    - name: Run the integration specs on Spark
       run: uv run pytest -m spark datafinder_spark
