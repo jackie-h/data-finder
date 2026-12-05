@@ -1,0 +1,70 @@
+# Code coverage report: runs on main after a merge and publishes an HTML report as a build artifact.
+# It is not part of the pull request checks, so it never blocks a merge.
+
+name: Coverage
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Set up Java for the Spark tests
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "17"
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v5
+
+    - name: Install the project
+      run: uv sync --locked --all-extras --dev
+
+    - name: Run the tests with coverage
+      # the sources and the report folder are in [tool.coverage] of pyproject.toml
+      run: uv run pytest --cov --cov-report=term --cov-report=html --cov-report=xml
+
+    - name: Show the total in the job summary
+      if: always()
+      run: |
+        if [ -f coverage.xml ]; then
+          uv run coverage report --format=markdown >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Upload the HTML report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-html-${{ github.sha }}
+        path: htmlcov/
+        retention-days: 30
+        if-no-files-found: ignore
+
+    - name: Upload the XML report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: coverage-xml-${{ github.sha }}
+        path: coverage.xml
+        retention-days: 30
+        if-no-files-found: ignore
