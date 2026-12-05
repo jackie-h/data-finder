@@ -3,7 +3,7 @@ import pytest
 
 from datafinder import DoubleAttribute, IntegerAttribute, StringAttribute
 from datafinder.runner import FinderResult
-from datafinder.sql_generator import build_query_specification
+from datafinder.sql_query_builder import build_query_specification
 from model.relational import (
     NamedRelation, NoOperation, QueryExpression, QuerySpecification, Relation, Table, TableAlias, UnionOperation)
 
