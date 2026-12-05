@@ -77,7 +77,13 @@ class Attribute(RelationalOperationElement, Aliasable):
             return list(parts)
         return [parts]
 
-    def _window_spec(self, partition_by=None, order_by=None):
+    def _window_spec(self, partition_by=None, order_by=None, ascending: bool = True):
+        """The window of a ranking or offset function. With no ``order_by`` the rows are ordered by this column itself, as
+        ``ascending`` says: a window with no order ties every row, so ``rank`` would be 1 for all of them."""
+        if order_by is None:
+            order_by = self.ascending() if ascending else self.descending()
+        elif not ascending:
+            raise ValueError("ascending=False cannot be combined with order_by: give the direction in order_by, e.g. order_by=[x.descending()]")
         return WindowSpecification(self._normalize_window_parts(partition_by), self._normalize_window_parts(order_by))
 
     def rank(self, method: str = 'min', ascending: bool = True, pct: bool = False,
@@ -95,8 +101,8 @@ class Attribute(RelationalOperationElement, Aliasable):
         - default (``method!='max'``) — cumulative proportion using ``PERCENT_RANK`` semantics.
         - ``method='max'``            — cumulative proportion using ``CUME_DIST`` semantics.
 
-        ``ascending`` is accepted for API symmetry with pandas but does not affect ranking;
-        control sort direction through ``order_by`` instead.
+        Rows are ranked by this column, smallest first, or largest first with ``ascending=False``. ``order_by`` ranks by
+        something else instead, and then carries its own directions (``ascending=False`` with it is an error).
         """
         if pct:
             if method == 'max':
@@ -109,12 +115,13 @@ class Attribute(RelationalOperationElement, Aliasable):
             func, name = WindowFunction.DENSE_RANK, 'Dense Rank'
         else:
             func, name = WindowFunction.RANK, 'Rank'
-        return WindowFunctionOperation(None, func, name, window=self._window_spec(partition_by, order_by))
+        return WindowFunctionOperation(None, func, name, window=self._window_spec(partition_by, order_by, ascending))
 
     def qcut(self, buckets: int, partition_by=None, order_by=None):
         """Divide rows into ``buckets`` equal-sized groups and return each row's bucket number (1-based).
 
-        Named after ``pandas.qcut``, which splits a series into quantile-based bins.
+        Named after ``pandas.qcut``, which splits a series into quantile-based bins. Rows are ordered by this column, smallest
+        first, unless ``order_by`` says otherwise.
         """
         return WindowFunctionOperation(None, WindowFunction.NTILE, 'Quantile',
                                        second_arg=buckets, window=self._window_spec(partition_by, order_by))
@@ -125,6 +132,8 @@ class Attribute(RelationalOperationElement, Aliasable):
         - Positive ``periods`` look *back*: returns the value from ``periods`` rows before the current row.
         - Negative ``periods`` look *ahead*: returns the value from ``abs(periods)`` rows after the current row.
         - ``fill_value`` is returned when the offset row does not exist (at the start or end of the partition).
+
+        Rows are ordered by this column, smallest first, unless ``order_by`` says otherwise.
         """
         extra_args = [] if fill_value is None else [fill_value]
         func = WindowFunction.LAG if periods >= 0 else WindowFunction.LEAD
