@@ -293,6 +293,16 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
                 [f.manager().name(), f.employees().id_().count(), f.employees().id_().sum().max()]
             ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
         ),
+        # A window that is ordered by an aggregate of an aggregate: the groups are ordered by the largest of the sums of their reports' ids, and
+        # the running total of those largest sums is taken in that order. The largest sums are Bob's group (Dave has no reports) none, Alice's
+        # group 4 (Bob's reports sum to 4, Carol has none) and the group with no manager 5 (Alice's). A missing value is first when ascending,
+        # so the running totals are none, 4 and 4 + 5 = 9.
+        TestExpectation(
+            name="running_total_of_the_largest_sums_of_the_reports_ids_in_their_order",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.employees().id_().sum().max().sum().over(order_by=[f.employees().id_().sum().max().ascending()]).alias("running")]
+            ).group_by(f.manager().name()).order_by(f.manager().name().ascending()),
+        ),
         # An aggregate of a to-many step as a condition is asked of the employee's own reports, as a correlated subquery: no join repeats the
         # employee and nothing is grouped. Alice's reports (Bob 2 and Carol 3) sum to 5, Bob's (Dave 4) to 4, and Carol and Dave have none.
         TestExpectation(
