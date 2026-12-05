@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 from datafinder_examples import sql_specs_root
-from datafinder_examples_tests import catalog_drafts, engine_ddl, spec_files, suite_data, typed_csv
+from datafinder_examples_tests import engine_ddl, spec_files, suite_data, typed_csv
 
 
 def _round_trip(columns, types, rows):
@@ -87,14 +87,13 @@ def test_each_spec_has_its_files_and_each_file_a_spec():
 
 def test_each_engine_has_the_sql_of_each_spec_it_is_not_skipped_for_and_no_other():
     """The SQL of an engine is in the project of the engine, at the path of the spec: one ``<name>.sql`` for each spec that does not skip the engine, and the
-    ``schema.sql`` and ``schema.md`` of each suite."""
+    ``schema.sql`` of each suite."""
     problems = []
     for engine in spec_files.ENGINES:
         root = sql_specs_root(engine) / "specs"
         expected = set()
         for suite in spec_files.SUITES:
             expected.add(f"{suite.name}/schema.sql")  # the statements that make the suite's tables in the engine
-            expected.add(f"{suite.name}/schema.md")  # the draft mapping that the engine's reader gives for them
             for group, spec in spec_files.groups(suite).items():
                 for expectation in spec.expectations:
                     document = json.loads((spec_files.specs_folder() / suite.name / group / f"{expectation.name}.json").read_text(encoding="utf-8"))
@@ -165,10 +164,3 @@ def test_the_schema_of_each_engine_is_the_schema_of_the_suite_in_its_spelling():
     for engine in spec_files.ENGINES:
         root = sql_specs_root(engine) / "specs"
         assert {p.relative_to(root).parts[0] for p in root.glob("*/schema.sql")} == {suite.name for suite in spec_files.SUITES}
-
-
-def test_the_draft_mapping_of_each_engine_is_what_its_reader_must_give_for_the_tables_of_the_suite():
-    """Each engine's ``schema.md`` of a suite is what ``catalog_drafts`` works out from the suite's ``schema.sql`` and the rules of the engine: run
-    ``uv run datafinder_examples/tools/write_spec_files.py``."""
-    synced = catalog_drafts.sync_all()
-    assert [str(path) for path, text in synced.items() if not path.is_file() or path.read_text(encoding="utf-8") != text] == []

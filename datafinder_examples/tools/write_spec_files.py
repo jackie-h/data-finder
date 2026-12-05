@@ -8,14 +8,13 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent.parent
-for each in ("datafinder/src", "model/src", "mapping_markdown/src", "datafinder_examples/src", "datafinder_examples_tests/src"):
+for each in ("datafinder/src", "model/src", "datafinder_examples/src", "datafinder_examples_tests/src"):
     sys.path.insert(0, str(root / each))
 
-from datafinder_examples_tests import catalog_drafts, engine_ddl  # noqa: E402
+from datafinder_examples_tests import engine_ddl  # noqa: E402
 from datafinder_examples_tests.spec_files import specs_folder, write_all  # noqa: E402
 
 if __name__ == "__main__":
     write_all()
     engine_ddl.write_all()
-    catalog_drafts.write_all()
     print(f"wrote {specs_folder()}")

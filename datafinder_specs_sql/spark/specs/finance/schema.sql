@@ -8,11 +8,11 @@ CREATE TABLE ref_data.account_master (ID INT, ACCT_NAME STRING, BRANCH_ID INT, D
 
 DROP TABLE IF EXISTS ref_data.branch
 
-CREATE TABLE ref_data.branch (ID INT NOT NULL, CITY STRING) USING parquet
+CREATE TABLE ref_data.branch (ID INT, CITY STRING) USING parquet
 
 DROP TABLE IF EXISTS ref_data.desk
 
-CREATE TABLE ref_data.desk (ID INT NOT NULL, NAME STRING NOT NULL) USING parquet
+CREATE TABLE ref_data.desk (ID INT, NAME STRING) USING parquet
 
 DROP TABLE IF EXISTS ref_data.price
 

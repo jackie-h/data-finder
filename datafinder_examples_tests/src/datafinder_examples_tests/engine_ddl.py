@@ -60,18 +60,12 @@ def _duckdb(suite: str) -> list[str]:
 
 
 # --- PostgreSQL: a quoted name keeps its case; a DOUBLE is a DOUBLE PRECISION; a vector is pgvector's ---
-def _constraint(table, column: str) -> str:
-    """What follows a column's type for the constraints of the suite: ``PRIMARY KEY``, or ``NOT NULL``, or nothing."""
-    return " PRIMARY KEY" if column in table.primary_key else " NOT NULL" if column in table.not_null else ""
-
-
 def _postgres(suite: str) -> list[str]:
     found = ["CREATE EXTENSION IF NOT EXISTS vector"] if _has_vector(suite) else []
     for schema in _schemas(suite):
         found += [f'DROP SCHEMA IF EXISTS "{schema}" CASCADE', f'CREATE SCHEMA "{schema}"']
     for table in suite_data.tables(suite):
-        columns = ", ".join(f'"{name}" {"DOUBLE PRECISION" if _kind(type_) == "DOUBLE" else type_}{_constraint(table, name)}'
-                            for name, type_ in split_columns(table.columns))
+        columns = ", ".join(f'"{name}" {"DOUBLE PRECISION" if _kind(type_) == "DOUBLE" else type_}' for name, type_ in split_columns(table.columns))
         found.append(f"CREATE TABLE {_quoted(table.name)} ({columns})")
     return found
 
@@ -91,7 +85,7 @@ def _oracle(suite: str) -> list[str]:
         found.append(f"""BEGIN EXECUTE IMMEDIATE 'DROP USER "{schema}" CASCADE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1918 THEN RAISE; END IF; END;""")
         found.append(f'CREATE USER "{schema}" IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS')
     for table in suite_data.tables(suite):
-        columns = ", ".join(f'"{name}" {oracle_type(type_)}{_constraint(table, name)}' for name, type_ in split_columns(table.columns))
+        columns = ", ".join(f'"{name}" {oracle_type(type_)}' for name, type_ in split_columns(table.columns))
         found.append(f"BEGIN EXECUTE IMMEDIATE 'DROP TABLE {_quoted(table.name)} PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;")
         found.append(f"CREATE TABLE {_quoted(table.name)} ({columns})")
     return found
@@ -101,12 +95,10 @@ def _oracle(suite: str) -> list[str]:
 _CLICKHOUSE_TYPES = {"INT": "Int32", "VARCHAR": "String", "DOUBLE": "Float64", "DATE": "Date32", "TIMESTAMP": "DateTime64(6)", "BOOLEAN": "Bool"}
 
 
-def clickhouse_type(type_: str, required: bool = False) -> str:
-    """The ClickHouse type of a column type: ``Nullable`` unless the column is ``required`` (ClickHouse has no primary key in an in-memory table)."""
+def clickhouse_type(type_: str) -> str:
     if _kind(type_) == "VECTOR":
         return "Array(Float32)"  # an array cannot be Nullable
-    base = f"Decimal{_size(type_)}" if _kind(type_) == "DECIMAL" else _CLICKHOUSE_TYPES[_kind(type_)]
-    return base if required else f"Nullable({base})"
+    return f"Nullable(Decimal{_size(type_)})" if _kind(type_) == "DECIMAL" else f"Nullable({_CLICKHOUSE_TYPES[_kind(type_)]})"
 
 
 def _clickhouse(suite: str) -> list[str]:
@@ -114,12 +106,12 @@ def _clickhouse(suite: str) -> list[str]:
     for schema in _schemas(suite):
         found += [f'DROP DATABASE IF EXISTS "{schema}"', f'CREATE DATABASE "{schema}"']
     for table in suite_data.tables(suite):
-        columns = ", ".join(f'"{name}" {clickhouse_type(type_, name in table.primary_key or name in table.not_null)}' for name, type_ in split_columns(table.columns))
+        columns = ", ".join(f'"{name}" {clickhouse_type(type_)}' for name, type_ in split_columns(table.columns))
         found.append(f"CREATE TABLE {_quoted(table.name)} ({columns}) ENGINE = Memory")
     return found
 
 
-# --- Spark: has no primary key, and NOT NULL for a key; a VARCHAR is a STRING and a vector is an array of floats; a table is Parquet ---
+# --- Spark: a VARCHAR is a STRING and a vector is an array of floats; a table is Parquet ---
 def spark_type(type_: str) -> str:
     if _kind(type_) == "VARCHAR":
         return "STRING"
@@ -131,8 +123,7 @@ def _spark(suite: str) -> list[str]:
     for schema in _schemas(suite):
         found.append(f"CREATE DATABASE IF NOT EXISTS {schema}")
     for table in suite_data.tables(suite):
-        columns = ", ".join(f"{name} {spark_type(type_)}{' NOT NULL' if name in table.primary_key or name in table.not_null else ''}"
-                            for name, type_ in split_columns(table.columns))
+        columns = ", ".join(f"{name} {spark_type(type_)}" for name, type_ in split_columns(table.columns))
         found += [f"DROP TABLE IF EXISTS {table.name}", f"CREATE TABLE {table.name} ({columns}) USING parquet"]
     return found
 

@@ -8,9 +8,9 @@ CREATE SCHEMA "trading"
 
 CREATE TABLE "ref_data"."account_master" ("ID" INT, "ACCT_NAME" VARCHAR, "BRANCH_ID" INT, "DESK_ID" INT, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
 
-CREATE TABLE "ref_data"."branch" ("ID" INT PRIMARY KEY, "CITY" VARCHAR)
+CREATE TABLE "ref_data"."branch" ("ID" INT, "CITY" VARCHAR)
 
-CREATE TABLE "ref_data"."desk" ("ID" INT PRIMARY KEY, "NAME" VARCHAR NOT NULL)
+CREATE TABLE "ref_data"."desk" ("ID" INT, "NAME" VARCHAR)
 
 CREATE TABLE "ref_data"."price" ("SYM" VARCHAR, "PRICE" DOUBLE PRECISION, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
 
