@@ -1,0 +1,1 @@
+SELECT COALESCE(MIN(CASE WHEN "t0"."id" > 0 THEN 1 WHEN NOT "t0"."id" > 0 THEN 0 END), 1) AS "all_ids", COALESCE(MAX(CASE WHEN "t0"."id" > 0 THEN 1 WHEN NOT "t0"."id" > 0 THEN 0 END), 0) AS "any_ids" FROM "main"."companies" "t0" WHERE "t0"."id" = 99

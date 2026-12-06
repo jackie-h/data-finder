@@ -491,7 +491,10 @@ class Operation(RelationalOperationElement, Aliasable):
 
 class BooleanAggregates:
     """The aggregates of a boolean: ``(f.quantity() > 20).all()`` is true for a group where every row holds, ``.any()`` where at least one
-    does (``BOOL_AND`` and ``BOOL_OR``). They collapse the rows of a group to one boolean, as ``sum`` does for numbers."""
+    does (``BOOL_AND`` and ``BOOL_OR``). They collapse the rows of a group to one boolean, as ``sum`` does for numbers.
+
+    A row where the condition is unknown (a missing value) is left out, as SQL's aggregates leave it out. A group with no row left, whether it has no rows or
+    only unknown ones, is the identity: ``all()`` is true and ``any()`` is false, as Python's ``all([])`` and ``any([])`` are."""
 
     def all(self) -> 'BooleanAggregateOperation':
         return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_AND, 'All Expression')

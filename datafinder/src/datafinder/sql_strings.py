@@ -370,7 +370,12 @@ def _aggregate(node: AggregateOperation, as_operand: bool = False) -> str:
         function = 'PERCENTILE_CONT' if node.operator == AggregateOperator.PERCENTILE_CONT else 'PERCENTILE_DISC'
         direction = 'DESC' if node.from_largest else 'ASC'
         return f"{_call(function, repr(node.fraction))} WITHIN GROUP ({_order_by([f'{element} {direction}'])})"
-    return _call(_AGGREGATE_SQL_NAMES.get(node.operator, node.operator.name), element) + _over(node.window)
+    sql = _call(_AGGREGATE_SQL_NAMES.get(node.operator, node.operator.name), element) + _over(node.window)
+    if node.operator in (AggregateOperator.BOOL_AND, AggregateOperator.BOOL_OR):
+        # all of nothing is true and any of nothing is false, the identities of AND and OR (as Python's all([]) and any([]) are): SQL's BOOL_AND and BOOL_OR leave a missing
+        # value out, and give NULL for a group with no other, or no rows
+        return _call('COALESCE', sql, 'TRUE' if node.operator == AggregateOperator.BOOL_AND else 'FALSE')
+    return sql
 
 
 @to_sql_string.register(WindowFunctionOperation)
