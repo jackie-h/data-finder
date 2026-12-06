@@ -9,7 +9,7 @@ from datafinder.attribute import Attribute
 from datafinder.finder import RelatedFinder, derived_table, derived_union, display_prefix, keys_join, via_joins
 from decimal import Decimal
 from datafinder.runner import convert_date, convert_date_time
-from model.relational import Column, Table, NoOperation, JoinOperation, JoinKind, JoinTreeNodeOperation, CountAllOperation, Operation, ComparisonOperation, ComparisonOperator, LogicalOperation, LogicalOperator, IsNullOperation, IsNotNullOperation, NotOperation, StringConstantOperation, IntegerConstantOperation, FloatConstantOperation, DecimalConstantOperation
+from model.relational import Column, Table, NoOperation, JoinOperation, JoinKind, JoinTreeNodeOperation, CountAllOperation, Condition, Operation, ComparisonOperation, ComparisonOperator, LogicalOperation, LogicalOperator, IsNullOperation, IsNotNullOperation, NotOperation, StringConstantOperation, IntegerConstantOperation, FloatConstantOperation, DecimalConstantOperation
 from model.milestoning import ProcessingTemporalColumns, SingleBusinessDateColumn, SingleProcessingDatetimeColumn, BusinessDateAndProcessingTemporalColumns, BiTemporalColumns, BusinessDateRangeColumns, MilestonedTable
 from {{class_module_map_base[rcm.clazz.name]}} import {{rcm.clazz.name}}FinderBase, {{rcm.clazz.name}}RelatedFinderBase
 
@@ -315,7 +315,7 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
 {% if not rcm.milestone_mapping %}
     def find_all(self,
                  display_columns: list[Attribute],
-                 filter_op: Operation = NoOperation()) -> FinderResult:
+                 filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns data matching the optional filter. The class has no milestoning, so a query has no dates: give one to
         the property that reaches a milestoned class, as in ``find_all([f.product(business_date=...).id_()])``."""
         return convert_inputs_and_select(None, None, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
@@ -324,7 +324,7 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
                  business_date: Union[datetime.date, str],
                  processing_time: Union[datetime.datetime, datetime.date, str],
                  display_columns: list[Attribute],
-                 filter_op: Operation = NoOperation()) -> FinderResult:
+                 filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns data matching the optional filter."""
 {% if has_bitemporal(rcm.milestone_mapping) %}
         return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
@@ -347,7 +347,7 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
                             business_date_to: Union[datetime.date, str],
                             processing_time: Union[datetime.datetime, datetime.date, str],
                             display_columns: list[Attribute],
-                            filter_op: Operation = NoOperation()) -> FinderResult:
+                            filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns data for all records whose business date overlaps the given range.
 
         For bitemporal tables the range uses interval overlap:
@@ -364,7 +364,7 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
                                   processing_to: Union[datetime.datetime, datetime.date, str],
                                   business_date: Union[datetime.date, str, None],
                                   display_columns: list[Attribute],
-                                  filter_op: Operation = NoOperation()) -> FinderResult:
+                                  filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns the rows taken at any processing time from ``processing_from`` up to and including ``processing_to``.
 
         The processing snapshot column is compared with both ends of the range. A table joined from this one with a

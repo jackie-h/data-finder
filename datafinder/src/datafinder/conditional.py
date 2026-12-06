@@ -3,15 +3,14 @@ import datetime
 import decimal
 from typing import Any, Callable
 
+from datafinder.typed_attributes import as_condition
 from model.relational import (
-    BooleanConstantOperation, CaseOperation, ComparisonOperation, ConstantOperation, DateConstantOperation,
+    BooleanConstantOperation, CaseOperation, Condition, ConstantOperation, DateConstantOperation,
     DateTimeConstantOperation, DecimalConstantOperation, ExistsOperation, FloatConstantOperation, InOperation,
     IntegerConstantOperation, IntervalConstantOperation, IsNotNullOperation, IsNullOperation, LogicalOperation, NotExistsOperation,
     NotInOperation, NotOperation, RelationalOperationElement, StringConstantOperation,
 )
 
-_CONDITIONS = (ComparisonOperation, LogicalOperation, IsNullOperation, IsNotNullOperation, InOperation,
-               NotInOperation, ExistsOperation, NotExistsOperation, NotOperation)
 
 
 def _value(value) -> RelationalOperationElement:
@@ -32,9 +31,9 @@ def _value(value) -> RelationalOperationElement:
 
 
 def _condition(condition):
-    if not isinstance(condition, _CONDITIONS):
-        raise TypeError("The condition is a comparison, a null check, a membership test, exists, or and_/or_ of those")
-    return condition
+    if not isinstance(condition, Condition):
+        raise TypeError("The condition is a comparison, a null check, a membership test, exists, a boolean column, or and_/or_ of those")
+    return as_condition(condition)
 
 
 def _chain(branches: list, default) -> CaseOperation:
