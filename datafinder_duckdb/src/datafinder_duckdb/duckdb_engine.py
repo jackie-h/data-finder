@@ -2,6 +2,7 @@ import datetime
 from typing import Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
+from model.relational import Condition
 from datafinder_duckdb.duckdb_dialect import DuckDBDialect
 from datafinder.sql_generator import view_select_to_string
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
@@ -27,7 +28,7 @@ class DuckDbConnect(QueryRunnerBase):
 
     @staticmethod
     def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None, columns: Sequence[Attribute],
-            table: Relation, op: Operation, order_by: list | None = None, group_by: list | None = None,
+            table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
             limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
             offset: int | None = None, having=None,
             processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
@@ -40,7 +41,7 @@ class DuckDbConnect(QueryRunnerBase):
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],
-               table: Relation, op: Operation, order_by: list | None = None, group_by: list | None = None,
+               table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = 60_000, business_date_to: datetime.date | None = None, distinct: bool = False,
                offset: int | None = None, having=None,
                processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:

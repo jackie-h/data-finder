@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from datafinder import Attribute, Operation, DataFrame, QueryRunnerBase
+from model.relational import Condition
 from model.graphql_mapping import (
     parse_field_path,
     plain_field_path,
@@ -723,7 +724,7 @@ class GraphQLConnect(QueryRunnerBase):
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Any], table: Relation, op: Operation,
+               columns: Sequence[Any], table: Relation, op: Condition,
                order_by: list | None = None, group_by: list | None = None, limit: int | None = None,
                timeout_ms: int = 60_000, business_date_to: datetime.date | None = None,
                distinct: bool = False, offset: int | None = None, having=None,

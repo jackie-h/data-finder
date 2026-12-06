@@ -99,7 +99,7 @@ class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attrib
         """Return a prefix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"{escape_like(prefix)}%"))
 
-    def ends_with(self, suffix: str) -> Operation:
+    def ends_with(self, suffix: str) -> Condition:
         """Return a suffix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"%{escape_like(suffix)}"))
 

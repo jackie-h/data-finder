@@ -19,7 +19,7 @@ from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumn
 from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError, contains_aggregate, contains_aggregate_or_window
-from model.relational import LIKE_ESCAPE, Table, Relation, NamedRelation, TableAlias, QueryExpression, UnionOperation, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, \
+from model.relational import LIKE_ESCAPE, Condition, Table, Relation, NamedRelation, TableAlias, QueryExpression, UnionOperation, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, \
     ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, \
     DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, \
     UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, \
@@ -90,7 +90,7 @@ def _is_milestoned_step(node: JoinTreeNodeOperation) -> bool:
     return milestoning_columns_of(node.join.table) is not None
 
 
-def _split_milestoned_joins(query: QuerySpecification, asked: Operation, elidable: set) -> list[JoinTreeNodeOperation]:
+def _split_milestoned_joins(query: QuerySpecification, asked: Condition, elidable: set) -> list[JoinTreeNodeOperation]:
     """The steps that are joined once for the WHERE and once for the rest of the query, as Legend joins them.
 
     A to-one milestoned step reached through another milestoned step, whose columns the WHERE reads and the select (or a group by, an order
@@ -290,8 +290,8 @@ class _QueryPlanner:
                  for s in order_by]
         # the relations that are not tables are planned now, the one that is read from and then each that is joined, in that order
         table = self.__planned_alias(self._from[0]) if self._from else None
-        resolved = OrderedQuerySpecification(self._select, cast(Operation, where), sorts, group_by, query.limit if ordered else None, table,
-                                             query.distinct, query.offset if ordered else None, cast(Operation | None, having))
+        resolved = OrderedQuerySpecification(self._select, cast(Condition, where), sorts, group_by, query.limit if ordered else None, table,
+                                             query.distinct, query.offset if ordered else None, cast(Condition | None, having))
         resolved.joins = [JoinOperation(j.name, self.__planned_alias(cast(TableAlias, j.target)), j.operation, j.kind, j.filter) for j in self._join]
         return resolved
 
@@ -553,7 +553,7 @@ class _QueryPlanner:
         try:
             value = self.__rewrite_operation(aggregate)
             first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
-            conditions = _and_all(cast(Operation, part) for part in self.__step_conditions(top, first)
+            conditions = _and_all(cast(Condition, part) for part in self.__step_conditions(top, first)
                                   if part is not None and not isinstance(part, NoOperation))
             joins = []
             for node in ordered[1:]:
