@@ -111,11 +111,11 @@ def test_a_constant_has_aggregates_of_its_kind():
     from datafinder import constant
     from model.relational import (
         BooleanConstantOperation, DateConstantOperation, DateTimeConstantOperation, DecimalAggregateOperation,
-        DecimalConstantOperation, DoubleAggregateOperation, FloatConstantOperation, IntegerAggregateOperation,
+        DecimalConstantOperation, DoubleAggregateOperation, DoubleConstantOperation, IntegerAggregateOperation,
         IntegerConstantOperation, StringConstantOperation, UntypedAggregateOperation)
     # constant() is typed by its argument
     assert isinstance(assert_type(constant(1), IntegerConstantOperation), IntegerConstantOperation)
-    assert isinstance(assert_type(constant(1.5), FloatConstantOperation), FloatConstantOperation)
+    assert isinstance(assert_type(constant(1.5), DoubleConstantOperation), DoubleConstantOperation)
     assert isinstance(assert_type(constant(decimal.Decimal("1")), DecimalConstantOperation), DecimalConstantOperation)
     assert isinstance(assert_type(constant("x"), StringConstantOperation), StringConstantOperation)
     assert isinstance(assert_type(constant(True), BooleanConstantOperation), BooleanConstantOperation)

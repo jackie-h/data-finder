@@ -258,7 +258,7 @@ def _constant_operand(value) -> 'ConstantOperation':
     if isinstance(value, int):
         return IntegerConstantOperation(value)
     if isinstance(value, float):
-        return FloatConstantOperation(value)
+        return DoubleConstantOperation(value)
     return DecimalConstantOperation(value)
 
 
@@ -1161,8 +1161,9 @@ class IntegerConstantOperation(ConstantOperation, NumericFunctions['IntegerFunct
         super().__init__()
         self.value = value
 
-class FloatConstantOperation(ConstantOperation, NumericFunctions['DoubleFunctionOperation'], Arithmetic[float],
-                             Orderable[float], Aggregates['DoubleAggregateOperation']):
+class DoubleConstantOperation(ConstantOperation, NumericFunctions['DoubleFunctionOperation'], Arithmetic[float],
+                              Orderable[float], Aggregates['DoubleAggregateOperation']):
+    """A double-precision number: what Python calls a ``float`` is an IEEE 754 double, as SQL's ``DOUBLE PRECISION``."""
     _number_kind = float
     value:float
 
@@ -1247,8 +1248,8 @@ def negated(constant: 'ConstantOperation') -> 'ConstantOperation':
     """A number with the opposite sign, of the same kind."""
     if isinstance(constant, IntegerConstantOperation):
         return IntegerConstantOperation(-constant.value)
-    if isinstance(constant, FloatConstantOperation):
-        return FloatConstantOperation(-constant.value)
+    if isinstance(constant, DoubleConstantOperation):
+        return DoubleConstantOperation(-constant.value)
     if isinstance(constant, DecimalConstantOperation):
         return DecimalConstantOperation(-constant.value)
     raise TypeError(f"{type(constant).__name__} is not a number")
@@ -1355,7 +1356,7 @@ def _value_operand(value) -> 'ConstantOperation':
     if isinstance(value, int):
         return IntegerConstantOperation(value)
     if isinstance(value, float):
-        return FloatConstantOperation(value)
+        return DoubleConstantOperation(value)
     if isinstance(value, decimal.Decimal):
         return DecimalConstantOperation(value)
     if isinstance(value, str):
@@ -1781,7 +1782,7 @@ class DecimalFunctionOperation(_Result, NumericFunctions['DecimalFunctionOperati
 
 
 IntegerConstantOperation._number_type = IntegerFunctionOperation
-FloatConstantOperation._number_type = DoubleFunctionOperation
+DoubleConstantOperation._number_type = DoubleFunctionOperation
 DecimalConstantOperation._number_type = DecimalFunctionOperation
 
 
@@ -2458,7 +2459,7 @@ IntegerArithmeticOperation._value_aggregate = IntegerAggregateOperation
 DoubleArithmeticOperation._value_aggregate = DoubleAggregateOperation
 DecimalArithmeticOperation._value_aggregate = DecimalAggregateOperation
 IntegerConstantOperation._value_aggregate = IntegerAggregateOperation
-FloatConstantOperation._value_aggregate = DoubleAggregateOperation
+DoubleConstantOperation._value_aggregate = DoubleAggregateOperation
 DecimalConstantOperation._value_aggregate = DecimalAggregateOperation
 IntervalOperation._value_aggregate = IntervalAggregateOperation
 IntegerAggregateOperation._value_aggregate = IntegerAggregateOperation

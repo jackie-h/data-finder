@@ -15,7 +15,7 @@ from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumn
 from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError
-from model.relational import Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
+from model.relational import Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
 
 
 class TableAliasColumn(RelationalOperationElement):
@@ -240,7 +240,7 @@ def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict
         elif isinstance(value, int):
             const = IntegerConstantOperation(value)
         elif isinstance(value, float):
-            const = FloatConstantOperation(value)
+            const = DoubleConstantOperation(value)
         elif isinstance(value, decimal.Decimal):
             const = DecimalConstantOperation(value)
         elif isinstance(value, datetime.datetime):
@@ -626,7 +626,7 @@ _NUMBER_TYPES = {int: "BIGINT", float: "DOUBLE", decimal.Decimal: "DECIMAL"}
 
 
 _CONSTANT_TYPES = {
-    IntegerConstantOperation: "BIGINT", FloatConstantOperation: "DOUBLE", StringConstantOperation: "VARCHAR",
+    IntegerConstantOperation: "BIGINT", DoubleConstantOperation: "DOUBLE", StringConstantOperation: "VARCHAR",
     DateConstantOperation: "DATE", DateTimeConstantOperation: "TIMESTAMP", DecimalConstantOperation: "DECIMAL",
     BooleanConstantOperation: "BOOLEAN", IntervalConstantOperation: "INTERVAL",
     CurrentDateOperation: "DATE", CurrentTimestampOperation: "TIMESTAMP",
