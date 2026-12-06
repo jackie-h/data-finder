@@ -25,7 +25,7 @@ from model.relational import (
     Column, ComparisonOperation, ComparisonOperator, ConcatOperation, ConstantOperation, CountAllOperation,
     DecimalConstantOperation, FloatConstantOperation, InOperation, IntegerConstantOperation, IsNotNullOperation,
     IsNullOperation, JoinKind, JoinOperation, LogicalOperation, LogicalOperator, NamedRelation, NoOperation,
-    NotInOperation, NotOperation, Operation, QueryExpression, QuerySpecification, Relation, RelationalOperationElement,
+    Condition, NotInOperation, NotOperation, Operation, QueryExpression, QuerySpecification, Relation, RelationalOperationElement,
     ScalarFunction, ScalarFunctionOperation, StringConstantOperation, Table, TableAlias,
     UntypedArithmeticOperation, negated,
 )
@@ -158,7 +158,7 @@ def _select(node: exp.Select, tables: dict[str, NamedRelation], where: str, read
         target = _relation(join.this, tables, scope, where, reads)
         joins.append(JoinOperation(_name_of(target), target, _condition(join.args["on"], scope), kind))
     columns = _select_items(node, scope)
-    filter_: Operation = _condition(node.args["where"].this, scope) if node.args.get("where") else NoOperation()
+    filter_: Condition = _condition(node.args["where"].this, scope) if node.args.get("where") else NoOperation()
     group = node.args.get("group")
     group_by = [_value(e, scope) for e in group.expressions] if group else []
     having = _condition(node.args["having"].this, scope) if node.args.get("having") else None
@@ -290,7 +290,7 @@ def _case(node: exp.Case, scope: _Scope) -> RelationalOperationElement:
     return result
 
 
-def _condition(node: exp.Expr, scope: _Scope) -> Operation:
+def _condition(node: exp.Expr, scope: _Scope) -> Condition:
     if isinstance(node, exp.Paren):
         return _condition(node.this, scope)
     if isinstance(node, exp.And):
@@ -318,7 +318,7 @@ def _condition(node: exp.Expr, scope: _Scope) -> Operation:
                         f"LIKE, IN a list, IS [NOT] NULL, AND, OR, NOT")
 
 
-def _in(node: exp.In, scope: _Scope, negate: bool) -> Operation:
+def _in(node: exp.In, scope: _Scope, negate: bool) -> Condition:
     values = [_value(e, scope) for e in node.expressions]
     if not values or not all(isinstance(v, ConstantOperation) for v in values):
         raise SqlQueryError(f"{scope.where}: IN reads a list of literals: {node.sql(dialect=DIALECT)!r}")

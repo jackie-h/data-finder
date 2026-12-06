@@ -7,7 +7,7 @@ import decimal
 from model.relational import DateFunctions, DateTimeFunctions, N, NumericFunctions, StringFunctions, VectorFunctions
 from model.relational import DecimalFunctionOperation, DoubleFunctionOperation, IntegerFunctionOperation, StringFunctionOperation
 
-from model.relational import BooleanAggregates, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, Operation, ComparisonOperator, \
+from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, Operation, ComparisonOperator, \
     FloatConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
     BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, \
     AggregateOperation, DecimalAggregateOperation, DoubleAggregateOperation, IntegerAggregateOperation, StringAggregateOperation, ColumnWithJoin, \
@@ -99,7 +99,7 @@ class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attrib
         """Return a prefix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"{escape_like(prefix)}%"))
 
-    def ends_with(self, suffix: str) -> Operation:
+    def ends_with(self, suffix: str) -> Condition:
         """Return a suffix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"%{escape_like(suffix)}"))
 
@@ -213,7 +213,7 @@ class DecimalAttribute(NumericAttribute[DecimalFunctionOperation, DecimalAggrega
         return DecimalConstantOperation(value)
 
 
-class BooleanAttribute(Attribute, Equatable[bool], BooleanAggregates, Operation):
+class BooleanAttribute(Attribute, Equatable[bool], Condition):
     """A boolean attribute: a column, and so a condition as it stands. As a condition it is ``.is_true()``, which ``as_condition`` makes of it
     where a filter is taken in. ``~`` negates it, as it does any condition."""
 
@@ -234,10 +234,10 @@ class BooleanAttribute(Attribute, Equatable[bool], BooleanAggregates, Operation)
         return ComparisonOperation(self._column_with_join(),ComparisonOperator.EQUAL, BooleanConstantOperation(False))
 
 
-def as_condition(condition: Operation) -> Operation:
+def as_condition(condition: Condition) -> Condition:
     """The operation a condition is, taken in where a filter, a ``having``, a join or an ``exists`` is given it: a boolean attribute on
     its own is ``.is_true()``, also as a side of an ``&``, ``|`` or ``~``, so nothing after this needs to know that an attribute can be one."""
-    return cast(Operation, _as_operation(condition))
+    return cast(Condition, _as_operation(condition))
 
 
 def _as_operation(element: RelationalOperationElement) -> RelationalOperationElement:

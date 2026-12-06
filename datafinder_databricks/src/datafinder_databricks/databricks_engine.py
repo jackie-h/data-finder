@@ -5,6 +5,7 @@ import time
 from typing import Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
+from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
 from model.relational import Relation
@@ -48,7 +49,7 @@ def _cancel_until_stopped(cursor_of_query: list, worker: threading.Thread) -> No
 
 
 def _to_databricks_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                       columns: Sequence, table: Relation, op: Operation,
+                       columns: Sequence, table: Relation, op: Condition,
                        order_by: list | None = None, group_by: list | None = None,
                        limit: int | None = None, business_date_to: datetime.date | None = None,
                        distinct: bool = False, offset: int | None = None, having=None,
@@ -83,7 +84,7 @@ class DatabricksConnect(QueryRunnerBase):
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Operation,
+               columns: Sequence[Attribute], table: Relation, op: Condition,
                order_by: list | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = 60_000,
                business_date_to: datetime.date | None = None, distinct: bool = False,

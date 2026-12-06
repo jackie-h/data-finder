@@ -2,7 +2,7 @@ import re
 from typing import Sequence
 
 from model.milestoning import MilestonedTable
-from model.relational import QuerySpecification, NamedRelation, Alias, Table, Column, Operation, NoOperation, \
+from model.relational import QuerySpecification, NamedRelation, Alias, Table, Column, Condition, Operation, NoOperation, \
     LogicalOperation, ComparisonOperation, UnaryOperation, AggregateOperation, WindowFunctionOperation, \
     CountAllOperation, ArithmeticOperation
 
@@ -61,7 +61,7 @@ class View(QuerySpecification, NamedRelation):
     table: Table  # a view is over a table, not over another query
 
     def __init__(self, name: str, schema: str, table: Table, projection: Sequence[Alias],
-                 filter: Operation | None = None, group_by: list | None = None):
+                 filter: Condition | None = None, group_by: list | None = None):
         _check_identifier('View name', name)
         _check_identifier('Schema name', schema)
         self.projection = tuple(projection)

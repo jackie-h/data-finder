@@ -3,6 +3,7 @@ import decimal
 from typing import Any, Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
+from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from datafinder.sql_generator import view_select_to_string
 
@@ -31,7 +32,7 @@ def _quoted(identifier: str) -> str:
 
 
 def _to_clickhouse_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                       columns: Sequence, table: Relation, op: Operation,
+                       columns: Sequence, table: Relation, op: Condition,
                        order_by: list | None = None, group_by: list | None = None,
                        limit: int | None = None, business_date_to: datetime.date | None = None,
                        distinct: bool = False, offset: int | None = None, having=None,
@@ -85,7 +86,7 @@ class ClickHouseConnect(QueryRunnerBase):
 
     @staticmethod
     def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-            columns: Sequence[Attribute], table: Relation, op: Operation,
+            columns: Sequence[Attribute], table: Relation, op: Condition,
             order_by: list | None = None, group_by: list | None = None,
             limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
             offset: int | None = None, having=None,
@@ -99,7 +100,7 @@ class ClickHouseConnect(QueryRunnerBase):
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],
-               table: Relation, op: Operation, order_by: list | None = None, group_by: list | None = None,
+               table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = 60_000, business_date_to: datetime.date | None = None, distinct: bool = False,
                offset: int | None = None, having=None,
                processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:

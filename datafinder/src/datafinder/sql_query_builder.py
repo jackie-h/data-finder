@@ -15,7 +15,7 @@ from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumn
 from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError
-from model.relational import Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
+from model.relational import Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
 
 
 class TableAliasColumn(RelationalOperationElement):
@@ -65,7 +65,7 @@ def map_operation(op: Any, replace: Callable[[Any], Any]) -> Any:
     return copied
 
 
-def _open_end_clause(end_attr, value, infinite_datetime: str | None) -> Operation:
+def _open_end_clause(end_attr, value, infinite_datetime: str | None) -> Condition:
     """Returns `end > value` normally, or `(end > value OR end IS NULL)` when infinite_datetime is None."""
     gt_op = end_attr > value
     if infinite_datetime is None:
@@ -74,7 +74,7 @@ def _open_end_clause(end_attr, value, infinite_datetime: str | None) -> Operatio
     return gt_op
 
 
-def _and_all(ops: Iterable[Operation | None]) -> Operation | None:
+def _and_all(ops: Iterable[Condition | None]) -> Condition | None:
     """The operations ANDed together left to right, ignoring the missing ones; None if there are none."""
     present = [op for op in ops if op is not None]
     return reduce(lambda left, right: LogicalOperation(left, LogicalOperator.AND, right),
@@ -112,7 +112,7 @@ def _business_date(mc: SingleBusinessDateColumn, join_node: 'JoinTreeNodeOperati
 
 
 def _processing_predicate(mc: MilestoningColumns, processing_datetime: datetime.datetime | datetime.date | None,
-                          join_node: 'JoinTreeNodeOperation | None') -> Operation | None:
+                          join_node: 'JoinTreeNodeOperation | None') -> Condition | None:
     """The table's processing range contains the processing time, or its processing snapshot column equals it."""
     if processing_datetime is None:
         return None
@@ -126,7 +126,7 @@ def _processing_predicate(mc: MilestoningColumns, processing_datetime: datetime.
 
 def _processing_range_predicate(mc: MilestoningColumns, processing_from: datetime.datetime | datetime.date,
                                 processing_to: datetime.datetime | datetime.date,
-                                join_node: 'JoinTreeNodeOperation | None') -> Operation | None:
+                                join_node: 'JoinTreeNodeOperation | None') -> Condition | None:
     """The table's processing range overlaps the processing range, or its processing snapshot column is within it."""
     if isinstance(mc, SingleProcessingDatetimeColumn):
         snapshot = _processing_snapshot(mc, join_node)
@@ -138,7 +138,7 @@ def _processing_range_predicate(mc: MilestoningColumns, processing_from: datetim
 
 
 def _business_predicate(mc: MilestoningColumns, business_date: datetime.date | None,
-                        join_node: 'JoinTreeNodeOperation | None') -> Operation | None:
+                        join_node: 'JoinTreeNodeOperation | None') -> Condition | None:
     """The table's business range contains the business date, or its business date column equals it."""
     if business_date is None:
         return None
@@ -152,7 +152,7 @@ def _business_predicate(mc: MilestoningColumns, business_date: datetime.date | N
 
 def _business_range_predicate(mc: MilestoningColumns, business_date_from: datetime.date | None,
                               business_date_to: datetime.date | None,
-                              join_node: 'JoinTreeNodeOperation | None') -> Operation | None:
+                              join_node: 'JoinTreeNodeOperation | None') -> Condition | None:
     """The table's business range overlaps the business date range, or its business date column is within it."""
     if business_date_from is None or business_date_to is None:
         return None
@@ -169,7 +169,7 @@ def build_milestoning_filter_operation_for_date_range(
         business_date_from: datetime.date | None, business_date_to: datetime.date | None,
         processing_datetime: datetime.datetime | datetime.date | None,
         table: MilestonedTable | TableAlias, join_node: 'JoinTreeNodeOperation | None' = None,
-        processing_datetime_to: datetime.datetime | datetime.date | None = None) -> 'Operation | None':
+        processing_datetime_to: datetime.datetime | datetime.date | None = None) -> 'Condition | None':
     """Like build_milestoning_filter_operation but applies a business-date range filter.
 
     For BusinessDateRangeColumns the range uses interval overlap:
@@ -192,7 +192,7 @@ def build_milestoning_filter_operation_for_date_range(
 def build_milestoning_filter_operation(business_date: datetime.date | None,
                                        processing_datetime: datetime.datetime | datetime.date | None,
                                        table: MilestonedTable | TableAlias,
-                                       join_node: 'JoinTreeNodeOperation | None' = None) -> 'Operation | None':
+                                       join_node: 'JoinTreeNodeOperation | None' = None) -> 'Condition | None':
     """The milestoning filter for a point in time: the processing range, then the business range, ANDed together. The relation is a
     milestoned table, or a query that a class is mapped to with a milestoning scheme."""
     #TODO this should not reference attribute
@@ -205,7 +205,7 @@ def build_milestoning_filter_operation(business_date: datetime.date | None,
 def _milestoning_filter(table: MilestonedTable | TableAlias, business_date: datetime.date | None, business_date_to: datetime.date | None,
                         processing_datetime: datetime.datetime | datetime.date | None,
                         processing_datetime_to: datetime.datetime | datetime.date | None,
-                        join_node: 'JoinTreeNodeOperation | None' = None) -> 'Operation | None':
+                        join_node: 'JoinTreeNodeOperation | None' = None) -> 'Condition | None':
     """The milestoning filter of the table for the dates: a point in time on each axis, or a range on the axis given an end."""
     if business_date_to is not None or processing_datetime_to is not None:
         return build_milestoning_filter_operation_for_date_range(business_date, business_date_to, processing_datetime, table, join_node,
@@ -222,7 +222,7 @@ def find_column(operation: RelationalOperationElement) -> ColumnWithJoin:
         raise TypeError(operation)
 
 
-def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict):
+def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict) -> Condition:
     """Translate raw property-equality kwargs into a relational filter for a join node.
 
     ``filter_column_map`` maps property IDs to ``(col_name, col_type, table)`` tuples.
@@ -250,7 +250,7 @@ def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict
         else:
             const = StringConstantOperation(str(value))
         ops.append(ComparisonOperation(col, ComparisonOperator.EQUAL, const))
-    return cast(Operation, _and_all(ops))
+    return cast(Condition, _and_all(ops))
 
 
 def collect_required_joins(op: RelationalOperationElement | None, required_joins: dict,
@@ -327,7 +327,7 @@ def _joined_nodes(query: QuerySpecification) -> list[JoinTreeNodeOperation]:
 
 
 def _apply_join_filters(query: QuerySpecification,
-                        milestoning_condition: Callable[[JoinTreeNodeOperation], Operation | None]) -> None:
+                        milestoning_condition: Callable[[JoinTreeNodeOperation], Condition | None]) -> None:
     """Set ``query.join_filters`` to each joined node's ON-clause condition: the join's own fixed filter and its raw
     kwargs filter ANDed with ``milestoning_condition(node)``.
 
@@ -471,7 +471,7 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
     selected = [Alias(own(column), column.name) for column in columns.values()]
     # a step the query only asks the existence of: the columns are the join columns, so a parent with several rows that hold is one row
     only_asked = not refs.get(id(node)) and not any(below.parent is node for below in read.values())
-    condition: Operation = reroot(node.join.filter)
+    condition: Condition = reroot(node.join.filter)
     if node.join.filter_kwargs:
         condition = LogicalOperation(condition, LogicalOperator.AND,
                                      _build_join_kwargs_filter(None, node.join.filter_kwargs, node.join.filter_column_map))
@@ -507,11 +507,11 @@ def _dates_for_node(node: JoinTreeNodeOperation, business_date: datetime.date | 
 
 
 def build_query_specification(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                         columns: Sequence[RelationalOperationElement], table: Relation, op: Operation,
+                         columns: Sequence[RelationalOperationElement], table: Relation, op: Condition,
                          order_by: list[SortOperation] | None = None, group_by: list | None = None,
                          limit: int | None = None, business_date_to: datetime.date | None = None,
                          distinct: bool = False, offset: int | None = None,
-                         having: Operation | None = None,
+                         having: Condition | None = None,
                          processing_datetime_to: datetime.datetime | datetime.date | None = None) -> OrderedQuerySpecification:
     """The query for the rows asked of ``table``, as of the dates. ``filter`` of the query is the ``op`` that was asked, and what the
     dates add to it, by the milestoning of the table, is ``as_of.filter``."""
@@ -843,8 +843,9 @@ def taken(query: OrderedQuerySpecification, count: int) -> OrderedQuerySpecifica
 
 
 def _is_condition(op: RelationalOperationElement) -> bool:
-    return isinstance(op, (ComparisonOperation, LogicalOperation, IsNullOperation, IsNotNullOperation, InOperation,
-                           NotInOperation, ExistsOperation, NotExistsOperation, RelationExistsOperation, NotOperation))
+    """A computed condition: a comparison, a test, ``&``, ``~``... that is a node with operands. A boolean column is a Condition too, but a
+    leaf: it is read as a column, as any other, until ``as_condition`` makes ``col = TRUE`` of it where it is used as a condition."""
+    return isinstance(op, Condition) and isinstance(op, Operation)
 
 
 _NAMEABLE = (ArithmeticOperation, ConcatOperation, AggregateOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation,
@@ -925,7 +926,7 @@ def _as_of_processing_point(root: MilestoningColumns | None) -> Column | None:
     return None
 
 
-def build_as_of_join_condition(root_table: Table, node: JoinTreeNodeOperation) -> Operation | None:
+def build_as_of_join_condition(root_table: Table, node: JoinTreeNodeOperation) -> Condition | None:
     """Join condition pinning a joined milestoned table to the root row's own point in time.
 
     The child version chosen is the one that applied when the root row was recorded (processing axis)
