@@ -400,6 +400,14 @@ TRADE_MULTI_HOP_FINDER_SPECS = FinderSpec(
             ).order_by(f.symbol().ascending()),
         ),
         TestExpectation(
+            # the branch of an account is optional (0..1): a pattern on its city is written IS NOT NULL AND ... LIKE in the WHERE, and the dates of the milestoned join to the
+            # account, which the branch is read through, are the dates only. Acme Ltd's branch is London in 2021
+            name="a_pattern_through_an_optional_navigation_of_a_milestoned_join_is_guarded_in_the_where_and_not_in_the_dates",
+            query=lambda f: f.find_all(
+                None, _BOTH_AT, [f.symbol(), f.account().branch().city()], f.account().branch().city().starts_with("Lon")
+            ).order_by(f.symbol().ascending()),
+        ),
+        TestExpectation(
             name="ancestor_join_keeps_its_filter_kwargs",
             query=lambda f: f.find_all(
                 None, _BOTH_AT, [f.symbol(), f.account(name="Acme Ltd").branch().city()], f.symbol().eq("AAPL")

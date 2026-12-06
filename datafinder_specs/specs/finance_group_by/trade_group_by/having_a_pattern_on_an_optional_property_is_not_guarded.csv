@@ -1,0 +1,3 @@
+Account Branch City,total
+String[0..1],Double
+London,1500.0
