@@ -232,8 +232,8 @@ ORGCHART_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([constant(-2).abs().alias("negative"), constant(0).abs().alias("zero"), constant(2).abs().alias("positive")], f.id_().eq(1)),
         ),
         TestExpectation(
-            # the remainder has the sign of the dividend, whatever the sign of the divisor
-            name="mod_of_integers_of_each_sign_has_the_sign_of_the_dividend",
+            # the modulo is never negative, as in mathematics (as Legend's mod is), whatever the sign of either number
+            name="mod_of_integers_of_each_sign_is_never_negative",
             query=lambda f: f.find_all([constant(7).mod(3).alias("both_positive"), constant(-7).mod(3).alias("negative_dividend"),
                                         constant(7).mod(-3).alias("negative_divisor"), constant(-7).mod(-3).alias("both_negative")], f.id_().eq(1)),
         ),
@@ -248,7 +248,7 @@ ORGCHART_FINDER_SPECS = FinderSpec(
             approximate=True,
         ),
         TestExpectation(
-            # a tie of the tens (5 and 15, and -5 and -15) is rounded away from zero
+            # a tie of the tens (5 and 15, and -5 and -15) is rounded to the even ten (0, 20, 0 and -20)
             name="round_of_an_integer_to_the_tens",
             query=lambda f: f.find_all([constant(5).round(-1).alias("five"), constant(15).round(-1).alias("fifteen"), constant(14).round(-1).alias("fourteen"),
                                         constant(-5).round(-1).alias("minus_five"), constant(-15).round(-1).alias("minus_fifteen")], f.id_().eq(1)),

@@ -1,1 +1,1 @@
-SELECT ABS(-3) AS "abs", MOD(7, 3) AS "mod", CAST(POWER(2, 3) AS INT) AS "power", ROUND(7) AS "round", SQRT(16) AS "sqrt", EXP(0) AS "exp", LN(1) AS "log" FROM "main"."companies" "t0" WHERE "t0"."id" = 1
+SELECT ABS(-3) AS "abs", MOD((MOD(7, 3) + 3), 3) AS "mod", CAST(POWER(2, 3) AS INT) AS "power", 7 AS "round", SQRT(16) AS "sqrt", EXP(0) AS "exp", LN(1) AS "log" FROM "main"."companies" "t0" WHERE "t0"."id" = 1

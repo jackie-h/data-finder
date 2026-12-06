@@ -9,7 +9,7 @@ import sqlglot
 import sqlglot.errors
 from sqlglot.dialects.dialect import Dialect
 from datafinder.pgvector_dialect import PgVector
-from model.relational import Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from model.relational import Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, IntegerFunctionOperation, DecimalFunctionOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
 
@@ -384,11 +384,54 @@ def _window_function(node: WindowFunctionOperation, as_operand: bool = False) ->
     return _call(_WINDOW_SQL_NAMES[node.function], *parts) + _over(node.window, always=True)
 
 
+def _euclidean_mod(value: str, divisor: int) -> str:
+    """The modulo as it is defined in mathematics, never negative and less than the divisor (``-7 mod 3`` is 2, as Python's ``%`` has it for a positive divisor
+    and as Legend's ``mod`` does): SQL's MOD takes the sign of the dividend, so the remainder (between minus the divisor and the divisor) is brought into
+    range by adding the divisor and taking the remainder again. The divisor's sign does not matter: the result is the same for 3 and -3."""
+    return _call('MOD', _call('MOD', value, str(divisor)) + f' + {divisor}', str(divisor))
+
+
+def _round_half_even(node: ScalarFunctionOperation) -> str:
+    """Round to ``second_arg`` decimal places (none, if omitted), a value halfway between two numbers to the even one (``round(2.5)`` is 2 and ``round(3.5)`` is 4), as
+    Python, IEEE 754 and Legend do. SQL's ROUND takes it away from zero (and PostgreSQL's takes a double to the even one but a decimal away from zero), and what
+    rounds to the even one is not spelled the same in the databases that have it (ROUND_EVEN, BROUND, ROUNDBANKERS), so it is written with FLOOR, which they all have:
+    the value scaled to a whole number of places, ``s``, is rounded up, ``n = FLOOR(s + 0.5)``, and a tie (``s`` a half more than a whole number) whose ``n`` is odd goes
+    one down instead."""
+    places = int(node.second_arg or 0)
+    value = _operand(node.element)
+    integer, decimal = isinstance(node, IntegerFunctionOperation), isinstance(node, DecimalFunctionOperation)
+    if integer and places >= 0:  # a whole number has no places after the point to round
+        return value
+    scale = 10 ** abs(places)
+    # a decimal stays a decimal, with decimal literals: some databases read a fraction as a float, and DuckDB divides a decimal to a double
+    literal = (lambda text, digits: f"CAST('{text}' AS DECIMAL({digits}, {digits}))") if decimal else (lambda text, digits: text)
+    half = literal('0.5', 1)
+    if integer:  # the places before the point: through a double, which holds a whole number up to 2^53 exactly, as the integer division would truncate
+        scaled = f"({_cast(value, 'DOUBLE PRECISION')} / {scale})"
+    elif places == 0:
+        scaled = value
+    elif places > 0:
+        scaled = f"({value} * {scale})"
+    else:
+        scaled = f"({value} * {literal('0.' + '0' * (-places - 1) + '1', -places)})" if decimal else f"({value} / {scale})"
+    up = f"FLOOR({scaled} + {half})"
+    even = f"({up} - {_case(None, [(f'{scaled} - FLOOR({scaled}) = {half} AND FLOOR({up} * {half}) * 2 <> {up}', '1')], '0')})"
+    if places > 0:
+        return f"({even} * {literal('0.' + '0' * (places - 1) + '1', places)})" if decimal else f"({even} / {scale})"
+    if places < 0:
+        return _cast(f"({even} * {scale})", 'BIGINT') if integer else f"({even} * {scale})"
+    return even
+
+
 @to_sql_string.register(ScalarFunctionOperation)
 def _scalar_function(node: ScalarFunctionOperation, as_operand: bool = False) -> str:
     if node.function == ScalarFunction.DAY_NAME:
         # the name of the day is spelled out, as there is no standard function for it
         return _case(_extract('ISODOW', to_sql_string(node.element)), [(str(number), f"'{name}'") for number, name in enumerate(_DAY_NAMES, 1)], None)
+    if node.function == ScalarFunction.MOD and isinstance(node.second_arg, int) and node.second_arg != 0:
+        return _euclidean_mod(_operand(node.element), abs(node.second_arg))
+    if node.function == ScalarFunction.ROUND and not node.extra_args:
+        return _round_half_even(node)
     parts = [to_sql_string(node.element)]
     if node.second_arg is not None:
         parts.append(str(node.second_arg))

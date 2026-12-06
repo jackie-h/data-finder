@@ -137,12 +137,6 @@ _ARITH_TIMEDELTA = {
 }
 
 
-def _round_half_away_from_zero(s: pd.Series, decimals: int) -> pd.Series:
-    """Round like SQL (halves go away from zero), not like pandas (halves go to even)."""
-    scale = 10 ** decimals
-    return np.sign(s) * np.floor(s.abs() * scale + 0.5) / scale
-
-
 def _num(s: pd.Series) -> pd.Series:
     return pd.Series(pd.to_numeric(s))
 
@@ -172,9 +166,9 @@ _SCALAR_FUNCS: dict = {
     ScalarFunction.ATAN2:     lambda s, c: np.arctan2(_num(s), c.second_arg),
     ScalarFunction.EXP:       lambda s, c: np.exp(_num(s)),
     ScalarFunction.LOG:       lambda s, c: np.log(_num(s)),
-    ScalarFunction.MOD:       lambda s, c: np.fmod(_num(s), c.second_arg),
+    ScalarFunction.MOD:       lambda s, c: np.mod(_num(s), abs(c.second_arg)),  # never negative, as the SQL is
     ScalarFunction.POWER:     lambda s, c: np.power(_num(s), c.second_arg),
-    ScalarFunction.ROUND:     lambda s, c: _round_half_away_from_zero(_num(s), c.second_arg or 0),
+    ScalarFunction.ROUND:     lambda s, c: _num(s).round(c.second_arg or 0),  # a half goes to the even number, as the SQL is
     ScalarFunction.UPPER:     lambda s, c: s.str.upper(),
     ScalarFunction.LOWER:     lambda s, c: s.str.lower(),
     ScalarFunction.TRIM:      lambda s, c: s.str.strip(),

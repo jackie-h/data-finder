@@ -704,11 +704,12 @@ class NumericFunctions(Generic[N]):
         return double_function(self._function_input(), ScalarFunction.LOG, 'Log ' + self._function_label())
 
     def mod(self, n: int):
-        """Return the remainder after division by ``n``. Equivalent to ``value % n``."""
+        """Return the modulo by ``n`` as it is defined in mathematics: never negative, and less than ``abs(n)`` (``-7`` mod ``3`` is 2). Equivalent to ``value % n`` in Python
+        for a positive ``n``, and to ``mod`` in Pure; it is not SQL's ``MOD``, which has the sign of the value (``-1``)."""
         return self._same_type(ScalarFunction.MOD, 'Mod ' + self._function_label(), second_arg=n)
 
     def __mod__(self, n: int):
-        """Return the remainder after division by ``n``. Equivalent to ``mod(n)``."""
+        """Return the modulo by ``n``, never negative. Equivalent to ``mod(n)``."""
         return self.mod(n)
 
     def power(self, n: int) -> 'IntegerFunctionOperation | DoubleFunctionOperation':
@@ -726,7 +727,8 @@ class NumericFunctions(Generic[N]):
         return self.power(n)
 
     def round(self, d: int | None = None):
-        """Round to ``d`` decimal places. Equivalent to ``round(value, d)``.
+        """Round to ``d`` decimal places. Equivalent to ``round(value, d)`` in Python: a value halfway between two numbers goes to the even one (``round(2.5)`` is 2,
+        ``round(3.5)`` is 4), as in IEEE 754 and Pure, and not away from zero as SQL's ``ROUND`` does. A negative ``d`` rounds the tens, hundreds and so on.
 
         When ``d`` is omitted, rounds to the nearest integer.
         """

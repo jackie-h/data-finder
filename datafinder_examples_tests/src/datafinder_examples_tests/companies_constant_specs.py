@@ -131,7 +131,29 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
             query=lambda f: f.find_all([(constant(-3).abs() + f.id_()).alias("sum"), (constant(2) ** 3 * 2).alias("scaled")],
                                        _THE_FIRST(f)),
         ),
-        # --- floating-point numbers ---
+        # --- a rounding up or down of a negative number, and a rounding of one halfway between two numbers: where SQL rounds away from zero and Python to the even number ---
+        TestExpectation(
+            name="ceil_and_floor_of_a_negative_number",
+            query=lambda f: f.find_all([
+                constant(-1.2).ceil().alias("ceil"), constant(-1.2).floor().alias("floor"), constant(-0.5).ceil().alias("ceil_to_zero"),
+                constant(1.0).ceil().alias("ceil_of_a_whole_number"), constant(-3.0).floor().alias("floor_of_a_whole_number"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
+            name="round_of_a_value_halfway_rounds_to_the_even_number",
+            query=lambda f: f.find_all([
+                constant(0.5).round().alias("half"), constant(1.5).round().alias("one_and_a_half"), constant(2.5).round().alias("two_and_a_half"),
+                constant(-2.5).round().alias("negative_two_and_a_half"), constant(2.4).round().alias("below_half"), constant(2.6).round().alias("above_half"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
+            name="round_of_a_decimal_halfway_rounds_to_the_even_number",
+            query=lambda f: f.find_all([
+                constant(decimal.Decimal("0.5")).round().alias("half"), constant(decimal.Decimal("2.5")).round().alias("two_and_a_half"),
+                constant(decimal.Decimal("-2.5")).round().alias("negative_two_and_a_half"), constant(decimal.Decimal("1.25")).round(1).alias("to_a_place"),
+                constant(decimal.Decimal("1.35")).round(1).alias("to_a_place_up"),
+            ], _THE_FIRST(f)),
+        ),
         TestExpectation(
             name="float_constant_functions",
             query=lambda f: f.find_all([
