@@ -1783,7 +1783,6 @@ class DecimalFunctionOperation(_Result, NumericFunctions['DecimalFunctionOperati
 
 IntegerConstantOperation._number_type = IntegerFunctionOperation
 DoubleConstantOperation._number_type = DoubleFunctionOperation
-FloatConstantOperation = DoubleConstantOperation  # its name before it was called for what it is
 DecimalConstantOperation._number_type = DecimalFunctionOperation
 
 
