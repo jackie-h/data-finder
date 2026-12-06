@@ -448,17 +448,14 @@ class TestNumericScalarFunctions:
         assert "POWER(" in sql
         assert ", 2" in sql
 
-    def test_round_without_decimals(self):
+    def test_round_is_written_to_go_to_the_even_number_and_not_as_ROUND(self):
+        """SQL's ROUND takes a half away from zero, where round() takes it to the even number: it is written with FLOOR (the result is specced in
+        ``companies_constant``, ``orgchart`` and ``financial_measure``)."""
         table, attr = _make_double_attr()
-        sql = to_sql(None, None, [attr.round()], table, NoOperation())
-        assert "ROUND(" in sql
-        assert ", " not in sql.split("ROUND(")[1].split(")")[0]
-
-    def test_round_with_decimals(self):
-        table, attr = _make_double_attr()
-        sql = to_sql(None, None, [attr.round(2)], table, NoOperation())
-        assert "ROUND(" in sql
-        assert ", 2" in sql
+        whole = to_sql(None, None, [attr.round()], table, NoOperation())
+        places = to_sql(None, None, [attr.round(2)], table, NoOperation())
+        assert "ROUND(" not in whole and "ROUND(" not in places
+        assert "FLOOR(t0.PRICE + 0.5)" in whole and "* 100" in places and "/ 100" in places
 
     def test_scalar_function_with_filter(self):
         table, attr = _make_double_attr()
@@ -1017,8 +1014,8 @@ class TestChainedFunctions:
 
     def test_number_functions_chain(self):
         _, n = self._cols()
-        assert self._sql(n.abs().sqrt().round(1), n.floor().power(2)) == \
-            'SELECT ROUND(SQRT(ABS(t0.n)), 1) AS "Round Sqrt Abs N",POWER(FLOOR(t0.n), 2) AS "Power Floor N" FROM t AS t0'
+        assert self._sql(n.abs().sqrt().ceil(), n.floor().power(2)) == \
+            'SELECT CEILING(SQRT(ABS(t0.n))) AS "Ceil Sqrt Abs N",POWER(FLOOR(t0.n), 2) AS "Power Floor N" FROM t AS t0'
 
     def test_text_to_number_and_on(self):
         name, _ = self._cols()

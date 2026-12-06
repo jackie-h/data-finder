@@ -999,7 +999,7 @@ _ONE = decimal.Decimal("1")
 #     2023-01-16 account 2      0.10
 #     2023-01-17 account 1      0.20
 #     2023-01-17 account 2  12345678901234.56  (16 digits: more than a double holds exactly)
-#     2023-01-18 account 1      2.50   (a tie of rounding: half away from zero is 3, half to even is 2)
+#     2023-01-18 account 1      2.50   (a tie of rounding: half to even is 2, half away from zero is 3)
 #     2023-01-18 account 2     -2.50
 #     2023-01-19 account 1   none      (a measure with no value)
 # The specs of the first three dates read up to 2023-01-17 and are not changed by the rows after it.
@@ -1074,7 +1074,7 @@ FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
             ], f.measure_value() < 1000).order_by(f.measure_value().ascending()),
         ),
         TestExpectation(
-            # a tie is rounded away from zero (2.50 to 3, -2.50 to -3); a negative number of places rounds the tens, even for the 16 digit value
+            # a tie is rounded to the even number (2.50 to 2, -2.50 to -2, 1250.75 to 1250.8); a negative number of places rounds the tens, even for the 16 digit value
             name="round_of_a_decimal_to_places_that_include_ties_and_tens",
             query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
                 f.measure_value(), f.measure_value().round().alias("whole"), f.measure_value().round(1).alias("tenths"), f.measure_value().round(-1).alias("tens"),
@@ -1096,8 +1096,8 @@ FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
             approximate=True,
         ),
         TestExpectation(
-            # the remainder has the sign of the dividend: -2.50 mod 2 is -0.50
-            name="mod_of_a_decimal_keeps_the_sign_of_the_dividend",
+            # the modulo is never negative, as in mathematics: -2.50 mod 2 is 1.50
+            name="mod_of_a_decimal_is_never_negative",
             query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [f.measure_value(), f.measure_value().mod(2).alias("rest")],
                                                   f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
         ),

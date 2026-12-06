@@ -1,0 +1,11 @@
+{
+  "name": "round_of_a_decimal_halfway_rounds_to_the_even_number",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([constant(decimal('0.5')).round().alias(\"half\"), constant(decimal('2.5')).round().alias(\"two_and_a_half\"), constant(decimal('-2.5')).round().alias(\"negative_two_and_a_half\"), constant(decimal('1.25')).round(1).alias(\"to_a_place\"), constant(decimal('1.35')).round(1).alias(\"to_a_place_up\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"decimal","value":"0.5"}],"kwargs":{}},"name":"round"},"args":[],"kwargs":{}},"name":"alias"},"args":["half"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"decimal","value":"2.5"}],"kwargs":{}},"name":"round"},"args":[],"kwargs":{}},"name":"alias"},"args":["two_and_a_half"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"decimal","value":"-2.5"}],"kwargs":{}},"name":"round"},"args":[],"kwargs":{}},"name":"alias"},"args":["negative_two_and_a_half"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"decimal","value":"1.25"}],"kwargs":{}},"name":"round"},"args":[1],"kwargs":{}},"name":"alias"},"args":["to_a_place"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"decimal","value":"1.35"}],"kwargs":{}},"name":"round"},"args":[1],"kwargs":{}},"name":"alias"},"args":["to_a_place_up"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "round_of_a_decimal_halfway_rounds_to_the_even_number.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no scalar functions"
+  }
+}

@@ -1,1 +1,1 @@
-SELECT "t0"."id" AS "Id", CAST("t0"."id" AS DECIMAL) % 2 AS "odd", ASIN(CAST("t0"."id" AS DECIMAL) % 2) AS "asin", ACOS(CAST("t0"."id" AS DECIMAL) % 2) AS "acos" FROM "hr"."employees" AS "t0" ORDER BY "t0"."id" ASC NULLS FIRST
+SELECT "t0"."id" AS "Id", CAST((CAST("t0"."id" AS DECIMAL) % 2 + 2) AS DECIMAL) % 2 AS "odd", ASIN(CAST((CAST("t0"."id" AS DECIMAL) % 2 + 2) AS DECIMAL) % 2) AS "asin", ACOS(CAST((CAST("t0"."id" AS DECIMAL) % 2 + 2) AS DECIMAL) % 2) AS "acos" FROM "hr"."employees" AS "t0" ORDER BY "t0"."id" ASC NULLS FIRST

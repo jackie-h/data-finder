@@ -1,0 +1,11 @@
+{
+  "name": "ceil_and_floor_of_a_negative_number",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([constant(-1.2).ceil().alias(\"ceil\"), constant(-1.2).floor().alias(\"floor\"), constant(-0.5).ceil().alias(\"ceil_to_zero\"), constant(1.0).ceil().alias(\"ceil_of_a_whole_number\"), constant(-3.0).floor().alias(\"floor_of_a_whole_number\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-1.2],"kwargs":{}},"name":"ceil"},"args":[],"kwargs":{}},"name":"alias"},"args":["ceil"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-1.2],"kwargs":{}},"name":"floor"},"args":[],"kwargs":{}},"name":"alias"},"args":["floor"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-0.5],"kwargs":{}},"name":"ceil"},"args":[],"kwargs":{}},"name":"alias"},"args":["ceil_to_zero"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[1.0],"kwargs":{}},"name":"ceil"},"args":[],"kwargs":{}},"name":"alias"},"args":["ceil_of_a_whole_number"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-3.0],"kwargs":{}},"name":"floor"},"args":[],"kwargs":{}},"name":"alias"},"args":["floor_of_a_whole_number"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "ceil_and_floor_of_a_negative_number.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no scalar functions"
+  }
+}

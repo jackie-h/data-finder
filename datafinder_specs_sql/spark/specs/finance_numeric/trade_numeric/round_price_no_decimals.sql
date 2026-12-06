@@ -1,1 +1,1 @@
-SELECT t0.sym AS `Symbol`, ROUND(t0.price) AS `Round Price` FROM trading.trades AS t0 WHERE t0.sym = 'MSFT' AND t0.in_z <= '2030-01-01 00:00:00' AND (t0.out_z > '2030-01-01 00:00:00' OR t0.out_z IS NULL)
+SELECT t0.sym AS `Symbol`, (FLOOR(t0.price + 0.5) - CASE WHEN t0.price - FLOOR(t0.price) = 0.5 AND FLOOR(FLOOR(t0.price + 0.5) * 0.5) * 2 <> FLOOR(t0.price + 0.5) THEN 1 ELSE 0 END) AS `Round Price` FROM trading.trades AS t0 WHERE t0.sym = 'MSFT' AND t0.in_z <= '2030-01-01 00:00:00' AND (t0.out_z > '2030-01-01 00:00:00' OR t0.out_z IS NULL)
