@@ -5,6 +5,9 @@ Uses a dataset in which two companies have no category, which Company.category (
 missing value is different from any value, so ``!=`` against a value matches it, and ``==``
 does not. The ``OR IS NULL`` is written for any column, a required property and a primary key included.
 
+``NOT IN`` is the same: ``is_not_in`` and a ``~`` over ``is_in`` match a missing value, for a column and for a function of one (Legend writes
+``NOT (x IN ...) OR x IS NULL``). A ``~`` over a pattern or an ordering leaves a missing value out, as SQL does.
+
 A sort puts a missing value where Legend's database does, as the smallest value: first when ascending and last when descending.
 ``nulls="first"`` or ``nulls="last"`` on the sort says otherwise. The SQL says where a missing value goes for every sort, so the same
 rows come in the same order on every engine.
@@ -99,6 +102,44 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
         TestExpectation(
             name="not_over_an_ordering_does_not_match_a_missing_value",
             query=lambda f: f.find_all([f.id_()], ~(f.category().length() < 8)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="is_in_does_not_match_a_missing_value",
+            query=lambda f: f.find_all([f.id_()], f.category().is_in(["Finance", "Technology"])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="is_not_in_matches_a_missing_value",
+            # not Finance: Technology (1) and the three with no category (2, 4, 5)
+            query=lambda f: f.find_all([f.id_()], f.category().is_not_in(["Finance"])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="is_not_in_a_list_of_two_matches_only_a_missing_value",
+            query=lambda f: f.find_all([f.id_()], f.category().is_not_in(["Finance", "Technology"])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="is_not_in_on_a_function_matches_a_missing_value",
+            query=lambda f: f.find_all([f.id_()], f.category().upper().is_not_in(["FINANCE"])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_over_is_not_in_does_not_match_a_missing_value",
+            query=lambda f: f.find_all([f.id_()], ~f.category().is_not_in(["Finance"])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_over_is_in_matches_a_missing_value",
+            query=lambda f: f.find_all([f.id_()], ~f.category().is_in(["Finance"])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="like_does_not_match_a_missing_value",
+            query=lambda f: f.find_all([f.id_()], f.category().starts_with("Tech")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_over_like_does_not_match_a_missing_value",
+            query=lambda f: f.find_all([f.id_()], ~f.category().starts_with("Tech")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_over_like_does_not_match_a_missing_name",
+            # id 5 has no name: a NOT over a pattern leaves a missing value out, as over an ordering
+            query=lambda f: f.find_all([f.id_()], ~f.name().contains("Corp")).order_by(f.id_().ascending()),
         ),
         TestExpectation(
             name="equal_does_not_match_a_missing_value",
