@@ -1,0 +1,1 @@
+SELECT BOOL_AND(CAST(t0.category IN ('Technology', 'Finance') AS BOOLEAN)) AS "all_known", BOOL_OR(CAST(t0.category = 'Nothing' AS BOOLEAN)) AS "any_nothing", BOOL_OR(CAST(t0.category = 'Finance' AS BOOLEAN)) AS "any_finance", BOOL_AND(CAST(t0.category = 'Technology' AS BOOLEAN)) AS "all_technology" FROM main.companies AS t0

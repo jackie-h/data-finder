@@ -1,0 +1,1 @@
+SELECT BOOL_AND(t0.category IN ('Technology', 'Finance')) AS `all_known`, BOOL_OR(t0.category = 'Nothing') AS `any_nothing`, BOOL_OR(t0.category = 'Finance') AS `any_finance`, BOOL_AND(t0.category = 'Technology') AS `all_technology` FROM main.companies AS t0

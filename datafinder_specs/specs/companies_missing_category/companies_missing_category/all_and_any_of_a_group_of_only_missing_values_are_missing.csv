@@ -1,0 +1,5 @@
+Category,all_technology,any_finance,all_ids
+String[0..1],Boolean[0..1],Boolean[0..1],Boolean
+,,,true
+Finance,false,true,true
+Technology,true,false,true

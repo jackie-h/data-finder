@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", minOrNull((t0.category = 'Technology') <> 0) AS "all_technology", maxOrNull((t0.category = 'Finance') <> 0) AS "any_finance", minOrNull((t0.id > 0) <> 0) AS "all_ids" FROM main.companies AS t0 GROUP BY t0.category ORDER BY t0.category ASC NULLS FIRST

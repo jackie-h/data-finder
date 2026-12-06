@@ -183,6 +183,24 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
             name="a_sort_by_something_that_is_not_a_column_says_where_a_missing_value_goes",
             query=lambda f: f.find_all([f.id_(), f.category().alias("category")]).order_by(f.category().alias("category").ascending(), f.id_().ascending()),
         ),
+        # --- all() and any() of a condition (BOOL_AND, BOOL_OR): a missing value is left out, a group of only missing values (or of no rows) is missing ---
+        TestExpectation(
+            name="all_and_any_leave_out_a_missing_value",
+            query=lambda f: f.find_all([f.category().is_in(["Technology", "Finance"]).all().alias("all_known"),
+                                        f.category().eq("Nothing").any().alias("any_nothing"),
+                                        f.category().eq("Finance").any().alias("any_finance"),
+                                        f.category().eq("Technology").all().alias("all_technology")]),
+        ),
+        TestExpectation(
+            name="all_and_any_of_a_group_of_only_missing_values_are_missing",
+            query=lambda f: f.find_all([f.category(), f.category().eq("Technology").all().alias("all_technology"),
+                                        f.category().eq("Finance").any().alias("any_finance"),
+                                        (f.id_() > 0).all().alias("all_ids")]).group_by(f.category()).order_by(f.category().ascending()),
+        ),
+        TestExpectation(
+            name="all_and_any_of_no_rows_are_missing",
+            query=lambda f: f.find_all([(f.id_() > 0).all().alias("all_ids"), (f.id_() > 0).any().alias("any_ids")], f.id_().eq(99)),
+        ),
     ],
 )
 

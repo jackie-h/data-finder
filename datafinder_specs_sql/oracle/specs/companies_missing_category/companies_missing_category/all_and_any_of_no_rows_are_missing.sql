@@ -1,0 +1,1 @@
+SELECT MIN(CASE WHEN "t0"."id" > 0 THEN 1 WHEN NOT "t0"."id" > 0 THEN 0 END) AS "all_ids", MAX(CASE WHEN "t0"."id" > 0 THEN 1 WHEN NOT "t0"."id" > 0 THEN 0 END) AS "any_ids" FROM "main"."companies" "t0" WHERE "t0"."id" = 99

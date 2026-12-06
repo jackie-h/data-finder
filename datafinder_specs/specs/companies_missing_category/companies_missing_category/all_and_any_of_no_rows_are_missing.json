@@ -1,0 +1,8 @@
+{
+  "name": "all_and_any_of_no_rows_are_missing",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([(f.id_() > 0).all().alias(\"all_ids\"), (f.id_() > 0).any().alias(\"any_ids\")], f.id_().eq(99))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":0},"name":"all"},"args":[],"kwargs":{}},"name":"alias"},"args":["all_ids"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":0},"name":"any"},"args":[],"kwargs":{}},"name":"alias"},"args":["any_ids"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[99],"kwargs":{}}],"kwargs":{}},
+  "result": "all_and_any_of_no_rows_are_missing.csv"
+}
