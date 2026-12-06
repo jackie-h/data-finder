@@ -142,6 +142,25 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_()], ~f.name().contains("Corp")).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            name="not_over_an_ordering_of_two_expressions_does_not_match_a_missing_value",
+            # not a category longer than the name: Finance (7) is shorter than Gamma LLC (9), and Technology (10) is longer than Acme Corp (9); the ids with no category are left out
+            query=lambda f: f.find_all([f.id_()], ~(f.category().length() > f.name().length())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_over_a_pattern_inside_an_or_does_not_match_a_missing_value",
+            # not Corp: Gamma LLC (3) and Delta Ltd (4), and the id 5 that has no name is let in by the other side of the OR and not by the NOT
+            query=lambda f: f.find_all([f.id_()], (~f.name().contains("Corp")) | (f.id_() == 5)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_pattern_of_the_upper_case_of_a_name_does_not_match_a_missing_name",
+            query=lambda f: f.find_all([f.id_()], f.name().upper().matches("AC.*E")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_over_a_pattern_does_not_match_a_missing_name",
+            # Gamma LLC (3) and Delta Ltd (4) do not match Corp, and id 5 with no name is left out
+            query=lambda f: f.find_all([f.id_()], ~f.name().matches("Corp")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="equal_does_not_match_a_missing_value",
             query=lambda f: f.find_all([f.id_()], f.category().eq("Finance")).order_by(f.id_().ascending()),
         ),
