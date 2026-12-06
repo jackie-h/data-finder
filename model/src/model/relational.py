@@ -1480,8 +1480,11 @@ class AggregateOperator(Enum):
     PERCENTILE_DISC = 15
 
 
-class WindowSpecification:
+class WindowSpecification(RelationalOperationElement):
+    """The ``OVER (PARTITION BY ... ORDER BY ...)`` of a window function: the expressions it partitions by and the sorts it orders by."""
+
     def __init__(self, partition_by=None, order_by=None):
+        super().__init__()
         self.partition_by = partition_by or []
         self.order_by = order_by or []
 

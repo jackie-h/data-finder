@@ -30,13 +30,13 @@ _OPERATION_LEAVES = (QuerySpecification, Column, Relation, str, Attribute, Colum
 
 def _operation_parts(op: Any) -> Iterator[Any]:
     """The expressions an expression is made of: its operands, its sorts, and the partition and order of its window; none for a column, a relation or a constant."""
-    if isinstance(op, _OPERATION_LEAVES) or not isinstance(op, (RelationalOperationElement, SortOperation, WindowSpecification)):
+    if isinstance(op, _OPERATION_LEAVES) or not isinstance(op, RelationalOperationElement):
         return
     for value in vars(op).values():
-        if isinstance(value, (RelationalOperationElement, SortOperation, WindowSpecification)):
+        if isinstance(value, RelationalOperationElement):
             yield value
         elif isinstance(value, (list, tuple)):
-            yield from (each for each in value if isinstance(each, (RelationalOperationElement, SortOperation, WindowSpecification)))
+            yield from (each for each in value if isinstance(each, RelationalOperationElement))
 
 
 def map_operation(op: Any, replace: Callable[[Any], Any]) -> Any:
@@ -45,11 +45,11 @@ def map_operation(op: Any, replace: Callable[[Any], Any]) -> Any:
     replaced = replace(op)
     if replaced is not None:
         return replaced
-    if isinstance(op, _OPERATION_LEAVES) or not isinstance(op, (RelationalOperationElement, SortOperation, WindowSpecification)):
+    if isinstance(op, _OPERATION_LEAVES) or not isinstance(op, RelationalOperationElement):
         return op
     changes: dict = {}
     for name, value in vars(op).items():
-        if isinstance(value, (RelationalOperationElement, SortOperation, WindowSpecification)):
+        if isinstance(value, RelationalOperationElement):
             new = map_operation(value, replace)
             if new is not value:
                 changes[name] = new
