@@ -1,0 +1,5 @@
+Manager Name,sum_of_ids,rank_of_sum
+String[0..1],Integer,Integer
+,1,3
+Alice,5,1
+Bob,4,2

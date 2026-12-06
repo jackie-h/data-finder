@@ -91,7 +91,7 @@ SUITES = [
           {"OrderTable": "milestoned_union_orders.csv", "ProductTableWithBusinessSnapshotMilestoning": "milestoned_union_products.csv",
            "ProductClassificationTableWithBusinessSnapshotMilestoning": "milestoned_union_classifications.csv"}),
     Suite("null_end_milestoning", ["null_end_milestoning_specs.NULL_END_PRICE_FINDER_SPECS"], {"mkt.prices": "null_end_prices.csv"}),
-    Suite("orgchart", ["orgchart_specs.ORGCHART_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_FINDER_SPECS",
+    Suite("orgchart", ["orgchart_specs.ORGCHART_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_FINDER_SPECS", "orgchart_specs.ORGCHART_KEYLESS_FINDER_SPECS",
                        "orgchart_specs.ORGCHART_EXISTS_FINDER_SPECS", "orgchart_specs.ORGCHART_DATE_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS",
                        "orgchart_specs.LOGIN_EVENT_FINDER_SPECS", "orgchart_specs.EMPLOYEE_LOGIN_FINDER_SPECS"],
           {"hr.employees": "employees.csv", "hr.login_events": "login_events.csv"}),

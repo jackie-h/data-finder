@@ -324,7 +324,9 @@ class _QueryPlanner:
         per_root = query.table is not None and any(_reaches_to_many(c) for c in aggregates)
         keys = [self.__rewrite_operation(c) for c in query.table.primary_key] \
             if per_root and isinstance(query.table, Table) else []
-        grouped = [shown.element for column, shown in zip(query.columns, self._select) if not contains_aggregate_or_window(column)]
+        # a constant is not grouped: it is the same in every group, and a number in a GROUP BY is the position of a column
+        grouped = [shown.element for column, shown in zip(query.columns, self._select)
+                   if not contains_aggregate_or_window(column) and not isinstance(shown.element, ConstantOperation)]
         unique: dict = {}
         for expression in [*keys, *grouped]:
             unique.setdefault(to_sql_string(expression), expression)
