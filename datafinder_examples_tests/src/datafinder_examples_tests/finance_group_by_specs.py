@@ -96,6 +96,39 @@ def _dearer_trades(f, over: float = 350.0):
     return dear.extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym")
 
 
+def _flagged_trades(f):
+    """The trades over 350 are Beta's TSLA (400, not settled) and Gamma's GS (500, settled): each is a row of a relation with a boolean column,
+    ``settled``, that a condition reads as it stands."""
+    return f.find_all(None, _AT, [f.account().name().alias("flag_account"), f.symbol().alias("flag_sym"),
+                                  f.price().alias("flag_price"), f.is_settled().alias("settled")])
+
+
+def _accounts_with_a_settled_trade_over_350(f):
+    """The boolean column is a side of an ``&`` in the condition of an EXISTS: Beta's trade over 350 is not settled, so only Gamma has one."""
+    accounts = _account_totals(f).select("total_account")
+    flagged = _flagged_trades(f)
+    kept = accounts.filter(lambda r: exists(flagged, lambda s: (s.flag_account == r.total_account) & s.settled & (s.flag_price > 350.0)))
+    return kept.order_by(kept["total_account"].ascending())
+
+
+def _accounts_when_a_settled_trade_is_between_350_and_450(f):
+    """The boolean column is the whole condition of an EXISTS: the one trade between 350 and 450 is Beta's TSLA, which is not settled, so no
+    account is kept."""
+    accounts = _account_totals(f).select("total_account")
+    between = _flagged_trades(f).filter(lambda r: (r.flag_price > 350.0) & (r.flag_price < 450.0))
+    kept = accounts.filter(lambda r: exists(between, lambda s: s.settled))
+    return kept.order_by(kept["total_account"].ascending())
+
+
+def _accounts_joined_to_the_settled_trades_over_350(f):
+    """The boolean column is the whole condition of a join: it holds for Gamma's GS and not for Beta's TSLA, so each account is paired with GS."""
+    accounts = _account_totals(f).select("total_account")
+    over = _flagged_trades(f).filter(lambda r: r.flag_price > 350.0)
+    joined = accounts.join(over, lambda a, t: t.settled, how="inner")
+    result = joined.select("total_account", "flag_sym")
+    return result.order_by(result["total_account"].ascending())
+
+
 def _each_trade_with_its_account_total(f):
     trades = _trades(f)
     joined = trades.join(_account_totals(f), lambda t, a: t.account == a.total_account, how="inner")
@@ -260,6 +293,18 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="exists_in_the_condition_of_an_exists",
             query=_accounts_with_a_trade_over_350_of_a_symbol_that_has_one_over_450,
+        ),
+        TestExpectation(
+            name="exists_with_a_bare_boolean_in_its_condition",
+            query=_accounts_with_a_settled_trade_over_350,
+        ),
+        TestExpectation(
+            name="exists_of_a_bare_boolean_that_no_row_has",
+            query=_accounts_when_a_settled_trade_is_between_350_and_450,
+        ),
+        TestExpectation(
+            name="join_on_a_bare_boolean",
+            query=_accounts_joined_to_the_settled_trades_over_350,
         ),
         TestExpectation(
             name="not_exists_keeps_the_rows_that_have_none",
