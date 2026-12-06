@@ -167,16 +167,40 @@ def _sample(ddof: int) -> bool:
     return ddof == 1
 
 
-class Equatable(_Operand, Generic[T]):
-    """Equality for an expression or a column whose values are ``T``: ``eq``, ``ne``, ``==``, ``!=``, ``is_in`` and
-    ``is_not_in``. The other side is a ``T``, another column or an expression, and each gives a filter.
-
-    ``==`` and ``!=`` build a comparison, as on every column. A type that has an order takes Orderable instead.
-    A boolean or a string is Equatable only."""
+class Membership(_Operand, Generic[T]):
+    """A value tested against a list of values of its type, ``IN (...)``: ``f.name().substring(0, 4).is_in(["beta", "Hell"])``. It is on the
+    expressions and columns that Equatable is on, and on a computed boolean (a comparison, ``&`` or ``|``: ``r.big.is_in([True, False])``),
+    which must not take ``==`` as Equatable does, as conditions are compared and kept in sets as objects."""
 
     def _to_constant(self, value: T) -> 'ConstantOperation':
         """A Python value as the constant this compares with. A column narrows it to its type."""
         return _value_operand(value)
+
+    def _constants(self, values: 'Iterable[T]') -> 'list[ConstantOperation]':
+        values = list(values)
+        if not values:
+            raise ValueError("is_in / is_not_in need at least one value")
+        if any(v is None for v in values):
+            raise TypeError("is_in / is_not_in take values and not None: x IN (..., NULL) is never true and x NOT IN (..., NULL) is never true in SQL; "
+                            "use is_none() or is_not_none() for a missing value")
+        constants = [self._to_constant(v) for v in values]
+        return constants
+
+    def is_in(self, values: 'Iterable[T]') -> 'InOperation':
+        """The expression is one of ``values``: ``f.name().substring(0, 4).is_in(["beta", "Hell"])``."""
+        return InOperation(self._arithmetic_operand(), self._constants(values))
+
+    def is_not_in(self, values: 'Iterable[T]') -> 'NotInOperation':
+        """The expression is none of ``values``."""
+        return NotInOperation(self._arithmetic_operand(), self._constants(values))
+
+
+class Equatable(Membership[T]):
+    """Equality for an expression or a column whose values are ``T``: ``eq``, ``ne``, ``==`` and ``!=``, and the ``is_in`` and ``is_not_in`` of
+    Membership. The other side is a ``T``, another column or an expression, and each gives a filter.
+
+    ``==`` and ``!=`` build a comparison, as on every column. A type that has an order takes Orderable instead.
+    A boolean or a string is Equatable only."""
 
     def _compared(self, operator: 'ComparisonOperator', other) -> 'ComparisonOperation':
         right = other._arithmetic_operand() if isinstance(other, RelationalOperationElement) else self._to_constant(other)
@@ -197,24 +221,6 @@ class Equatable(_Operand, Generic[T]):
         return self.ne(other)
 
     __hash__ = object.__hash__  # defining __eq__ would otherwise make an expression unhashable
-
-    def _constants(self, values: 'Iterable[T]') -> 'list[ConstantOperation]':
-        values = list(values)
-        if not values:
-            raise ValueError("is_in / is_not_in need at least one value")
-        if any(v is None for v in values):
-            raise TypeError("is_in / is_not_in take values and not None: x IN (..., NULL) is never true and x NOT IN (..., NULL) is never true in SQL; "
-                            "use is_none() or is_not_none() for a missing value")
-        constants = [self._to_constant(v) for v in values]
-        return constants
-
-    def is_in(self, values: 'Iterable[T]') -> 'InOperation':
-        """The expression is one of ``values``: ``f.name().substring(0, 4).is_in(["beta", "Hell"])``."""
-        return InOperation(self._arithmetic_operand(), self._constants(values))
-
-    def is_not_in(self, values: 'Iterable[T]') -> 'NotInOperation':
-        """The expression is none of ``values``."""
-        return NotInOperation(self._arithmetic_operand(), self._constants(values))
 
 
 class Orderable(Equatable[T]):
@@ -494,21 +500,7 @@ class BooleanAggregates:
         return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_OR, 'Any Expression')
 
 
-class BooleanMembership:
-    """A boolean tested against a list of booleans: ``(f.age() > 50).alias("old")`` then ``r.old.is_in([True, False])``, which is ``IN (TRUE, FALSE)``.
-    It is the membership test that ``Equatable`` gives a column of any other type (a boolean column has that one), for a computed condition,
-    which must not take ``==`` as ``Equatable`` does: it builds a comparison, and conditions are compared and kept in sets as objects."""
-
-    def is_in(self, values: 'Iterable[bool]') -> 'InOperation':
-        """The condition is one of ``values``."""
-        return InOperation(_element(self), [_value_operand(v) for v in values])
-
-    def is_not_in(self, values: 'Iterable[bool]') -> 'NotInOperation':
-        """The condition is none of ``values``."""
-        return NotInOperation(_element(self), [_value_operand(v) for v in values])
-
-
-class Condition(BooleanAggregates, BooleanMembership, RelationalOperationElement, Aliasable):
+class Condition(BooleanAggregates, RelationalOperationElement, Aliasable):
     """An expression whose value is true, false or unknown: a comparison, a test for null, an IN, an EXISTS, ``&``, ``|`` and ``~`` of those,
     and a boolean column. It is what a filter, a HAVING, a join condition and a ``when`` need, and it is also a value, which can be shown as a
     column.
@@ -1335,7 +1327,7 @@ def escape_like(value: str) -> str:
     return value.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2).replace('%', LIKE_ESCAPE + '%').replace('_', LIKE_ESCAPE + '_')
 
 
-class ComparisonOperation(BinaryOperation, Condition):
+class ComparisonOperation(BinaryOperation, Condition, Membership[bool]):
     operator: ComparisonOperator
 
     def __init__(self, left: RelationalOperationElement, op: ComparisonOperator, right: RelationalOperationElement):
@@ -1348,7 +1340,7 @@ class LogicalOperator(Enum):
     OR = 2
 
 
-class LogicalOperation(BinaryOperation, Condition):
+class LogicalOperation(BinaryOperation, Condition, Membership[bool]):
     operator: LogicalOperator
 
     def __init__(self, left: RelationalOperationElement, op: LogicalOperator, right: RelationalOperationElement):
