@@ -2040,7 +2040,7 @@ class TestAggregatesOfExpressions:
     def test_all_and_any_of_a_condition(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
         sql = self._sql((a > 3).all().alias("All"), (a > 3).any().alias("Any"))
-        assert sql == 'SELECT BOOL_AND(t0.a > 3) AS "All",BOOL_OR(t0.a > 3) AS "Any" FROM t AS t0'
+        assert sql == 'SELECT COALESCE(BOOL_AND(t0.a > 3), TRUE) AS "All",COALESCE(BOOL_OR(t0.a > 3), FALSE) AS "Any" FROM t AS t0'
 
     def test_a_grouped_aggregate_of_an_expression_groups_by_the_other_columns(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)

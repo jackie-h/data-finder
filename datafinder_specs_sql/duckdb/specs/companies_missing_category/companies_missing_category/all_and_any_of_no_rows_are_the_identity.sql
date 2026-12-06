@@ -1,0 +1,1 @@
+SELECT COALESCE(BOOL_AND(CAST(t0.id > 0 AS BOOLEAN)), TRUE) AS "all_ids", COALESCE(BOOL_OR(CAST(t0.id > 0 AS BOOLEAN)), FALSE) AS "any_ids" FROM main.companies AS t0 WHERE t0.id = 99
