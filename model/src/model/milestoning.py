@@ -1,7 +1,7 @@
 import datetime
 from dataclasses import dataclass
 from typing import Sequence
-from model.relational import Column, Operation, Relation, Table, TableAlias
+from model.relational import Column, Condition, Operation, Relation, Table, TableAlias
 
 
 @dataclass(frozen=True)
@@ -14,7 +14,7 @@ class AsOf:
     business_date_to: datetime.date | None = None
     processing_datetime: datetime.datetime | datetime.date | None = None
     processing_datetime_to: datetime.datetime | datetime.date | None = None
-    filter: Operation | None = None
+    filter: Condition | None = None
 
 
 

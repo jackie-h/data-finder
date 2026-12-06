@@ -1,6 +1,6 @@
 from typing import Any, Callable
 
-from model.relational import Aliasable, Column, Relation, Operation, RelationalOperationElement, \
+from model.relational import Aliasable, Column, Condition, Relation, Operation, RelationalOperationElement, \
     ColumnWithJoin, _nulls_first, ScalarFunction, ScalarFunctionOperation, UntypedFunctionOperation, SortOperation, SortDirection, IntegerAggregateOperation, AggregateOperator, IsNullOperation, IsNotNullOperation, \
     WindowFunction, WindowFunctionOperation, WindowSpecification
 
@@ -195,10 +195,10 @@ class Attribute(RelationalOperationElement, Aliasable):
         ``nulls`` is ``"first"``."""
         return SortOperation(self._column_with_join(), SortDirection.DESC, _nulls_first(SortDirection.DESC, nulls))
 
-    def is_none(self) -> Operation:
+    def is_none(self) -> Condition:
         """Return a filter that matches rows where this column is NULL. Equivalent to ``is None`` in Python."""
         return IsNullOperation(self._column_with_join())
 
-    def is_not_none(self) -> Operation:
+    def is_not_none(self) -> Condition:
         """Return a filter that matches rows where this column is not NULL. Equivalent to ``is not None`` in Python."""
         return IsNotNullOperation(self._column_with_join())

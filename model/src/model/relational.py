@@ -478,48 +478,60 @@ class Operation(RelationalOperationElement, Aliasable):
     def __init__(self):
         super().__init__()
 
-    def and_(self, other) -> 'LogicalOperation':
+
+class BooleanAggregates:
+    """The aggregates of a boolean: ``(f.quantity() > 20).all()`` is true for a group where every row holds, ``.any()`` where at least one
+    does (``BOOL_AND`` and ``BOOL_OR``). They collapse the rows of a group to one boolean, as ``sum`` does for numbers."""
+
+    def all(self) -> 'BooleanAggregateOperation':
+        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_AND, 'All Expression')
+
+    def any(self) -> 'BooleanAggregateOperation':
+        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_OR, 'Any Expression')
+
+
+class BooleanMembership:
+    """A boolean tested against a list of booleans: ``(f.age() > 50).alias("old")`` then ``r.old.is_in([True, False])``, which is ``IN (TRUE, FALSE)``.
+    It is the membership test that ``Equatable`` gives a column of any other type (a boolean column has that one), for a computed condition,
+    which must not take ``==`` as ``Equatable`` does: it builds a comparison, and conditions are compared and kept in sets as objects."""
+
+    def is_in(self, values: 'Iterable[bool]') -> 'InOperation':
+        """The condition is one of ``values``."""
+        return InOperation(_element(self), [_value_operand(v) for v in values])
+
+    def is_not_in(self, values: 'Iterable[bool]') -> 'NotInOperation':
+        """The condition is none of ``values``."""
+        return NotInOperation(_element(self), [_value_operand(v) for v in values])
+
+
+class Condition(BooleanAggregates, BooleanMembership, RelationalOperationElement, Aliasable):
+    """An expression whose value is true, false or unknown: a comparison, a test for null, an IN, an EXISTS, ``&``, ``|`` and ``~`` of those,
+    and a boolean column. It is what a filter, a HAVING, a join condition and a ``when`` need, and it is also a value, which can be shown as a
+    column.
+
+    It is closed under boolean logic, which is what makes it one: ``&`` and ``|`` (``and_`` and ``or_``) combine two, and ``~`` negates one
+    (``~f.name().starts_with("Acme")``, as in pandas, polars and SQLAlchemy, since Python's ``and``, ``or`` and ``not`` cannot be overloaded).
+    Bracket each side of ``&`` and ``|``, as they bind more tightly than ``==``: ``(a == b) & (c != d)``.
+
+    It is not an ``Operation``, which is a node with operands: a boolean column is a condition and a leaf. A comparison is both."""
+
+    def and_(self, other: 'Condition') -> 'LogicalOperation':
         return LogicalOperation(self, LogicalOperator.AND, other)
 
-    def or_(self, other) -> 'LogicalOperation':
+    def or_(self, other: 'Condition') -> 'LogicalOperation':
         return LogicalOperation(self, LogicalOperator.OR, other)
 
-    def __and__(self, other: 'Operation') -> 'LogicalOperation':
-        """``a & b``, as ``and_``: Python's ``and`` cannot be overloaded, and gives only ``b``. Bracket each side, as ``&``
-        binds more tightly than ``==``: ``(a == b) & (c != d)``."""
-        return LogicalOperation(self, LogicalOperator.AND, other)
+    def __and__(self, other: 'Condition') -> 'LogicalOperation':
+        return self.and_(other)
 
-    def __or__(self, other: 'Operation') -> 'LogicalOperation':
-        """``a | b``, as ``or_``."""
-        return LogicalOperation(self, LogicalOperator.OR, other)
-
-class Condition(Operation):
-    """An expression that is true or false: a comparison, a test for null, an IN, an EXISTS, ``&``, ``|`` and ``~`` of those, and a boolean column.
-    It is what a filter, a HAVING, a join condition and a ``when`` need, and it is also a value, which can be shown as a column.
-
-    ``~`` negates it (``~f.name().starts_with("Acme")``, as in pandas, polars and SQLAlchemy, since Python's ``not`` cannot be overloaded),
-    ``(f.quantity() > 20).all()`` is true for a group where every row holds, ``.any()`` where at least one does, and ``is_in`` tests
-    it against booleans: ``(f.age() > 50).alias("old")`` then ``r.old.is_in([True, False])``."""
+    def __or__(self, other: 'Condition') -> 'LogicalOperation':
+        return self.or_(other)
 
     def __invert__(self) -> 'NotOperation':
         return NotOperation(self)
 
-    def all(self) -> 'BooleanAggregateOperation':
-        return BooleanAggregateOperation(self, AggregateOperator.BOOL_AND, 'All Expression')
 
-    def any(self) -> 'BooleanAggregateOperation':
-        return BooleanAggregateOperation(self, AggregateOperator.BOOL_OR, 'Any Expression')
-
-    def is_in(self, values: 'Iterable[bool]') -> 'InOperation':
-        """The condition is one of ``values``."""
-        return InOperation(self, [_value_operand(v) for v in values])
-
-    def is_not_in(self, values: 'Iterable[bool]') -> 'NotInOperation':
-        """The condition is none of ``values``."""
-        return NotInOperation(self, [_value_operand(v) for v in values])
-
-
-class NoOperation(Condition):
+class NoOperation(Operation, Condition):
     def __init__(self):
         super().__init__()
 
@@ -2319,7 +2331,7 @@ class Alias(RelationalOperationElement, Sortable):
         return Alias(self.element, name)
 
 
-class ExistsOperation(Condition):
+class ExistsOperation(Operation, Condition):
     """Returned by RelatedFinder.exists(). Backend translates this to a join-presence check."""
 
     def __init__(self, node):
@@ -2327,7 +2339,7 @@ class ExistsOperation(Condition):
         self.node = node
 
 
-class NotExistsOperation(Condition):
+class NotExistsOperation(Operation, Condition):
     """Returned by RelatedFinder.not_exists(). Backend translates this to a join-absence check."""
 
     def __init__(self, node):
@@ -2335,7 +2347,7 @@ class NotExistsOperation(Condition):
         self.node = node
 
 
-class RelationExistsOperation(Condition):
+class RelationExistsOperation(Operation, Condition):
     """There is a row of ``relation`` for which ``condition`` holds: ANSI SQL's ``EXISTS (SELECT 1 FROM <relation> WHERE
     <condition>)``. The condition reads the columns of the relation and of the row it is asked of (a correlated subquery). It is a
     condition like any other, so it is combined with ``&`` and ``|`` and negated with ``~``, in a
@@ -2370,9 +2382,9 @@ class QuerySpecification(QueryExpression, RelationalOperationElement):
     A UnionOperation is not: a scalar subquery is a single SELECT.
     """
 
-    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Operation,
+    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Condition,
                  group_by: list | None = None, table: 'Relation | None' = None, distinct: bool = False,
-                 having: Operation | None = None, joins: 'Sequence[JoinOperation] | None' = None):
+                 having: Condition | None = None, joins: 'Sequence[JoinOperation] | None' = None):
         Relation.__init__(self, columns)  # not super(): a View is also a NamedRelation
         self.filter = filter
         # Relations joined to the table: each is always joined, in this order.
@@ -2384,7 +2396,7 @@ class QuerySpecification(QueryExpression, RelationalOperationElement):
         self.having = having
         # ON-clause conditions this query adds to its joins (milestoning, kwargs filters), keyed by id(node).
         # Join objects are shared between queries, so per-query conditions live here and not on the join.
-        self.join_filters: dict[int, Operation] = {}
+        self.join_filters: dict[int, Condition] = {}
         # Steps the query only asks the existence of, each as the query that stands for its table, keyed by id(node):
         # the query joins to that instead of to the table, so a parent is not repeated for each row that matches.
         self.sub_selects: dict[int, 'OrderedQuerySpecification'] = {}
@@ -2406,10 +2418,10 @@ class OrderedQuerySpecification(QuerySpecification):
     part of a ``<query expression>`` and so cannot be in a view definition. (SQL:2008 added the offset and fetch
     first clauses to the same place.)"""
 
-    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Operation,
+    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Condition,
                  order_by: list[SortOperation] | None = None, group_by: list | None = None,
                  limit: int | None = None, table: 'Relation | None' = None, distinct: bool = False,
-                 offset: int | None = None, having: Operation | None = None):
+                 offset: int | None = None, having: Condition | None = None):
         super().__init__(columns, filter, group_by, table, distinct, having)
         self.order_by = order_by or []
         self.limit = limit

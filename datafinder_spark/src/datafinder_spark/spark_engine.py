@@ -5,6 +5,7 @@ from typing import Any, Sequence
 
 from datafinder.sql_generator import view_select_to_string
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
+from model.relational import Condition
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
 from model.relational import Relation
@@ -29,7 +30,7 @@ _JOB_GROUPS = itertools.count(1)
 
 
 def _to_spark_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                  columns: Sequence, table: Relation, op: Operation,
+                  columns: Sequence, table: Relation, op: Condition,
                   order_by: list | None = None, group_by: list | None = None,
                   limit: int | None = None, business_date_to: datetime.date | None = None,
                   distinct: bool = False, offset: int | None = None, having=None,
@@ -89,7 +90,7 @@ class SparkConnect(QueryRunnerBase):
 
     @staticmethod
     def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-            columns: Sequence[Attribute], table: Relation, op: Operation,
+            columns: Sequence[Attribute], table: Relation, op: Condition,
             order_by: list | None = None, group_by: list | None = None,
             limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
             offset: int | None = None, having=None,
@@ -103,7 +104,7 @@ class SparkConnect(QueryRunnerBase):
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Operation,
+               columns: Sequence[Attribute], table: Relation, op: Condition,
                order_by: list | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = 60_000,
                business_date_to: datetime.date | None = None, distinct: bool = False,
