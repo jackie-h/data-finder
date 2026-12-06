@@ -214,9 +214,13 @@ class Equatable(_Operand, Generic[T]):
     __hash__ = object.__hash__  # defining __eq__ would otherwise make an expression unhashable
 
     def _constants(self, values: 'Iterable[T]') -> 'list[ConstantOperation]':
-        constants = [self._to_constant(v) for v in values]
-        if not constants:
+        values = list(values)
+        if not values:
             raise ValueError("is_in / is_not_in need at least one value")
+        if any(v is None for v in values):
+            raise TypeError("is_in / is_not_in take values and not None: x IN (..., NULL) is never true and x NOT IN (..., NULL) is never true in SQL; "
+                            "use is_none() or is_not_none() for a missing value")
+        constants = [self._to_constant(v) for v in values]
         return constants
 
     def is_in(self, values: 'Iterable[T]') -> 'InOperation':

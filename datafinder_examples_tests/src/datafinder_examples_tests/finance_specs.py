@@ -1035,6 +1035,17 @@ FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
                                                   f.measure_value().is_in([decimal.Decimal("0.10"), decimal.Decimal("0.20")])).order_by(f.measure_value().ascending()),
         ),
         TestExpectation(
+            name="a_decimal_is_in_a_list_with_a_missing_value_in_the_data",
+            # 2.50 and -2.50, not the measure that has no value (2023-01-19)
+            query=lambda f: f.find_for_date_range("2023-01-18", "2023-01-19", _AT, [f.measure_value()],
+                                                  f.measure_value().is_in([decimal.Decimal("2.50"), decimal.Decimal("-2.50")])).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="a_decimal_is_not_in_a_list_and_matches_a_missing_value",
+            query=lambda f: f.find_for_date_range("2023-01-18", "2023-01-19", _AT, [f.measure_value()],
+                                                  f.measure_value().is_not_in([decimal.Decimal("2.50")])).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
             name="average_of_every_measure",
             query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value().average()]),
             approximate=True,

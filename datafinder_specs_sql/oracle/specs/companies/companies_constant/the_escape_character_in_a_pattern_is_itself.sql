@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "main"."companies" "t0" WHERE CASE WHEN 'wow!' LIKE '%w!!' THEN 1 WHEN NOT 'wow!' LIKE '%w!!' THEN 0 END ESCAPE '!' = 1 AND NOT (CASE WHEN 'wow' LIKE '%w!!' THEN 1 WHEN NOT 'wow' LIKE '%w!!' THEN 0 END ESCAPE '!') = 1 AND "t0"."id" = 1

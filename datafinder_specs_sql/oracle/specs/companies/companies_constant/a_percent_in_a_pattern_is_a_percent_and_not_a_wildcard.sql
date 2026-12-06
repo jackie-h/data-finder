@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "main"."companies" "t0" WHERE CASE WHEN '50% off' LIKE '%50!%%' THEN 1 WHEN NOT '50% off' LIKE '%50!%%' THEN 0 END ESCAPE '!' = 1 AND NOT (CASE WHEN '50 percent' LIKE '%50!%%' THEN 1 WHEN NOT '50 percent' LIKE '%50!%%' THEN 0 END ESCAPE '!') = 1 AND "t0"."id" = 1

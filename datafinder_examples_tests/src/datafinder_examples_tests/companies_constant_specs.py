@@ -236,5 +236,24 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
             name="a_function_of_a_datetime_constant_is_ordered_like_a_date",
             query=lambda f: f.find_all([f.id_()], (constant(_DT).add_days(1) > _DT).and_(_THE_FIRST(f))),
         ),
+        # a % or _ in what is looked for is that character and not a wildcard, and so is the escape character: each holds for the text that has it and
+        # fails for the text that a wildcard would also match
+        TestExpectation(
+            name="a_percent_in_a_pattern_is_a_percent_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_()], constant("50% off").contains("50%").and_(~constant("50 percent").contains("50%")).and_(_THE_FIRST(f))),
+        ),
+        TestExpectation(
+            name="an_underscore_in_a_pattern_is_an_underscore_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_()], constant("a_c").starts_with("a_").and_(~constant("abc").starts_with("a_")).and_(_THE_FIRST(f))),
+        ),
+        TestExpectation(
+            name="the_escape_character_in_a_pattern_is_itself",
+            query=lambda f: f.find_all([f.id_()], constant("wow!").ends_with("w!").and_(~constant("wow").ends_with("w!")).and_(_THE_FIRST(f))),
+        ),
+        TestExpectation(
+            name="not_over_a_pattern_with_a_percent_in_it",
+            # 100% sure does not start with 1%: unescaped, 1%% would match it
+            query=lambda f: f.find_all([f.id_()], (~constant("100% sure").starts_with("1%")).and_(_THE_FIRST(f))),
+        ),
     ],
 )
