@@ -104,6 +104,9 @@ class OracleDialect(Oracle):
                 seconds = exp.Add(this=exp.Add(this=exp.Mul(this=part("DAY"), expression=exp.Literal.number(86400)), expression=exp.Mul(this=part("HOUR"), expression=exp.Literal.number(3600))),
                                   expression=exp.Add(this=exp.Mul(this=part("MINUTE"), expression=exp.Literal.number(60)), expression=part("SECOND")))
                 return self.sql(exp.Paren(this=seconds))
+            # Oracle's SECOND of a time has the fraction (59.5): the second of the time is the whole second. The seconds of an interval (a difference) keep theirs
+            if field == "SECOND" and not expression.meta.get("fraction") and not isinstance(_unwrapped(value), exp.Sub):
+                return self.func("FLOOR", super().extract_sql(expression))
             return super().extract_sql(expression)
 
         _TRUNC_FORMATS = {"YEAR": "YYYY", "QUARTER": "Q", "MONTH": "MM", "WEEK": "IW", "DAY": "DD", "HOUR": "HH24", "MINUTE": "MI"}
@@ -114,7 +117,9 @@ class OracleDialect(Oracle):
             if unit == "SECOND":
                 value = exp.cast(expression.this.copy(), "timestamp")
                 minute = exp.cast(exp.func("TRUNC", value.copy(), exp.Literal.string("MI")), "timestamp")
-                whole = exp.func("FLOOR", exp.Extract(this=exp.var("SECOND"), expression=value.copy()))
+                seconds = exp.Extract(this=exp.var("SECOND"), expression=value.copy())
+                seconds.meta["fraction"] = True  # floored here, not twice
+                whole = exp.func("FLOOR", seconds)
                 return self.sql(exp.Add(this=minute, expression=exp.func("NUMTODSINTERVAL", whole, exp.Literal.string("SECOND"))))
             if unit not in self._TRUNC_FORMATS:
                 raise ValueError(f"Oracle cannot truncate to {unit}")

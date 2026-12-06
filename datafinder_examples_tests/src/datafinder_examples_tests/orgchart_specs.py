@@ -710,6 +710,38 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
                                         f.logged_in_at().previous_day_of_week(DayOfWeek.WEDNESDAY).alias("previous_wednesday")]).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # Alice's 23:59:59.5 has the whole second 59 and no more; Bob's midnight is all zeros
+            name="the_hour_minute_and_second_of_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().hour().alias("hour"), f.logged_in_at().minute().alias("minute"),
+                                        f.logged_in_at().second().alias("second")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # an hour is carried over a day, a year and a leap day: Alice's plus 24 hours is in the new year, and the leap day's is the first of March
+            name="hours_added_to_and_subtracted_from_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().add_hours(1).alias("plus_1"), f.logged_in_at().subtract_hours(1).alias("minus_1"),
+                                        f.logged_in_at().add_hours(24).alias("plus_24")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="minutes_and_seconds_added_to_and_subtracted_from_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().add_minutes(1).alias("plus_minute"), f.logged_in_at().subtract_minutes(1).alias("minus_minute"),
+                                        f.logged_in_at().add_seconds(1).alias("plus_second"), f.logged_in_at().subtract_seconds(1).alias("minus_second")])
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a negative number goes the other way: adding -3 hours subtracts them, and subtracting -30 seconds adds them
+            name="a_negative_number_of_hours_minutes_and_seconds_goes_the_other_way",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().add_hours(-3).alias("plus_minus_3_hours"), f.logged_in_at().subtract_seconds(-30).alias("minus_minus_30_seconds"),
+                                        f.logged_in_at().add_minutes(-90).alias("plus_minus_90_minutes")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the boundaries crossed up to the new year: Alice's half second before it crosses one hour, minute, second and day, and Bob's midnight crosses none
+            name="the_hours_minutes_seconds_and_days_from_a_datetime_column_to_a_datetime",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().diff_hours(datetime.datetime(2025, 1, 1)).alias("hours"),
+                                        f.logged_in_at().diff_minutes(datetime.datetime(2025, 1, 1)).alias("minutes"),
+                                        f.logged_in_at().diff_seconds(datetime.datetime(2025, 1, 1)).alias("seconds"),
+                                        f.logged_in_at().diff_days(datetime.datetime(2025, 1, 1)).alias("days")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="a_datetime_column_is_compared_with_a_datetime",
             query=lambda f: f.find_all([f.id_()], f.logged_in_at() > datetime.datetime(2024, 12, 31, 23, 59, 59)).order_by(f.id_().ascending()),
         ),
