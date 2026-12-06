@@ -1,0 +1,6 @@
+{
+  "data": {
+    "mkt.quotes": "schema_milestoning_quotes.csv",
+    "ref.rates": "schema_milestoning_rates.csv"
+  }
+}

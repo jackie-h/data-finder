@@ -1,0 +1,8 @@
+{
+  "name": "a_table_of_a_schema_reads_the_columns_and_infinities_of_its_scheme",
+  "finder": "QuoteFinder",
+  "mapping": "schema_milestoning_mapping.md",
+  "query_text": "f.find_all(\"2021-06-01\", \"2021-06-01 00:00:00\", [f.code(), f.amount()]).order_by(f.code().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2021-06-01","2021-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"amount"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_table_of_a_schema_reads_the_columns_and_infinities_of_its_scheme.csv"
+}
