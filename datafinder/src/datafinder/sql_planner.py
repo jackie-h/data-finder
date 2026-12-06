@@ -11,7 +11,6 @@ import sqlglot
 import sqlglot.errors
 
 from datafinder import DateTimeAttribute, DateAttribute
-from datafinder.attribute import Attribute
 from datafinder.pgvector_dialect import PgVector
 from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumns, SingleBusinessDateColumn, \
     SingleProcessingDatetimeColumn, \
@@ -32,10 +31,10 @@ from model.relational import LIKE_ESCAPE, Condition, Table, Relation, NamedRelat
 from datafinder.sql_query_builder import (
     TableAliasColumn,
     _and_all,
+    _AsColumns,
     _apply_join_filters,
     _column_type,
     _compute_elidable_nodes,
-    _embedded_of,
     _is_condition,
     _reaches_to_many,
     _required_joins,
@@ -157,17 +156,12 @@ class _QueryPlanner:
         _required_joins(query, node_refs)
         return _compute_elidable_nodes(node_refs)
 
-    def __resolve(self, op: 'Attribute | ColumnWithJoin') -> tuple[Column, JoinTreeNodeOperation | None]:
-        """Return the (column, parent) an Attribute/ColumnWithJoin should actually reference,
+    def __resolve(self, op: ColumnWithJoin) -> tuple[Column, JoinTreeNodeOperation | None]:
+        """Return the (column, parent) a ColumnWithJoin should actually reference,
         substituting its embedded alternate when the join it depends on has been elided."""
-        if isinstance(op, Attribute):
-            column, parent = op.column(), op.parent()
-        else:
-            column, parent = op.column, op.parent
-        if parent is not None and id(parent) in self.__elidable_ids:
-            embedded = _embedded_of(op)
-            if embedded is not None:
-                return self.__resolve(embedded)
+        column, parent = op.column, op.parent
+        if parent is not None and id(parent) in self.__elidable_ids and op.embedded is not None:
+            return self.__resolve(op.embedded)
         return column, parent
 
     def __guarded(self, op: RelationalOperationElement, guard: bool = True) -> RelationalOperationElement:
@@ -244,6 +238,7 @@ class _QueryPlanner:
         return op.optional
 
     def plan(self, query: QuerySpecification) -> OrderedQuerySpecification:
+        query = _AsColumns().query(query)
         self._root_table = query.table
         self._query_joins = query.joins
         self._join_filters = query.join_filters
@@ -339,7 +334,7 @@ class _QueryPlanner:
         """What a sort orders by: a column, an expression such as an aggregate, or a column of the select by the name it is given there (an ``Alias``)."""
         if isinstance(expression, Alias):
             return expression
-        if isinstance(expression, (ColumnWithJoin, Attribute)):
+        if isinstance(expression, ColumnWithJoin):
             return self.__condition(expression)
         return self.__rewrite_operation(expression)
 
@@ -362,7 +357,7 @@ class _QueryPlanner:
 
     def __rewritten(self, op: Any):
         """What takes the place of a column, a CASE or a condition in a SELECT or a WHERE; None for any other expression, which is rewritten by what it is made of."""
-        if isinstance(op, (Attribute, ColumnWithJoin)):
+        if isinstance(op, ColumnWithJoin):
             column, parent = self.__resolve(op)
             return TableAliasColumn(column, self.__table_alias_for_column(column, parent))
         elif isinstance(op, Column):
@@ -458,7 +453,7 @@ class _QueryPlanner:
         return side(op)
 
     def plan_condition(self, op: RelationalOperationElement) -> RelationalOperationElement:
-        return self.__condition(op)
+        return self.__condition(_AsColumns().element(op))
 
     def __column_reference(self, op: 'ColumnWithJoin | Column') -> TableAliasColumn:
         """The column read under the alias of its table, with the join it is read through added to the query."""

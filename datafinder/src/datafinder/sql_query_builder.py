@@ -4,6 +4,7 @@ It holds what the query reads and how: the milestoning predicates of each table,
 sub-selects, and the stages of distinct, sort, limit and offset. It writes no SQL: ``sql_planner`` resolves the query and ``sql_strings`` writes it, into the string.
 """
 import copy
+import dataclasses
 import decimal
 import itertools
 import datetime
@@ -253,12 +254,47 @@ def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict
     return cast(Condition, _and_all(ops))
 
 
+class _AsColumns:
+    """A query with each ``Attribute`` in it read as the ``ColumnWithJoin`` it is, so that the planner reads columns in one form. The finder API
+    hands over attributes, which also carry a display name and the methods of a column; the same attribute is the same column reference each time
+    it is met. A column of the select that is an attribute keeps the name it is shown under (its display name) as an ``Alias``."""
+
+    def __init__(self) -> None:
+        self.__seen: dict[int, ColumnWithJoin] = {}
+
+    def __column(self, op: Any):
+        if isinstance(op, Attribute):
+            if id(op) not in self.__seen:
+                self.__seen[id(op)] = op._column_with_join()
+            return self.__seen[id(op)]
+        return None
+
+    def element(self, op: Any) -> Any:
+        return map_operation(op, self.__column)
+
+    def column(self, column: RelationalOperationElement) -> RelationalOperationElement:
+        return Alias(self.element(column), column.display_name()) if isinstance(column, Attribute) else self.element(column)
+
+    def query(self, query: QuerySpecification) -> QuerySpecification:
+        read = copy.copy(query)
+        read.columns = [self.column(column) for column in query.columns]
+        read.filter = self.element(query.filter)
+        read.group_by = [self.element(each) for each in query.group_by]
+        read.having = self.element(query.having) if query.having is not None else None
+        if isinstance(query, OrderedQuerySpecification):
+            cast(OrderedQuerySpecification, read).order_by = [self.element(each) for each in query.order_by]
+        read.join_filters = {key: self.element(each) for key, each in query.join_filters.items()}
+        if query.as_of is not None and query.as_of.filter is not None:
+            read.as_of = dataclasses.replace(query.as_of, filter=self.element(query.as_of.filter))
+        return read
+
+
 def collect_required_joins(op: RelationalOperationElement | None, required_joins: dict,
                             node_refs: dict | None = None,
-                            resolve: Callable[['Attribute | ColumnWithJoin'], tuple[Column, JoinTreeNodeOperation | None]] | None = None):
+                            resolve: Callable[[ColumnWithJoin], tuple[Column, JoinTreeNodeOperation | None]] | None = None):
     """Walk an operation tree collecting the JoinTreeNodeOperations it depends on.
 
-    When ``node_refs`` is provided, also records — per node id — every Attribute/ColumnWithJoin
+    When ``node_refs`` is provided, also records — per node id — every ColumnWithJoin
     that references that node, so callers can decide whether *all* references to a node can be
     satisfied by an embedded (join-less) alternate (see _compute_elidable_nodes).
 
@@ -267,8 +303,8 @@ def collect_required_joins(op: RelationalOperationElement | None, required_joins
     """
     if op is None:
         return
-    if isinstance(op, (Attribute, ColumnWithJoin)):
-        parent = resolve(op)[1] if resolve is not None else (op.parent() if isinstance(op, Attribute) else op.parent)
+    if isinstance(op, ColumnWithJoin):
+        parent = resolve(op)[1] if resolve is not None else op.parent
         if parent is not None:
             required_joins[id(parent)] = parent
             if node_refs is not None:
@@ -282,25 +318,16 @@ def collect_required_joins(op: RelationalOperationElement | None, required_joins
             collect_required_joins(part, required_joins, node_refs, resolve)
 
 
-def _embedded_of(ref: RelationalOperationElement):
-    """Return the join-less alternate for an Attribute (a method) or ColumnWithJoin (a field)."""
-    if isinstance(ref, Attribute):
-        return ref.embedded()
-    if isinstance(ref, ColumnWithJoin):
-        return ref.embedded
-    return None
-
-
 def _compute_elidable_nodes(node_refs: dict) -> set:
     """Return the ids of join-tree nodes where every reference has a usable embedded alternate.
 
-    A ColumnWithJoin/Attribute built without an ``embedded`` alternate (e.g. a milestoning column,
+    A ColumnWithJoin built without an ``embedded`` alternate (e.g. a milestoning column,
     or a raw filter kwarg column) forces the join to stay for every reference to that node —
     "if one projected property isn't embedded, take all of them from the join instead".
     """
     elidable = set()
     for node_id, refs in node_refs.items():
-        if refs and all(_embedded_of(ref) is not None for ref in refs):
+        if refs and all(ref.embedded is not None for ref in refs):
             elidable.add(node_id)
     return elidable
 
@@ -308,7 +335,7 @@ def _compute_elidable_nodes(node_refs: dict) -> set:
 def _required_joins(query: QuerySpecification, node_refs: dict | None = None) -> dict:
     """Join-tree nodes the query's expressions read through, keyed by node id."""
     required_joins: dict = {}
-    for expression in query.expressions():
+    for expression in _AsColumns().query(query).expressions():
         collect_required_joins(expression, required_joins, node_refs)
     return required_joins
 
@@ -333,8 +360,9 @@ def _apply_join_filters(query: QuerySpecification,
 
     Join objects are shared between queries, so the conditions are kept on the query and the join is not modified.
     """
+    read = _AsColumns().query(query)
     query.join_filters = {}
-    for node in _joined_nodes(query):
+    for node in _joined_nodes(read):
         parts = []
         if node.join.filter is not None:
             parts.append(node.join.filter)
@@ -379,8 +407,9 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
     table>`` with the table's milestoning at the dates the step uses. Distinct on the join column makes it at most one
     row for a parent, however many rows of the table match. Property values the step was given are conditions of the
     query, on the table's own columns."""
+    read = _AsColumns().query(query)
     query.sub_selects = {}
-    for node in _exists_only_nodes(query):
+    for node in _exists_only_nodes(read):
         key = node.join.keys()[1]
         right = Column(key.name, key.type, node.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
         bd, bd_to, pdt, pdt_to = _dates_for_node(node, business_date, business_date_to, processing_datetime,
@@ -390,8 +419,8 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
         query.sub_selects[id(node)] = build_query_specification(
             bd, pdt, [Alias(right, right.name)], node.join.table, condition, business_date_to=bd_to, distinct=True,
             processing_datetime_to=pdt_to)
-    for node in _filters_reading_through_steps(query):
-        query.sub_selects[id(node)] = _filter_sub_select(query, node, business_date, business_date_to, processing_datetime,
+    for node in _filters_reading_through_steps(read):
+        query.sub_selects[id(node)] = _filter_sub_select(read, node, business_date, business_date_to, processing_datetime,
                                                          processing_datetime_to)
 
 
@@ -433,9 +462,9 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
         return steps[id(old)]
 
     def reroot_column(op: Any) -> Any:
-        if not isinstance(op, (Attribute, ColumnWithJoin)):
+        if not isinstance(op, ColumnWithJoin):
             return None
-        column, parent = (op.column(), op.parent()) if isinstance(op, Attribute) else (op.column, op.parent)
+        column, parent = op.column, op.parent
         if parent is node:
             return own(column)
         if parent is None or not _is_below(parent, node):
@@ -461,8 +490,7 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
         if node.join.is_target(column):
             columns.setdefault(column.name, column)
     for ref in refs.get(id(node), []):
-        column = ref.column() if isinstance(ref, Attribute) else ref.column
-        columns.setdefault(column.name, column)
+        columns.setdefault(ref.column.name, ref.column)
     for below in read.values():
         if below.parent is node:
             for column in below.join.columns():
