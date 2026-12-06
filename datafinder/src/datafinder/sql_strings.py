@@ -492,7 +492,7 @@ def _arithmetic(node: ArithmeticOperation, as_operand: bool = False) -> str:
         return sql
     left = operand(node.left, False)
     if node.operator is ArithmeticOperator.DIVIDE and node.integer_operands:
-        left = _cast(left, 'DOUBLE')  # a division is a double, but PostgreSQL divides an integer by an integer as integers: 1 / 2 is 0
+        left = _cast(left, 'DOUBLE PRECISION')  # a division is a double, but PostgreSQL divides an integer by an integer as integers: 1 / 2 is 0
     return left + ' ' + node.operator.value + ' ' + operand(node.right, True)
 
 
