@@ -233,6 +233,17 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_()], (~constant("abc").matches("^b")).and_(constant("abc").matches("b")).and_(_THE_FIRST(f))),
         ),
         TestExpectation(
+            # the largest and the smallest microsecond, one with leading zeros, and a time before 1970 (a count of microseconds since then is negative)
+            name="the_microsecond_of_a_datetime_constant",
+            query=lambda f: f.find_all([
+                constant(datetime.datetime(2024, 2, 29, 10, 0, 0, 123456)).microsecond().alias("some"),
+                constant(datetime.datetime(2024, 12, 31, 23, 59, 59, 999999)).microsecond().alias("largest"),
+                constant(datetime.datetime(2024, 1, 1, 0, 0, 0, 1)).microsecond().alias("smallest"),
+                constant(datetime.datetime(2024, 1, 1, 0, 0, 5, 20)).microsecond().alias("leading_zeros"),
+                constant(datetime.datetime(1969, 12, 31, 23, 59, 59, 250000)).microsecond().alias("before_1970"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
             name="a_function_of_a_datetime_constant_is_ordered_like_a_date",
             query=lambda f: f.find_all([f.id_()], (constant(_DT).add_days(1) > _DT).and_(_THE_FIRST(f))),
         ),

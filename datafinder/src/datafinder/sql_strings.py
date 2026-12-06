@@ -18,7 +18,8 @@ _JOIN_WORDS = {JoinKind.INNER: 'INNER', JoinKind.LEFT: 'LEFT OUTER', JoinKind.RI
 
 def sql_format_datetime(value:datetime.datetime) -> str:
     # not strftime: on Linux %Y does not pad a year before 1000, so year 1 gives '1-01-01'
-    return f"'{value.year:04d}-{value.month:02d}-{value.day:02d} {value.hour:02d}:{value.minute:02d}:{value.second:02d}'"
+    fraction = f".{value.microsecond:06d}" if value.microsecond else ""  # only when there is one, so a time of whole seconds is written as it always was
+    return f"'{value.year:04d}-{value.month:02d}-{value.day:02d} {value.hour:02d}:{value.minute:02d}:{value.second:02d}{fraction}'"
 
 
 def sql_format_date(value:datetime.date) -> str:
@@ -398,7 +399,10 @@ def _scalar_function(node: ScalarFunctionOperation, as_operand: bool = False) ->
 
 @to_sql_string.register(DateExtractOperation)
 def _date_extract(node: DateExtractOperation, as_operand: bool = False) -> str:
-    return _extract(node.part.value, to_sql_string(node.element))
+    sql = _extract(node.part.value, to_sql_string(node.element))
+    if node.part == DatePart.MICROSECOND:
+        sql += ' % 1000000'  # DuckDB and PostgreSQL count the microseconds of the seconds as well, MySQL only those after the second: the part after it in each
+    return sql
 
 
 @to_sql_string.register(RecentDayOfWeekOperation)
