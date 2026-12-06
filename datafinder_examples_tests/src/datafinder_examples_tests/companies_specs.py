@@ -645,6 +645,15 @@ COMPANY_FINDER_SPECS = FinderSpec(
             name="integer_power_is_an_integer",
             query=lambda f: f.find_all([f.id_(), f.id_().power(2)]).order_by(f.id_().ascending()),
         ),
+        TestExpectation(
+            # an integer to a whole power that is not negative is an integer (cast to BIGINT, as SQL's POWER gives a double), and to any other power a double; abs, mod and a
+            # length are integers, so a power of them is too, and a square root is a double, so a power of it is (the ids 1 and 4 have a square root that a double holds exactly)
+            name="the_type_of_a_power_of_an_integer",
+            query=lambda f: f.find_all([f.id_(), f.id_().power(0).alias("to_zero"), f.id_().power(-1).alias("to_minus_one"), f.id_().power(0.5).alias("to_a_half"),
+                                        f.id_().abs().power(2).alias("abs_squared"), f.id_().mod(3).power(2).alias("mod_squared"),
+                                        f.name().length().power(2).alias("length_squared"), f.id_().sqrt().power(2).alias("sqrt_squared")],
+                                       f.id_().is_in([1, 4])).order_by(f.id_().ascending()),
+        ),
         # --- concatenate: UNION and UNION ALL of two results with the same columns, a result like any other ---
         TestExpectation(
             name="concatenate_removes_the_duplicate_rows",
