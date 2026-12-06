@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", SUBSTR("t0"."name", GREATEST((LENGTH("t0"."name") - 4) + 1, 1)) AS "Right Name" FROM "main"."companies" "t0" WHERE "t0"."id" IN (2, 3, 5, 6, 7) ORDER BY "t0"."id" ASC NULLS FIRST

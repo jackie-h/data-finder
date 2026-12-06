@@ -5,7 +5,16 @@ Uses a different dataset from companies_specs.py — names with whitespace varia
 to exercise trimming, case conversion, and other string transforms.
 
     companies — id INT, name VARCHAR, category VARCHAR
+        1 "  Acme Corp  " / 2 "beta corp" / 3 "Hello World": the values of the first specs
+        4 "x" (a name of one character), with category "Ab"
+        5 no name and no category (missing, which is not the empty string)
+        6 "ab" (shorter than most of what is asked of it), with category "é"
+        7 "au café" (a character of two bytes), with category "ñ"
+    Oracle reads the empty string as a missing value, so a spec whose result has the empty string in it has the reason in its skip. The empty string
+    is a constant here and not a row: the engines do not read an empty string of a CSV the same way (DuckDB reads it as missing).
 """
+
+from datafinder import constant
 
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
@@ -90,6 +99,62 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
         TestExpectation(
             name="mul_operator",
             query=lambda f: f.find_all([f.name() * 2], f.id_().eq(2)),
+        ),
+        # --- the edges: a value shorter than what is asked of it, a missing one, the empty string and a character of more than one byte ---
+        TestExpectation(
+            # 6 is shorter than 4 and is all of itself, 5 is missing, 7 has an é of two bytes in what is taken
+            name="right_of_a_long_a_short_a_missing_and_a_non_ascii_name",
+            query=lambda f: f.find_all([f.id_(), f.name().right(4)], f.id_().is_in([2, 3, 5, 6, 7])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="the_first_characters_and_a_slice_of_a_long_a_short_a_missing_and_a_non_ascii_name",
+            query=lambda f: f.find_all([f.id_(), f.name().left(4).alias("left"), f.name()[1:].alias("from_one"), f.name()[1:4].alias("one_to_four")],
+                                       f.id_().is_in([2, 3, 5, 6, 7])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="repeat_three_times_over_every_category",
+            query=lambda f: f.find_all([f.id_(), f.category().repeat(3)]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="repeat_once_is_the_value",
+            query=lambda f: f.find_all([f.id_(), f.category().repeat(1)], f.id_().is_in([3, 5, 6])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # no characters: asked for none, repeated none times or a negative number of times, and a slice that starts past the end
+            name="a_result_of_no_characters_is_the_empty_string",
+            query=lambda f: f.find_all([f.id_(), f.name().right(0).alias("right_of_zero"), f.name().right(4).alias("right_of_a_short_name"),
+                                        f.category().repeat(0).alias("repeat_zero_times"), f.category().repeat(-1).alias("repeat_a_negative_number_of_times"),
+                                        f.name()[5:].alias("slice_past_the_end")], f.id_().is_in([4, 6])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="length_of_a_non_ascii_name_counts_characters",
+            query=lambda f: f.find_all([f.id_(), f.name().length()], f.id_().is_in([6, 7])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="reverse_of_a_non_ascii_name_keeps_its_characters_whole",
+            query=lambda f: f.find_all([f.id_(), f.name().reverse()], f.id_().is_in([6, 7])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="upper_and_lower_of_non_ascii_letters",
+            query=lambda f: f.find_all([f.id_(), f.name().upper().alias("upper_name"), f.category().upper().alias("upper_category"),
+                                        constant("ÀÉÎ Ñ").lower().alias("lower")], f.id_().eq(7)),
+        ),
+        TestExpectation(
+            # SQL trims the spaces and no other character, where Python's strip takes a tab and a new line too: the tabs stay, and the spaces round them go
+            name="strip_removes_spaces_and_not_a_tab",
+            query=lambda f: f.find_all([f.id_(), constant("  \t x \t  ").strip().alias("strip"), constant("  \t x \t  ").lstrip().alias("lstrip"),
+                                        constant("  \t x \t  ").rstrip().alias("rstrip")], f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="the_empty_string_and_a_value_of_spaces_give_the_empty_string",
+            query=lambda f: f.find_all([f.id_(), constant("   ").strip().alias("strip"), constant("   ").lstrip().alias("lstrip"),
+                                        constant("   ").rstrip().alias("rstrip"), constant("").strip().alias("strip_the_empty_string"),
+                                        constant("").right(4).alias("right_of_the_empty_string"), constant("").repeat(3).alias("repeat_the_empty_string")],
+                                       f.id_().eq(1)),
+        ),
+        TestExpectation(
+            name="lstrip_and_rstrip_of_a_missing_name_and_one_with_no_spaces",
+            query=lambda f: f.find_all([f.id_(), f.name().lstrip().alias("lstrip"), f.name().rstrip().alias("rstrip")], f.id_().is_in([2, 5, 7])).order_by(f.id_().ascending()),
         ),
     ],
 )

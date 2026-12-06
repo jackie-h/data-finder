@@ -47,7 +47,12 @@ class ClickHouseDialect(ClickHouse):
         TRANSFORMS = {**ClickHouseGenerator.TRANSFORMS, exp.DotProduct: lambda self, e: _distance(self, "dotProduct", e),
                       exp.CosineDistance: lambda self, e: _distance(self, "cosineDistance", e),
                       exp.EuclideanDistance: lambda self, e: _distance(self, "L2Distance", e),
-                      exp.StddevSamp: lambda self, e: _sample(self, "stddevSamp", e), exp.Variance: lambda self, e: _sample(self, "varSamp", e)}
+                      exp.StddevSamp: lambda self, e: _sample(self, "stddevSamp", e), exp.Variance: lambda self, e: _sample(self, "varSamp", e),
+                      # ClickHouse reads a string as bytes: these have a UTF8 form that reads it as characters, so that a character of more than one byte
+                      # (é, ñ) is one, as it is in the other databases and in Python. (Its upper and lower change the letters of ASCII only, and have no UTF8 form.)
+                      exp.Reverse: lambda self, e: self.func("reverseUTF8", e.this),
+                      exp.Left: lambda self, e: self.func("leftUTF8", e.this, e.expression), exp.Right: lambda self, e: self.func("rightUTF8", e.this, e.expression),
+                      exp.Substring: lambda self, e: self.func("substringUTF8", e.this, e.args.get("start"), e.args.get("length"))}
 
         def datatype_sql(self, expression: exp.DataType) -> str:
             if expression.is_type(exp.DType.VECTOR):  # a ``VECTOR(n)`` is an array of floats: the size is not a type argument

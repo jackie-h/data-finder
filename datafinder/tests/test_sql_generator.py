@@ -1136,6 +1136,17 @@ class TestConditionAsColumn:
         with pytest.raises(ValueError):
             b.substring(0, 2).is_in([])
 
+    def test_a_slice_that_a_string_function_cannot_make_is_refused(self):
+        """``s[:n]``, ``s[-n:]``, ``s[n:]``, ``s[a:b]`` and ``s[::-1]`` are ``left``, ``right``, ``substring`` and ``reverse`` (specced in
+        ``companies_string_scalar``); the rest are errors: an index that is not a slice, a step, a negative stop and a stop that is not after the start."""
+        b = StringAttribute("B", "b", "VARCHAR", _OWNER_T)
+        with pytest.raises(TypeError, match="slice indexing"):
+            b[1]
+        for key, message in ((slice(None, None, 2), "step"), (slice(0, 5, 2), "step"), (slice(None, None, -2), "step"), (slice(None, -1), r"\[None:-1:None\]"),
+                             (slice(3, 3), r"\[3:3:None\]"), (slice(3, 1), r"\[3:1:None\]"), (slice(-3, 5), r"\[-3:5:None\]")):
+            with pytest.raises(ValueError, match=message):
+                b[key]
+
     def test_a_missing_value_cannot_be_in_a_list(self):
         """``x NOT IN (1, NULL)`` is never true in SQL, so a list holds values and is refused a ``None``, whatever the type of the column
         (to match a missing value, use ``is_none`` and ``is_not_none``)."""

@@ -1,1 +1,1 @@
-SELECT t0.id AS "Id" FROM main.companies AS t0 WHERE SUBSTRING(t0.name, 1, 4) IN ('beta', 'Hell') ORDER BY t0.id ASC NULLS FIRST
+SELECT t0.id AS "Id" FROM main.companies AS t0 WHERE substringUTF8(t0.name, 1, 4) IN ('beta', 'Hell') ORDER BY t0.id ASC NULLS FIRST
