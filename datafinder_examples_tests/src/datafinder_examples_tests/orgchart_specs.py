@@ -468,6 +468,19 @@ ORGCHART_DATE_FINDER_SPECS = FinderSpec(
     finder_name="EmployeeFinder",
     mapping_file=ORGCHART_MAPPING,
     expectations=[
+        TestExpectation(
+            name="a_date_is_in_a_list_of_dates",
+            # Alice's end of a year and Bob's leap day
+            query=lambda f: f.find_all([f.name()], f.start_date().is_in([datetime.date(2019, 12, 31), datetime.date(2020, 2, 29)])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_date_is_not_in_a_list_of_dates",
+            query=lambda f: f.find_all([f.name()], f.start_date().is_not_in([datetime.date(2019, 12, 31), datetime.date(2020, 2, 29)])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="an_integer_is_not_in_a_list_of_integers",
+            query=lambda f: f.find_all([f.name()], f.id_().is_not_in([1, 2])).order_by(f.id_().ascending()),
+        ),
         # --- Date extract ---
         TestExpectation(name="year_extract", query=lambda f: f.find_all([f.start_date().year()], f.id_().eq(2))),
         TestExpectation(name="month_extract", query=lambda f: f.find_all([f.start_date().month()], f.id_().eq(2))),

@@ -16,7 +16,7 @@ from sqlglot.dialects.oracle import Oracle
 from sqlglot.generators.oracle import OracleGenerator
 
 
-_PREDICATES = (exp.Predicate, exp.Connector, exp.Not)  # what Oracle takes as a condition and does not take as a value
+_PREDICATES = (exp.Predicate, exp.Escape, exp.Connector, exp.Not)  # what Oracle takes as a condition and does not take as a value
 
 
 def _unwrapped(node: exp.Expr) -> exp.Expr:
@@ -32,6 +32,8 @@ def _is_condition_slot(node: exp.Expr) -> bool:
     parent = node.parent
     if isinstance(parent, (exp.Where, exp.Having, exp.Connector, exp.Not)):
         return True
+    if isinstance(parent, exp.Escape):  # LIKE ... ESCAPE '!': the LIKE stays inside its ESCAPE, and the two together are the condition
+        return parent.this is node
     if isinstance(parent, exp.Join):
         return parent.args.get("on") is node
     if isinstance(parent, exp.If):  # WHEN <condition> in a CASE with no operand, or IF(<condition>, ...)
