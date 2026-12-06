@@ -2,7 +2,7 @@ import datetime
 from typing import Any, Callable, Literal, Mapping, Sequence, Union, overload
 from sqlglot.dialects.dialect import Dialect
 
-from datafinder import Attribute, Operation, DataFrame
+from datafinder import Attribute, DataFrame
 from datafinder.sql_generator import query_sql_to_string, view_sql_to_string
 from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
@@ -11,6 +11,7 @@ from datafinder.typed_attributes import as_condition, typed_attribute
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
 from model.relational import (
+    Condition,
     Alias, JoinKind, JoinOperation, NoOperation, OrderedQuerySpecification, QueryExpression, QuerySpecification, Relation, RelationExistsOperation,
     RelationalOperationElement, SortOperation, Table, TableAlias, UnionOperation, LogicalOperation, LogicalOperator, ConstantOperation,
     ArithmeticOperation, ScalarFunction, ScalarFunctionOperation, ColumnWithJoin, Column, ComparisonOperation, VECTOR_METRICS,
@@ -103,7 +104,7 @@ class Row:
         raise AttributeError("A row is read, not changed: use extend() to add a column")
 
 
-def exists(other: 'FinderResult', condition: Callable[['Row'], Operation]) -> RelationExistsOperation:
+def exists(other: 'FinderResult', condition: Callable[['Row'], Condition]) -> RelationExistsOperation:
     """Whether ``other`` has a row for which ``condition`` holds, as SQL's ``EXISTS``. It is a
     condition, for the ``filter`` of a result: the function is of a row of ``other``, and it reads the row being filtered from
     the function it is in. ``~exists(...)`` is ``NOT EXISTS``, and conditions are combined with ``&`` and ``|``::
@@ -117,7 +118,7 @@ def exists(other: 'FinderResult', condition: Callable[['Row'], Operation]) -> Re
     # a name of its own each time, so that a result tested against itself reads as two relations
     inner = TableAlias(relation.relation, f"relation{next(_relation_numbers)}")
     test = as_condition(condition(Row(_attributes(inner))))
-    if not isinstance(test, Operation):
+    if not isinstance(test, Condition):
         raise TypeError("The condition of an exists gives a comparison, such as o.key == r.key, not "
                         f"{type(test).__name__} (combine comparisons with & and |, each in brackets)")
     return RelationExistsOperation(inner, test)
@@ -205,7 +206,7 @@ class FinderResult(DataFrame):
 
     def __init__(self, business_date: datetime.date | None,
                  processing_datetime: datetime.datetime | datetime.date | None,
-                 columns: Sequence, table: Relation, op: Operation,
+                 columns: Sequence, table: Relation, op: Condition,
                  business_date_to: datetime.date | None = None,
                  processing_datetime_to: datetime.datetime | datetime.date | None = None,
                  *, query: OrderedQuerySpecification | None = None):
@@ -327,12 +328,12 @@ class FinderResult(DataFrame):
         """This result with a step added to its select."""
         return self._then(_with_clauses(self._query, **changes))
 
-    def _step(self, display: Sequence, op: Operation | None = None, group_by: Sequence = ()) -> 'FinderResult':
+    def _step(self, display: Sequence, op: Condition | None = None, group_by: Sequence = ()) -> 'FinderResult':
         """A result that reads from this one: a query over this result's query."""
         return self._then(build_query_specification(
             None, None, display, self._relation()[0], NoOperation() if op is None else op, group_by=list(group_by)))
 
-    def filter(self, *conditions: Callable[['Row'], Operation]) -> 'FinderResult':
+    def filter(self, *conditions: Callable[['Row'], Condition]) -> 'FinderResult':
         """The rows of this result for which every condition holds: each
         condition is a function of a row that reads its columns as attributes, including one that a window function, an
         aggregate or ``extend`` made, which a ``WHERE`` over the rows themselves cannot do::
@@ -343,8 +344,8 @@ class FinderResult(DataFrame):
             if not callable(condition):
                 raise TypeError("A filter condition is a function of a row: filter(lambda r: r.price > 250.0)")
 
-        def together(row: 'Row') -> Operation | None:
-            op: Operation | None = None
+        def together(row: 'Row') -> Condition | None:
+            op: Condition | None = None
             for condition in conditions:
                 op = as_condition(condition(row)) if op is None else op.and_(as_condition(condition(row)))
             return op
@@ -409,7 +410,7 @@ class FinderResult(DataFrame):
             return self._folded(shown, columns=[by_name[n] for n in names])
         return self._step([attributes[n] for n in names])
 
-    def join(self, other: 'FinderResult', condition: Callable[['Row', 'Row'], Operation],
+    def join(self, other: 'FinderResult', condition: Callable[['Row', 'Row'], Condition],
              how: Literal["inner", "left", "right", "full"]) -> 'FinderResult':
         """The rows of this result put together with the rows of ``other``. The condition is a function
         of a row of each (bracket each comparison, and join them with ``&`` or ``|``: ``and`` and ``or`` would drop one)::
@@ -436,7 +437,7 @@ class FinderResult(DataFrame):
             raise ValueError(f"A join needs the columns of its two sides named differently, but {repeated} are on both: "
                              "name them with alias(), or extend() then select()")
         test = as_condition(condition(Row(left), Row(right)))
-        if not isinstance(test, Operation):
+        if not isinstance(test, Condition):
             raise TypeError("A join condition gives a comparison, such as a.key == b.key, not "
                             f"{type(test).__name__} (combine comparisons with & and |, each in brackets)")
         columns = [Alias(a, n) for n, a in (*left.items(), *right.items())]
@@ -535,7 +536,7 @@ class FinderResult(DataFrame):
             raise ValueError("slice needs 0 <= start <= stop")
         return self.offset(start).limit(stop - start)
 
-    def having(self, *conditions: Operation) -> 'FinderResult':
+    def having(self, *conditions: Condition) -> 'FinderResult':
         """Keep the groups for which every condition holds: ``HAVING``. A condition tests an aggregate or a grouping
         column: ``f.find_all([f.category(), count_all()]).group_by(f.category()).having(count_all() > 1)``.
         Calls accumulate, as ``and_`` does."""
@@ -671,7 +672,7 @@ class ViewResult(DataFrame):
 
 def convert_inputs_and_select(business_date: Union[datetime.date, str] | None,
                               processing_datetime: Union[datetime.datetime, datetime.date, str] | None,
-                              columns: Sequence[Attribute], table: Table, op: Operation) -> FinderResult:
+                              columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
     bd = None if business_date is None else convert_date(business_date)
     pdt = None if processing_datetime is None else convert_date_time(processing_datetime)
     return FinderResult(bd, pdt, columns, table, op)
@@ -681,7 +682,7 @@ def convert_inputs_and_select_for_date_range(
         business_date_from: Union[datetime.date, str],
         business_date_to: Union[datetime.date, str],
         processing_datetime: Union[datetime.datetime, datetime.date, str],
-        columns: Sequence[Attribute], table: Table, op: Operation) -> FinderResult:
+        columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
     if business_date_from is None:
         raise ValueError("business_date_from is required for find_for_date_range")
     if business_date_to is None:
@@ -699,7 +700,7 @@ def convert_inputs_and_select_for_processing_range(
         business_date: Union[datetime.date, str] | None,
         processing_from: Union[datetime.datetime, datetime.date, str],
         processing_to: Union[datetime.datetime, datetime.date, str],
-        columns: Sequence[Attribute], table: Table, op: Operation) -> FinderResult:
+        columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
     if processing_from is None:
         raise ValueError("processing_from is required for find_for_processing_range")
     if processing_to is None:
@@ -713,7 +714,7 @@ class QueryRunnerBase(metaclass=RegistryBase):
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Operation,
+               columns: Sequence[Attribute], table: Relation, op: Condition,
                order_by: list[SortOperation] | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS,
                business_date_to: datetime.date | None = None, distinct: bool = False,
@@ -723,7 +724,7 @@ class QueryRunnerBase(metaclass=RegistryBase):
 
     @staticmethod
     def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-            columns: Sequence[Attribute], table: Relation, op: Operation,
+            columns: Sequence[Attribute], table: Relation, op: Condition,
             order_by: list[SortOperation] | None = None, group_by: list | None = None,
             limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
             offset: int | None = None, having=None,

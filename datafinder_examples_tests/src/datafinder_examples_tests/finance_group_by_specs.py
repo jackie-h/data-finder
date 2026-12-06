@@ -129,6 +129,20 @@ def _accounts_joined_to_the_settled_trades_over_350(f):
     return result.order_by(result["total_account"].ascending())
 
 
+def _each_trade_labelled_by_a_bare_boolean(f):
+    """The boolean column is the whole condition of a ``when``: every trade is settled but Beta's TSLA."""
+    flagged = _flagged_trades(f).extend(label=lambda r: when(r.settled).then("settled").otherwise("open")).select("flag_sym", "flag_price", "label")
+    return flagged.order_by(flagged["flag_price"].ascending())
+
+
+def _each_account_labelled_by_an_exists(f):
+    """An EXISTS is the condition of a ``when``: of the accounts, Beta and Gamma have a trade over 350 and Alpha has not."""
+    accounts = _account_totals(f).select("total_account")
+    dear = _dearer_trades(f)
+    labelled = accounts.extend(has_a_dear_trade=lambda r: when(exists(dear, lambda t: t.dear_account == r.total_account)).then("yes").otherwise("no"))
+    return labelled.order_by(labelled["total_account"].ascending())
+
+
 def _each_trade_with_its_account_total(f):
     trades = _trades(f)
     joined = trades.join(_account_totals(f), lambda t, a: t.account == a.total_account, how="inner")
@@ -305,6 +319,14 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="join_on_a_bare_boolean",
             query=_accounts_joined_to_the_settled_trades_over_350,
+        ),
+        TestExpectation(
+            name="when_of_a_bare_boolean",
+            query=_each_trade_labelled_by_a_bare_boolean,
+        ),
+        TestExpectation(
+            name="when_of_an_exists",
+            query=_each_account_labelled_by_an_exists,
         ),
         TestExpectation(
             name="not_exists_keeps_the_rows_that_have_none",

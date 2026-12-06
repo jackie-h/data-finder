@@ -1,0 +1,7 @@
+flag_sym,flag_price,label
+String,Double,String
+AAPL,100.0,settled
+GOOG,200.0,settled
+MSFT,300.0,settled
+TSLA,400.0,open
+GS,500.0,settled
