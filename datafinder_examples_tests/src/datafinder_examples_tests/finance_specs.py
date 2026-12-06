@@ -128,6 +128,17 @@ TRADE_FINDER_SPECS = FinderSpec(
             name="is_settled_is_false",
             query=lambda f: f.find_all(None, _BOTH_AT, [f.symbol()], f.is_settled().is_false()),
         ),
+        # --- ~ on a boolean column, and on a condition that has one ---
+        TestExpectation(
+            name="filter_by_not_is_settled",
+            # the boolean column negated, with no .is_false()
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.symbol()], ~f.is_settled()),
+        ),
+        TestExpectation(
+            name="filter_by_not_of_a_settled_trade_under_100",
+            # ~ applies to the whole condition: AAPL is settled and under 100, so it is out; GOOG is not settled, so it is in
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.symbol()], ~(f.is_settled() & (f.price() < 100.0))),
+        ),
         # --- DateTimeAttribute comparisons (using valid_to; both trades active at _BOTH_AT) ---
         TestExpectation(
             name="valid_to_eq",
