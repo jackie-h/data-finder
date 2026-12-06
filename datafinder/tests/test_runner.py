@@ -273,6 +273,10 @@ class TestViewResult:
 
         class RecordingRunner(QueryRunnerBase):
             @staticmethod
+            def view_ddl(view):
+                return ["CREATE SCHEMA reporting", f"CREATE VIEW reporting.{view.name} AS SELECT 1"]
+
+            @staticmethod
             def create_view(view):
                 calls.append(("create", view))
 
@@ -295,6 +299,15 @@ class TestViewResult:
     def test_to_sql_is_the_create_view_ddl(self):
         assert ViewResult(_view()).to_sql() == (
             'CREATE OR REPLACE VIEW reporting.trades_v AS SELECT t0.sym AS "symbol" FROM trades AS t0')
+
+    def test_runner_sql_is_the_statements_the_runner_creates_the_view_with(self, runner):
+        """One to a line, as the runner's ``view_ddl`` gives them, and not the generic DDL of ``to_sql``."""
+        assert ViewResult(_view()).runner_sql() == "CREATE SCHEMA reporting\nCREATE VIEW reporting.trades_v AS SELECT 1"
+        assert runner == []
+
+    def test_a_runner_with_no_view_ddl_says_so(self):
+        with pytest.raises(NotImplementedError):
+            QueryRunnerBase.view_ddl(_view())
 
     def test_to_sql_can_be_transpiled(self):
         assert "`symbol`" in ViewResult(_view()).to_sql(dialect="databricks")

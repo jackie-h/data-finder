@@ -260,18 +260,24 @@ class OracleConnect(QueryRunnerBase):
         return _run(connect, query, timeout_ms, types)
 
     @staticmethod
+    def view_ddl(view: View) -> list[str]:
+        schema = _quoted(view.schema)
+        # the schema is a user, made when it is missing (ORA-01920: it is there) and allowed to read the tables of the others
+        return [f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {schema} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""",
+                f"GRANT SELECT ANY TABLE TO {schema}",
+                f"CREATE OR REPLACE VIEW {schema}.{_quoted(view.name)} AS {OracleConnect.view_sql(view)}"]
+
+    @staticmethod
     def create_view(view: View) -> None:
         """Create the view, replacing any of that name. Its schema is a user, made when it is missing, and allowed to read the tables of the others."""
         connect = _CONNECT
         if connect is None:
             raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        select = OracleConnect.view_sql(view)
-        schema = _quoted(view.schema)
+        statements = OracleConnect.view_ddl(view)
         connection = connect()
         with connection.cursor() as cursor:
-            cursor.execute(f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {schema} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""")
-            cursor.execute(f"GRANT SELECT ANY TABLE TO {schema}")
-            cursor.execute(f"CREATE OR REPLACE VIEW {schema}.{_quoted(view.name)} AS {select}")
+            for statement in statements:
+                cursor.execute(statement)
 
     @staticmethod
     def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:

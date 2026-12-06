@@ -84,14 +84,21 @@ class PostgresConnect(QueryRunnerBase):
         return _run(query, timeout_ms, column_types(columns))
 
     @staticmethod
+    def view_ddl(view: View) -> list[str]:
+        # not CREATE OR REPLACE VIEW: PostgreSQL replaces a view only when it keeps the columns it has (their names, order and types) and adds to the end,
+        # and a view of the same name with other columns is an error ("cannot drop columns from view", "cannot change name of view column")
+        name = f"{_quoted(view.schema)}.{_quoted(view.name)}"
+        return [f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}", f"DROP VIEW IF EXISTS {name}",
+                f"CREATE VIEW {name} AS {PostgresConnect.view_sql(view)}"]
+
+    @staticmethod
     def create_view(view: View) -> None:
         """Create the view, replacing any of that name (the schema is created when it is missing)."""
-        select = PostgresConnect.view_sql(view)
+        statements = PostgresConnect.view_ddl(view)
         connection = _connection()
         with connection.cursor() as cursor:
-            cursor.execute(f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}")
-            cursor.execute(f"DROP VIEW IF EXISTS {_quoted(view.schema)}.{_quoted(view.name)}")
-            cursor.execute(f"CREATE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {select}")
+            for statement in statements:
+                cursor.execute(statement)
         connection.commit()
         connection.close()
 
