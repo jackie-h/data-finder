@@ -109,12 +109,16 @@ class ClickHouseConnect(QueryRunnerBase):
         return ClickHouseOutput(_arrow(query, timeout_ms, column_types(columns)))
 
     @staticmethod
+    def view_ddl(view: View) -> list[str]:
+        return [f"CREATE DATABASE IF NOT EXISTS {_quoted(view.schema)}",
+                f"CREATE OR REPLACE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {ClickHouseConnect.view_sql(view)}"]
+
+    @staticmethod
     def create_view(view: View) -> None:
         """Create the view, replacing any of that name (the database is created when it is missing)."""
         session = _session()
-        select = ClickHouseConnect.view_sql(view)
-        session.query(f"CREATE DATABASE IF NOT EXISTS {_quoted(view.schema)}")
-        session.query(f"CREATE OR REPLACE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {select}")
+        for statement in ClickHouseConnect.view_ddl(view):
+            session.query(statement)
 
     @staticmethod
     def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:

@@ -56,12 +56,16 @@ class DuckDbConnect(QueryRunnerBase):
         return DuckDbOutput(conn, relation, timeout_ms)
 
     @staticmethod
+    def view_ddl(view: View) -> list[str]:
+        return [f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}",
+                f"CREATE OR REPLACE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {DuckDbConnect.view_sql(view)}"]
+
+    @staticmethod
     def create_view(view: View) -> None:
         """Create the view in DuckDB, replacing any view of that name (the schema is created when it is missing, and kept when it is there)."""
         conn = _connect()
-        conn.execute(f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}")
-        select = DuckDbConnect.view_sql(view)
-        conn.execute(f"CREATE OR REPLACE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {select}")
+        for statement in DuckDbConnect.view_ddl(view):
+            conn.execute(statement)
 
     @staticmethod
     def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:

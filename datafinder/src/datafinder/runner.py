@@ -660,8 +660,9 @@ class ViewResult(DataFrame):
         return view_sql_to_string(self._view, dialect)
 
     def runner_sql(self) -> str:
-        """The SELECT that the registered runner makes the view of, as that backend spells it."""
-        return QueryRunnerBase.get_runner().view_sql(self._view)
+        """The statements the registered runner runs to create the view, one to a line, as that backend spells them: the schema, and the CREATE of the view
+        with its SELECT."""
+        return "\n".join(QueryRunnerBase.get_runner().view_ddl(self._view))
 
     def to_pandas(self):
         return self._execute().to_pandas()
@@ -735,6 +736,12 @@ class QueryRunnerBase(metaclass=RegistryBase):
     @staticmethod
     def view_sql(view: View) -> str:
         """The SELECT that ``create_view`` makes the view of, in the backend's spelling."""
+        raise NotImplementedError()
+
+    @staticmethod
+    def view_ddl(view: View) -> list[str]:
+        """The statements, in order and in the backend's spelling, that ``create_view`` runs to create the view: what makes its schema, and the view's own
+        CREATE. ``create_view`` runs these, so what is recorded is what is run."""
         raise NotImplementedError()
 
     @staticmethod
