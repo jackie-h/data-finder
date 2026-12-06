@@ -18,7 +18,7 @@ CREATE TABLE org.rates (code STRING, amount DOUBLE, from_z DATE, thru_z DATE) US
 
 DROP TABLE IF EXISTS org.quotes
 
-CREATE TABLE org.quotes (code STRING, amount DOUBLE, in_z TIMESTAMP, out_z TIMESTAMP, from_z DATE, thru_z DATE) USING parquet
+CREATE TABLE org.quotes (code STRING, amount DOUBLE, in_z TIMESTAMP_NTZ, out_z TIMESTAMP_NTZ, from_z DATE, thru_z DATE) USING parquet
 
 DROP TABLE IF EXISTS org.holders
 
