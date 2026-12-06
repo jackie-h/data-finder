@@ -26,7 +26,7 @@ class RelationalOperationElement:
 
 
 def _element(mixed_in: object) -> 'RelationalOperationElement':
-    """The expression a mixin (Sortable, Aliasable, BooleanAggregates) is part of: they are only mixed into relational elements."""
+    """The expression a mixin (Sortable, Aliasable) is part of: they are only mixed into relational elements."""
     assert isinstance(mixed_in, RelationalOperationElement), f"{type(mixed_in).__name__} is not a relational element"
     return mixed_in
 
@@ -165,21 +165,6 @@ def _sample(ddof: int) -> bool:
     if ddof not in (0, 1):
         raise ValueError(f"ddof is 0 (population) or 1 (sample), not {ddof}")
     return ddof == 1
-
-
-class BooleanAggregates:
-    """What a condition can do: ``~`` negates it (``~f.name().starts_with("Acme")``, as in pandas, polars and SQLAlchemy, since
-    Python's ``not`` cannot be overloaded), and ``(f.quantity() > 20).all()`` is true for a group where every row holds,
-    ``.any()`` where at least one does."""
-
-    def __invert__(self) -> 'NotOperation':
-        return NotOperation(_element(self))
-
-    def all(self) -> 'BooleanAggregateOperation':
-        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_AND, 'All Expression')
-
-    def any(self) -> 'BooleanAggregateOperation':
-        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_OR, 'Any Expression')
 
 
 class Equatable(_Operand, Generic[T]):
@@ -508,7 +493,33 @@ class Operation(RelationalOperationElement, Aliasable):
         """``a | b``, as ``or_``."""
         return LogicalOperation(self, LogicalOperator.OR, other)
 
-class NoOperation(Operation):
+class Condition(Operation):
+    """An expression that is true or false: a comparison, a test for null, an IN, an EXISTS, ``&``, ``|`` and ``~`` of those, and a boolean column.
+    It is what a filter, a HAVING, a join condition and a ``when`` need, and it is also a value, which can be shown as a column.
+
+    ``~`` negates it (``~f.name().starts_with("Acme")``, as in pandas, polars and SQLAlchemy, since Python's ``not`` cannot be overloaded),
+    ``(f.quantity() > 20).all()`` is true for a group where every row holds, ``.any()`` where at least one does, and ``is_in`` tests
+    it against booleans: ``(f.age() > 50).alias("old")`` then ``r.old.is_in([True, False])``."""
+
+    def __invert__(self) -> 'NotOperation':
+        return NotOperation(self)
+
+    def all(self) -> 'BooleanAggregateOperation':
+        return BooleanAggregateOperation(self, AggregateOperator.BOOL_AND, 'All Expression')
+
+    def any(self) -> 'BooleanAggregateOperation':
+        return BooleanAggregateOperation(self, AggregateOperator.BOOL_OR, 'Any Expression')
+
+    def is_in(self, values: 'Iterable[bool]') -> 'InOperation':
+        """The condition is one of ``values``."""
+        return InOperation(self, [_value_operand(v) for v in values])
+
+    def is_not_in(self, values: 'Iterable[bool]') -> 'NotInOperation':
+        """The condition is none of ``values``."""
+        return NotInOperation(self, [_value_operand(v) for v in values])
+
+
+class NoOperation(Condition):
     def __init__(self):
         super().__init__()
 
@@ -1248,22 +1259,22 @@ class BinaryOperation(Operation):
         self.right = right
 
 
-class IsNullOperation(UnaryOperation, BooleanAggregates):
+class IsNullOperation(UnaryOperation, Condition):
     pass
 
 
-class IsNotNullOperation(UnaryOperation, BooleanAggregates):
+class IsNotNullOperation(UnaryOperation, Condition):
     pass
 
 
-class NotOperation(UnaryOperation, BooleanAggregates):
+class NotOperation(UnaryOperation, Condition):
     """The condition does not hold: ``NOT (element)``. Negating it again gives the condition."""
 
     def __invert__(self):  # pyright: ignore[reportIncompatibleMethodOverride]
         return self.element
 
 
-class InOperation(UnaryOperation, BooleanAggregates):
+class InOperation(UnaryOperation, Condition):
     """The element is one of ``values`` (``element IN (...)``)."""
     values: list[ConstantOperation]
 
@@ -1272,26 +1283,13 @@ class InOperation(UnaryOperation, BooleanAggregates):
         self.values = values
 
 
-class NotInOperation(UnaryOperation, BooleanAggregates):
+class NotInOperation(UnaryOperation, Condition):
     """The element is none of ``values`` (``element NOT IN (...)``)."""
     values: list[ConstantOperation]
 
     def __init__(self, element: RelationalOperationElement, values: list[ConstantOperation]):
         super().__init__(element)
         self.values = values
-
-
-class BooleanOperation:
-    def __init__(self):
-        pass
-
-    def is_in(self, values: 'Iterable[bool]') -> 'InOperation':
-        """The condition is one of ``values``: ``(f.age() > 50).alias("old")`` then ``r.old.is_in([True, False])``."""
-        return InOperation(self, [_value_operand(v) for v in values])  # pyright: ignore[reportArgumentType]
-
-    def is_not_in(self, values: 'Iterable[bool]') -> 'NotInOperation':
-        """The condition is none of ``values``."""
-        return NotInOperation(self, [_value_operand(v) for v in values])  # pyright: ignore[reportArgumentType]
 
 
 class ComparisonOperator(Enum):
@@ -1316,7 +1314,7 @@ def escape_like(value: str) -> str:
     return value.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2).replace('%', LIKE_ESCAPE + '%').replace('_', LIKE_ESCAPE + '_')
 
 
-class ComparisonOperation(BinaryOperation, BooleanOperation, BooleanAggregates):
+class ComparisonOperation(BinaryOperation, Condition):
     operator: ComparisonOperator
 
     def __init__(self, left: RelationalOperationElement, op: ComparisonOperator, right: RelationalOperationElement):
@@ -1329,7 +1327,7 @@ class LogicalOperator(Enum):
     OR = 2
 
 
-class LogicalOperation(BinaryOperation, BooleanOperation, BooleanAggregates):
+class LogicalOperation(BinaryOperation, Condition):
     operator: LogicalOperator
 
     def __init__(self, left: RelationalOperationElement, op: LogicalOperator, right: RelationalOperationElement):
@@ -2321,35 +2319,23 @@ class Alias(RelationalOperationElement, Sortable):
         return Alias(self.element, name)
 
 
-class ExistsOperation(RelationalOperationElement, Aliasable):
+class ExistsOperation(Condition):
     """Returned by RelatedFinder.exists(). Backend translates this to a join-presence check."""
 
     def __init__(self, node):
         super().__init__()
         self.node = node
 
-    def and_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.AND, other)
 
-    def or_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.OR, other)
-
-
-class NotExistsOperation(RelationalOperationElement, Aliasable):
+class NotExistsOperation(Condition):
     """Returned by RelatedFinder.not_exists(). Backend translates this to a join-absence check."""
 
     def __init__(self, node):
         super().__init__()
         self.node = node
 
-    def and_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.AND, other)
 
-    def or_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.OR, other)
-
-
-class RelationExistsOperation(Operation, BooleanAggregates):
+class RelationExistsOperation(Condition):
     """There is a row of ``relation`` for which ``condition`` holds: ANSI SQL's ``EXISTS (SELECT 1 FROM <relation> WHERE
     <condition>)``. The condition reads the columns of the relation and of the row it is asked of (a correlated subquery). It is a
     condition like any other, so it is combined with ``&`` and ``|`` and negated with ``~``, in a
