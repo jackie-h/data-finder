@@ -8,7 +8,6 @@ import numpy as np
 import pandas as pd
 
 from datafinder import Attribute, Operation, DataFrame, QueryRunnerBase
-from datafinder.typed_attributes import BooleanAttribute
 from model.graphql_mapping import (
     parse_field_path,
     plain_field_path,
@@ -458,8 +457,6 @@ def _op_to_where_clause(op) -> str | None:
     """Translate a filter op tree to a GraphQL where-object string. Raises if any part cannot be expressed."""
     if op is None or isinstance(op, NoOperation):
         return None
-    if isinstance(op, BooleanAttribute):
-        return _op_to_where_clause(op.is_true())  # a boolean field alone is the condition: the same as .eq(True)
     if isinstance(op, ComparisonOperation):
         gql_op = _CMP_OPS.get(op.operator)
         if gql_op is None:

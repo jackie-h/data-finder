@@ -1,5 +1,5 @@
 import datetime
-from typing import TYPE_CHECKING, Callable, Generic, TypeVar
+from typing import TYPE_CHECKING, Callable, Generic, TypeVar, cast
 
 from datafinder import Attribute
 import decimal
@@ -7,7 +7,7 @@ import decimal
 from model.relational import DateFunctions, DateTimeFunctions, N, NumericFunctions, StringFunctions, VectorFunctions
 from model.relational import DecimalFunctionOperation, DoubleFunctionOperation, IntegerFunctionOperation, StringFunctionOperation
 
-from model.relational import Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, Operation, ComparisonOperator, \
+from model.relational import LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, Operation, ComparisonOperator, \
     FloatConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
     BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, \
     AggregateOperation, DecimalAggregateOperation, DoubleAggregateOperation, IntegerAggregateOperation, StringAggregateOperation, ColumnWithJoin, \
@@ -213,8 +213,9 @@ class DecimalAttribute(NumericAttribute[DecimalFunctionOperation, DecimalAggrega
         return DecimalConstantOperation(value)
 
 
-class BooleanAttribute(Attribute, Equatable[bool]):
-    """A boolean attribute."""
+class BooleanAttribute(Attribute, Equatable[bool], Operation):
+    """A boolean attribute: a column, and so a condition as it stands. As a condition it is ``.is_true()``, which ``as_condition`` makes of it
+    where a filter is taken in."""
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
@@ -231,6 +232,24 @@ class BooleanAttribute(Attribute, Equatable[bool]):
     def is_false(self) -> ComparisonOperation:
         """Return a comparison that matches false values."""
         return ComparisonOperation(self._column_with_join(),ComparisonOperator.EQUAL, BooleanConstantOperation(False))
+
+
+def as_condition(condition: Operation) -> Operation:
+    """The operation a condition is, taken in where a filter, a ``having``, a join or an ``exists`` is given it: a boolean attribute on
+    its own is ``.is_true()``, also as a side of an ``&``, ``|`` or ``~``, so nothing after this needs to know that an attribute can be one."""
+    return cast(Operation, _as_operation(condition))
+
+
+def _as_operation(element: RelationalOperationElement) -> RelationalOperationElement:
+    if isinstance(element, BooleanAttribute):
+        return element.is_true()
+    if isinstance(element, LogicalOperation):
+        left, right = _as_operation(element.left), _as_operation(element.right)
+        return element if left is element.left and right is element.right else LogicalOperation(left, element.operator, right)
+    if isinstance(element, NotOperation):
+        inner = _as_operation(element.element)
+        return element if inner is element.element else NotOperation(inner)
+    return element
 
 
 class IntegerAttribute(NumericAttribute[IntegerFunctionOperation, IntegerAggregateOperation], Arithmetic[int], Orderable[int]):

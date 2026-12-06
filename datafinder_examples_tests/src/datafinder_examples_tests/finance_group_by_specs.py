@@ -30,6 +30,13 @@ def _expensive_trades(f):
     return expensive.order_by(expensive["price"].ascending())
 
 
+def _expensive_trades_by_a_boolean_column(f):
+    """The condition is a boolean column of the result, as it stands, with no ``.is_true()``: a condition is that column, or ``&`` of it."""
+    flagged = _trades(f).extend(expensive=lambda r: r.price > 250.0)
+    expensive = flagged.filter(lambda r: r.expensive).select("account", "sym", "price")
+    return expensive.order_by(expensive["price"].ascending())
+
+
 def _top_trade_per_account(f):
     """A window function adds the highest price of the account to each trade, and a filter keeps the trade at that price."""
     trades = _trades(f)
@@ -198,6 +205,10 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="chain_filter_on_a_column",
             query=_expensive_trades,
+        ),
+        TestExpectation(
+            name="chain_filter_on_a_boolean_column",
+            query=_expensive_trades_by_a_boolean_column,
         ),
         TestExpectation(
             name="chain_window_then_filter_on_it",
