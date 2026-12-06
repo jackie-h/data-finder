@@ -1,1 +1,1 @@
-SELECT "t0"."id" AS "Id" FROM "main"."companies" "t0" WHERE CASE WHEN 'a_c' LIKE 'a!_%' THEN 1 WHEN NOT 'a_c' LIKE 'a!_%' THEN 0 END ESCAPE '!' = 1 AND NOT (CASE WHEN 'abc' LIKE 'a!_%' THEN 1 WHEN NOT 'abc' LIKE 'a!_%' THEN 0 END ESCAPE '!') = 1 AND "t0"."id" = 1
+SELECT "t0"."id" AS "Id" FROM "main"."companies" "t0" WHERE 'a_c' LIKE 'a!_%' ESCAPE '!' AND NOT ('abc' LIKE 'a!_%' ESCAPE '!') AND "t0"."id" = 1
