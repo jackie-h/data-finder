@@ -119,10 +119,12 @@ def _clickhouse(suite: str) -> list[str]:
     return found
 
 
-# --- Spark: has no primary key, and NOT NULL for a key; a VARCHAR is a STRING and a vector is an array of floats; a table is Parquet ---
+# --- Spark: has no primary key, and NOT NULL for a key; a VARCHAR is a STRING, a TIMESTAMP is a TIMESTAMP_NTZ and a vector is an array of floats; a table is Parquet ---
 def spark_type(type_: str) -> str:
     if _kind(type_) == "VARCHAR":
         return "STRING"
+    if _kind(type_) == "TIMESTAMP":  # no zone: Spark's TIMESTAMP is the one of the session's time zone
+        return "TIMESTAMP_NTZ"
     return "ARRAY<FLOAT>" if _kind(type_) == "VECTOR" else type_
 
 

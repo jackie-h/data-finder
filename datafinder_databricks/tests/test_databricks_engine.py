@@ -192,7 +192,7 @@ class TestTheGeneratedSqlIsTranslatedFromPostgres:
         from datafinder import DateAttribute
         start = DateAttribute("Start", "START_AT", "DATE", _OWNER_ACCOUNTS)
         sql = self._sql(start.diff_days(datetime.date(2024, 6, 15)))
-        assert "EXTRACT(DAY FROM (CAST(CAST('2024-06-15' AS DATE) AS TIMESTAMP) - CAST(CAST(t1.START_AT AS DATE) AS TIMESTAMP)))" in sql
+        assert "EXTRACT(DAY FROM (CAST(CAST('2024-06-15' AS DATE) AS TIMESTAMP_NTZ) - CAST(CAST(t1.START_AT AS DATE) AS TIMESTAMP_NTZ)))" in sql
         assert "DATE_DIFF" not in sql and "DATEDIFF" not in sql
 
 

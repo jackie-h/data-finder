@@ -95,6 +95,8 @@ class SparkFixes(Generator):
     def datatype_sql(self, expression: exp.DataType) -> str:
         if expression.is_type(exp.DType.VECTOR):  # a ``VECTOR(n)`` is an array of floats
             return "ARRAY<FLOAT>"
+        if expression.is_type(exp.DType.TIMESTAMP):  # a datetime has no zone, and Spark's TIMESTAMP is the one of the session's time zone
+            return "TIMESTAMP_NTZ"
         return super().datatype_sql(expression)
 
 

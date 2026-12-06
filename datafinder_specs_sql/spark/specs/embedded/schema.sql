@@ -12,4 +12,4 @@ CREATE TABLE ref_data.account_master (ID INT, ACCT_NAME STRING, BRANCH_ID INT) U
 
 DROP TABLE IF EXISTS trading.trades
 
-CREATE TABLE trading.trades (sym STRING, price DOUBLE, is_settled BOOLEAN, account_id INT, in_z TIMESTAMP, out_z TIMESTAMP, acct_name STRING, branch_city STRING) USING parquet
+CREATE TABLE trading.trades (sym STRING, price DOUBLE, is_settled BOOLEAN, account_id INT, in_z TIMESTAMP_NTZ, out_z TIMESTAMP_NTZ, acct_name STRING, branch_city STRING) USING parquet
