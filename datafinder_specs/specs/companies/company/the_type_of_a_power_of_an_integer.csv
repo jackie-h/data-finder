@@ -1,0 +1,4 @@
+Id,to_zero,to_minus_one,to_a_half,abs_squared,mod_squared,length_squared,sqrt_squared
+Integer,Integer,Double,Double,Integer,Integer,Integer,Double
+1,1,1.0,1.0,1,1,81,1.0
+4,1,0.25,2.0,16,1,81,4.0
