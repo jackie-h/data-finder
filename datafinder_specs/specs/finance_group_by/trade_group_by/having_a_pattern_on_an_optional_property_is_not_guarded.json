@@ -4,5 +4,8 @@
   "mapping": "finance_mapping.md",
   "query_text": "f.find_all(None, \"2030-01-01 00:00:00\", [f.account().branch().city(), f.price().sum().alias(\"total\")]).group_by(f.account().branch().city()).having(f.account().branch().city().starts_with(\"Lon\"))",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2030-01-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"account"},"args":[],"kwargs":{}},"name":"branch"},"args":[],"kwargs":{}},"name":"city"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"alias"},"args":["total"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"account"},"args":[],"kwargs":{}},"name":"branch"},"args":[],"kwargs":{}},"name":"city"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"having"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"account"},"args":[],"kwargs":{}},"name":"branch"},"args":[],"kwargs":{}},"name":"city"},"args":[],"kwargs":{}},"name":"starts_with"},"args":["Lon"],"kwargs":{}}],"kwargs":{}},
-  "result": "having_a_pattern_on_an_optional_property_is_not_guarded.csv"
+  "result": "having_a_pattern_on_an_optional_property_is_not_guarded.csv",
+  "skip": {
+    "graphql": "The GraphQL engine cannot filter the groups of an aggregation"
+  }
 }
