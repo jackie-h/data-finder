@@ -1,0 +1,8 @@
+{
+  "name": "a_value_that_looks_like_an_injection_matches_no_row",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.name()], f.name().eq(\"x' OR '1'='1\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["x' OR '1'='1"],"kwargs":{}}],"kwargs":{}},
+  "result": "a_value_that_looks_like_an_injection_matches_no_row.csv"
+}

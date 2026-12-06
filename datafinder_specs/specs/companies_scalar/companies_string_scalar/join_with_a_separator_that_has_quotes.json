@@ -1,0 +1,11 @@
+{
+  "name": "join_with_a_separator_that_has_quotes",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.name().join(\"', '\", order_by=[f.id_().ascending()]).alias(\"names\")], f.id_().is_in([4, 8]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"join"},"args":["', '"],"kwargs":{"order_by":{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}]}}},"name":"alias"},"args":["names"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[4,8]}],"kwargs":{}}],"kwargs":{}},
+  "result": "join_with_a_separator_that_has_quotes.csv",
+  "skip": {
+    "graphql": "The GraphQL engine cannot order the values it joins"
+  }
+}

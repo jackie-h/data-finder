@@ -43,6 +43,12 @@ def _is_condition_slot(node: exp.Expr) -> bool:
     return False
 
 
+def _not(condition: exp.Expr) -> exp.Not:
+    """``NOT`` of a copy of the condition: an AND or an OR is in brackets, as NOT would only be of its first part (``NOT a AND b``)."""
+    copy = condition.copy()
+    return exp.Not(this=exp.Paren(this=copy) if isinstance(copy, exp.Connector) else copy)
+
+
 def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
     """Oracle 21c has no BOOLEAN: a boolean is the number 1 or 0, and a condition is only a condition. So TRUE is 1, a condition used as a value (a
     selected comparison, MIN(a > b), the branch of a CASE) is ``CASE WHEN c THEN 1 WHEN NOT c THEN 0 END`` (NULL stays NULL), and a value used
@@ -52,10 +58,10 @@ def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
             number = 1 if node.this else 0
             node.replace(exp.EQ(this=exp.Literal.number(1), expression=exp.Literal.number(number)) if _is_condition_slot(node) else exp.Literal.number(number))
         elif isinstance(node, _PREDICATES) and not isinstance(node.parent, exp.Paren) and not _is_condition_slot(node):
-            node.replace(exp.Case(ifs=[exp.If(this=node.copy(), true=exp.Literal.number(1)), exp.If(this=exp.Not(this=node.copy()), true=exp.Literal.number(0))]))
+            node.replace(exp.Case(ifs=[exp.If(this=node.copy(), true=exp.Literal.number(1)), exp.If(this=_not(node), true=exp.Literal.number(0))]))
         elif isinstance(node, exp.Paren) and isinstance(_unwrapped(node), _PREDICATES) and not _is_condition_slot(node):
             inner = _unwrapped(node)
-            node.replace(exp.Case(ifs=[exp.If(this=inner.copy(), true=exp.Literal.number(1)), exp.If(this=exp.Not(this=inner.copy()), true=exp.Literal.number(0))]))
+            node.replace(exp.Case(ifs=[exp.If(this=inner.copy(), true=exp.Literal.number(1)), exp.If(this=_not(inner), true=exp.Literal.number(0))]))
     for node in list(expression.walk()):
         if not isinstance(node, (exp.Where, exp.Having, exp.Connector, exp.Not, exp.If, exp.Join)):
             continue

@@ -1,0 +1,4 @@
+Id,doubled,removed,with_a_quote
+Integer,String[0..1],String[0..1],String[0..1]
+4,x,x,it's
+8,O''Brien Ltd,OBrien Ltd,O'Brien Ltd

@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, t0.name LIKE '%\'Br%' AS `contains`, t0.name LIKE 'O\'%' AS `starts_with`, t0.category IS NOT NULL AND t0.category LIKE '%t\'s' AS `ends_with` FROM main.companies AS t0 WHERE t0.id IN (4, 8) ORDER BY t0.id ASC
