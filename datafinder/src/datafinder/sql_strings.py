@@ -9,7 +9,7 @@ import sqlglot
 import sqlglot.errors
 from sqlglot.dialects.dialect import Dialect
 from datafinder.pgvector_dialect import PgVector
-from model.relational import Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, FloatConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from model.relational import Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
 
@@ -230,8 +230,8 @@ def _date_constant(node: DateConstantOperation | DateTimeConstantOperation, as_o
 
 
 @to_sql_string.register(IntegerConstantOperation)
-@to_sql_string.register(FloatConstantOperation)
-def _number_constant(node: IntegerConstantOperation | FloatConstantOperation, as_operand: bool = False) -> str:
+@to_sql_string.register(DoubleConstantOperation)
+def _number_constant(node: IntegerConstantOperation | DoubleConstantOperation, as_operand: bool = False) -> str:
     return str(node.value)
 
 

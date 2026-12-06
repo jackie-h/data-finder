@@ -8,7 +8,7 @@ from model.relational import DateFunctions, DateTimeFunctions, N, NumericFunctio
 from model.relational import DecimalFunctionOperation, DoubleFunctionOperation, IntegerFunctionOperation, StringFunctionOperation
 
 from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, Operation, ComparisonOperator, \
-    FloatConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
+    DoubleConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
     BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, \
     AggregateOperation, DecimalAggregateOperation, DoubleAggregateOperation, IntegerAggregateOperation, StringAggregateOperation, ColumnWithJoin, \
     ScalarFunction, ScalarFunctionOperation, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation
@@ -189,7 +189,7 @@ class DoubleAttribute(NumericAttribute[DoubleFunctionOperation, DoubleAggregateO
         super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
 
     def _to_constant(self, value):
-        return FloatConstantOperation(value)
+        return DoubleConstantOperation(value)
 
 
 FloatAttribute = DoubleAttribute

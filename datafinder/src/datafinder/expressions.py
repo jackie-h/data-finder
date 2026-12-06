@@ -6,7 +6,7 @@ from typing import overload
 from model.relational import (
     CountAllOperation, CurrentDateOperation, CurrentTimestampOperation, DateTruncOperation, DayOfWeek, RecentDayOfWeekOperation,
     BooleanConstantOperation, ConstantOperation, DateConstantOperation, DateTimeConstantOperation,
-    DecimalConstantOperation, FloatConstantOperation, IntegerConstantOperation, IntervalConstantOperation, StringConstantOperation,
+    DecimalConstantOperation, DoubleConstantOperation, IntegerConstantOperation, IntervalConstantOperation, StringConstantOperation,
 )
 
 
@@ -15,7 +15,7 @@ def constant(value: bool) -> BooleanConstantOperation: ...  # pyright: ignore[re
 @overload
 def constant(value: int) -> IntegerConstantOperation: ...
 @overload
-def constant(value: float) -> FloatConstantOperation: ...
+def constant(value: float) -> DoubleConstantOperation: ...
 @overload
 def constant(value: decimal.Decimal) -> DecimalConstantOperation: ...
 @overload
@@ -36,7 +36,7 @@ def constant(value: bool | int | float | decimal.Decimal | str | datetime.date |
     if isinstance(value, int):
         return IntegerConstantOperation(value)
     if isinstance(value, float):
-        return FloatConstantOperation(value)
+        return DoubleConstantOperation(value)
     if isinstance(value, decimal.Decimal):
         return DecimalConstantOperation(value)
     if isinstance(value, str):

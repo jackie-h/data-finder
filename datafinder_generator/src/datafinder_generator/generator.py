@@ -11,7 +11,7 @@ from model.mapping import Mapping, MilestonePropertyMapping, ProcessingDateMiles
     BiTemporalMilestonePropertyMapping, BusinessDateRangeMilestonePropertyMapping, \
     SingleProcessingDatetimeMilestonePropertyMapping
 from model.relational import (
-    Column, ComparisonOperation, DecimalConstantOperation, query_of, FloatConstantOperation, IntegerConstantOperation,
+    Column, ComparisonOperation, DecimalConstantOperation, query_of, DoubleConstantOperation, IntegerConstantOperation,
     IsNotNullOperation, IsNullOperation, LogicalOperation, NamedRelation, NotOperation, StringConstantOperation, Table, TableAlias,
 )
 from model.query_sets import merge_set_navigations
@@ -224,7 +224,7 @@ def condition_code(op, self_join: bool = False) -> str:
             return f"{type(node).__name__}({code(node.element)})"
         if isinstance(node, DecimalConstantOperation):
             return f"DecimalConstantOperation(Decimal('{node.value}'))"
-        if isinstance(node, (StringConstantOperation, IntegerConstantOperation, FloatConstantOperation)):
+        if isinstance(node, (StringConstantOperation, IntegerConstantOperation, DoubleConstantOperation)):
             return f"{type(node).__name__}({node.value!r})"
         raise ValueError(f"A join condition cannot be generated from {node!r}")
 

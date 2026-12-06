@@ -23,7 +23,7 @@ from sqlglot.errors import SqlglotError
 from model.relational import (
     AggregateOperation, AggregateOperator, Alias, ArithmeticOperator, BooleanConstantOperation, CaseOperation,
     Column, ComparisonOperation, ComparisonOperator, ConcatOperation, ConstantOperation, CountAllOperation,
-    DecimalConstantOperation, FloatConstantOperation, InOperation, IntegerConstantOperation, IsNotNullOperation,
+    DecimalConstantOperation, DoubleConstantOperation, InOperation, IntegerConstantOperation, IsNotNullOperation,
     IsNullOperation, JoinKind, JoinOperation, LogicalOperation, LogicalOperator, NamedRelation, NoOperation,
     Condition, NotInOperation, NotOperation, Operation, QueryExpression, QuerySpecification, Relation, RelationalOperationElement,
     ScalarFunction, ScalarFunctionOperation, StringConstantOperation, Table, TableAlias,
@@ -276,7 +276,7 @@ def _literal(node: exp.Literal, scope: _Scope) -> ConstantOperation:
     text = node.name
     if "." not in text and "e" not in text.lower():
         return IntegerConstantOperation(int(text))
-    return FloatConstantOperation(float(text)) if "e" in text.lower() else DecimalConstantOperation(decimal.Decimal(text))
+    return DoubleConstantOperation(float(text)) if "e" in text.lower() else DecimalConstantOperation(decimal.Decimal(text))
 
 
 def _case(node: exp.Case, scope: _Scope) -> RelationalOperationElement:

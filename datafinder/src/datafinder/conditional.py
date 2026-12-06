@@ -6,7 +6,7 @@ from typing import Any, Callable
 from datafinder.typed_attributes import as_condition
 from model.relational import (
     BooleanConstantOperation, CaseOperation, Condition, ConstantOperation, DateConstantOperation,
-    DateTimeConstantOperation, DecimalConstantOperation, ExistsOperation, FloatConstantOperation, InOperation,
+    DateTimeConstantOperation, DecimalConstantOperation, ExistsOperation, DoubleConstantOperation, InOperation,
     IntegerConstantOperation, IntervalConstantOperation, IsNotNullOperation, IsNullOperation, LogicalOperation, NotExistsOperation,
     NotInOperation, NotOperation, RelationalOperationElement, StringConstantOperation,
 )
@@ -19,7 +19,7 @@ def _value(value) -> RelationalOperationElement:
         column_with_join = getattr(value, "_column_with_join", None)
         return column_with_join() if column_with_join is not None else value
     constants: list[tuple[type, Callable[[Any], ConstantOperation]]] = [
-        (bool, BooleanConstantOperation), (int, IntegerConstantOperation), (float, FloatConstantOperation),
+        (bool, BooleanConstantOperation), (int, IntegerConstantOperation), (float, DoubleConstantOperation),
         (decimal.Decimal, DecimalConstantOperation), (str, StringConstantOperation),
         (datetime.datetime, DateTimeConstantOperation), (datetime.date, DateConstantOperation),
             (datetime.timedelta, IntervalConstantOperation),
