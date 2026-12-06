@@ -286,6 +286,12 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
             query=_large_totals_of_the_accounts_but_one,
         ),
         TestExpectation(
+            # the same pattern on an optional property (the branch of an account is 0..1) as in a WHERE, which is guarded with IS NOT NULL, is not in a HAVING: it is as written
+            name="having_a_pattern_on_an_optional_property_is_not_guarded",
+            query=lambda f: f.find_all(None, _AT, [f.account().branch().city(), f.price().sum().alias("total")])
+            .group_by(f.account().branch().city()).having(f.account().branch().city().starts_with("Lon")),
+        ),
+        TestExpectation(
             name="chain_aggregate_the_whole_relation",
             query=lambda f: _trades(f).aggregate(total=lambda r: r.price.sum(), highest=lambda r: r.price.max(),
                                                  average_of_five=lambda r: r.price.sum() / 5.0),
