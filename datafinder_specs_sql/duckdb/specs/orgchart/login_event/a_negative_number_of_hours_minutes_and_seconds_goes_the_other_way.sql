@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", t0.logged_in_at + INTERVAL '-3' HOUR AS "plus_minus_3_hours", t0.logged_in_at - INTERVAL '-30' SECOND AS "minus_minus_30_seconds", t0.logged_in_at + INTERVAL '-90' MINUTE AS "plus_minus_90_minutes" FROM hr.login_events AS t0 ORDER BY t0.id ASC NULLS FIRST

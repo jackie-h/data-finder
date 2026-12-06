@@ -1,0 +1,6 @@
+Id,hours,minutes,seconds,days
+Integer,Integer,Integer,Integer,Integer
+1,1,1,1,1
+2,0,0,0,0
+3,7120,427145,25628670,297
+4,7358,441480,26488800,307
