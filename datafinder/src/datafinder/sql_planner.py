@@ -11,7 +11,6 @@ import sqlglot
 import sqlglot.errors
 
 from datafinder import DateTimeAttribute, DateAttribute
-from datafinder.typed_attributes import BooleanAttribute
 from datafinder.attribute import Attribute
 from datafinder.pgvector_dialect import PgVector
 from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumns, SingleBusinessDateColumn, \
@@ -499,8 +498,6 @@ class _QueryPlanner:
         elif isinstance(op, ComparisonOperation):
             left = self.__condition(op.left)
             return ComparisonOperation(left, op.operator, self.__condition(op.right))
-        elif isinstance(op, BooleanAttribute):
-            return self.__condition(op.is_true())  # a boolean column alone is the condition: it is the same as .eq(True)
         elif isinstance(op, (ConstantOperation, TableAliasColumn)):
             return op
         elif isinstance(op, (ColumnWithJoin, Column)):

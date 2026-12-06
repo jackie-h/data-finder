@@ -7,7 +7,7 @@ from datafinder.sql_generator import query_sql_to_string, view_sql_to_string
 from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
     made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses)
-from datafinder.typed_attributes import typed_attribute
+from datafinder.typed_attributes import as_condition, typed_attribute
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
 from model.relational import (
@@ -116,7 +116,7 @@ def exists(other: 'FinderResult', condition: Callable[['Row'], Operation]) -> Re
     relation, _ = other._relation()
     # a name of its own each time, so that a result tested against itself reads as two relations
     inner = TableAlias(relation.relation, f"relation{next(_relation_numbers)}")
-    test = condition(Row(_attributes(inner)))
+    test = as_condition(condition(Row(_attributes(inner))))
     if not isinstance(test, Operation):
         raise TypeError("The condition of an exists gives a comparison, such as o.key == r.key, not "
                         f"{type(test).__name__} (combine comparisons with & and |, each in brackets)")
@@ -210,7 +210,7 @@ class FinderResult(DataFrame):
                  processing_datetime_to: datetime.datetime | datetime.date | None = None,
                  *, query: OrderedQuerySpecification | None = None):
         self._start(query if query is not None else build_query_specification(
-            business_date, processing_datetime, columns, table, op, business_date_to=business_date_to,
+            business_date, processing_datetime, columns, table, as_condition(op), business_date_to=business_date_to,
             processing_datetime_to=processing_datetime_to))
 
     def _start(self, query: OrderedQuerySpecification, timeout_ms: int = _DEFAULT_TIMEOUT_MS, relation_name: str | None = None) -> None:
@@ -346,7 +346,7 @@ class FinderResult(DataFrame):
         def together(row: 'Row') -> Operation | None:
             op: Operation | None = None
             for condition in conditions:
-                op = condition(row) if op is None else op.and_(condition(row))
+                op = as_condition(condition(row)) if op is None else op.and_(as_condition(condition(row)))
             return op
 
         shown = self._shown()
@@ -435,7 +435,7 @@ class FinderResult(DataFrame):
         if repeated:
             raise ValueError(f"A join needs the columns of its two sides named differently, but {repeated} are on both: "
                              "name them with alias(), or extend() then select()")
-        test = condition(Row(left), Row(right))
+        test = as_condition(condition(Row(left), Row(right)))
         if not isinstance(test, Operation):
             raise TypeError("A join condition gives a comparison, such as a.key == b.key, not "
                             f"{type(test).__name__} (combine comparisons with & and |, each in brackets)")
@@ -541,7 +541,7 @@ class FinderResult(DataFrame):
         Calls accumulate, as ``and_`` does."""
         read = self._read("having")
         having = read.having
-        for condition in conditions:
+        for condition in map(as_condition, conditions):
             having = condition if having is None else having.and_(condition)
         return self._then(_with_clauses(read, having=having))
 
