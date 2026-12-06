@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", "t0"."logged_in_at" + INTERVAL '1' MINUTE(9) AS "plus_minute", "t0"."logged_in_at" - INTERVAL '1' MINUTE(9) AS "minus_minute", "t0"."logged_in_at" + INTERVAL '1' SECOND(9) AS "plus_second", "t0"."logged_in_at" - INTERVAL '1' SECOND(9) AS "minus_second" FROM "hr"."login_events" "t0" ORDER BY "t0"."id" ASC NULLS FIRST

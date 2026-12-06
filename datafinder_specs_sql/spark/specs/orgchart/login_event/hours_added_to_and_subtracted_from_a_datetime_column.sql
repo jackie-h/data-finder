@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, t0.logged_in_at + INTERVAL '1' HOUR AS `plus_1`, t0.logged_in_at - INTERVAL '1' HOUR AS `minus_1`, t0.logged_in_at + INTERVAL '24' HOUR AS `plus_24` FROM hr.login_events AS t0 ORDER BY t0.id ASC

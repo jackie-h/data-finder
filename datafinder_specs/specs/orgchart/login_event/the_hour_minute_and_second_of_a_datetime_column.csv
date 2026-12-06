@@ -1,0 +1,6 @@
+Id,hour,minute,second
+Integer,Integer,Integer,Integer
+1,23,59,59
+2,0,0,0
+3,8,55,30
+4,10,0,0
