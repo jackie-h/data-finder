@@ -1,0 +1,8 @@
+{
+  "name": "an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_keyless_mapping.md",
+  "query_text": "f.find_all([f.name(), f.employees().id_().count().alias(\"reports\")]).order_by(f.name().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}},"name":"alias"},"args":["reports"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns.csv"
+}

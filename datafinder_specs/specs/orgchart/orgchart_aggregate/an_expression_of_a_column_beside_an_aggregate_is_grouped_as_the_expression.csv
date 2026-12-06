@@ -1,0 +1,5 @@
+manager,average_id
+String[0..1],Double
+,1.0
+ALICE,2.5
+BOB,4.0

@@ -22,6 +22,7 @@ from datafinder.expressions import count_all
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 ORGCHART_MAPPING = "orgchart_mapping.md"
+ORGCHART_KEYLESS_MAPPING = "orgchart_keyless_mapping.md"
 
 ORGCHART_FINDER_SPECS = FinderSpec(
     finder_name="EmployeeFinder",
@@ -282,6 +283,26 @@ ORGCHART_FINDER_SPECS = FinderSpec(
 )
 
 
+# The employees table has no primary key in this mapping, so there is no key to group an aggregate of the reports by: the query is grouped by the plain columns it
+# selects and by nothing else (the names are all different, so each employee is still a group of their own).
+ORGCHART_KEYLESS_FINDER_SPECS = FinderSpec(
+    finder_name="EmployeeFinder",
+    mapping_file=ORGCHART_KEYLESS_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns",
+            query=lambda f: f.find_all(
+                [f.name(), f.employees().id_().count().alias("reports")]
+            ).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            name="an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee",
+            query=lambda f: f.find_all([f.employees().id_().count().alias("reports")]),
+        ),
+    ],
+)
+
+
 # An aggregate over a to-many association is computed for each row of the root table, so each employee gets the
 # aggregate of their own reports; employees with no reports get a count of 0.
 ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
@@ -313,6 +334,47 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all(
                 [f.manager().name(), f.id_().count()]
             ).order_by(f.manager().name().ascending()),
+        ),
+        # --- the columns that are not aggregates are what the aggregates are grouped by, and the query is grouped by nothing else ---
+        # an expression of a column is a grouping of its own: the group of an upper case manager name has the reports of Alice (Bob 2 and Carol 3, 2.5 on average)
+        TestExpectation(
+            name="an_expression_of_a_column_beside_an_aggregate_is_grouped_as_the_expression",
+            query=lambda f: f.find_all(
+                [f.manager().name().upper().alias("manager"), f.id_().average().alias("average_id")]
+            ).order_by(f.manager().name().upper().ascending()),
+        ),
+        # a constant is a column of the select and not of the grouping (a number in a GROUP BY is the position of a column)
+        TestExpectation(
+            name="a_constant_beside_an_aggregate_is_not_grouped",
+            query=lambda f: f.find_all(
+                [f.manager().name(), constant(7).alias("seven"), f.id_().count().alias("employees")]
+            ).order_by(f.manager().name().ascending()),
+        ),
+        # a window function is not a grouping: it is worked out over the groups, here the rank of the sum of the ids of each manager's employees
+        TestExpectation(
+            name="a_window_function_beside_an_aggregate_is_not_grouped",
+            query=lambda f: f.find_all(
+                [f.manager().name(), f.id_().sum().alias("sum_of_ids"), f.id_().rank(order_by=[f.id_().sum().descending()]).alias("rank_of_sum")]
+            ).order_by(f.manager().name().ascending()),
+        ),
+        # the key of the root is selected itself beside an aggregate of the reports, which are for each employee: grouped by it once, and not twice
+        TestExpectation(
+            name="the_key_of_the_root_beside_an_aggregate_of_the_reports_is_grouped_once",
+            query=lambda f: f.find_all(
+                [f.id_(), f.employees().id_().count().alias("reports")]
+            ).order_by(f.id_().ascending()),
+        ),
+        # an aggregate over a to-one step is not for each employee: with a plain column it is grouped by that and not by the key of the root, and
+        # alone it has no grouping and is one row (the three employees that have a manager)
+        TestExpectation(
+            name="an_aggregate_over_a_to_one_step_beside_a_plain_column_is_not_grouped_by_the_key",
+            query=lambda f: f.find_all(
+                [f.name(), f.manager().id_().count().alias("managers")]
+            ).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            name="an_aggregate_over_a_to_one_step_alone_is_one_row",
+            query=lambda f: f.find_all([f.manager().id_().count().alias("with_a_manager")]),
         ),
         # An aggregate of an aggregate: the inner one is worked out for each employee, over their own reports, and the outer one over the groups
         # of the query. Alice's reports are Bob (2) and Carol (3), and Bob's is Dave (4): the employee ids each has are summed, 5 and 4, and
