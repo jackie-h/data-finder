@@ -126,6 +126,29 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.category(), f.name().join(",")]).group_by(f.category())
             .having(f.name().join(",").contains("Gamma")),
         ),
+        # a % or _ in what is looked for in the joined text of a group is that character, not a wildcard (LIKE ... ESCAPE '!'): "d_G" is in 'Delta Ltd_Gamma LLC', and
+        # "a_L" is not (it would match 'a LLC' if the _ were a wildcard)
+        TestExpectation(
+            name="having_on_joined_text_has_an_underscore_as_it_is",
+            query=lambda f: f.find_all([f.category(), f.name().join("_", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("_", order_by=[f.name().ascending()]).contains("d_G")),
+        ),
+        TestExpectation(
+            name="having_on_joined_text_has_an_underscore_that_is_not_a_wildcard",
+            query=lambda f: f.find_all([f.category(), f.name().join("_", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("_", order_by=[f.name().ascending()]).contains("a_L")),
+        ),
+        # the same for a % in the joined names, tested at its end: 'Delta Ltd%Gamma LLC' ends with "td%Gamma LLC", and not with "l%Gamma LLC" (a wildcard would match it)
+        TestExpectation(
+            name="having_on_joined_text_ends_with_a_percent",
+            query=lambda f: f.find_all([f.category(), f.name().join("%", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("%", order_by=[f.name().ascending()]).ends_with("td%Gamma LLC")),
+        ),
+        TestExpectation(
+            name="having_on_joined_text_ends_with_a_percent_that_is_not_a_wildcard",
+            query=lambda f: f.find_all([f.category(), f.name().join("%", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("%", order_by=[f.name().ascending()]).ends_with("l%Gamma LLC")),
+        ),
         TestExpectation(
             name="two_counts_compared_in_a_select_are_compared_with_a_plain_equals",
             # a count is never missing, so there is no IS NULL alternative to a plain =
