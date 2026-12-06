@@ -1,0 +1,1 @@
+SELECT "t0"."category" AS "Category", LISTAGG("t0"."name", '%') WITHIN GROUP (ORDER BY "t0"."name" ASC NULLS FIRST) AS "Join Name" FROM "main"."companies" "t0" GROUP BY "t0"."category" HAVING LISTAGG("t0"."name", '%') WITHIN GROUP (ORDER BY "t0"."name" ASC NULLS FIRST) LIKE '%td!%Gamma LLC' ESCAPE '!'
