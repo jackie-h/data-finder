@@ -105,6 +105,10 @@ class OracleDialect(Oracle):
                                   expression=exp.Add(this=exp.Mul(this=part("MINUTE"), expression=exp.Literal.number(60)), expression=part("SECOND")))
                 return self.sql(exp.Paren(this=seconds))
             # Oracle's SECOND of a time has the fraction (59.5): the second of the time is the whole second. The seconds of an interval (a difference) keep theirs
+            if field == "MICROSECOND":  # Oracle has no such field: its SECOND is an exact number with the fraction, so the whole microseconds of it
+                seconds = exp.Extract(this=exp.var("SECOND"), expression=value.copy())
+                seconds.meta["fraction"] = True  # with its fraction, which is what is wanted
+                return self.func("TRUNC", exp.Mul(this=seconds, expression=exp.Literal.number(1000000)))
             if field == "SECOND" and not expression.meta.get("fraction") and not isinstance(_unwrapped(value), exp.Sub):
                 return self.func("FLOOR", super().extract_sql(expression))
             return super().extract_sql(expression)

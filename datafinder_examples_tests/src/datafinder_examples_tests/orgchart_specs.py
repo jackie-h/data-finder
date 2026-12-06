@@ -716,6 +716,12 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
                                         f.logged_in_at().second().alias("second")]).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # the microseconds are those after the whole second: Alice's half second is 500000 and her second is 59, Carol's quarter is 250000, and a whole second has none
+            name="the_microsecond_of_a_datetime_column",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().second().alias("second"), f.logged_in_at().microsecond().alias("microsecond")])
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             # an hour is carried over a day, a year and a leap day: Alice's plus 24 hours is in the new year, and the leap day's is the first of March
             name="hours_added_to_and_subtracted_from_a_datetime_column",
             query=lambda f: f.find_all([f.id_(), f.logged_in_at().add_hours(1).alias("plus_1"), f.logged_in_at().subtract_hours(1).alias("minus_1"),
@@ -740,6 +746,13 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
                                         f.logged_in_at().diff_minutes(datetime.datetime(2025, 1, 1)).alias("minutes"),
                                         f.logged_in_at().diff_seconds(datetime.datetime(2025, 1, 1)).alias("seconds"),
                                         f.logged_in_at().diff_days(datetime.datetime(2025, 1, 1)).alias("days")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a datetime with microseconds is compared to the microsecond: Alice's 23:59:59.5 is not after 23:59:59.75, and is after 23:59:59.25
+            name="a_datetime_column_is_compared_with_a_datetime_that_has_microseconds",
+            query=lambda f: f.find_all([f.id_(), (f.logged_in_at() > datetime.datetime(2024, 12, 31, 23, 59, 59, 750000)).alias("after_75"),
+                                        (f.logged_in_at() > datetime.datetime(2024, 12, 31, 23, 59, 59, 250000)).alias("after_25"),
+                                        (f.logged_in_at() == datetime.datetime(2024, 12, 31, 23, 59, 59, 500000)).alias("is_50")]).order_by(f.id_().ascending()),
         ),
         TestExpectation(
             name="a_datetime_column_is_compared_with_a_datetime",

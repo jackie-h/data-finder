@@ -940,6 +940,11 @@ class DateTimeFunctions(_Operand, _CalendarFunctions):
         """Extract the second (0–59). Equivalent to ``dt.second``."""
         return DateExtractOperation(self._function_input(), DatePart.SECOND, 'Second ' + self._function_label())
 
+    def microsecond(self) -> DateExtractOperation:
+        """Extract the microseconds of the second (0–999999): the part after the whole second, as ``dt.microsecond`` is in Python. ``second()`` is
+        the whole second, so 23:59:59.5 has second 59 and microsecond 500000. A time held to more than microseconds is cut to them, not rounded."""
+        return DateExtractOperation(self._function_input(), DatePart.MICROSECOND, 'Microsecond ' + self._function_label())
+
     def quarter(self) -> DateExtractOperation:
         """Extract the quarter (1–4). Equivalent to ``(dt.month - 1) // 3 + 1``."""
         return DateExtractOperation(self._function_input(), DatePart.QUARTER, 'Quarter ' + self._function_label())
