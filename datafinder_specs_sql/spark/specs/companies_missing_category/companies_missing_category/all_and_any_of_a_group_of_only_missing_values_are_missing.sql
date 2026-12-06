@@ -1,0 +1,1 @@
+SELECT t0.category AS `Category`, BOOL_AND(t0.category = 'Technology') AS `all_technology`, BOOL_OR(t0.category = 'Finance') AS `any_finance`, BOOL_AND(t0.id > 0) AS `all_ids` FROM main.companies AS t0 GROUP BY t0.category ORDER BY t0.category ASC

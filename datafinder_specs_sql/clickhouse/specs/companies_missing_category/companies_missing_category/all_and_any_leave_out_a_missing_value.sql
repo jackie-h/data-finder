@@ -1,0 +1,1 @@
+SELECT minOrNull(t0.category IN ('Technology', 'Finance') <> 0) AS "all_known", maxOrNull((t0.category = 'Nothing') <> 0) AS "any_nothing", maxOrNull((t0.category = 'Finance') <> 0) AS "any_finance", minOrNull((t0.category = 'Technology') <> 0) AS "all_technology" FROM main.companies AS t0
