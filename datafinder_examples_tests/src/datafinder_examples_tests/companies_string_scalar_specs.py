@@ -10,11 +10,12 @@ to exercise trimming, case conversion, and other string transforms.
         5 no name and no category (missing, which is not the empty string)
         6 "ab" (shorter than most of what is asked of it), with category "é"
         7 "au café" (a character of two bytes), with category "ñ"
+        8 "O'Brien Ltd", with category "it's" (a single quote, which a string literal writes doubled, or after a backslash on Spark)
     Oracle reads the empty string as a missing value, so a spec whose result has the empty string in it has the reason in its skip. The empty string
     is a constant here and not a row: the engines do not read an empty string of a CSV the same way (DuckDB reads it as missing).
 """
 
-from datafinder import constant
+from datafinder import constant, when
 
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
@@ -155,6 +156,39 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
         TestExpectation(
             name="lstrip_and_rstrip_of_a_missing_name_and_one_with_no_spaces",
             query=lambda f: f.find_all([f.id_(), f.name().lstrip().alias("lstrip"), f.name().rstrip().alias("rstrip")], f.id_().is_in([2, 5, 7])).order_by(f.id_().ascending()),
+        ),
+        # --- a single quote in a value: the literal is written so that the quote is part of the text and nothing it is next to is SQL ---
+        TestExpectation(
+            name="a_name_with_a_quote_is_equal_to_the_text_with_the_quote",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().eq("O'Brien Ltd")),
+        ),
+        TestExpectation(
+            # the value of an injection is text that is looked for, and no row is called that
+            name="a_value_that_looks_like_an_injection_matches_no_row",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().eq("x' OR '1'='1")),
+        ),
+        TestExpectation(
+            name="contains_starts_with_and_ends_with_of_text_with_a_quote",
+            query=lambda f: f.find_all([f.id_(), f.name().contains("'Br").alias("contains"), f.name().starts_with("O'").alias("starts_with"),
+                                        f.category().ends_with("t's").alias("ends_with")], f.id_().is_in([4, 8])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="is_in_a_list_with_a_quote",
+            query=lambda f: f.find_all([f.id_()], f.name().is_in(["O'Brien Ltd", "x"]).and_(f.category().is_in(["it's", "Ab"]))).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="replace_a_quote_with_two_quotes_and_with_nothing",
+            query=lambda f: f.find_all([f.id_(), f.name().replace("'", "''").alias("doubled"), f.name().replace("'", "").alias("removed"),
+                                        f.name().replace("x", "it's").alias("with_a_quote")], f.id_().is_in([4, 8])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_text_with_a_quote_is_a_value_of_a_condition",
+            query=lambda f: f.find_all([f.id_(), when(f.category().eq("it's")).then("it's").otherwise("don't").alias("which")],
+                                       f.id_().is_in([4, 8])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="join_with_a_separator_that_has_quotes",
+            query=lambda f: f.find_all([f.name().join("', '", order_by=[f.id_().ascending()]).alias("names")], f.id_().is_in([4, 8])),
         ),
     ],
 )

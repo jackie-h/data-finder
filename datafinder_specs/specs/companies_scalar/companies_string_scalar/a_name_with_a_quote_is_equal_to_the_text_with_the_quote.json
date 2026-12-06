@@ -1,0 +1,8 @@
+{
+  "name": "a_name_with_a_quote_is_equal_to_the_text_with_the_quote",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.name()], f.name().eq(\"O'Brien Ltd\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["O'Brien Ltd"],"kwargs":{}}],"kwargs":{}},
+  "result": "a_name_with_a_quote_is_equal_to_the_text_with_the_quote.csv"
+}
