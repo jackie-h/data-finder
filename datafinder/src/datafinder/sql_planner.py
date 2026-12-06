@@ -210,12 +210,16 @@ class _QueryPlanner:
 
     def __negated(self, op: RelationalOperationElement) -> RelationalOperationElement | None:
         """``NOT op`` as a condition with no NOT, when it can be, or ``None``. ``NOT (a = b)`` is ``a <> b``, so that a missing value is
-        different, as the ``<>`` says; ``NOT (a <> b)`` is ``a = b``, and a NOT over AND or OR is pushed in to what they join. A NOT over an
+        different, as the ``<>`` says; ``NOT (a <> b)`` is ``a = b``, ``NOT (a IN ...)`` is ``a NOT IN ...``, and a NOT over AND or OR is pushed in to what they join. A NOT over an
         ordering or a pattern is left as it is: a missing value is not less than anything, and not greater either."""
         if isinstance(op, ComparisonOperation) and op.operator in _NEGATED_EQUALITY:
             return ComparisonOperation(op.left, _NEGATED_EQUALITY[op.operator], op.right)
         if isinstance(op, NotOperation):
             return op.element
+        if isinstance(op, InOperation):
+            return NotInOperation(op.element, op.values)  # NOT (a IN ...) is a NOT IN, which has the missing value too, as Legend writes it
+        if isinstance(op, NotInOperation):
+            return InOperation(op.element, op.values)
         if isinstance(op, LogicalOperation):
             left, right = self.__negated(op.left), self.__negated(op.right)
             if left is None and right is None:
@@ -486,8 +490,8 @@ class _QueryPlanner:
         elif isinstance(op, NotInOperation):
             element = self.__condition(op.element)
             not_in = NotInOperation(element, op.values)
-            # NULL NOT IN (...) is not true in SQL, so a nullable column has to match its NULLs explicitly
-            if isinstance(op.element, ColumnWithJoin) and self.__resolve(op.element)[0].nullable:
+            # NULL NOT IN (...) is not true in SQL, so a value that can be missing, a column or an expression, has to match its NULLs explicitly
+            if self.__resolve(op.element)[0].nullable if isinstance(op.element, ColumnWithJoin) else not isinstance(op.element, ConstantOperation):
                 return LogicalOperation(not_in, LogicalOperator.OR, IsNullOperation(element))
             return not_in
         elif isinstance(op, (NotOperation, IsNotNullOperation, IsNullOperation)):
