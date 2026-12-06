@@ -1,0 +1,5 @@
+Id,lstrip,rstrip
+Integer,String[0..1],String[0..1]
+2,beta corp,beta corp
+5,,
+7,au café,au café

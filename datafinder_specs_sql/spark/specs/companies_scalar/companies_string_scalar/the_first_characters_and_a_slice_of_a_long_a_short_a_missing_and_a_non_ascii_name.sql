@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, LEFT(t0.name, 4) AS `left`, SUBSTRING(t0.name, 2) AS `from_one`, SUBSTRING(t0.name, 2, 3) AS `one_to_four` FROM main.companies AS t0 WHERE t0.id IN (2, 3, 5, 6, 7) ORDER BY t0.id ASC

@@ -555,15 +555,18 @@ class StringFunctions:
         return string_function(self._function_input(), ScalarFunction.LOWER, 'Lower ' + self._function_label())
 
     def strip(self):
-        """Remove leading and trailing whitespace. Equivalent to ``str.strip()``."""
+        """Remove leading and trailing spaces, as SQL's trim does. A tab is not removed, where ``str.strip()`` removes it (and whether a no-break space
+        is removed depends on the database)."""
         return string_function(self._function_input(), ScalarFunction.TRIM, 'Strip ' + self._function_label())
 
     def lstrip(self):
-        """Remove leading whitespace. Equivalent to ``str.lstrip()``."""
+        """Remove leading spaces, as SQL's trim does. A tab is not removed, where ``str.lstrip()`` removes it (and whether a no-break space
+        is removed depends on the database)."""
         return string_function(self._function_input(), ScalarFunction.LTRIM, 'Lstrip ' + self._function_label())
 
     def rstrip(self):
-        """Remove trailing whitespace. Equivalent to ``str.rstrip()``."""
+        """Remove trailing spaces, as SQL's trim does. A tab is not removed, where ``str.rstrip()`` removes it (and whether a no-break space
+        is removed depends on the database)."""
         return string_function(self._function_input(), ScalarFunction.RTRIM, 'Rstrip ' + self._function_label())
 
     def length(self):
