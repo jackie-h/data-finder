@@ -90,7 +90,7 @@ def _tokenize_gql(s: str) -> list:
                 if s[j] == '\\':
                     j += 1
                 j += 1
-            tokens.append(('str', s[i + 1:j]))
+            tokens.append(('str', json.loads(s[i:j + 1])))  # the literal is a JSON string, so a backslash in it is written twice
             i = j + 1
         elif c.isdigit() or (c == '-' and i + 1 < len(s) and s[i + 1].isdigit()):
             j = i
@@ -196,9 +196,16 @@ class GraphQLServerError(Exception):
 
 
 def _like_to_regex(pattern: str) -> re.Pattern:
-    out = []
-    for ch in pattern:
+    """A LIKE pattern as a regex: % and _ are wildcards, and a backslash makes the character after it literal (as a GraphQL server's LIKE does)."""
+    out, i = [], 0
+    while i < len(pattern):
+        ch = pattern[i]
+        if ch == "\\" and i + 1 < len(pattern):
+            out.append(re.escape(pattern[i + 1]))
+            i += 2
+            continue
         out.append(".*" if ch == "%" else "." if ch == "_" else re.escape(ch))
+        i += 1
     return re.compile("".join(out), re.DOTALL)
 
 

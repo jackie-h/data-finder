@@ -11,6 +11,8 @@ to exercise trimming, case conversion, and other string transforms.
         6 "ab" (shorter than most of what is asked of it), with category "é"
         7 "au café" (a character of two bytes), with category "ñ"
         8 "O'Brien Ltd", with category "it's" (a single quote, which a string literal writes doubled, or after a backslash on Spark)
+        9 "50% off" and 10 "500 off", 11 "a_b" and 12 "axb", 13 "wow!" and 14 "wow", 15 "plain": each name with a wildcard of LIKE in it (%, _) or the
+          escape character (!) beside one that a wildcard would also match (15 has none of them)
     Oracle reads the empty string as a missing value, so a spec whose result has the empty string in it has the reason in its skip. The empty string
     is a constant here and not a row: the engines do not read an empty string of a CSV the same way (DuckDB reads it as missing).
 """
@@ -189,6 +191,49 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
         TestExpectation(
             name="join_with_a_separator_that_has_quotes",
             query=lambda f: f.find_all([f.name().join("', '", order_by=[f.id_().ascending()]).alias("names")], f.id_().is_in([4, 8])),
+        ),
+        # --- LIKE: a % or an _ in what is looked for is that character, and ! (the escape character) is itself, in a contains, a starts_with and an ends_with ---
+        TestExpectation(
+            name="contains_a_percent_matches_the_percent_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("50%")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="starts_with_a_percent_matches_the_percent_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().starts_with("50%")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="ends_with_a_percent_matches_the_percent_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.category().eq("Percent").and_(f.name().ends_with("0%"))).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="contains_an_underscore_matches_the_underscore_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("a_b")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="starts_with_and_ends_with_an_underscore",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().starts_with("a_").or_(f.name().ends_with("_b"))).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="contains_the_escape_character_matches_the_character",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("w!")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="starts_with_and_ends_with_the_escape_character",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().ends_with("ow!").or_(f.name().starts_with("!"))).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a missing name (id 5) is left out of a NOT LIKE, as it is out of a LIKE
+            name="not_contains_a_percent_leaves_out_only_the_names_with_a_percent",
+            query=lambda f: f.find_all([f.id_()], ~f.name().contains("50%")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_contains_an_underscore_and_not_ends_with_the_escape_character",
+            query=lambda f: f.find_all([f.id_()], (~f.name().contains("a_b")).and_(~f.name().ends_with("!"))).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a value with nothing in it that a pattern reads has no ESCAPE clause (see the SQL)
+            name="contains_a_plain_value_has_no_escape_clause",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("lai")).order_by(f.id_().ascending()),
         ),
     ],
 )
