@@ -1,0 +1,11 @@
+{
+  "name": "sort_by_a_concat_descending",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).order_by(((f.name() + \"/\") + f.category()).descending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"+","left":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"right":"/"},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}}},"name":"descending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "sort_by_a_concat_descending.csv",
+  "skip": {
+    "graphql": "The GraphQL finder cannot push a sort by an expression"
+  }
+}

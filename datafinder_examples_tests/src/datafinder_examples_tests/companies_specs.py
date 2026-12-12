@@ -225,6 +225,19 @@ COMPANY_FINDER_SPECS = FinderSpec(
                 [f.name().upper() + "/" + f.category().lower()]
             ).order_by(f.name().ascending()).limit(1),
         ),
+        TestExpectation(
+            name="concat_two_columns_with_nothing_between",
+            query=lambda f: f.find_all([f.id_(), f.name() + f.category()]).order_by(f.id_().ascending()),
+        ),
+        # a sort by an expression: the joined text, or a function of a column (the ids are in the reverse order of the expression)
+        TestExpectation(
+            name="sort_by_a_concat_descending",
+            query=lambda f: f.find_all([f.id_()]).order_by((f.name() + "/" + f.category()).descending()),
+        ),
+        TestExpectation(
+            name="sort_by_a_function_of_a_column_descending",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.name().upper().descending()),
+        ),
         # --- Functions chain: the result of one has the functions of its type ---
         TestExpectation(
             name="text_functions_chain",
