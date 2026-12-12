@@ -231,6 +231,34 @@ class _QueryPlanner:
             return False
         return self.__resolve(op)[0].nullable or self.__resolve_optional(op) if isinstance(op, ColumnWithJoin) else True
 
+    def __may_be_unknown(self, op: RelationalOperationElement) -> bool:
+        """Whether a condition can be neither true nor false, because a value it compares is missing (SQL gives NULL). As a column of the result a condition is
+        true or false for every row, so one that can be unknown is written ``CASE WHEN c THEN TRUE ELSE FALSE END``: a missing value is not equal to a value,
+        and is not less or greater than one, as it is not in a filter, where such a row is left out."""
+        if isinstance(op, LogicalOperation):
+            return self.__may_be_unknown(op.left) or self.__may_be_unknown(op.right)
+        if isinstance(op, NotOperation):
+            return self.__may_be_unknown(op.element)
+        if isinstance(op, ComparisonOperation):
+            return self.__value_may_be_missing(op.left) or self.__value_may_be_missing(op.right)
+        if isinstance(op, (InOperation, NotInOperation)):
+            return self.__value_may_be_missing(op.element)
+        return False  # an EXISTS, a test of a null, a boolean column read as it is
+
+    def __value_may_be_missing(self, op: RelationalOperationElement) -> bool:
+        """Whether a value compared can be missing: a constant cannot, and a condition is missing when it is unknown."""
+        if isinstance(op, ConstantOperation):
+            return False
+        if _is_condition(op):
+            return self.__may_be_unknown(op)
+        return self.__may_be_missing(op)
+
+    def __known(self, original: RelationalOperationElement, planned: RelationalOperationElement) -> RelationalOperationElement:
+        """``planned`` (the planned form of the condition ``original``) as ``CASE WHEN planned THEN TRUE ELSE FALSE END`` when it can be unknown."""
+        if _is_condition(original) and self.__may_be_unknown(original):
+            return CaseOperation(planned, BooleanConstantOperation(True), BooleanConstantOperation(False))
+        return planned
+
     def __resolve_optional(self, op: ColumnWithJoin) -> bool:
         """Whether the value ``op`` reads can be missing, in the join or embedded form that is used for it."""
         if op.parent is not None and id(op.parent) in self.__elidable_ids and op.embedded is not None:
@@ -317,7 +345,7 @@ class _QueryPlanner:
         by too. A query that selects only aggregates over the root's own columns is not grouped: the aggregate covers
         every row."""
         if query.group_by or not isinstance(query, OrderedQuerySpecification):
-            return [self.__rewrite_operation(a) for a in query.group_by]
+            return [self.__known(a, self.__rewrite_operation(a)) for a in query.group_by]
         aggregates = [c for c in query.columns if contains_aggregate(c)]
         if not aggregates:
             return []
@@ -393,8 +421,10 @@ class _QueryPlanner:
             if isinstance(col, Alias):
                 inner = self.__condition(self.__guarded(col.element)) if _is_condition(col.element) \
                     else self.__rewrite_operation(col.element)
+                inner = self.__known(col.element, inner)
                 self._select.append(Alias(inner, col.name))
             else:
+                rewritten = self.__known(col, rewritten)
                 self._select.append(Alias(rewritten, display_alias(col)))
 
         for node in required_joins.values():

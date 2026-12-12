@@ -1,1 +1,1 @@
-SELECT t0.id AS `id`, t0.start_date > '2020-12-31' AS `late`, (t0.start_date > '2020-12-31') IN (TRUE, FALSE) AS `listed`, (t0.start_date > '2020-12-31') IN (TRUE) AS `only_true` FROM hr.employees AS t0 ORDER BY t0.id ASC
+SELECT t0.id AS `id`, CASE WHEN t0.start_date > '2020-12-31' THEN TRUE ELSE FALSE END AS `late`, CASE WHEN (t0.start_date > '2020-12-31') IN (TRUE, FALSE) THEN TRUE ELSE FALSE END AS `listed`, CASE WHEN (t0.start_date > '2020-12-31') IN (TRUE) THEN TRUE ELSE FALSE END AS `only_true` FROM hr.employees AS t0 ORDER BY t0.id ASC

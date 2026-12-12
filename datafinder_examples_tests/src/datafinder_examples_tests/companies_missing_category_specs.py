@@ -35,6 +35,19 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_(), f.id_().is_in([1, 2]).alias("low"), f.category().is_none().alias("no category")])
             .order_by(f.id_().ascending()),
         ),
+        # --- a condition as a column is true or false for every row, a missing value included (never missing), as in a filter, where such a row is left out ---
+        TestExpectation(
+            name="an_equality_and_an_inequality_of_a_missing_value_are_columns",
+            query=lambda f: f.find_all([f.id_(), (f.category() == "Finance").alias("finance"), (f.category() != "Finance").alias("not finance")])
+            .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="every_kind_of_condition_on_a_missing_value_is_false_as_a_column",
+            query=lambda f: f.find_all([f.id_(), (f.category().length() > 7).alias("longer"), (f.category().upper() == "FINANCE").alias("function"),
+                                        f.category().is_in(["Finance"]).alias("in"), f.category().contains("Tech").alias("like"),
+                                        (~(f.category() == "Finance")).alias("not")])
+            .order_by(f.id_().ascending()),
+        ),
         TestExpectation(
             name="not_equal_matches_a_missing_value",
             query=lambda f: f.find_all([f.id_()], f.category() != "Finance").order_by(f.id_().ascending()),

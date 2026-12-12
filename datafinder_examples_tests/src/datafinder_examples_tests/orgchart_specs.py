@@ -154,7 +154,7 @@ ORGCHART_FINDER_SPECS = FinderSpec(
             ).order_by(f.id_().ascending()),
         ),
         TestExpectation(
-            name="a_comparison_with_a_missing_value_is_missing",
+            name="a_comparison_with_a_missing_value_is_false",
             query=lambda f: f.find_all(
                 [f.name(), f.manager().name().eq("Alice")]
             ).order_by(f.id_().ascending()),

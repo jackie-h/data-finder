@@ -1,6 +1,6 @@
 Name,Expression
-String,Boolean[0..1]
-Alice,
+String,Boolean
+Alice,false
 Bob,true
 Carol,true
 Dave,false

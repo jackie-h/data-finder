@@ -1113,18 +1113,18 @@ class TestConditionAsColumn:
 
     def test_a_comparison(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
-        assert self._sql(a > 3) == 'SELECT t0.a > 3 AS "Expression" FROM t AS t0'
+        assert self._sql(a > 3) == 'SELECT CASE WHEN t0.a > 3 THEN TRUE ELSE FALSE END AS "Expression" FROM t AS t0'
 
     def test_and_or_and_null_checks(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
         b = StringAttribute("B", "b", "VARCHAR", _OWNER_T)
         assert self._sql(a.eq(1).or_(b.eq("x")).and_(a > 0), b.is_none(), b.is_not_none()) == \
-            """SELECT (t0.a = 1 OR t0.b = 'x') AND t0.a > 0 AS "Expression",t0.b IS NULL AS "Expression",""" \
+            """SELECT CASE WHEN (t0.a = 1 OR t0.b = 'x') AND t0.a > 0 THEN TRUE ELSE FALSE END AS "Expression",t0.b IS NULL AS "Expression",""" \
             """t0.b IS NOT NULL AS "Expression" FROM t AS t0"""
 
     def test_is_in(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
-        assert self._sql(a.is_in([1, 2])) == 'SELECT t0.a IN (1, 2) AS "Expression" FROM t AS t0'
+        assert self._sql(a.is_in([1, 2])) == 'SELECT CASE WHEN t0.a IN (1, 2) THEN TRUE ELSE FALSE END AS "Expression" FROM t AS t0'
 
     def test_expression_is_in_and_is_not_in(self):
         b = StringAttribute("B", "b", "VARCHAR", _OWNER_T)
@@ -1155,7 +1155,7 @@ class TestConditionAsColumn:
 
     def test_next_to_a_plain_column(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
-        assert self._sql(a, a > 3) == 'SELECT t0.a AS "A",t0.a > 3 AS "Expression" FROM t AS t0'
+        assert self._sql(a, a > 3) == 'SELECT t0.a AS "A",CASE WHEN t0.a > 3 THEN TRUE ELSE FALSE END AS "Expression" FROM t AS t0'
 
 
 class TestAlias:
@@ -1980,8 +1980,8 @@ class TestAliasOfConditions:
         table = Table("t", [Column("a", "VARCHAR", _OWNER_T), Column("b", "INT", _OWNER_T)])
         sql = to_sql(None, None, [a.is_none().alias("Missing"), a.is_not_none().alias("There"), (b > 1).alias("Big"),
                                   a.is_in(["x"]).alias("Listed")], table, NoOperation())
-        assert sql == ('SELECT t0.a IS NULL AS "Missing",t0.a IS NOT NULL AS "There",t0.b > 1 AS "Big",'
-                       't0.a IN (\'x\') AS "Listed" FROM t AS t0')
+        assert sql == ('SELECT t0.a IS NULL AS "Missing",t0.a IS NOT NULL AS "There",CASE WHEN t0.b > 1 THEN TRUE ELSE FALSE END AS "Big",'
+                       'CASE WHEN t0.a IN (\'x\') THEN TRUE ELSE FALSE END AS "Listed" FROM t AS t0')
 
 
 class TestMoreAggregates:
