@@ -5,10 +5,17 @@ on:
     types: [created]
   # A manual run publishes what a release did not (files already on PyPI are skipped).
   workflow_dispatch:
+  # Every green build of main publishes a snapshot, X.Y.Z.dev<run number> (the second job). It is in this file because the
+  # trusted publishers on PyPI are tied to the name of this workflow.
+  workflow_run:
+    workflows: ["Python package"]
+    branches: [main]
+    types: [completed]
 
 jobs:
   pypi-publish:
     name: Publish release to PyPI
+    if: github.event_name != 'workflow_run'
     runs-on: ubuntu-latest
     environment:
       name: pypi
@@ -56,6 +63,53 @@ jobs:
           /tmp/specs-check/bin/python -c "import importlib.metadata as m, pathlib; core = pathlib.Path(m.distribution('data-finder-specs').locate_file('data_finder_specs')) / 'specs'; sql = pathlib.Path(m.distribution('data-finder-specs-sql-oracle').locate_file('data_finder_specs_sql_oracle')) / 'specs'; assert (core / 'models').is_dir() and (sql / 'orgchart' / 'schema.sql').is_file()"
 
       - name: Publish package distributions to PyPI (data-finder, data-finder-specs and the SQL of each engine)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  pypi-snapshot:
+    name: Publish snapshot to PyPI
+    # Only after the build of main passed.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/data-finder
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The commit that was built, not whatever main has moved on to.
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Set the snapshot version (the release version plus .dev<run number>)
+        run: |
+          base=$(grep -m1 '^version = ' pyproject.toml | sed -E 's/version = "([0-9]+\.[0-9]+\.[0-9]+).*/\1/')
+          uv run datafinder_examples/tools/bump_version.py "$base.dev${{ github.run_number }}"
+
+      - name: Build package
+        run: uv build
+
+      - name: Build the specs package (data only, an sdist) into the same dist folder
+        run: uv build --sdist --out-dir ../dist
+        working-directory: datafinder_specs
+
+      - name: Build the SQL package of each engine (data only, an sdist each) into the same dist folder
+        run: |
+          for engine in duckdb spark oracle postgres clickhouse; do
+            (cd datafinder_specs_sql/$engine && uv build --sdist --out-dir ../../dist)
+          done
+
+      - name: Publish package distributions to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           skip-existing: true
