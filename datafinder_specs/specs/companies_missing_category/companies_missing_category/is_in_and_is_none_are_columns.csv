@@ -1,0 +1,7 @@
+Id,low,no category
+Integer,Boolean,Boolean
+1,true,false
+2,true,true
+3,false,false
+4,false,true
+5,false,true
