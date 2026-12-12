@@ -149,6 +149,18 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.category(), f.name().join("%", order_by=[f.name().ascending()])]).group_by(f.category())
             .having(f.name().join("%", order_by=[f.name().ascending()]).ends_with("l%Gamma LLC")),
         ),
+        # a function of the joined text is the tested expression of a HAVING: 'DELTA LTD,GAMMA LLC' ends with "GAMMA LLC" in upper case, and the joined text itself does not
+        TestExpectation(
+            name="having_on_the_upper_case_of_joined_text",
+            query=lambda f: f.find_all([f.category(), f.name().join(",", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join(",", order_by=[f.name().ascending()]).upper().ends_with("GAMMA LLC")),
+        ),
+        TestExpectation(
+            # the same function of the joined text, as a column of the result
+            name="the_upper_case_of_joined_text_in_a_select",
+            query=lambda f: f.find_all([f.category(), f.name().join(",", order_by=[f.name().ascending()]).upper().alias("names")]).group_by(f.category())
+            .order_by(f.category().ascending()),
+        ),
         TestExpectation(
             name="two_counts_compared_in_a_select_are_compared_with_a_plain_equals",
             # a count is never missing, so there is no IS NULL alternative to a plain =
@@ -652,6 +664,13 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_(), f.id_().power(0).alias("to_zero"), f.id_().power(-1).alias("to_minus_one"), f.id_().power(0.5).alias("to_a_half"),
                                         f.id_().abs().power(2).alias("abs_squared"), f.id_().mod(3).power(2).alias("mod_squared"),
                                         f.name().length().power(2).alias("length_squared"), f.id_().sqrt().power(2).alias("sqrt_squared")],
+                                       f.id_().is_in([1, 4])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # ceil and floor keep an integer an integer, so a power of either is too (the ids 1 and 4 have a ceil and floor equal to the id)
+            name="the_type_of_a_power_of_the_ceil_and_floor_of_an_integer",
+            query=lambda f: f.find_all([f.id_(), f.id_().ceil().alias("ceil"), f.id_().floor().alias("floor"), f.id_().ceil().power(2).alias("ceil_squared"),
+                                        f.id_().floor().power(2).alias("floor_squared")],
                                        f.id_().is_in([1, 4])).order_by(f.id_().ascending()),
         ),
         # --- concatenate: UNION and UNION ALL of two results with the same columns, a result like any other ---

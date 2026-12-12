@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", CEIL("t0"."id") AS "ceil", FLOOR("t0"."id") AS "floor", CAST(POWER(CEIL("t0"."id"), 2) AS INT) AS "ceil_squared", CAST(POWER(FLOOR("t0"."id"), 2) AS INT) AS "floor_squared" FROM "main"."companies" "t0" WHERE "t0"."id" IN (1, 4) ORDER BY "t0"."id" ASC NULLS FIRST

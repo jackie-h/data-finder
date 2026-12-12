@@ -1545,8 +1545,15 @@ class DecimalAggregateOperation(AggregateOperation, Arithmetic[decimal.Decimal],
     _number_kind = decimal.Decimal
 
 
-class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates, Extremes['StringAggregateOperation']):
-    """Text: the values of a group joined, or the minimum or maximum of text."""
+class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates, StringFunctions, Extremes['StringAggregateOperation']):
+    """Text: the values of a group joined, or the minimum or maximum of text. It has the functions of text, applied to the text of each group:
+    ``f.name().join(",").upper()``."""
+
+    def _function_input(self):
+        return self
+
+    def _function_label(self) -> str:
+        return self.display_name or self.operator.name.title()
 
     def join(self, separator: str = "", order_by: list | None = None) -> 'StringAggregateOperation':
         """The text of each group joined again over the groups of the query, with ``separator`` between them, in the order of ``order_by``:
