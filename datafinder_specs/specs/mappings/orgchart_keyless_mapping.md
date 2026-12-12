@@ -15,13 +15,6 @@ The same tables as orgchart_mapping.md, but no column of the employees table is 
 | id         | INT     |     | N        | id       |
 | name       | VARCHAR |     | Y        | name     |
 | start_date | DATE    |     | Y        | startDate |
-| review_date | DATE   |     | Y        | reviewDate |
-| level      | INT     |     | N        | level    |
-| band       | INT     |     | Y        | band     |
-| rating     | DOUBLE  |     | N        | rating   |
-| target_rating | DOUBLE |   | Y        | targetRating |
-| salary     | DECIMAL(10,2) | | N      | salary   |
-| budget     | DECIMAL(10,2) | | Y      | budget   |
 | manager_id | INT     | FK  | Y        | manager  |
 
 #### Association: EmployeeManager
