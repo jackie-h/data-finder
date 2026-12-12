@@ -1,7 +1,10 @@
 """
 Test specifications for the simple org chart domain (orgchart_mapping.md).
 
-    hr.employees — id INT, name VARCHAR, manager_id INT, start_date DATE
+    hr.employees — id INT, name VARCHAR, manager_id INT, start_date DATE, review_date DATE, level INT, band INT, rating DOUBLE, target_rating DOUBLE,
+                   salary DECIMAL(10,2), budget DECIMAL(10,2)
+    Each of the pairs (start_date and review_date, level and band, rating and target_rating, salary and budget) is, for the ids 1 to 4: equal, less, greater, and
+    the second missing, so that a column compared with another has every kind of answer (the second column of each pair can be missing).
 
 Data rows (the dates are chosen for the edge cases of date functions: the end of a year, a leap day, a Monday and a Friday):
     id=1 Alice, no manager, start_date=2019-12-31 (a Tuesday, in the first ISO week of 2020)
@@ -9,7 +12,7 @@ Data rows (the dates are chosen for the edge cases of date functions: the end of
     id=3 Carol, manager 1,  start_date=2021-03-01 (a Monday, the day after the end of February)
     id=4 Dave,  manager 2,  start_date=2023-07-14 (a Friday)
 
-    hr.login_events — id INT, employee_id INT, logged_in_at TIMESTAMP (the datetimes of the logins are the edge cases of the functions of a datetime)
+    hr.login_events — id INT, employee_id INT, logged_in_at TIMESTAMP, logged_out_at TIMESTAMP (the same four cases of the pair; the datetimes of the logins are the edge cases of the functions of a datetime)
     id=1 Alice  2024-12-31 23:59:59.500000 (a Tuesday, the 366th day of a leap year, half a second before the new year)
     id=2 Bob    2025-01-01 00:00:00        (a Wednesday, the first day of the year, in the same ISO week as the first login)
     id=3 Carol  2024-03-10 08:55:30.250000 (a Sunday, which is the last day of its ISO week, in a leap year)
@@ -23,6 +26,11 @@ from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 ORGCHART_MAPPING = "orgchart_mapping.md"
 ORGCHART_KEYLESS_MAPPING = "orgchart_keyless_mapping.md"
+
+def _every_comparison(a, b):
+    """The six comparisons of a column with another as columns of the result: for the two columns of a pair, the rows are equal, less, greater and the second missing."""
+    return [(a < b).alias("lt"), (a <= b).alias("lte"), (a > b).alias("gt"), (a >= b).alias("gte"), a.eq(b).alias("eq"), a.ne(b).alias("ne")]
+
 
 ORGCHART_FINDER_SPECS = FinderSpec(
     finder_name="EmployeeFinder",
@@ -278,6 +286,33 @@ ORGCHART_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_().quantile(0.5).alias("median"), f.id_().quantile(0.25).alias("lower_quartile"),
                                         f.id_().percentile(0.9).alias("p90"), f.id_().quantile(0.5, method="inverted_cdf").alias("nearest_median")]),
             approximate=True,
+        ),
+        # --- a column compared with another of its type: less, less or equal, greater, greater or equal, equal and not equal, as columns. Where the second is missing
+        # nothing is less, greater or equal to it, and the first is not equal to it (a missing value is not a value, as it is in a filter) ---
+        TestExpectation(
+            name="two_integer_columns_compared",
+            query=lambda f: f.find_all([f.id_()] + _every_comparison(f.level(), f.band())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="two_double_columns_compared",
+            query=lambda f: f.find_all([f.id_()] + _every_comparison(f.rating(), f.target_rating())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="two_decimal_columns_compared",
+            query=lambda f: f.find_all([f.id_()] + _every_comparison(f.salary(), f.budget())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="two_date_columns_compared",
+            query=lambda f: f.find_all([f.id_()] + _every_comparison(f.start_date(), f.review_date())).order_by(f.id_().ascending()),
+        ),
+        # a column against an expression of another: only Carol's rating (6.25) is above 1.5 times her target (5.25), and her salary (61000.25) above her budget plus 1000 (61000)
+        TestExpectation(
+            name="a_double_column_is_greater_than_an_expression_of_another",
+            query=lambda f: f.find_all([f.id_()], f.rating() > f.target_rating() * 1.5).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_decimal_column_is_greater_than_an_expression_of_another",
+            query=lambda f: f.find_all([f.id_()], f.salary() > f.budget() + 1000).order_by(f.id_().ascending()),
         ),
     ],
 )
@@ -742,6 +777,10 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
     mapping_file=ORGCHART_MAPPING,
     expectations=[
         # --- A datetime column: the time of each login ---
+        TestExpectation(
+            name="two_datetime_columns_compared",
+            query=lambda f: f.find_all([f.id_()] + _every_comparison(f.logged_in_at(), f.logged_out_at())).order_by(f.id_().ascending()),
+        ),
         TestExpectation(
             name="first_day_of_the_week_month_quarter_and_year_of_a_datetime_column",
             query=lambda f: f.find_all([f.id_(), f.logged_in_at().first_day_of_week().alias("week"), f.logged_in_at().first_day_of_month().alias("month"),
