@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", UPPER(arrayStringConcat(arrayMap(t -> t.1, arraySort(t -> t.2, groupArray((t0.name, t0.name)))), ',')) AS "names" FROM main.companies AS t0 GROUP BY t0.category ORDER BY t0.category ASC NULLS FIRST
