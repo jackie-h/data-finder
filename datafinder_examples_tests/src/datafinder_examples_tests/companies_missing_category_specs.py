@@ -21,6 +21,20 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
     finder_name="CompanyFinder",
     mapping_file="companies_mapping.md",
     expectations=[
+        # --- a condition as a column: true or false for every row, a missing value included ---
+        TestExpectation(
+            name="a_condition_is_a_column",
+            query=lambda f: f.find_all([(f.id_() > 3).alias("big")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_condition_next_to_a_plain_column",
+            query=lambda f: f.find_all([f.id_(), (f.id_() > 3).alias("big")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="is_in_and_is_none_are_columns",
+            query=lambda f: f.find_all([f.id_(), f.id_().is_in([1, 2]).alias("low"), f.category().is_none().alias("no category")])
+            .order_by(f.id_().ascending()),
+        ),
         TestExpectation(
             name="not_equal_matches_a_missing_value",
             query=lambda f: f.find_all([f.id_()], f.category() != "Finance").order_by(f.id_().ascending()),

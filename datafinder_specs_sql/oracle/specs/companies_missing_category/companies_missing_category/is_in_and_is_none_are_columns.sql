@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", CASE WHEN "t0"."id" IN (1, 2) THEN 1 WHEN NOT "t0"."id" IN (1, 2) THEN 0 END AS "low", CASE WHEN "t0"."category" IS NULL THEN 1 WHEN NOT "t0"."category" IS NULL THEN 0 END AS "no category" FROM "main"."companies" "t0" ORDER BY "t0"."id" ASC NULLS FIRST
