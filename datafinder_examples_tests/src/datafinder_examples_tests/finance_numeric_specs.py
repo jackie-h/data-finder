@@ -11,6 +11,7 @@ numeric scalar functions and arithmetic.
 """
 
 
+from datafinder import constant
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 FINANCE_MAPPING = "finance_mapping.md"
@@ -152,6 +153,25 @@ TRADE_ARITHMETIC_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="arithmetic_on_the_length_of_a_string",
             query=lambda f: f.find_all(None, _AT, [f.symbol().length() * 10], f.symbol().eq("GOOG")),
+        ),
+        # --- a column against itself, a constant against a column, and arithmetic of aggregates: GOOG's price is 36.0 ---
+        TestExpectation(
+            name="a_column_divided_by_an_expression_of_itself",
+            query=lambda f: f.find_all(None, _AT, [f.price() / (f.price() * 2)], f.symbol().eq("GOOG")),
+        ),
+        TestExpectation(
+            name="a_column_combined_with_itself_in_a_chain",
+            query=lambda f: f.find_all(None, _AT, [(f.price() - f.price() - 1).alias("minus"), (f.price() / f.price() * 2).alias("ratio"),
+                                                   (f.price() + (f.price() + 1)).alias("plus")], f.symbol().eq("GOOG")),
+        ),
+        TestExpectation(
+            name="a_constant_times_and_divided_by_a_column",
+            query=lambda f: f.find_all(None, _AT, [(constant(1.5) * f.price()).alias("times"), (constant(18) / f.price()).alias("divided")],
+                                       f.symbol().eq("GOOG")),
+        ),
+        TestExpectation(
+            name="arithmetic_of_aggregates",
+            query=lambda f: f.find_all(None, _AT, [(f.price().sum() * 2).alias("double the sum"), (f.price().sum() / f.price().count()).alias("mean")]),
         ),
     ],
 )
