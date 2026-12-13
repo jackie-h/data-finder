@@ -14,3 +14,6 @@ Integer,String[0..1]
 13,wow!-Bang-
 14,wow-Bang-
 15,plain-Plain-
+16,back\slash%-Backslash-
+17,backslash-Backslash-
+18,trailing!-Trailing-

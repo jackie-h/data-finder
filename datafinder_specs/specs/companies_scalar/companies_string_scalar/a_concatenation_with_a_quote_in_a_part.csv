@@ -14,3 +14,6 @@ Integer,String[0..1]
 13,wow!it's
 14,wowit's
 15,plainit's
+16,back\slash%it's
+17,backslashit's
+18,trailing!it's

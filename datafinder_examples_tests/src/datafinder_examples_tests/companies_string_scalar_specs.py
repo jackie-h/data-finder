@@ -13,6 +13,8 @@ to exercise trimming, case conversion, and other string transforms.
         8 "O'Brien Ltd", with category "it's" (a single quote, which a string literal writes doubled, or after a backslash on Spark)
         9 "50% off" and 10 "500 off", 11 "a_b" and 12 "axb", 13 "wow!" and 14 "wow", 15 "plain": each name with a wildcard of LIKE in it (%, _) or the
           escape character (!) beside one that a wildcard would also match (15 has none of them)
+        16 "back\\slash%" and 17 "backslash": a backslash, which a pattern may take for its escape on some databases, and the name that it would match if it did;
+          18 "trailing!": the escape character with nothing after it
     Oracle reads the empty string as a missing value, so a spec whose result has the empty string in it has the reason in its skip. The empty string
     is a constant here and not a row: the engines do not read an empty string of a CSV the same way (DuckDB reads it as missing).
 """
@@ -271,6 +273,30 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
             # a quote in a part is doubled in the literal
             name="a_concatenation_with_a_quote_in_a_part",
             query=lambda f: f.find_all([f.id_(), (f.name() + "it's").alias("with_a_quote")], f.id_() > 1).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # 16 "back\slash%" has a backslash, which is no escape of a pattern here (the escape is !) and is not written as one; 17 "backslash" is what the
+            # pattern would match if the backslash were taken for an escape and dropped
+            name="contains_a_backslash_matches_the_backslash",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("\\slash")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="starts_with_a_backslash_after_a_word",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().starts_with("back\\")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a percent after a backslash is still the percent and not a wildcard: 17 "backslash" has no percent
+            name="ends_with_a_percent_after_a_backslash",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().ends_with("\\slash%")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # 18 "trailing!" ends in the escape character with nothing after it, which a pattern writes doubled
+            name="contains_an_escape_character_with_nothing_after_it",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("trailing!")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="ends_with_an_escape_character_with_nothing_after_it",
+            query=lambda f: f.find_all([f.id_(), f.name()], f.name().ends_with("ng!")).order_by(f.id_().ascending()),
         ),
         TestExpectation(
             # a value with nothing in it that a pattern reads has no ESCAPE clause (see the SQL)
