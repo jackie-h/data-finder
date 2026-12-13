@@ -1,7 +1,6 @@
 """What a vector query does that no finder spec shows: the errors it raises, the column type it is made from, and the SQL written for Postgres, the
 engine with no live runner here (pgvector). The distances themselves, and the nearest rows, are specced in companies_specs (``cosine_distance_of_each_company``
 and the ``nearest_*`` specs), which DuckDB and Spark run."""
-import math
 
 import pytest
 
