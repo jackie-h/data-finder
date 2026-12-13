@@ -327,6 +327,47 @@ COMPANIES_MISSING_CATEGORY_WINDOW_SPECS = FinderSpec(
                 f.name().shift(1).alias("name_before"),
             ]).order_by(f.id_().ascending()),
         ),
+        # --- first and last with no order go by the column itself, smallest first and a missing value first (the names of the rows by id are 1 Acme Corp, 2 Beta Corp, 3 Gamma LLC, 4 Delta Ltd,
+        # and none for 5). A first value is not skipped when it is missing, and the last value is of the rows up to the row itself, as the frame of a window with an order is ---
+        TestExpectation(
+            name="first_and_last_with_no_order_go_by_the_column",
+            query=lambda f: f.find_all([
+                f.id_(), f.id_().first().alias("id_first"), f.id_().last().alias("id_last"),
+                f.name().first().alias("name_first"), f.name().last().alias("name_last"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="first_and_last_with_no_order_in_a_partition",
+            query=lambda f: f.find_all([
+                f.id_(), f.name().first(partition_by=[f.category()]).alias("name_first"), f.name().last(partition_by=[f.category()]).alias("name_last"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="first_of_a_descending_order_is_the_largest_and_a_missing_value_goes_where_it_is_told",
+            query=lambda f: f.find_all([
+                f.id_(), f.name().first(order_by=[f.name().descending()]).alias("largest"),
+                f.name().first(order_by=[f.name().descending(nulls="first")]).alias("missing_first"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        # --- shift by two rows, by none, and past the end: a row with a missing value is a row, and the fill is for no row at all ---
+        TestExpectation(
+            name="shift_by_two_rows_back_and_ahead",
+            query=lambda f: f.find_all([
+                f.id_(), f.id_().shift(2, order_by=[f.id_().ascending()]).alias("two_before"), f.id_().shift(-2, order_by=[f.id_().ascending()]).alias("two_after"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="shift_by_nothing_is_the_row_itself",
+            query=lambda f: f.find_all([
+                f.id_(), f.name().shift(0, order_by=[f.id_().ascending()]).alias("same"),
+            ]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="shift_of_a_text_fills_where_there_is_no_row_and_not_where_the_row_has_no_value",
+            query=lambda f: f.find_all([
+                f.id_(), f.name().shift(-1, fill_value="none", order_by=[f.id_().ascending()]).alias("next_name"),
+            ]).order_by(f.id_().ascending()),
+        ),
         # --- a window function given its window afterwards: .over() on a rank and on a shift ---
         TestExpectation(
             name="a_window_function_is_given_its_window_with_over",

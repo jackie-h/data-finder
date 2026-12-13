@@ -9,7 +9,7 @@ import sqlglot
 import sqlglot.errors
 from sqlglot.dialects.dialect import Dialect
 from datafinder.pgvector_dialect import PgVector
-from model.relational import Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, IntegerFunctionOperation, DecimalFunctionOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from model.relational import _value_operand, Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, IntegerFunctionOperation, DecimalFunctionOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
 
@@ -550,6 +550,8 @@ def _extra_arg_sql(arg) -> str:
         return sql_string_literal(arg)
     if isinstance(arg, VectorValue):  # a vector as pgvector has it: a list of numbers cast to ``VECTOR(n)``
         return _cast('ARRAY[' + ', '.join(repr(number) for number in arg.values) + ']', f'VECTOR({len(arg)})')
+    if isinstance(arg, (datetime.date, bool, decimal.Decimal)):  # a date is typed, as it is in a select list: ``DATE '2000-01-01'``, and not the arithmetic ``2000 - 01 - 01``
+        return to_sql_string(_value_operand(arg))
     return str(arg)
 
 

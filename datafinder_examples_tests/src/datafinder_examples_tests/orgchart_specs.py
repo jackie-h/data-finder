@@ -295,6 +295,26 @@ ORGCHART_FINDER_SPECS = FinderSpec(
 )
 
 
+# --- shift: the value of the row before or after, of a date (with a date to fill where there is no row) and of a column read through a navigation ---
+ORGCHART_SHIFT_FINDER_SPECS = FinderSpec(
+    finder_name="EmployeeFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="shift_of_a_date_fills_with_a_date_where_there_is_no_row",
+            query=lambda f: f.find_all([f.id_(), f.start_date().shift(1, fill_value=datetime.date(2000, 1, 1)).alias("before"),
+                                        f.start_date().shift(-1, fill_value=datetime.date(2099, 12, 31)).alias("after")]).order_by(f.id_().ascending()),
+        ),
+        # the managers are none, Alice, Alice and Bob: the employee 2 follows Alice, who has no manager (a missing value that is a row's own), and the fill is for the first row only
+        TestExpectation(
+            name="shift_of_a_column_read_through_a_navigation",
+            query=lambda f: f.find_all([f.id_(), f.manager().name().shift(1, fill_value="-", order_by=[f.id_().ascending()]).alias("manager_of_the_row_before")])
+            .order_by(f.id_().ascending()),
+        ),
+    ],
+)
+
+
 # The employees table has no primary key in this mapping, so there is no key to group an aggregate of the reports by: the query is grouped by the plain columns it
 # selects and by nothing else (the names are all different, so each employee is still a group of their own).
 ORGCHART_KEYLESS_FINDER_SPECS = FinderSpec(

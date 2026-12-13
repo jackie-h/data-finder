@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", FIRST_VALUE("t0"."name") OVER (ORDER BY "t0"."name" DESC NULLS LAST) AS "largest", FIRST_VALUE("t0"."name") OVER (ORDER BY "t0"."name" DESC) AS "missing_first" FROM "main"."companies" "t0" ORDER BY "t0"."id" ASC NULLS FIRST

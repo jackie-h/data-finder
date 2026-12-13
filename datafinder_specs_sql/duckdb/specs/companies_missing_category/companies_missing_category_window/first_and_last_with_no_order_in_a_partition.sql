@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", FIRST_VALUE(t0.name) OVER (PARTITION BY t0.category ORDER BY t0.name ASC NULLS FIRST) AS "name_first", LAST_VALUE(t0.name) OVER (PARTITION BY t0.category ORDER BY t0.name ASC NULLS FIRST) AS "name_last" FROM main.companies AS t0 ORDER BY t0.id ASC NULLS FIRST
