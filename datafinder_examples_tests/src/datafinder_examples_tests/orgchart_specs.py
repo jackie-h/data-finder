@@ -9,11 +9,18 @@ Data rows (the dates are chosen for the edge cases of date functions: the end of
     id=3 Carol, manager 1,  start_date=2021-03-01 (a Monday, the day after the end of February)
     id=4 Dave,  manager 2,  start_date=2023-07-14 (a Friday)
 
-    hr.login_events — id INT, employee_id INT, logged_in_at TIMESTAMP (the datetimes of the logins are the edge cases of the functions of a datetime)
+    hr.login_events — id INT, employee_id INT, logged_in_at TIMESTAMP, logged_out_at TIMESTAMP (the second is missing for the last login, and later, the same or earlier than the first for the others; the datetimes of the logins are the edge cases of the functions of a datetime)
     id=1 Alice  2024-12-31 23:59:59.500000 (a Tuesday, the 366th day of a leap year, half a second before the new year)
     id=2 Bob    2025-01-01 00:00:00        (a Wednesday, the first day of the year, in the same ISO week as the first login)
     id=3 Carol  2024-03-10 08:55:30.250000 (a Sunday, which is the last day of its ISO week, in a leap year)
     id=4 Alice  2024-02-29 10:00:00        (a leap day, the second login of Alice; Dave has never logged in)
+
+The levels, the salaries and the reviews of the employees are tables of their own, with a processing milestone (in_z, out_z), so that a change is a new row. Each has a row for each
+of the employees 1 to 4, in the four cases that make a comparison of one column with another worth checking: the two columns are equal, the first is less, the first is greater, and
+the second is missing. The employee 1 also has an earlier row, that was replaced on 2024-01-01 and whose columns are not equal, so that a row of the wrong time is seen:
+    hr.levels   — id INT, employee_id INT, level INT, band INT (missing for 4), in_z, out_z
+    hr.salaries — id INT, employee_id INT, salary DECIMAL(10,2), budget DECIMAL(10,2) (missing for 4), in_z, out_z
+    hr.reviews  — id INT, employee_id INT, due_date DATE, reviewed_on DATE (missing for 4), rating DOUBLE, target_rating DOUBLE (missing for 4), in_z, out_z
 """
 import datetime
 
@@ -23,6 +30,11 @@ from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 ORGCHART_MAPPING = "orgchart_mapping.md"
 ORGCHART_KEYLESS_MAPPING = "orgchart_keyless_mapping.md"
+
+def _every_comparison(a, b):
+    """The six comparisons of a column with another as columns of the result: for the two columns of a pair, the rows are equal, less, greater and the second missing."""
+    return [(a < b).alias("lt"), (a <= b).alias("lte"), (a > b).alias("gt"), (a >= b).alias("gte"), a.eq(b).alias("eq"), a.ne(b).alias("ne")]
+
 
 ORGCHART_FINDER_SPECS = FinderSpec(
     finder_name="EmployeeFinder",
@@ -743,6 +755,10 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
     expectations=[
         # --- A datetime column: the time of each login ---
         TestExpectation(
+            name="two_datetime_columns_compared",
+            query=lambda f: f.find_all([f.id_()] + _every_comparison(f.logged_in_at(), f.logged_out_at())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="first_day_of_the_week_month_quarter_and_year_of_a_datetime_column",
             query=lambda f: f.find_all([f.id_(), f.logged_in_at().first_day_of_week().alias("week"), f.logged_in_at().first_day_of_month().alias("month"),
                                         f.logged_in_at().first_day_of_quarter().alias("quarter"), f.logged_in_at().first_day_of_year().alias("year")])
@@ -861,6 +877,64 @@ EMPLOYEE_LOGIN_FINDER_SPECS = FinderSpec(
             name="the_employees_who_logged_in_during_february_2024",
             query=lambda f: f.find_all([f.name()], f.logins().logged_in_at().first_day_of_month().eq(datetime.date(2024, 2, 1)))
                              .order_by(f.id_().ascending()),
+        ),
+    ],
+)
+
+
+# --- A column compared with another of its type, in tables of their own that are milestoned: less, less or equal, greater, greater or equal, equal and not equal, as columns. Where the second
+# is missing nothing is less, greater or equal to it, and the first is not equal to it (a missing value is not a value, as it is in a filter) ---
+_NOW = "2024-06-01 00:00:00"  # after the first row of the employee 1 was replaced
+_BEFORE = "2023-06-01 00:00:00"  # when that first row was the one that held
+
+LEVEL_FINDER_SPECS = FinderSpec(
+    finder_name="LevelFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="two_integer_columns_compared",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()] + _every_comparison(f.level(), f.band())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the employee 1 was at level 5 in band 2 then, so the first is greater
+            name="two_integer_columns_compared_as_they_were",
+            query=lambda f: f.find_all(None, _BEFORE, [f.id_()] + _every_comparison(f.level(), f.band())).order_by(f.id_().ascending()),
+        ),
+    ],
+)
+
+SALARY_FINDER_SPECS = FinderSpec(
+    finder_name="SalaryFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="two_decimal_columns_compared",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()] + _every_comparison(f.salary(), f.budget())).order_by(f.id_().ascending()),
+        ),
+        # a column against an expression of another: only the employee 3 is paid (61000.25) more than the budget plus 1000 (61000)
+        TestExpectation(
+            name="a_decimal_column_is_greater_than_an_expression_of_another",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.salary() > f.budget() + 1000).order_by(f.id_().ascending()),
+        ),
+    ],
+)
+
+REVIEW_FINDER_SPECS = FinderSpec(
+    finder_name="ReviewFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="two_date_columns_compared",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()] + _every_comparison(f.due_date(), f.reviewed_on())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="two_double_columns_compared",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()] + _every_comparison(f.rating(), f.target_rating())).order_by(f.id_().ascending()),
+        ),
+        # only the employee 3 has a rating (6.25) above 1.5 times the target (5.25)
+        TestExpectation(
+            name="a_double_column_is_greater_than_an_expression_of_another",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.rating() > f.target_rating() * 1.5).order_by(f.id_().ascending()),
         ),
     ],
 )

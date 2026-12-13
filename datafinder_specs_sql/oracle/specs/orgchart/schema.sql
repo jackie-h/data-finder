@@ -8,4 +8,16 @@ CREATE TABLE "hr"."employees" ("id" NUMBER(10), "name" VARCHAR2(4000), "manager_
 
 BEGIN EXECUTE IMMEDIATE 'DROP TABLE "hr"."login_events" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
 
-CREATE TABLE "hr"."login_events" ("id" NUMBER(10), "employee_id" NUMBER(10), "logged_in_at" TIMESTAMP)
+CREATE TABLE "hr"."login_events" ("id" NUMBER(10), "employee_id" NUMBER(10), "logged_in_at" TIMESTAMP, "logged_out_at" TIMESTAMP)
+
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE "hr"."levels" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
+
+CREATE TABLE "hr"."levels" ("id" NUMBER(10), "employee_id" NUMBER(10), "level" NUMBER(10), "band" NUMBER(10), "in_z" TIMESTAMP, "out_z" TIMESTAMP)
+
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE "hr"."salaries" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
+
+CREATE TABLE "hr"."salaries" ("id" NUMBER(10), "employee_id" NUMBER(10), "salary" NUMBER(10,2), "budget" NUMBER(10,2), "in_z" TIMESTAMP, "out_z" TIMESTAMP)
+
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE "hr"."reviews" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
+
+CREATE TABLE "hr"."reviews" ("id" NUMBER(10), "employee_id" NUMBER(10), "due_date" DATE, "reviewed_on" DATE, "rating" BINARY_DOUBLE, "target_rating" BINARY_DOUBLE, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
