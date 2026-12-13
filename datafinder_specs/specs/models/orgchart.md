@@ -87,6 +87,7 @@
 | Reviewed On   | reviewedOn   | Date    | 0..1         |     | The day it was done, if it has been         |
 | Rating        | rating       | Double  | 1            |     | The rating the employee was given           |
 | Target Rating | targetRating | Double  | 0..1         |     | The rating the employee was set, if they were |
+| Approved      | approved     | Boolean | 0..1         |     | Whether it was approved, once it has been decided |
 
 ### Association: EmployeeReview
 

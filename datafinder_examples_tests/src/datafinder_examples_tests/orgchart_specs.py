@@ -20,9 +20,10 @@ of the employees 1 to 4, in the four cases that make a comparison of one column 
 the second is missing. The employee 1 also has an earlier row, that was replaced on 2024-01-01 and whose columns are not equal, so that a row of the wrong time is seen:
     hr.levels   — id INT, employee_id INT, level INT, band INT (missing for 4), in_z, out_z
     hr.salaries — id INT, employee_id INT, salary DECIMAL(10,2), budget DECIMAL(10,2) (missing for 4), in_z, out_z
-    hr.reviews  — id INT, employee_id INT, due_date DATE, reviewed_on DATE (missing for 4), rating DOUBLE, target_rating DOUBLE (missing for 4), in_z, out_z
+    hr.reviews  — id INT, employee_id INT, due_date DATE, reviewed_on DATE (missing for 4), rating DOUBLE, target_rating DOUBLE (missing for 4), approved BOOLEAN (missing for 4), in_z, out_z
 """
 import datetime
+import decimal
 
 from datafinder import DayOfWeek, constant, first_day_of_this_month, first_day_of_this_quarter, first_day_of_this_year, now, previous_day_of_week, today, when
 from datafinder.expressions import count_all
@@ -887,6 +888,10 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
             name="the_employee_of_each_login",
             query=lambda f: f.find_all([f.id_(), f.employee().name()]).order_by(f.id_().ascending()),
         ),
+        TestExpectation(
+            name="a_datetime_column_is_not_equal_to_a_datetime",
+            query=lambda f: f.find_all([f.id_()], f.logged_out_at() != datetime.datetime(2025, 1, 1, 0, 0, 1)).order_by(f.id_().ascending()),
+        ),
     ],
 )
 
@@ -946,6 +951,33 @@ LEVEL_FINDER_SPECS = FinderSpec(
             name="two_integer_columns_compared_as_they_were",
             query=lambda f: f.find_all(None, _BEFORE, [f.id_()] + _every_comparison(f.level(), f.band())).order_by(f.id_().ascending()),
         ),
+        # --- where the grouping changes the answer: levels 3, 2, 7 and 4 in bands 3, 5, 4 and none ---
+        TestExpectation(
+            # level + (band * 2) with no brackets, for the multiplication is done first: 9, 12, 15 (and not (3 + 3) * 2 = 12, 14, 22)
+            name="a_product_inside_a_sum_needs_no_brackets",
+            query=lambda f: f.find_all(None, _NOW, [f.id_(), (f.level() + f.band() * 2).alias("sum")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # level * (band + 1): 12, 12, 35 (and not level * band + 1 = 10, 11, 29)
+            name="a_sum_inside_a_product_needs_brackets",
+            query=lambda f: f.find_all(None, _NOW, [f.id_(), (f.level() * (f.band() + 1)).alias("product")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # (level - band) - 1 and level - (band - 1) differ by 2 (-1, -4, 2 and 1, -2, 4)
+            name="a_difference_of_a_difference_takes_its_brackets_where_they_are",
+            query=lambda f: f.find_all(None, _NOW, [f.id_(), ((f.level() - f.band()) - 1).alias("left"), (f.level() - (f.band() - 1)).alias("right")])
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a column against an expression of another, the expression on the left: only the employee 2 has twice its level under its band
+            name="an_expression_of_a_column_is_less_than_another_column",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.level() * 2 < f.band()).order_by(f.id_().ascending()),
+        ),
+        # --- a value is not equal to a column that is missing for one row (the employee 4 has no band) ---
+        TestExpectation(
+            name="an_integer_column_is_not_equal_to_a_value",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.band() != 5).order_by(f.id_().ascending()),
+        ),
     ],
 )
 
@@ -956,6 +988,15 @@ SALARY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="two_decimal_columns_compared",
             query=lambda f: f.find_all(None, _NOW, [f.id_()] + _every_comparison(f.salary(), f.budget())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the budget less 1000 (49000, 44000, 59000) is under the salary of the employees 1 and 3 only
+            name="an_expression_of_a_decimal_column_is_less_than_another_column",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.budget() - 1000 < f.salary()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_decimal_column_is_not_equal_to_a_value",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.budget() != decimal.Decimal("50000")).order_by(f.id_().ascending()),
         ),
         # a column against an expression of another: only the employee 3 is paid (61000.25) more than the budget plus 1000 (61000)
         TestExpectation(
@@ -996,6 +1037,27 @@ REVIEW_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_double_column_is_greater_than_an_expression_of_another",
             query=lambda f: f.find_all(None, _NOW, [f.id_()], f.rating() > f.target_rating() * 1.5).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_double_column_is_not_equal_to_a_value",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.target_rating() != 1.5).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_date_column_is_not_equal_to_a_date",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.reviewed_on() != datetime.date(2019, 12, 31)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_boolean_column_is_not_equal_to_a_value",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() != True).order_by(f.id_().ascending()),  # noqa: E712
+        ),
+        TestExpectation(
+            # approved is the same as a rating over 2 for the employees 3, 5, 6 and 7, and not for 1 and 2; the employee 4 has no approved, which is not equal to a value
+            name="a_boolean_column_is_equal_to_a_comparison",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() == (f.rating() > 2.0)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_boolean_column_is_not_equal_to_a_comparison",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() != (f.rating() > 2.0)).order_by(f.id_().ascending()),
         ),
     ],
 )

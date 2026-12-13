@@ -1,0 +1,11 @@
+{
+  "name": "is_in_of_a_number_and_text",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()], f.id_().is_in([1, \"a\"]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[1,"a"]}],"kwargs":{}}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "A list of values to test against must be of the type tested, but the value is number and one in the list is text"
+  }
+}

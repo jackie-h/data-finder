@@ -32,6 +32,12 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="a_constant_that_is_infinite_is_refused", query=lambda f: f.find_all([f.id_(), constant(float("-inf")).alias("x")])),
         TestExpectation(name="is_in_of_no_values", query=lambda f: f.find_all([f.id_()], f.id_().is_in([]))),
         TestExpectation(name="is_not_in_of_no_values", query=lambda f: f.find_all([f.id_()], f.id_().is_not_in([]))),
+        # --- a comparison is of like with like: the database would refuse these, each in its own words, or read the text as a name ---
+        TestExpectation(name="a_number_compared_with_text", query=lambda f: f.find_all([f.id_()], f.id_().eq("x"))),
+        TestExpectation(name="text_compared_with_a_number", query=lambda f: f.find_all([f.id_()], f.name().eq(1))),
+        TestExpectation(name="a_number_column_compared_with_a_text_column", query=lambda f: f.find_all([f.id_()], f.id_().eq(f.name()))),
+        TestExpectation(name="a_number_ordered_against_a_text_column", query=lambda f: f.find_all([f.id_()], f.id_() < f.name())),
+        TestExpectation(name="is_in_of_a_number_and_text", query=lambda f: f.find_all([f.id_()], f.id_().is_in([1, "a"]))),
         TestExpectation(name="is_in_with_a_missing_value", query=lambda f: f.find_all([f.id_()], f.id_().is_in([1, None]))),
         TestExpectation(name="is_not_in_with_a_missing_value", query=lambda f: f.find_all([f.id_()], f.id_().is_not_in([None, 2]))),
         # --- a conditional: a condition, and branches of one type ---

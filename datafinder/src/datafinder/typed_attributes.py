@@ -45,6 +45,7 @@ def _temporal_constant(value: datetime.datetime | datetime.date):
 
 
 class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attribute, Equatable[str]):
+    _value_kind = "text"
     """A string attribute supporting scalar functions and filter operations.
 
     Scalar functions return a ``ScalarFunctionOperation`` that can be passed as
@@ -214,6 +215,7 @@ class DecimalAttribute(NumericAttribute[DecimalFunctionOperation, DecimalAggrega
 
 
 class BooleanAttribute(Attribute, Equatable[bool], Condition):
+    _value_kind = "boolean"
     """A boolean attribute: a column, and so a condition as it stands. As a condition it is ``.is_true()``, which ``as_condition`` makes of it
     where a filter is taken in. ``~`` negates it, as it does any condition."""
 
@@ -289,6 +291,8 @@ class DateAttribute(_MinMax[DateAggregateOperation], DateFunctions, Attribute, O
         trade_date.diff_days(other)   # (other - d).days
     """
 
+    _value_kind = "date or datetime"
+
     _aggregate_type = DateAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
@@ -320,6 +324,8 @@ class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, 
         ts.diff_seconds(other)
     """
 
+    _value_kind = "date or datetime"
+
     _aggregate_type = DateTimeAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
@@ -334,6 +340,8 @@ class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, 
 class IntervalAttribute(_MinMax[IntervalAggregateOperation], Attribute, Orderable[datetime.timedelta]):
     """A column that holds a length of time, as the difference of two datetimes is: compared with a ``timedelta`` and ordered,
     and its smallest and largest are intervals."""
+
+    _value_kind = "duration"
 
     _aggregate_type = IntervalAggregateOperation
 

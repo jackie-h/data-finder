@@ -301,11 +301,16 @@ def _in(node: InOperation | NotInOperation, as_operand: bool = False) -> str:
     return element + (' NOT IN (' if isinstance(node, NotInOperation) else ' IN (') + ', '.join(_operand(value) for value in node.values) + ')'
 
 
+def _side(node: RelationalOperationElement) -> str:
+    """A side of a comparison. A comparison that is a side of another (a boolean column = a comparison) is in brackets, as ``a = b > 2`` would not be read as ``a = (b > 2)``."""
+    return '(' + to_sql_string(node) + ')' if isinstance(node, ComparisonOperation) else _operand(node)
+
+
 @to_sql_string.register(ComparisonOperation)
 def _comparison(node: ComparisonOperation, as_operand: bool = False) -> str:
     if node.operator == ComparisonOperator.MATCHES:
         return _operand(node.left) + ' ~ ' + _operand(node.right)
-    sql = _operand(node.left) + COMPARISON_OPERATOR_STR[node.operator] + _operand(node.right)
+    sql = _side(node.left) + COMPARISON_OPERATOR_STR[node.operator] + _side(node.right)
     if node.operator in (ComparisonOperator.LIKE, ComparisonOperator.NOT_LIKE) \
             and isinstance(node.right, StringConstantOperation) and (LIKE_ESCAPE in node.right.value or '\\' in node.right.value):
         # the pattern has a literal %, _ or escape character in it, or a backslash, which ClickHouse, Spark and PostgreSQL take for an escape unless one is named
