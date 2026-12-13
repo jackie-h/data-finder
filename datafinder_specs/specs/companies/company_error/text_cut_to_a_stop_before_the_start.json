@@ -1,0 +1,11 @@
+{
+  "name": "text_cut_to_a_stop_before_the_start",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.name()[3:1]])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"index","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"key":{"kind":"slice","start":3,"stop":1,"step":null}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "Text cannot be cut from 3 to 1: a range needs a start of 0 or more with a stop after it, a start with no stop, a stop of 0 or more with no start, or a negative start with no stop"
+  }
+}

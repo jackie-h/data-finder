@@ -1,0 +1,11 @@
+{
+  "name": "a_constant_that_is_infinite_is_refused",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), constant(float('-inf')).alias(\"x\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"float","value":"-inf"}],"kwargs":{}},"name":"alias"},"args":["x"],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A number in a query must be finite, not NaN or infinity"
+  }
+}

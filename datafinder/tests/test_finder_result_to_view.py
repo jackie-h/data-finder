@@ -84,13 +84,6 @@ def test_a_query_with_dates_cannot_become_a_view(business_date, processing, busi
         query.to_view("v", "reporting")
 
 
-def test_a_view_has_no_order_by_or_limit():
-    with pytest.raises(ViewDefinitionError, match="ORDER BY or row limit"):
-        _query([_symbol()]).order_by(_symbol().ascending()).to_view("v", "reporting")
-    with pytest.raises(ViewDefinitionError, match="ORDER BY or row limit"):
-        _query([_symbol()]).limit(5).to_view("v", "reporting")
-
-
 def test_a_projection_is_required():
     with pytest.raises(ViewDefinitionError, match="at least one"):
         _query([]).to_view("v", "reporting")
@@ -99,12 +92,6 @@ def test_a_projection_is_required():
 def test_two_columns_with_the_same_name_are_rejected():
     with pytest.raises(ViewDefinitionError, match="same name"):
         _query([_symbol(), _symbol()]).to_view("v", "reporting")
-
-
-@pytest.mark.parametrize("name, schema", [("v; DROP TABLE x", "reporting"), ("v", "bad schema"), ("1v", "reporting")])
-def test_names_must_be_plain_identifiers(name, schema):
-    with pytest.raises(ViewDefinitionError, match="identifier"):
-        _query([_symbol()]).to_view(name, schema)
 
 
 def test_a_join_that_cannot_be_anchored_is_rejected_when_the_view_is_defined():

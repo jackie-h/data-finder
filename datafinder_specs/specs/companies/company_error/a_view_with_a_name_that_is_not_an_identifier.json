@@ -1,0 +1,11 @@
+{
+  "name": "a_view_with_a_name_that_is_not_an_identifier",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).to_view(\"1 bad\", \"s\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["1 bad","s"],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "View name must be a plain identifier (letters, digits and underscores), but \"1 bad\" was given"
+  }
+}

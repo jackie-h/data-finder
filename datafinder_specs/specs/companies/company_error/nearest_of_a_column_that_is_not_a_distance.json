@@ -1,0 +1,11 @@
+{
+  "name": "nearest_of_a_column_that_is_not_a_distance",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).nearest(f.id_(), 2)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"nearest"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},2],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A nearest search must be of a distance (cosine, L2 or inner product) between a vector column and a vector"
+  }
+}

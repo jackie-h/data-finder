@@ -6,7 +6,7 @@ of what the spec expects:
 
     <suite>/schema.sql                       the schemas and tables of the suite (see suite_data)
     <suite>/suite.json                       the CSV of the rows each table holds
-    <suite>/<group>/<name>.json              the query (see query_json), the finder and mapping, the file of the result, the skips
+    <suite>/<group>/<name>.json              the query (see query_json), the finder and mapping, the file of the result (or, for a query that is refused, the error it raises), the skips
     <suite>/<group>/<name>.csv               the expected result, with the type of each column (see typed_csv)
 
 The full SQL that each engine (see ENGINES) sends to its database for the query is not here, but in the project of the engine, which ships on its own as
@@ -61,7 +61,7 @@ SUITES = [
     Suite("business_range",["business_range_specs.BUSINESS_RANGE_RATE_FINDER_SPECS"], {"mkt.rates": "business_range_rates.csv"}),
     Suite("business_range_infinity", ["business_range_infinity_specs.BUSINESS_RANGE_INFINITY_RATE_FINDER_SPECS"],
           {"ranged.rates": "business_range_infinity_rates.csv"}),
-    Suite("companies", ["companies_specs.COMPANY_FINDER_SPECS", "companies_constant_specs.COMPANIES_CONSTANT_SPECS"],
+    Suite("companies", ["companies_specs.COMPANY_FINDER_SPECS", "companies_constant_specs.COMPANIES_CONSTANT_SPECS", "error_specs.COMPANY_ERROR_FINDER_SPECS"],
           {"companies": "companies.csv"}),
     Suite("companies_missing_category", ["companies_missing_category_specs.COMPANIES_MISSING_CATEGORY_SPECS",
                                        "companies_missing_category_specs.COMPANIES_MISSING_CATEGORY_WINDOW_SPECS"],
@@ -202,8 +202,11 @@ def checks(expectation: TestExpectation) -> Checks:
     if key not in _CHECKS:
         folder = specs_folder() / suite / group
         document = json.loads((folder / f"{expectation.name}.json").read_text(encoding="utf-8"))
-        columns, _, rows = typed_csv.read((folder / document["result"]).read_text(encoding="utf-8"))
         skip = document.get("skip", {})
+        if "error" in document:  # a query that is refused: it has no rows, and no SQL is sent
+            _CHECKS[key] = Checks([], np.empty((0, 0), dtype=object), skip=skip, error=document["error"])
+            return _CHECKS[key]
+        columns, _, rows = typed_csv.read((folder / document["result"]).read_text(encoding="utf-8"))
         _CHECKS[key] = Checks(columns, np.asarray(rows, dtype=object), sql_files={b: sql_folder(b, suite, group) / f"{expectation.name}.sql" for b in ENGINES if b not in skip},
                               sql_contains=document.get("sql_contains", {}), sql_not_contains=document.get("sql_not_contains", {}),
                               skip=skip, approximate=document.get("approximate", False))

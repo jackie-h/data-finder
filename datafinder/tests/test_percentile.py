@@ -1,7 +1,5 @@
-"""What a percentile or a quantile refuses and the type it gives. What it gives is in the finder specs (``finance_group_by_specs``), which run
-against the engines; these are the behaviours that no finder query shows: an error, and the type of a column that has not been read."""
-
-import pytest
+"""The type a percentile or a quantile gives. What it gives is in the finder specs (``finance_group_by_specs``), which run against the engines, and what
+it refuses is in ``error_specs``; these are the behaviours that no finder query shows: the type of a column that has not been read."""
 
 from datafinder import DecimalAttribute, DoubleAttribute, IntegerAttribute, constant
 from model.relational import (
@@ -32,18 +30,8 @@ def test_a_percentile_read_from_the_largest_value_says_so():
     assert _QTY.percentile(0.25, ascending=False).from_largest
 
 
-def test_the_fraction_is_between_0_and_1():
-    for bad in (-0.1, 1.5, 95, True, "0.5"):
-        with pytest.raises(ValueError, match="a fraction between 0 and 1"):
-            _QTY.percentile(bad)  # pyright: ignore[reportArgumentType]
+def test_the_fractions_0_and_1_are_allowed():
     assert _QTY.percentile(0).fraction == 0.0 and _QTY.percentile(1).fraction == 1.0
-    with pytest.raises(ValueError, match="a fraction between 0 and 1"):
-        _QTY.quantile(50)
-
-
-def test_a_percentile_is_not_given_a_window():
-    with pytest.raises(ValueError, match="not given a window"):
-        _QTY.percentile(0.5).over(partition_by=[_G])
 
 
 def test_a_quantile_is_a_double_unless_it_is_a_value_that_is_there():
@@ -52,7 +40,3 @@ def test_a_quantile_is_a_double_unless_it_is_a_value_that_is_there():
     assert _QTY.quantile(0.9, method="inverted_cdf").operator == AggregateOperator.PERCENTILE_DISC
 
 
-@pytest.mark.parametrize("method", ["lower", "higher", "nearest", "midpoint", "hazen", "median_unbiased"])
-def test_a_method_that_sql_cannot_write_is_refused(method):
-    with pytest.raises(ValueError, match="cannot be written in SQL"):
-        _QTY.quantile(0.5, method=method)

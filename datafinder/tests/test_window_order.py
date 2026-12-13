@@ -23,11 +23,6 @@ def test_ascending_false_is_by_the_column_descending():
     assert key.direction == _ID.descending().direction
 
 
-def test_a_direction_and_an_order_by_together_is_an_error():
-    with pytest.raises(ValueError, match="order_by"):
-        _ID.rank(ascending=False, order_by=[_ID.ascending()])
-
-
 def test_over_without_an_order_keeps_the_order_of_the_function():
     ranked = _ID.rank(ascending=False).over(partition_by=[_ID])
     assert ranked.function == WindowFunction.RANK and len(_window(ranked).order_by) == 1

@@ -345,6 +345,9 @@ class _QueryPlanner:
         by too. A query that selects only aggregates over the root's own columns is not grouped: the aggregate covers
         every row."""
         if query.group_by or not isinstance(query, OrderedQuerySpecification):
+            for a in query.group_by:
+                if contains_aggregate(a):
+                    raise ValueError("A group by must be of columns, not of an aggregate: group by the column, and filter by the aggregate with a having condition")
             return [self.__known(a, self.__rewrite_operation(a)) for a in query.group_by]
         aggregates = [c for c in query.columns if contains_aggregate(c)]
         if not aggregates:
@@ -553,11 +556,13 @@ class _QueryPlanner:
         return map_operation(op, self.__as_subquery)
 
     def __as_subquery(self, op: Any):
-        if isinstance(op, AggregateOperation) and op.window is None:
+        if isinstance(op, CountAllOperation) or (isinstance(op, AggregateOperation) and op.window is None):
             steps: dict = {}
             self.__collect_required_joins(op, steps)
-            if any(step.many for step in steps.values()):
+            if not isinstance(op, CountAllOperation) and any(step.many for step in steps.values()):
                 return self.__correlated_subquery(op, list(steps.values()))
+            raise ValueError("A filter tests each row, so it cannot contain an aggregate of many rows: group the rows and filter the groups with a having condition "
+                             "(an aggregate of the related rows of a to-many relationship, such as the sum of an employee's reports, is allowed in a filter)")
         elif isinstance(op, (ArithmeticOperation, ScalarFunctionOperation)):
             return None
         return op

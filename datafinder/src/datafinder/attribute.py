@@ -83,7 +83,7 @@ class Attribute(RelationalOperationElement, Aliasable):
         if order_by is None:
             order_by = self.ascending() if ascending else self.descending()
         elif not ascending:
-            raise ValueError("ascending=False cannot be combined with order_by: give the direction in order_by, e.g. order_by=[x.descending()]")
+            raise ValueError("A rank cannot be descending and also have an order of its own: give the direction in the order instead")
         return WindowSpecification(self._normalize_window_parts(partition_by), self._normalize_window_parts(order_by))
 
     def rank(self, method: str = 'min', ascending: bool = True, pct: bool = False,

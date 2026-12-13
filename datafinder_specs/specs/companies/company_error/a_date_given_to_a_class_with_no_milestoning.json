@@ -1,0 +1,11 @@
+{
+  "name": "a_date_given_to_a_class_with_no_milestoning",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all(\"2024-01-02\", [f.id_()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2024-01-02",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "The columns of a query must be given as a list: dates come first only for a class with milestoning"
+  }
+}

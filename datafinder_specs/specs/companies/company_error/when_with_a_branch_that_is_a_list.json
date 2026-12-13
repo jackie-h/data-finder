@@ -1,0 +1,11 @@
+{
+  "name": "when_with_a_branch_that_is_a_list",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([when((f.id_() > 1)).then([1]).otherwise(2)])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":1}],"kwargs":{}},"name":"then"},"args":[{"kind":"list","items":[1]}],"kwargs":{}},"name":"otherwise"},"args":[2],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "A branch of a conditional must be a column, an expression or a value, not a list"
+  }
+}

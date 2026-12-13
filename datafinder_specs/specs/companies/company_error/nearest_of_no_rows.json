@@ -1,0 +1,11 @@
+{
+  "name": "nearest_of_no_rows",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.embedding().cosine_distance([1.0, 0.0, 0.0]).alias(\"d\")]).nearest(f.embedding().cosine_distance([1.0, 0.0, 0.0]), 0)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"embedding"},"args":[],"kwargs":{}},"name":"cosine_distance"},"args":[{"kind":"list","items":[1.0,0.0,0.0]}],"kwargs":{}},"name":"alias"},"args":["d"],"kwargs":{}}]}],"kwargs":{}},"name":"nearest"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"embedding"},"args":[],"kwargs":{}},"name":"cosine_distance"},"args":[{"kind":"list","items":[1.0,0.0,0.0]}],"kwargs":{}},0],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A nearest search must ask for at least one row"
+  }
+}

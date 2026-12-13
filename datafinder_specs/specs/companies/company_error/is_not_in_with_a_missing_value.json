@@ -1,0 +1,11 @@
+{
+  "name": "is_not_in_with_a_missing_value",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()], f.id_().is_not_in([None, 2]))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_not_in"},"args":[{"kind":"list","items":[null,2]}],"kwargs":{}}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "A list of values to test against cannot contain a missing value, because a comparison with a missing value is never true: test for a missing value with a null check instead"
+  }
+}

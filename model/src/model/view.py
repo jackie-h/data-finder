@@ -15,7 +15,7 @@ class ViewDefinitionError(ValueError):
 
 def _check_identifier(kind: str, value: str) -> None:
     if not isinstance(value, str) or not _IDENTIFIER.match(value):
-        raise ViewDefinitionError(f"{kind} {value!r} must be a plain identifier (letters, digits, underscores)")
+        raise ViewDefinitionError(f'{kind} must be a plain identifier (letters, digits and underscores), but "{value}" was given')
 
 
 def contains_aggregate_or_window(op) -> bool:

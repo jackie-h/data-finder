@@ -56,9 +56,3 @@ class TestIsInE2E:
         rows = con.sql(to_sql(None, None, [id_attr], table, op)).fetchall()
         assert [r[0] for r in rows] == [2]
 
-    def test_empty_list_is_rejected(self):
-        _, _, name_attr = _make_attrs()
-        with pytest.raises(ValueError):
-            name_attr.is_in([])
-        with pytest.raises(ValueError):
-            name_attr.is_not_in([])

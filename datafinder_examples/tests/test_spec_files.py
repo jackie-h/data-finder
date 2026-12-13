@@ -78,7 +78,7 @@ def test_each_spec_has_its_files_and_each_file_a_spec():
             for expectation in spec.expectations:
                 folder = f"{suite.name}/{group}"
                 document = json.loads((root / folder / f"{expectation.name}.json").read_text(encoding="utf-8"))
-                expected |= {f"{folder}/{expectation.name}.json", f"{folder}/{document['result']}"}
+                expected |= {f"{folder}/{expectation.name}.json"} | ({f"{folder}/{document['result']}"} if "error" not in document else set())
         found = spec_files.files_of(suite)
         problems += [f"missing {path}" for path in sorted(expected - found) if not (root / path).is_file()]
         problems += [f"no spec for {path}" for path in sorted(found - expected)]
@@ -97,7 +97,7 @@ def test_each_engine_has_the_sql_of_each_spec_it_is_not_skipped_for_and_no_other
             for group, spec in spec_files.groups(suite).items():
                 for expectation in spec.expectations:
                     document = json.loads((spec_files.specs_folder() / suite.name / group / f"{expectation.name}.json").read_text(encoding="utf-8"))
-                    if engine not in document.get("skip", {}):
+                    if engine not in document.get("skip", {}) and "error" not in document:  # a query that is refused sends no SQL
                         expected.add(f"{suite.name}/{group}/{expectation.name}.sql")
         found = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
         problems += [f"{engine}: missing {path}" for path in sorted(expected - found)]
