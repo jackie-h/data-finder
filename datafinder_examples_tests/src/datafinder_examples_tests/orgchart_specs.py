@@ -754,6 +754,22 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
     mapping_file=ORGCHART_MAPPING,
     expectations=[
         # --- A datetime column: the time of each login ---
+        # the number of boundaries crossed from the login to the logout, counted in whole seconds, minutes and so on: the logout of the employee 3 is a quarter of a second before the
+        # login, in the same second, and the last login has none
+        TestExpectation(
+            name="the_difference_between_two_datetime_columns",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().diff_seconds(f.logged_out_at()).alias("seconds"),
+                                        f.logged_in_at().diff_minutes(f.logged_out_at()).alias("minutes"), f.logged_in_at().diff_hours(f.logged_out_at()).alias("hours"),
+                                        f.logged_in_at().diff_days(f.logged_out_at()).alias("days")]).order_by(f.id_().ascending()),
+        ),
+        # half a second before the new year is one hour, one day, one month and one year before it, and no week (a Tuesday to a Wednesday)
+        TestExpectation(
+            name="the_difference_between_a_datetime_column_and_a_datetime",
+            query=lambda f: f.find_all([f.id_(), f.logged_in_at().diff_hours(datetime.datetime(2025, 1, 1)).alias("hours"),
+                                        f.logged_in_at().diff_days(datetime.datetime(2025, 1, 1)).alias("days"), f.logged_in_at().diff_weeks(datetime.datetime(2025, 1, 1)).alias("weeks"),
+                                        f.logged_in_at().diff_months(datetime.datetime(2025, 1, 1)).alias("months"),
+                                        f.logged_in_at().diff_years(datetime.datetime(2025, 1, 1)).alias("years")]).order_by(f.id_().ascending()),
+        ),
         TestExpectation(
             name="two_datetime_columns_compared",
             query=lambda f: f.find_all([f.id_()] + _every_comparison(f.logged_in_at(), f.logged_out_at())).order_by(f.id_().ascending()),
@@ -930,6 +946,21 @@ REVIEW_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="two_double_columns_compared",
             query=lambda f: f.find_all(None, _NOW, [f.id_()] + _every_comparison(f.rating(), f.target_rating())).order_by(f.id_().ascending()),
+        ),
+        # the number of boundaries crossed from the due date to the day it was done (negative when it was done early; missing when it has not been done): the employee 2 was
+        # reviewed the day after the due day (a leap day, a Saturday to the Sunday, in a new month) and the employee 3 the day before (a Monday back to a Sunday, in the month before)
+        TestExpectation(
+            name="the_difference_between_two_date_columns",
+            query=lambda f: f.find_all(None, _NOW, [f.id_(), f.due_date().diff_days(f.reviewed_on()).alias("days"), f.due_date().diff_weeks(f.reviewed_on()).alias("weeks"),
+                                                    f.due_date().diff_months(f.reviewed_on()).alias("months"), f.due_date().diff_years(f.reviewed_on()).alias("years")])
+            .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="the_difference_between_a_date_column_and_a_date",
+            query=lambda f: f.find_all(None, _NOW, [f.id_(), f.due_date().diff_days(datetime.date(2024, 6, 15)).alias("days"),
+                                                    f.due_date().diff_weeks(datetime.date(2024, 6, 15)).alias("weeks"),
+                                                    f.due_date().diff_months(datetime.date(2024, 6, 15)).alias("months"),
+                                                    f.due_date().diff_years(datetime.date(2024, 6, 15)).alias("years")]).order_by(f.id_().ascending()),
         ),
         # only the employee 3 has a rating (6.25) above 1.5 times the target (5.25)
         TestExpectation(
