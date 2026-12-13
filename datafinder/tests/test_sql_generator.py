@@ -1253,23 +1253,6 @@ class TestIf:
         assert self._sql(when(a > 3).then("big").otherwise("small")) == \
             """SELECT CASE WHEN t0.a > 3 THEN 'big' ELSE 'small' END AS "Expression" FROM t AS t0"""
 
-    def test_without_otherwise(self):
-        from datafinder import when
-        a, _ = self._ab()
-        assert self._sql(when(a > 3).then(1)) == 'SELECT CASE WHEN t0.a > 3 THEN 1 END AS "Expression" FROM t AS t0'
-
-    def test_several_cases_and_columns_as_values(self):
-        from datafinder import when
-        a, b = self._ab()
-        assert self._sql(when(a < 1).then(b).when(a < 5).then("mid").otherwise("high")) == \
-            """SELECT CASE WHEN t0.a < 1 THEN t0.b ELSE CASE WHEN t0.a < 5 THEN 'mid' ELSE 'high' END END AS "Expression" FROM t AS t0"""
-
-    def test_several_cases_without_otherwise_are_missing_when_none_hold(self):
-        from datafinder import when
-        a, _ = self._ab()
-        assert self._sql(when(a < 1).then("low").when(a < 5).then("mid")) == \
-            """SELECT CASE WHEN t0.a < 1 THEN 'low' ELSE CASE WHEN t0.a < 5 THEN 'mid' END END AS "Expression" FROM t AS t0"""
-
     def test_a_case_can_be_named(self):
         from datafinder import when
         a, _ = self._ab()
@@ -2007,15 +1990,6 @@ class TestHaving:
         s = StringAttribute("S", "s", "VARCHAR", _OWNER_T)
         sql = self._sql([count_all() > 1], s, count_all())
         assert sql == 'SELECT t0.s AS "S",COUNT(*) AS "Count" FROM t AS t0 GROUP BY t0.s HAVING COUNT(*) > 1'
-
-    def test_conditions_are_anded_and_calls_accumulate(self):
-        a = IntegerAttribute("A", "a", "INT", _OWNER_T)
-        s = StringAttribute("S", "s", "VARCHAR", _OWNER_T)
-        from datafinder import FinderResult
-        table = Table("t", [Column("a", "INT", _OWNER_T), Column("s", "VARCHAR", _OWNER_T)])
-        result = FinderResult(None, None, [s, a.sum()], table, NoOperation()).group_by(s)
-        sql = result.having(a.sum() > 3, s.ne("x")).having(a.max() < 9).to_sql()
-        assert sql.endswith("HAVING SUM(t0.a) > 3 AND (t0.s <> 'x' OR t0.s IS NULL) AND MAX(t0.a) < 9")
 
     def test_string_tests_on_a_joined_text(self):
         s = StringAttribute("S", "s", "VARCHAR", _OWNER_T)

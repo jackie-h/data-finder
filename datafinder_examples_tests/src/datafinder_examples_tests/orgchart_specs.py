@@ -148,6 +148,16 @@ ORGCHART_FINDER_SPECS = FinderSpec(
             ).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # Alice has no manager: a missing id is not over 1, so she is left out; Dave's manager is 2
+            name="an_ordering_of_an_optional_navigation_does_not_match_a_missing_value",
+            query=lambda f: f.find_all([f.name()], f.manager().id_() > 1).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # Alice has no manager: a missing id is not over 1, and the NOT of an ordering over a missing value is not true either, so she is left out
+            name="not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value",
+            query=lambda f: f.find_all([f.name()], ~(f.manager().id_() > 1)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="concat_with_a_missing_part_is_missing",
             query=lambda f: f.find_all(
                 [f.name() + " reports to " + f.manager().name()]
