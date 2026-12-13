@@ -196,6 +196,11 @@ class Membership(_Operand, Generic[T]):
         values = list(values)
         if not values:
             raise ValueError("A list of values to test against must have at least one value")
+        mine = value_kind(self)
+        for v in values:
+            theirs = value_kind(v)
+            if mine is not None and theirs is not None and mine != theirs:
+                raise TypeError(f"A list of values to test against must be of the type tested, but the value is {mine} and one in the list is {theirs}")
         if any(v is None for v in values):
             raise TypeError("A list of values to test against cannot contain a missing value, because a comparison with a missing value is never true: "
                             "test for a missing value with a null check instead")
@@ -219,6 +224,9 @@ class Equatable(Membership[T]):
     A boolean or a string is Equatable only."""
 
     def _compared(self, operator: 'ComparisonOperator', other) -> 'ComparisonOperation':
+        mine, theirs = value_kind(self), value_kind(other)
+        if mine is not None and theirs is not None and mine != theirs:
+            raise TypeError(f"A comparison needs the same type on each side, but one side is {mine} and the other is {theirs}")
         right = other._arithmetic_operand() if isinstance(other, RelationalOperationElement) else self._to_constant(other)
         return ComparisonOperation(self._arithmetic_operand(), operator, right)
 
@@ -266,6 +274,25 @@ class ArithmeticOperator(Enum):
     SUBTRACT = '-'
     MULTIPLY = '*'
     DIVIDE = '/'
+
+
+def value_kind(value) -> 'str | None':
+    """What a value or an expression is, for a message and for a check that two sides of a comparison are of one type: ``number``, ``text``,
+    ``boolean``, ``date or datetime`` or ``duration``, or None when it is not known (which matches any other)."""
+    explicit = getattr(value, '_value_kind', None)
+    if explicit is not None:
+        return explicit
+    if isinstance(value, (bool, BooleanConstantOperation)):
+        return 'boolean'
+    if _number_kind_of(value) is not None:
+        return 'number'
+    if isinstance(value, (str, StringConstantOperation, ConcatOperation)):
+        return 'text'
+    if isinstance(value, (datetime.date, DateConstantOperation, DateTimeConstantOperation)):
+        return 'date or datetime'
+    if isinstance(value, (datetime.timedelta, IntervalConstantOperation)):
+        return 'duration'
+    return None
 
 
 def _constant_operand(value) -> 'ConstantOperation':
