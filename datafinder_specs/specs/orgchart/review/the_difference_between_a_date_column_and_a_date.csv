@@ -1,0 +1,6 @@
+Id,days,weeks,months,years
+Integer,Integer,Integer,Integer,Integer
+1,1628,232,54,5
+2,1568,224,52,4
+3,1202,171,39,3
+4,337,48,11,1
