@@ -1177,6 +1177,8 @@ class DoubleConstantOperation(ConstantOperation, NumericFunctions['DoubleFunctio
 
     def __init__(self, value:float):
         super().__init__()
+        if not math.isfinite(value):  # SQL has no literal for NaN or infinity that every database reads
+            raise ValueError(f"The numbers of a query are finite: not {value}")
         self.value = value
 
 class StringConstantOperation(ConstantOperation, StringFunctions, StringPredicates, Equatable[str],
@@ -1242,6 +1244,8 @@ class DecimalConstantOperation(ConstantOperation, NumericFunctions['DecimalFunct
 
     def __init__(self, value: decimal.Decimal):
         super().__init__()
+        if isinstance(value, decimal.Decimal) and not value.is_finite():
+            raise ValueError(f"The numbers of a query are finite: not {value}")
         self.value = value
 
 class BooleanConstantOperation(ConstantOperation, Equatable[bool], Aggregates['UntypedAggregateOperation']):

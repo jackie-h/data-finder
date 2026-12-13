@@ -1,0 +1,11 @@
+{
+  "name": "a_percentile_below_0",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_().percentile(-0.1)])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"percentile"},"args":[-0.1],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "contains": "A percentile is a fraction between 0 and 1"
+  }
+}

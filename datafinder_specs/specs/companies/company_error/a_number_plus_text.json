@@ -1,0 +1,11 @@
+{
+  "name": "a_number_plus_text",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([(f.id_() + \"x\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":"x"}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "contains": "Arithmetic is between numbers and numeric columns, not str"
+  }
+}

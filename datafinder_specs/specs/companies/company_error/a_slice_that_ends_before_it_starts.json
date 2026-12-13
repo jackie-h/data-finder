@@ -1,0 +1,11 @@
+{
+  "name": "a_slice_that_ends_before_it_starts",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.name()]).slice(5, 2)",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"slice"},"args":[5,2],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "contains": "slice needs 0 <= start <= stop"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "a_count_in_a_filter",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()], (count_all() > 1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}},"right":1}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "contains": "cannot hold an aggregate of the rows"
+  }
+}

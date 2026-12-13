@@ -69,7 +69,7 @@ def test_the_steps_of_a_chain_number_their_tables_from_the_outside_in():
 
 
 def test_a_column_that_is_not_there_says_which_are():
-    with pytest.raises(KeyError, match="account"):
+    with pytest.raises(ValueError, match="account"):
         _trades()["missing"]
 
 
@@ -87,7 +87,7 @@ def test_a_condition_is_a_function_of_a_row():
 
 
 def test_select_of_a_name_that_is_not_there_says_which_are():
-    with pytest.raises(KeyError, match="account"):
+    with pytest.raises(ValueError, match="account"):
         _trades().select("nope")
 
 

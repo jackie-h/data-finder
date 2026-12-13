@@ -48,6 +48,12 @@ def _sql_of(result: Any) -> str:
         return result.to_sql()
 
 
+# The kinds of error a spec can expect, by what went wrong and not by the name of a class (each language maps them to its own errors): a value of the wrong
+# type for what it is used as, a value of the right type that is not allowed (out of range, empty, repeated, a name that is not there), and a
+# query that the database or the finder cannot answer.
+ERROR_KINDS: dict[str, type[Exception]] = {"type": TypeError, "value": ValueError, "unsupported": NotImplementedError}
+
+
 @dataclass
 class Checks:
     """What a query must give: its columns and rows, and the SQL it writes. A spec written as files has them in its files (spec_files.checks)."""
@@ -63,6 +69,8 @@ class Checks:
     skip: dict[str, str] = field(default_factory=dict)
     # Compare floats to a relative 1e-9, not exactly: for an aggregate whose last digits depend on the order of the rows.
     approximate: bool = False
+    # The error the query must raise, instead of rows: ``{"kind": "type" | "value" | "unsupported", "contains": "a fragment of its message"}``. Then columns and rows are empty.
+    error: dict[str, str] | None = None
 
 
 @dataclass
@@ -100,6 +108,9 @@ class TestExpectation:
         checks = self.checks()
         if backend and backend in checks.skip:
             pytest.skip(checks.skip[backend])
+        if checks.error is not None:
+            self._assert_error(finder, checks.error)
+            return
         result = self.query(finder)
         if backend and (backend in checks.sql_files or backend in checks.sql_contains or backend in checks.sql_not_contains):
             actual_sql = _sql_of(result)
@@ -132,6 +143,15 @@ class TestExpectation:
             _normalize_missing(df.values),
             _normalize_missing(checks.rows),
             err_msg=f"[{self.name}] Result mismatch",
+        )
+
+    def _assert_error(self, finder: Any, error: dict[str, str]) -> None:
+        """The query raises the error of the kind the spec says, whose message has the fragment it gives: whether the query is refused as it is made, or as it is run."""
+        kind = ERROR_KINDS[error["kind"]]
+        with pytest.raises(kind) as raised:
+            self.query(finder).to_pandas()
+        assert error["contains"] in str(raised.value), (
+            f"[{self.name}] The error does not have the fragment.\nExpected fragment: {error['contains']}\nActual error: {type(raised.value).__name__}: {raised.value}"
         )
 
     def _assert_sql(self, expected_file: Path, actual_sql: str) -> None:

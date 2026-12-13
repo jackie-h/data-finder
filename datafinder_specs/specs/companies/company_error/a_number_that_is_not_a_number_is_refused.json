@@ -1,0 +1,11 @@
+{
+  "name": "a_number_that_is_not_a_number_is_refused",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([(f.id_() + float('nan'))])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":{"kind":"float","value":"nan"}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "contains": "The numbers of a query are finite"
+  }
+}

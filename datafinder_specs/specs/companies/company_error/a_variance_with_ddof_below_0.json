@@ -1,0 +1,11 @@
+{
+  "name": "a_variance_with_ddof_below_0",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_().var(ddof=-1)])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"var"},"args":[],"kwargs":{"ddof":-1}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "contains": "ddof is 0 (population) or 1 (sample), not -1"
+  }
+}

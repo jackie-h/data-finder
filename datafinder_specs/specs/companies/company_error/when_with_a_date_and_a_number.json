@@ -1,0 +1,11 @@
+{
+  "name": "when_with_a_date_and_a_number",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([when((f.id_() > 1)).then(date('2020-01-01')).otherwise(1)])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":1}],"kwargs":{}},"name":"then"},"args":[{"kind":"date","value":"2020-01-01"}],"kwargs":{}},"name":"otherwise"},"args":[1],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "contains": "The branches of a conditional give one type"
+  }
+}

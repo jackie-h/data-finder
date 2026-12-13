@@ -255,7 +255,7 @@ class FinderResult(DataFrame):
         """A column of this result by name, to order a ``concatenate``d result by: ``rows.order_by(rows["name"].ascending())``."""
         attributes = self._relation()[1]
         if name not in attributes:
-            raise KeyError(f"No column '{name}' in this result: its columns are {list(attributes)}")
+            raise ValueError(f"No column '{name}' in this result: its columns are {list(attributes)}")
         return attributes[name]
 
     def concatenate(self, other: 'FinderResult', all: bool = False) -> 'FinderResult':
@@ -403,7 +403,7 @@ class FinderResult(DataFrame):
         _, attributes = self._relation()
         missing = [n for n in names if n not in attributes]
         if missing:
-            raise KeyError(f"No column {missing} in this result: its columns are {list(attributes)}")
+            raise ValueError(f"No column {missing} in this result: its columns are {list(attributes)}")
         shown = self._shown()
         if shown is not None:  # the columns of the select that are asked for, in the order asked for
             by_name = {_column_name(c): c for c in self._query.columns}
@@ -507,6 +507,8 @@ class FinderResult(DataFrame):
 
     def limit(self, n: int) -> 'FinderResult':
         """The first ``n`` rows. Taking again takes from the rows taken."""
+        if n < 0:
+            raise ValueError("limit cannot be negative")
         return self._then(taken(self._query, n))
 
     def nearest(self, distance, k: int) -> 'FinderResult':
@@ -671,9 +673,18 @@ class ViewResult(DataFrame):
         return self._execute().to_numpy()
 
 
+def _check_columns(columns: Sequence[Attribute]) -> None:
+    """What a query selects is a list of columns, and at least one: a date given first to a finder that has no milestoning is read as the columns."""
+    if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
+        raise TypeError("The columns of a query are a list, as in find_all([f.name()]); a finder takes dates first only when its class has milestoning")
+    if len(columns) == 0:
+        raise ValueError("A query selects at least one column")
+
+
 def convert_inputs_and_select(business_date: Union[datetime.date, str] | None,
                               processing_datetime: Union[datetime.datetime, datetime.date, str] | None,
                               columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
+    _check_columns(columns)
     bd = None if business_date is None else convert_date(business_date)
     pdt = None if processing_datetime is None else convert_date_time(processing_datetime)
     return FinderResult(bd, pdt, columns, table, op)
@@ -690,6 +701,7 @@ def convert_inputs_and_select_for_date_range(
         raise ValueError("business_date_to is required for find_for_date_range")
     if processing_datetime is None and isinstance(milestoning_columns_of(table), ProcessingTemporalColumns):
         raise ValueError("processing_time is required for find_for_date_range")
+    _check_columns(columns)
     # a table with no processing columns, such as a single business date, has no processing time to give
     bd_from = convert_date(business_date_from)
     bd_to = convert_date(business_date_to)
@@ -706,6 +718,7 @@ def convert_inputs_and_select_for_processing_range(
         raise ValueError("processing_from is required for find_for_processing_range")
     if processing_to is None:
         raise ValueError("processing_to is required for find_for_processing_range")
+    _check_columns(columns)
     bd = None if business_date is None else convert_date(business_date)
     return FinderResult(bd, convert_date_time(processing_from), columns, table, op,
                         processing_datetime_to=convert_date_time(processing_to))

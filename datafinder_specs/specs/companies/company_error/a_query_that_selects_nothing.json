@@ -1,0 +1,11 @@
+{
+  "name": "a_query_that_selects_nothing",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "contains": "A query selects at least one column"
+  }
+}

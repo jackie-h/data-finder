@@ -1299,8 +1299,8 @@ class TestIf:
     def test_several_cases_and_columns_as_values(self):
         from datafinder import when
         a, b = self._ab()
-        assert self._sql(when(a < 1).then(b).when(a < 5).then("mid").otherwise(7)) == \
-            """SELECT CASE WHEN t0.a < 1 THEN t0.b ELSE CASE WHEN t0.a < 5 THEN 'mid' ELSE 7 END END AS "Expression" FROM t AS t0"""
+        assert self._sql(when(a < 1).then(b).when(a < 5).then("mid").otherwise("high")) == \
+            """SELECT CASE WHEN t0.a < 1 THEN t0.b ELSE CASE WHEN t0.a < 5 THEN 'mid' ELSE 'high' END END AS "Expression" FROM t AS t0"""
 
     def test_several_cases_without_otherwise_are_missing_when_none_hold(self):
         from datafinder import when

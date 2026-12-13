@@ -1,0 +1,11 @@
+{
+  "name": "when_of_a_column_that_is_not_a_condition",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([when(f.id_()).then(1).otherwise(2)])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"then"},"args":[1],"kwargs":{}},"name":"otherwise"},"args":[2],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "contains": "The condition is a comparison"
+  }
+}
