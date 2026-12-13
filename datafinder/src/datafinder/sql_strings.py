@@ -307,8 +307,9 @@ def _comparison(node: ComparisonOperation, as_operand: bool = False) -> str:
         return _operand(node.left) + ' ~ ' + _operand(node.right)
     sql = _operand(node.left) + COMPARISON_OPERATOR_STR[node.operator] + _operand(node.right)
     if node.operator in (ComparisonOperator.LIKE, ComparisonOperator.NOT_LIKE) \
-            and isinstance(node.right, StringConstantOperation) and LIKE_ESCAPE in node.right.value:
-        sql += " ESCAPE '" + LIKE_ESCAPE + "'"  # the pattern has a literal %, _ or escape character in it
+            and isinstance(node.right, StringConstantOperation) and (LIKE_ESCAPE in node.right.value or '\\' in node.right.value):
+        # the pattern has a literal %, _ or escape character in it, or a backslash, which ClickHouse, Spark and PostgreSQL take for an escape unless one is named
+        sql += " ESCAPE '" + LIKE_ESCAPE + "'"
     return sql
 
 
