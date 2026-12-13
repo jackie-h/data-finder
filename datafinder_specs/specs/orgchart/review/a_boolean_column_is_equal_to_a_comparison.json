@@ -1,0 +1,8 @@
+{
+  "name": "a_boolean_column_is_equal_to_a_comparison",
+  "finder": "ReviewFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.id_()], (f.approved() == (f.rating() > 2.0))).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"==","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"approved"},"args":[],"kwargs":{}},"right":{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"rating"},"args":[],"kwargs":{}},"right":2.0}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_boolean_column_is_equal_to_a_comparison.csv"
+}

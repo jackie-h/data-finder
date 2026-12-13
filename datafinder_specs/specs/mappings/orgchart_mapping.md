@@ -84,6 +84,7 @@
 | reviewed_on   | DATE      |     | Y        | reviewedOn   |
 | rating        | DOUBLE    |     | N        | rating       |
 | target_rating | DOUBLE    |     | Y        | targetRating |
+| approved      | BOOLEAN   |     | Y        | approved     |
 | in_z          | TIMESTAMP |     | Y        | validFrom    |
 | out_z         | TIMESTAMP |     | Y        | validTo      |
 

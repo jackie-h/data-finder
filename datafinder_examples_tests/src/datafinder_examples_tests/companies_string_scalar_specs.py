@@ -263,6 +263,16 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
                 .order_by(f.id_().sum().ascending()),
         ),
         TestExpectation(
+            # a concatenation on each side of another is one flat concatenation (see the SQL); a missing name or category (id 5 has neither) makes the whole missing
+            name="a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is",
+            query=lambda f: f.find_all([f.id_(), ((f.name() + "-") + (f.category() + "-")).alias("nested")], f.id_() > 1).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a quote in a part is doubled in the literal
+            name="a_concatenation_with_a_quote_in_a_part",
+            query=lambda f: f.find_all([f.id_(), (f.name() + "it's").alias("with_a_quote")], f.id_() > 1).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             # a value with nothing in it that a pattern reads has no ESCAPE clause (see the SQL)
             name="contains_a_plain_value_has_no_escape_clause",
             query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("lai")).order_by(f.id_().ascending()),

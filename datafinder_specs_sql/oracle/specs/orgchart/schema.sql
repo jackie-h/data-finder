@@ -20,4 +20,4 @@ CREATE TABLE "hr"."salaries" ("id" NUMBER(10), "employee_id" NUMBER(10), "salary
 
 BEGIN EXECUTE IMMEDIATE 'DROP TABLE "hr"."reviews" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
 
-CREATE TABLE "hr"."reviews" ("id" NUMBER(10), "employee_id" NUMBER(10), "due_date" DATE, "reviewed_on" DATE, "rating" BINARY_DOUBLE, "target_rating" BINARY_DOUBLE, "in_z" TIMESTAMP, "out_z" TIMESTAMP)
+CREATE TABLE "hr"."reviews" ("id" NUMBER(10), "employee_id" NUMBER(10), "due_date" DATE, "reviewed_on" DATE, "rating" BINARY_DOUBLE, "target_rating" BINARY_DOUBLE, "approved" NUMBER(1), "in_z" TIMESTAMP, "out_z" TIMESTAMP)
