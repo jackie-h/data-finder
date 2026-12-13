@@ -1,0 +1,11 @@
+{
+  "name": "an_equality_or_a_negated_pattern",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()], ((f.name() == \"ab\") | ~f.name().contains(\"b\"))).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"|","left":{"kind":"binary","op":"==","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"right":"ab"},"right":{"kind":"unary","op":"~","operand":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"contains"},"args":["b"],"kwargs":{}}}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "an_equality_or_a_negated_pattern.csv",
+  "skip": {
+    "graphql": "The GraphQL finder cannot push a not over a LIKE to the server (it has _nlike, but the finder does not write it)"
+  }
+}

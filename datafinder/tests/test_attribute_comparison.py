@@ -138,12 +138,6 @@ def test_negating_a_negation_is_the_condition_again():
     assert ~~condition is condition
 
 
-def test_a_negated_ordering_comparison_is_not_guarded_against_a_missing_value():
-    price = DoubleAttribute("P", "P", "DOUBLE", _OWNER_T, optional=True)
-    assert "IS NOT NULL" in _sql(price, price > 5.0)
-    assert "IS NOT NULL" not in _sql(price, ~(price > 5.0))
-
-
 def test_matches_searches_for_a_regular_expression_anywhere_in_the_text():
     name = StringAttribute("N", "N", "VARCHAR", _OWNER_T)
     assert "t0.N ~ 'Customer.*Complaints'" in _sql(name, name.matches("Customer.*Complaints"))

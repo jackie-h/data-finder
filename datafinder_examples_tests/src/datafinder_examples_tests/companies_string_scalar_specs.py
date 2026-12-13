@@ -231,6 +231,38 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_()], (~f.name().contains("a_b")).and_(~f.name().ends_with("!"))).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # a missing name (id 5) is left out of a NOT LIKE, so the OR is true only for the rows that the equality or the negated pattern gives
+            name="an_equality_or_a_negated_pattern",
+            query=lambda f: f.find_all([f.id_()], (f.name() == "ab") | ~f.name().contains("b")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a missing category (id 5) is filled with a text that has a quote in it, which is written doubled
+            name="a_missing_category_is_filled_with_a_text_with_a_quote",
+            query=lambda f: f.find_all([f.id_(), f.category().fill_null("it's").alias("category_or_default")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # several cases, the first of them a column: ids 1 and 2 take their category, 3 and 4 are mid, and the rest are high
+            name="several_cases_with_a_column_as_the_first_value",
+            query=lambda f: f.find_all(
+                [f.id_(), when(f.id_() < 3).then(f.category()).when(f.id_() < 5).then("mid").otherwise("high").alias("size")]
+            ).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # no otherwise: the value is missing where no case holds
+            name="a_case_with_no_otherwise_is_missing_where_none_holds",
+            query=lambda f: f.find_all([f.id_(), when(f.id_() > 13).then(1).alias("big")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # one group fails each condition: the sum (ids 1 to 4 are under 5), the category (Percent) and the max (Bang and Plain); the group of no category passes
+            # the not equal, as a missing value is not equal to a value
+            name="having_accumulates_over_calls",
+            query=lambda f: f.find_all([f.category(), f.id_().sum().alias("total")])
+                .group_by(f.category())
+                .having(f.id_().sum() > 4, f.category() != "Percent")
+                .having(f.id_().max() < 13)
+                .order_by(f.id_().sum().ascending()),
+        ),
+        TestExpectation(
             # a value with nothing in it that a pattern reads has no ESCAPE clause (see the SQL)
             name="contains_a_plain_value_has_no_escape_clause",
             query=lambda f: f.find_all([f.id_(), f.name()], f.name().contains("lai")).order_by(f.id_().ascending()),

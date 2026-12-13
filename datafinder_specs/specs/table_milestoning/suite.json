@@ -1,0 +1,7 @@
+{
+  "data": {
+    "mkt.quotes": "table_milestoning_quotes.csv",
+    "mkt.rates": "table_milestoning_rates.csv",
+    "mkt.fees": "table_milestoning_fees.csv"
+  }
+}
