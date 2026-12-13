@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"embedding"},"args":[],"kwargs":{}},"name":"cosine_distance"},"args":[{"kind":"list","items":[1.0,2.0]}],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "has 3 numbers in a vector, and the one given has 2"
+    "message": "Embedding has 3 numbers in a vector, and the one given has 2"
   }
 }

@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"limit"},"args":[-1],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "limit cannot be negative"
+    "message": "limit cannot be negative"
   }
 }

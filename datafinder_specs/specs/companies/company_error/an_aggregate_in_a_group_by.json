@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "not of an aggregate"
+    "message": "A group_by is of the columns of the rows, not of an aggregate: group by the column, and use having() to filter by an aggregate"
   }
 }

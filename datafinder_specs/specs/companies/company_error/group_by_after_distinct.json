@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "group_by applies to the rows a finder reads"
+    "message": "group_by applies to the rows a finder reads, so it comes before distinct, order_by, offset and limit: write group_by first, or group the rows after them with group_by(lambda r: ...).aggregate(...)"
   }
 }

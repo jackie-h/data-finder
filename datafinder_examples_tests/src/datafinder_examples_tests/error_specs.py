@@ -1,9 +1,9 @@
 """
 Test specifications for the queries that are refused, using companies_mapping.md.
 
-A spec of an error has no rows: its JSON says what the query must raise, ``"error": {"kind": ..., "contains": ...}``, in place of the file of a result. The kind says what went wrong,
+A spec of an error has no rows: its JSON says what the query must raise, ``"error": {"kind": ..., "message": ...}``, in place of the file of a result. The kind says what went wrong,
 not what class is raised (each language maps it to its own): ``type`` is a value of the wrong type for what it is used as, ``value`` one of the right type that is not allowed (out of range,
-empty, repeated, a name that is not there), and ``unsupported`` a query that the finder cannot answer. ``contains`` is a fragment of the message. The query is refused
+empty, repeated, a name that is not there), and ``unsupported`` a query that the finder cannot answer. ``message`` is the message, whole. The query is refused
 as it is made or as it is run, but never by the database: the same error is raised for every engine, and no SQL is sent.
 
     companies — id INT, name VARCHAR, category VARCHAR, embedding VECTOR(3)

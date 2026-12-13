@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2024-01-02",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "type",
-    "contains": "The columns of a query are a list"
+    "message": "The columns of a query are a list, as in find_all([f.name()]); a finder takes dates first only when its class has milestoning"
   }
 }

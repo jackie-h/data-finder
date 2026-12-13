@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"embedding"},"args":[],"kwargs":{}},"name":"cosine_distance"},"args":[{"kind":"list","items":[1.0,2.0,{"kind":"float","value":"inf"}]}],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "The numbers of a vector are finite"
+    "message": "The numbers of a vector are finite: not nan or infinity"
   }
 }

@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"quantile"},"args":[0.5],"kwargs":{"method":"nearest"}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "A quantile is 'linear' (interpolated) or 'inverted_cdf'"
+    "message": "A quantile is 'linear' (interpolated) or 'inverted_cdf' (a value that is there), not 'nearest': the other methods of numpy and pandas cannot be written in SQL"
   }
 }

@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"percentile"},"args":[0.5],"kwargs":{}},"name":"over"},"args":[],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "A percentile is an aggregate of a group, and is not given a window"
+    "message": "A percentile is an aggregate of a group, and is not given a window"
   }
 }

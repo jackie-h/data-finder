@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"float","value":"-inf"}],"kwargs":{}},"name":"alias"},"args":["x"],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "The numbers of a query are finite"
+    "message": "The numbers of a query are finite: not -inf"
   }
 }

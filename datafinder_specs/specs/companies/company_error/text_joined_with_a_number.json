@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"right":1}]}],"kwargs":{}},
   "error": {
     "kind": "type",
-    "contains": "Text is joined with text, not int"
+    "message": "Text is joined with text, not int"
   }
 }

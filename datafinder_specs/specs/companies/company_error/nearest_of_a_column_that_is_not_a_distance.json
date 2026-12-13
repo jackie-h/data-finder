@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"nearest"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},2],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "nearest is of a cosine_distance, l2_distance or inner_product"
+    "message": "nearest is of a cosine_distance, l2_distance or inner_product of a vector column"
   }
 }

@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":1}],"kwargs":{}},"name":"then"},"args":[1],"kwargs":{}},"name":"when"},"args":[{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":3}],"kwargs":{}},"name":"then"},"args":["a"],"kwargs":{}},"name":"otherwise"},"args":[2],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "type",
-    "contains": "The branches of a conditional give one type"
+    "message": "The branches of a conditional give one type, not number and text"
   }
 }

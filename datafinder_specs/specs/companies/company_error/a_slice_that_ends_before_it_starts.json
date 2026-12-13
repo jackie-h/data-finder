@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"slice"},"args":[5,2],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "slice needs 0 <= start <= stop"
+    "message": "slice needs 0 <= start <= stop"
   }
 }

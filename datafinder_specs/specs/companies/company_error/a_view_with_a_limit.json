@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"limit"},"args":[1],"kwargs":{}},"name":"to_view"},"args":["v","s"],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "A view has no ORDER BY or row limit"
+    "message": "A view has no ORDER BY or row limit; order the rows when you read them with result().order_by()"
   }
 }

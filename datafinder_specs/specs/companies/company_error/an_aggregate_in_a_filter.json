@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"right":1}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "cannot hold an aggregate of the rows"
+    "message": "A filter is of the columns of each row, so it cannot hold an aggregate of the rows: use having() on a group_by to filter the groups (an aggregate of a to-many step of the row, such as the sum of the reports of an employee, can be in a filter)"
   }
 }

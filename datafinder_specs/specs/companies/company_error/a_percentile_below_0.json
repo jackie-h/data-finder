@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"percentile"},"args":[-0.1],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "contains": "A percentile is a fraction between 0 and 1"
+    "message": "A percentile is a fraction between 0 and 1 (0.5 is the median, 0.95 the 95th percentile), not -0.1"
   }
 }

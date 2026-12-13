@@ -69,7 +69,7 @@ class Checks:
     skip: dict[str, str] = field(default_factory=dict)
     # Compare floats to a relative 1e-9, not exactly: for an aggregate whose last digits depend on the order of the rows.
     approximate: bool = False
-    # The error the query must raise, instead of rows: ``{"kind": "type" | "value" | "unsupported", "contains": "a fragment of its message"}``. Then columns and rows are empty.
+    # The error the query must raise, instead of rows: ``{"kind": "type" | "value" | "unsupported", "message": "its message"}``. Then columns and rows are empty.
     error: dict[str, str] | None = None
 
 
@@ -146,12 +146,12 @@ class TestExpectation:
         )
 
     def _assert_error(self, finder: Any, error: dict[str, str]) -> None:
-        """The query raises the error of the kind the spec says, whose message has the fragment it gives: whether the query is refused as it is made, or as it is run."""
+        """The query raises the error of the kind the spec says, whose message is the one it gives, whole: whether the query is refused as it is made, or as it is run."""
         kind = ERROR_KINDS[error["kind"]]
         with pytest.raises(kind) as raised:
             self.query(finder).to_pandas()
-        assert error["contains"] in str(raised.value), (
-            f"[{self.name}] The error does not have the fragment.\nExpected fragment: {error['contains']}\nActual error: {type(raised.value).__name__}: {raised.value}"
+        assert str(raised.value) == error["message"], (
+            f"[{self.name}] The error has another message.\nExpected: {error['message']}\nActual: {type(raised.value).__name__}: {raised.value}"
         )
 
     def _assert_sql(self, expected_file: Path, actual_sql: str) -> None:
