@@ -1,0 +1,6 @@
+Id,manager_of_the_row_before
+Integer,String[0..1]
+1,-
+2,
+3,Alice
+4,Alice

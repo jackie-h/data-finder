@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", first_value(t0.name) RESPECT NULLS OVER (ORDER BY t0.name DESC) AS "largest", first_value(t0.name) RESPECT NULLS OVER (ORDER BY t0.name DESC NULLS FIRST) AS "missing_first" FROM main.companies AS t0 ORDER BY t0.id ASC NULLS FIRST

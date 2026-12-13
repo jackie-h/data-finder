@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, LAG(t0.start_date, 1, CAST('2000-01-01' AS DATE)) OVER (ORDER BY t0.start_date ASC) AS `before`, LEAD(t0.start_date, 1, CAST('2099-12-31' AS DATE)) OVER (ORDER BY t0.start_date ASC) AS `after` FROM hr.employees AS t0 ORDER BY t0.id ASC

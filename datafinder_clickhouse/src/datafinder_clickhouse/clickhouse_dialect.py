@@ -1,6 +1,6 @@
 """ClickHouse as sqlglot writes it, with what ClickHouse does another way: a TIMESTAMP is a DateTime64(6) and a DATE a Date32 (sqlglot's DateTime and Date have
 no fraction of a second and no dates before 1970), a difference of timestamps is counted in microseconds, an ordered STRING_AGG and a percentile are array
-functions, and a VECTOR(n) is an Array(Float32)."""
+functions, the first and last value of a window are of the first and last row, whether missing or not, and a VECTOR(n) is an Array(Float32)."""
 from sqlglot import exp
 from sqlglot.dialects.clickhouse import ClickHouse
 from sqlglot.generators.clickhouse import ClickHouseGenerator
@@ -47,6 +47,9 @@ class ClickHouseDialect(ClickHouse):
         TRANSFORMS = {**ClickHouseGenerator.TRANSFORMS, exp.DotProduct: lambda self, e: _distance(self, "dotProduct", e),
                       exp.CosineDistance: lambda self, e: _distance(self, "cosineDistance", e),
                       exp.EuclideanDistance: lambda self, e: _distance(self, "L2Distance", e),
+                      # ClickHouse's first_value and last_value skip a missing value, where every other database takes the value of the first or last row, missing or not
+                      exp.FirstValue: lambda self, e: f"first_value({self.sql(e, 'this')}) RESPECT NULLS",
+                      exp.LastValue: lambda self, e: f"last_value({self.sql(e, 'this')}) RESPECT NULLS",
                       exp.StddevSamp: lambda self, e: _sample(self, "stddevSamp", e), exp.Variance: lambda self, e: _sample(self, "varSamp", e),
                       # ClickHouse reads a string as bytes: these have a UTF8 form that reads it as characters, so that a character of more than one byte
                       # (é, ñ) is one, as it is in the other databases and in Python. (Its upper and lower change the letters of ASCII only, and have no UTF8 form.)

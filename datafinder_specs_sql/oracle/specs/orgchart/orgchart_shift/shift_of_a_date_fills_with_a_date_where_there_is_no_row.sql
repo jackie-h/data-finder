@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", LAG("t0"."start_date", 1, TRUNC(TO_DATE('2000-01-01', 'YYYY-MM-DD'))) OVER (ORDER BY "t0"."start_date" ASC NULLS FIRST) AS "before", LEAD("t0"."start_date", 1, TRUNC(TO_DATE('2099-12-31', 'YYYY-MM-DD'))) OVER (ORDER BY "t0"."start_date" ASC NULLS FIRST) AS "after" FROM "hr"."employees" "t0" ORDER BY "t0"."id" ASC NULLS FIRST

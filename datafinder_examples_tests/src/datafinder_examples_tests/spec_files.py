@@ -95,7 +95,7 @@ SUITES = [
     Suite("null_end_milestoning", ["null_end_milestoning_specs.NULL_END_PRICE_FINDER_SPECS"], {"mkt.prices": "null_end_prices.csv"}),
     Suite("orgchart", ["orgchart_specs.ORGCHART_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_FINDER_SPECS", "orgchart_specs.ORGCHART_KEYLESS_FINDER_SPECS",
                        "orgchart_specs.ORGCHART_EXISTS_FINDER_SPECS", "orgchart_specs.ORGCHART_DATE_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS",
-                       "orgchart_specs.LOGIN_EVENT_FINDER_SPECS", "orgchart_specs.EMPLOYEE_LOGIN_FINDER_SPECS", "orgchart_specs.LEVEL_FINDER_SPECS",
+                       "orgchart_specs.LOGIN_EVENT_FINDER_SPECS", "orgchart_specs.EMPLOYEE_LOGIN_FINDER_SPECS", "orgchart_specs.LEVEL_FINDER_SPECS", "orgchart_specs.ORGCHART_SHIFT_FINDER_SPECS",
                        "orgchart_specs.SALARY_FINDER_SPECS", "orgchart_specs.REVIEW_FINDER_SPECS"],
           {"hr.employees": "employees.csv", "hr.login_events": "login_events.csv", "hr.levels": "levels.csv", "hr.salaries": "salaries.csv", "hr.reviews": "reviews.csv"}),
     Suite("orgchart_inheritance", ["orgchart_inheritance_specs.EMPLOYEE_INHERITANCE_FINDER_SPECS", "orgchart_inheritance_specs.PROJECT_FINDER_SPECS"],
