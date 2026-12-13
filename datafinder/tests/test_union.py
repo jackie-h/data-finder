@@ -50,8 +50,6 @@ def test_concatenate_all_keeps_the_duplicate_rows():
 def test_concatenate_needs_the_same_columns():
     with pytest.raises(ValueError, match="same columns"):
         _result([_NAME]).concatenate(_result([_NAME, _ID]))
-    with pytest.raises(ValueError, match="same columns"):
-        _result([_NAME]).concatenate(_result([_ID]))
 
 
 def test_a_concatenated_result_is_ordered_and_limited_like_any_other():

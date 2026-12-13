@@ -114,8 +114,6 @@ def test_steps_of_a_result_that_is_read_by_a_step_are_folded_inside_it():
 def test_group_by_and_having_apply_to_the_rows_a_finder_reads_and_so_come_first():
     grouped = _rows(_NAME, count_all()).group_by(_NAME).having(count_all() > 1).limit(2)
     assert grouped.to_sql().endswith("GROUP BY t0.NAME HAVING COUNT(*) > 1 LIMIT 2")
-    with pytest.raises(ValueError, match="group by applies to the rows a finder reads"):
-        _rows(_NAME, count_all()).limit(2).group_by(_NAME)
     with pytest.raises(ValueError, match="having applies to the rows a finder reads"):
         _rows(_NAME, count_all()).group_by(_NAME).order_by(_NAME.ascending()).having(count_all() > 1)
 

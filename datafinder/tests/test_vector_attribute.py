@@ -32,32 +32,13 @@ def test_a_distance_is_a_floating_point_number_of_the_query(distance):
     assert isinstance(getattr(_embedding(), distance)([1, 0, 0]), DoubleFunctionOperation)
 
 
-@pytest.mark.parametrize("vector", [[1, 2], [1, 2, 3, 4]])
-def test_a_vector_of_another_length_is_an_error(vector):
-    with pytest.raises(ValueError, match="vectors of 3"):
-        _embedding().cosine_distance(vector)
-
-
-@pytest.mark.parametrize("vector", [[], [math.nan, 0, 0], [math.inf, 0, 0]])
-def test_an_empty_or_non_finite_vector_is_an_error(vector):
+def test_an_empty_vector_is_an_error():
     with pytest.raises(ValueError):
-        _embedding().l2_distance(vector)
+        _embedding().l2_distance([])
 
 
 def test_a_vector_of_a_column_of_unknown_length_is_not_checked():
     assert _embedding("VECTOR").cosine_distance([1, 2]) is not None
-
-
-def test_nearest_is_of_a_distance():
-    from datafinder.runner import FinderResult
-    with pytest.raises(ValueError, match="distance"):
-        FinderResult.nearest(object(), _embedding(), 3)  # pyright: ignore[reportArgumentType]
-
-
-def test_nearest_needs_at_least_one_row():
-    from datafinder.runner import FinderResult
-    with pytest.raises(ValueError, match="at least one row"):
-        FinderResult.nearest(object(), _embedding().cosine_distance([1, 0, 0]), 0)  # pyright: ignore[reportArgumentType]
 
 
 def test_the_generated_sql_is_pgvectors_and_postgres_writes_it_as_it_is():

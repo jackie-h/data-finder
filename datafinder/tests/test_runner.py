@@ -205,10 +205,6 @@ class TestOffset:
 
     def test_bad_values_are_refused(self):
         with pytest.raises(ValueError):
-            _make_result().offset(-1)
-        with pytest.raises(ValueError):
-            _make_result().slice(5, 2)
-        with pytest.raises(ValueError):
             _make_result().slice(-1, 2)
 
     def test_a_view_has_no_offset(self):

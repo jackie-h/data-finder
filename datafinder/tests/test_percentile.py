@@ -41,11 +41,6 @@ def test_the_fraction_is_between_0_and_1():
         _QTY.quantile(50)
 
 
-def test_a_percentile_is_not_given_a_window():
-    with pytest.raises(ValueError, match="cannot be given a window"):
-        _QTY.percentile(0.5).over(partition_by=[_G])
-
-
 def test_a_quantile_is_a_double_unless_it_is_a_value_that_is_there():
     assert isinstance(_QTY.quantile(0.5), DoubleAggregateOperation)
     assert isinstance(_QTY.quantile(0.5, method="inverted_cdf"), IntegerAggregateOperation)

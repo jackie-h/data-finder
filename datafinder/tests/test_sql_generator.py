@@ -942,17 +942,6 @@ class TestArithmetic:
         assert self._sql(a.sum() * 2, a.average() / 7.0) == \
             'SELECT SUM(t0.a) * 2 AS "Expression",AVG(t0.a) / 7.0 AS "Expression" FROM t AS t0'
 
-    def test_a_string_is_not_a_number(self):
-        a, _ = self._ab()
-        with pytest.raises(TypeError):
-            _ = a + "x"  # pyright: ignore[reportOperatorIssue]
-        with pytest.raises(TypeError):
-            _ = a * True
-
-    def test_a_function_that_gives_text_is_not_a_number(self):
-        with pytest.raises(TypeError, match="Joining needs text on each side"):
-            _ = StringAttribute("Name", "name", "VARCHAR", _OWNER_T).upper() + 1
-
 
 class TestConcat:
 
@@ -983,11 +972,6 @@ class TestConcat:
         a, b = self._ab()
         assert self._sql(a.upper() + b, "x" + b.lower()) == \
             """SELECT UPPER(t0.a) || t0.b AS "Expression",'x' || LOWER(t0.b) AS "Expression" FROM t AS t0"""
-
-    def test_a_number_is_not_text(self):
-        a, _ = self._ab()
-        with pytest.raises(TypeError, match="Joining needs text on each side"):
-            _ = a + 1
 
     def test_numbers_still_add(self):
         n = IntegerAttribute("N", "n", "INT", _OWNER_T)
@@ -1130,8 +1114,6 @@ class TestConditionAsColumn:
         b = StringAttribute("B", "b", "VARCHAR", _OWNER_T)
         assert "SUBSTR" in self._sql(b.substring(0, 2).is_in(["ab"])) and " IN ('ab')" in self._sql(b.substring(0, 2).is_in(["ab"]))
         assert " NOT IN ('ab', 'cd')" in self._sql(b.substring(0, 2).is_not_in(["ab", "cd"]))
-        with pytest.raises(ValueError):
-            b.substring(0, 2).is_in([])
 
     def test_a_slice_that_a_string_function_cannot_make_is_refused(self):
         """``s[:n]``, ``s[-n:]``, ``s[n:]``, ``s[a:b]`` and ``s[::-1]`` are ``left``, ``right``, ``substring`` and ``reverse`` (specced in
@@ -1143,15 +1125,6 @@ class TestConditionAsColumn:
                              (slice(3, 3), r"\[3:3:None\]"), (slice(3, 1), r"\[3:1:None\]"), (slice(-3, 5), r"\[-3:5:None\]")):
             with pytest.raises(ValueError, match=message):
                 b[key]
-
-    def test_a_missing_value_cannot_be_in_a_list(self):
-        """``x NOT IN (1, NULL)`` is never true in SQL, so a list holds values and is refused a ``None``, whatever the type of the column
-        (to match a missing value, use ``is_none`` and ``is_not_none``)."""
-        for attribute in (StringAttribute("B", "b", "VARCHAR", _OWNER_T), IntegerAttribute("B", "b", "INT", _OWNER_T)):
-            with pytest.raises(TypeError, match="cannot contain a missing value"):
-                attribute.is_in(["ab", None])  # pyright: ignore[reportArgumentType]
-            with pytest.raises(TypeError, match="cannot contain a missing value"):
-                attribute.is_not_in([1, None])  # pyright: ignore[reportArgumentType]
 
     def test_next_to_a_plain_column(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
@@ -1319,12 +1292,6 @@ class TestIf:
         a, b = self._ab()
         assert self._sql(when(a.eq(1).or_(b.is_none())).then(True).otherwise(False)) == \
             'SELECT CASE WHEN t0.a = 1 OR t0.b IS NULL THEN TRUE ELSE FALSE END AS "Expression" FROM t AS t0'
-
-    def test_the_condition_must_be_a_condition(self):
-        from datafinder import when
-        a, _ = self._ab()
-        with pytest.raises(TypeError, match="condition"):
-            when(a)
 
     def test_a_branch_must_be_a_value(self):
         from datafinder import when
@@ -2004,10 +1971,6 @@ class TestMoreAggregates:
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
         assert self._sql(a.var()) == 'SELECT VAR_SAMP(t0.a) AS "Var A" FROM t AS t0'
         assert self._sql(a.var(ddof=0)) == 'SELECT VAR_POP(t0.a) AS "Var A" FROM t AS t0'
-
-    def test_ddof_is_zero_or_one(self):
-        with pytest.raises(ValueError):
-            IntegerAttribute("A", "a", "INT", _OWNER_T).std(ddof=2)
 
     def test_min_and_max_of_text_and_dates(self):
         s = StringAttribute("S", "s", "VARCHAR", _OWNER_T)

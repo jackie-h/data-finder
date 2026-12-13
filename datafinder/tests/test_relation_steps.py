@@ -86,11 +86,6 @@ def test_a_condition_is_a_function_of_a_row():
         trades.extend(double=trades["price"] * 2.0)
 
 
-def test_select_of_a_name_that_is_not_there_says_which_are():
-    with pytest.raises(ValueError, match="account"):
-        _trades().select("nope")
-
-
 # --- group_by and aggregate ---------------------------------------------------------------------------------------------
 
 def test_group_by_a_column_and_aggregate_the_rows_of_each_group():

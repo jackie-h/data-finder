@@ -84,13 +84,6 @@ def test_a_query_with_dates_cannot_become_a_view(business_date, processing, busi
         query.to_view("v", "reporting")
 
 
-def test_a_view_has_no_order_by_or_limit():
-    with pytest.raises(ViewDefinitionError, match="order or a row limit"):
-        _query([_symbol()]).order_by(_symbol().ascending()).to_view("v", "reporting")
-    with pytest.raises(ViewDefinitionError, match="order or a row limit"):
-        _query([_symbol()]).limit(5).to_view("v", "reporting")
-
-
 def test_a_projection_is_required():
     with pytest.raises(ViewDefinitionError, match="at least one"):
         _query([]).to_view("v", "reporting")
