@@ -11,7 +11,7 @@ from datafinder.typed_attributes import as_condition, typed_attribute
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
 from model.relational import (
-    Condition,
+    quoted, Condition,
     Alias, JoinKind, JoinOperation, NoOperation, OrderedQuerySpecification, QueryExpression, QuerySpecification, Relation, RelationExistsOperation,
     RelationalOperationElement, SortOperation, Table, TableAlias, UnionOperation, LogicalOperation, LogicalOperator, ConstantOperation,
     ArithmeticOperation, ScalarFunction, ScalarFunctionOperation, ColumnWithJoin, Column, ComparisonOperation, VECTOR_METRICS,
@@ -83,7 +83,7 @@ def _attributes(alias: TableAlias) -> dict[str, Attribute]:
     names = [_column_name(element) for element in alias.columns]
     duplicates = sorted({n for n in names if names.count(n) > 1})
     if duplicates:
-        raise ValueError(f"A result needs each column named once, but {duplicates} are repeated: name them with alias()")
+        raise ValueError(f"Each column of a result needs its own name, but {quoted(duplicates)} {'is' if len(duplicates) == 1 else 'are'} used more than once: rename them with an alias")
     return {name: typed_attribute(name, _column_type(element), alias) for name, element in zip(names, alias.columns)}
 
 
@@ -255,7 +255,7 @@ class FinderResult(DataFrame):
         """A column of this result by name, to order a ``concatenate``d result by: ``rows.order_by(rows["name"].ascending())``."""
         attributes = self._relation()[1]
         if name not in attributes:
-            raise ValueError(f"No column '{name}' in this result: its columns are {list(attributes)}")
+            raise ValueError(f'No column "{name}" in this result: its columns are {quoted(attributes)}')
         return attributes[name]
 
     def concatenate(self, other: 'FinderResult', all: bool = False) -> 'FinderResult':
@@ -264,7 +264,7 @@ class FinderResult(DataFrame):
         ordered, limited and concatenated again. Its columns are named as ``columns()`` gives them."""
         left, right = self.columns(), other.columns()
         if left != right:
-            raise ValueError(f"Concatenated results need the same columns: {left} and {right} differ")
+            raise ValueError(f"The results being concatenated need the same columns, but one has {quoted(left)} and the other has {quoted(right)}")
         return self._of(TableAlias(UnionOperation(_union_side(self, all), _union_side(other, all), all),
                                    f"relation{next(_relation_numbers)}"))
 
@@ -403,7 +403,7 @@ class FinderResult(DataFrame):
         _, attributes = self._relation()
         missing = [n for n in names if n not in attributes]
         if missing:
-            raise ValueError(f"No column {missing} in this result: its columns are {list(attributes)}")
+            raise ValueError(f"No {'column' if len(missing) == 1 else 'columns'} {quoted(missing)} in this result: its columns are {quoted(attributes)}")
         shown = self._shown()
         if shown is not None:  # the columns of the select that are asked for, in the order asked for
             by_name = {_column_name(c): c for c in self._query.columns}
@@ -468,8 +468,9 @@ class FinderResult(DataFrame):
         """The query of the rows a finder reads, which is what ``group_by`` and ``having`` apply to. They come before a distinct, an order, an
         offset and a limit, so they cannot follow one."""
         if not accepts_group_by(self._query):
-            raise ValueError(f"{name} applies to the rows a finder reads, so it comes before distinct, order_by, offset and limit: write "
-                             f"{name} first, or group the rows after them with group_by(lambda r: ...).aggregate(...)")
+            step = name.replace("_", " ")
+            raise ValueError(f"A {step} applies to the rows a finder reads, so it must come before distinct, order, offset and limit: "
+                             f"put the {step} first, or group the rows after them in a separate step")
         return self._query
 
     def aggregate(self, **columns: Callable[['Row'], Any]) -> 'FinderResult':
@@ -508,7 +509,7 @@ class FinderResult(DataFrame):
     def limit(self, n: int) -> 'FinderResult':
         """The first ``n`` rows. Taking again takes from the rows taken."""
         if n < 0:
-            raise ValueError("limit cannot be negative")
+            raise ValueError("A limit cannot be negative")
         return self._then(taken(self._query, n))
 
     def nearest(self, distance, k: int) -> 'FinderResult':
@@ -519,9 +520,9 @@ class FinderResult(DataFrame):
             company.find_all([f.name(), distance], f.category().eq("Technology")).nearest(distance, 10)
         """
         if getattr(distance, "function", None) not in VECTOR_METRICS:
-            raise ValueError("nearest is of a cosine_distance, l2_distance or inner_product of a vector column")
+            raise ValueError("A nearest search must be of a distance (cosine, L2 or inner product) between a vector column and a vector")
         if k < 1:
-            raise ValueError("nearest needs at least one row: k >= 1")
+            raise ValueError("A nearest search must ask for at least one row")
         largest = distance.function == ScalarFunction.INNER_PRODUCT
         return self.order_by(distance.descending(nulls="last") if largest else distance.ascending(nulls="last")).limit(k)
 
@@ -529,13 +530,13 @@ class FinderResult(DataFrame):
         """Skip the first ``n`` rows. Sort the rows first: without an order, which rows come first is not defined. Rows that were
         already taken are skipped after that: ``limit(5).offset(2)`` is three rows."""
         if n < 0:
-            raise ValueError("offset cannot be negative")
+            raise ValueError("An offset cannot be negative")
         return self._then(dropped(self._query, n))
 
     def slice(self, start: int, stop: int) -> 'FinderResult':
         """Rows ``start`` up to but not including ``stop``, counting from 0: ``offset(start).limit(stop - start)``."""
         if start < 0 or stop < start:
-            raise ValueError("slice needs 0 <= start <= stop")
+            raise ValueError("A slice must start at 0 or later and stop at or after its start")
         return self.offset(start).limit(stop - start)
 
     def having(self, *conditions: Condition) -> 'FinderResult':
@@ -587,7 +588,7 @@ class FinderResult(DataFrame):
             raise ViewDefinitionError("A view has no HAVING; filter the rows you read back from it")
         if q.order_by or q.limit is not None:
             raise ViewDefinitionError(
-                "A view has no ORDER BY or row limit; order the rows when you read them with result().order_by()")
+                "A view cannot have an order or a row limit: order the rows when you read from the view")
         if not isinstance(q.table, Table):
             raise ViewDefinitionError("A view is defined over a table, not over a union")
         projection = [Alias(column, to_snake_case(display_alias(column))) for column in q.columns]
@@ -676,9 +677,9 @@ class ViewResult(DataFrame):
 def _check_columns(columns: Sequence[Attribute]) -> None:
     """What a query selects is a list of columns, and at least one: a date given first to a finder that has no milestoning is read as the columns."""
     if isinstance(columns, (str, bytes)) or not isinstance(columns, Sequence):
-        raise TypeError("The columns of a query are a list, as in find_all([f.name()]); a finder takes dates first only when its class has milestoning")
+        raise TypeError("The columns of a query must be given as a list: dates come first only for a class with milestoning")
     if len(columns) == 0:
-        raise ValueError("A query selects at least one column")
+        raise ValueError("A query must select at least one column")
 
 
 def convert_inputs_and_select(business_date: Union[datetime.date, str] | None,

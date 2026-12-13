@@ -34,15 +34,15 @@ def test_a_percentile_read_from_the_largest_value_says_so():
 
 def test_the_fraction_is_between_0_and_1():
     for bad in (-0.1, 1.5, 95, True, "0.5"):
-        with pytest.raises(ValueError, match="a fraction between 0 and 1"):
+        with pytest.raises(ValueError, match="a fraction from 0 to 1"):
             _QTY.percentile(bad)  # pyright: ignore[reportArgumentType]
     assert _QTY.percentile(0).fraction == 0.0 and _QTY.percentile(1).fraction == 1.0
-    with pytest.raises(ValueError, match="a fraction between 0 and 1"):
+    with pytest.raises(ValueError, match="a fraction from 0 to 1"):
         _QTY.quantile(50)
 
 
 def test_a_percentile_is_not_given_a_window():
-    with pytest.raises(ValueError, match="not given a window"):
+    with pytest.raises(ValueError, match="cannot be given a window"):
         _QTY.percentile(0.5).over(partition_by=[_G])
 
 

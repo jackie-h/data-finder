@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[]}],"kwargs":{}}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "message": "is_in / is_not_in need at least one value"
+    "message": "A list of values to test against must have at least one value"
   }
 }

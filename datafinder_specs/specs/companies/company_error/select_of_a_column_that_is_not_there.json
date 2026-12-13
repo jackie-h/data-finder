@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"select"},"args":["nope"],"kwargs":{}},
   "error": {
     "kind": "value",
-    "message": "No column ['nope'] in this result: its columns are ['name']"
+    "message": "No column \"nope\" in this result: its columns are \"name\""
   }
 }

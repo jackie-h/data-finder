@@ -24,7 +24,7 @@ def test_ascending_false_is_by_the_column_descending():
 
 
 def test_a_direction_and_an_order_by_together_is_an_error():
-    with pytest.raises(ValueError, match="order_by"):
+    with pytest.raises(ValueError, match="order of its own"):
         _ID.rank(ascending=False, order_by=[_ID.ascending()])
 
 

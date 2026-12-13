@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "message": "A query selects at least one column"
+    "message": "A query must select at least one column"
   }
 }

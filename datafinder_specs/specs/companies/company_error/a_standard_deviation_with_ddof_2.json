@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"std"},"args":[],"kwargs":{"ddof":2}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "message": "ddof is 0 (population) or 1 (sample), not 2"
+    "message": "The degrees of freedom adjustment (ddof) must be 0 for a population or 1 for a sample, but 2 was given"
   }
 }

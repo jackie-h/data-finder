@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"then"},"args":[1],"kwargs":{}},"name":"otherwise"},"args":[2],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "type",
-    "message": "The condition is a comparison, a null check, a membership test, exists, a boolean column, or and_/or_ of those"
+    "message": "A condition must be a comparison, a null check, a membership test, an exists test, a boolean column, or an and/or combination of those"
   }
 }

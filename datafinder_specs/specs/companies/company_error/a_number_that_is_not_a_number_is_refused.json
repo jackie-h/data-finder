@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":{"kind":"float","value":"nan"}}]}],"kwargs":{}},
   "error": {
     "kind": "value",
-    "message": "The numbers of a query are finite: not nan"
+    "message": "A number in a query must be finite, not NaN or infinity"
   }
 }

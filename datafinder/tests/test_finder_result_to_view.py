@@ -85,9 +85,9 @@ def test_a_query_with_dates_cannot_become_a_view(business_date, processing, busi
 
 
 def test_a_view_has_no_order_by_or_limit():
-    with pytest.raises(ViewDefinitionError, match="ORDER BY or row limit"):
+    with pytest.raises(ViewDefinitionError, match="order or a row limit"):
         _query([_symbol()]).order_by(_symbol().ascending()).to_view("v", "reporting")
-    with pytest.raises(ViewDefinitionError, match="ORDER BY or row limit"):
+    with pytest.raises(ViewDefinitionError, match="order or a row limit"):
         _query([_symbol()]).limit(5).to_view("v", "reporting")
 
 

@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["1 bad","s"],"kwargs":{}},
   "error": {
     "kind": "value",
-    "message": "View name '1 bad' must be a plain identifier (letters, digits, underscores)"
+    "message": "View name must be a plain identifier (letters, digits and underscores), but \"1 bad\" was given"
   }
 }

@@ -46,7 +46,7 @@ def _kind(value) -> str | None:
                           DateTimeAttribute, datetime.date)):
         return "date or datetime"
     if isinstance(value, (IntervalConstantOperation, IntervalAggregateOperation, IntervalAttribute, datetime.timedelta)):
-        return "interval"
+        return "duration"
     if isinstance(value, (int, float, decimal.Decimal)):
         return "number"
     return None
@@ -56,12 +56,12 @@ def _same_kind(kinds: list[str | None]) -> None:
     """The branches of a conditional give one type (a number may be a whole number, a double or a decimal): a database refuses the others, each in its own words."""
     known = sorted({kind for kind in kinds if kind is not None})
     if len(known) > 1:
-        raise TypeError(f"The branches of a conditional give one type, not {' and '.join(known)}")
+        raise TypeError(f"The branches of a conditional must all give the same type, but they give {' and '.join(known)}")
 
 
 def _condition(condition):
     if not isinstance(condition, Condition):
-        raise TypeError("The condition is a comparison, a null check, a membership test, exists, a boolean column, or and_/or_ of those")
+        raise TypeError("A condition must be a comparison, a null check, a membership test, an exists test, a boolean column, or an and/or combination of those")
     return as_condition(condition)
 
 

@@ -347,7 +347,7 @@ class _QueryPlanner:
         if query.group_by or not isinstance(query, OrderedQuerySpecification):
             for a in query.group_by:
                 if contains_aggregate(a):
-                    raise ValueError("A group_by is of the columns of the rows, not of an aggregate: group by the column, and use having() to filter by an aggregate")
+                    raise ValueError("A group by must be of columns, not of an aggregate: group by the column, and filter by the aggregate with a having condition")
             return [self.__known(a, self.__rewrite_operation(a)) for a in query.group_by]
         aggregates = [c for c in query.columns if contains_aggregate(c)]
         if not aggregates:
@@ -561,8 +561,8 @@ class _QueryPlanner:
             self.__collect_required_joins(op, steps)
             if not isinstance(op, CountAllOperation) and any(step.many for step in steps.values()):
                 return self.__correlated_subquery(op, list(steps.values()))
-            raise ValueError("A filter is of the columns of each row, so it cannot hold an aggregate of the rows: use having() on a group_by to filter the groups "
-                             "(an aggregate of a to-many step of the row, such as the sum of the reports of an employee, can be in a filter)")
+            raise ValueError("A filter tests each row, so it cannot contain an aggregate of many rows: group the rows and filter the groups with a having condition "
+                             "(an aggregate of the related rows of a to-many relationship, such as the sum of an employee's reports, is allowed in a filter)")
         elif isinstance(op, (ArithmeticOperation, ScalarFunctionOperation)):
             return None
         return op

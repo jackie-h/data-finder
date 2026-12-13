@@ -135,13 +135,29 @@ class Extremes(_Operand, Generic[AG]):
         return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MAX, 'Max Expression')
 
 
+def type_name(value) -> str:
+    """The type of a value in words that do not depend on a programming language, for a message."""
+    if value is None:
+        return "nothing"
+    for kind, name in [(bool, "boolean"), (int, "whole number"), (float, "decimal number"), (decimal.Decimal, "decimal number"), (str, "text"),
+                       (datetime.datetime, "date and time"), (datetime.date, "date"), (datetime.timedelta, "duration"), ((list, tuple), "list")]:
+        if isinstance(value, kind):
+            return name
+    return "value of another type"
+
+
+def quoted(names) -> str:
+    """Names for a message: ``"a", "b"``."""
+    return ", ".join(f'"{name}"' for name in names)
+
+
 def _percentile_operation(element: RelationalOperationElement, p: float, ascending: bool, continuous: bool, label: str,
                           discrete_kind: 'Callable[..., AggregateOperation] | None') -> Any:
     """A percentile of ``element``: ``p`` is a fraction between 0 and 1 (0.5 is the median, 0.95 the 95th percentile). A continuous
     percentile interpolates between the two values either side of the position, so it is floating point; a discrete one is the nearest
     value that is there, so it is of the type of ``element``."""
     if isinstance(p, bool) or not isinstance(p, (int, float)) or not 0 <= p <= 1:
-        raise ValueError(f"A percentile is a fraction between 0 and 1 (0.5 is the median, 0.95 the 95th percentile), not {p!r}")
+        raise ValueError(f"A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but {p} was given")
     if continuous:
         return DoubleAggregateOperation(element, AggregateOperator.PERCENTILE_CONT, label, fraction=float(p), from_largest=not ascending)
     return (discrete_kind or UntypedAggregateOperation)(element, AggregateOperator.PERCENTILE_DISC, label, fraction=float(p), from_largest=not ascending)
@@ -156,14 +172,14 @@ def _quantile_operation(element: RelationalOperationElement, p: float, method: s
     (a continuous percentile) and ``"inverted_cdf"`` is the smallest value that at least the fraction ``p`` of the group is at or below
     (a discrete percentile). The other methods of numpy and pandas (``lower``, ``higher``, ``nearest``, ``midpoint``, ...) are not in SQL."""
     if method not in _QUANTILE_METHODS:
-        raise ValueError(f"A quantile is 'linear' (interpolated) or 'inverted_cdf' (a value that is there), not {method!r}: "
-                         f"the other methods of numpy and pandas cannot be written in SQL")
+        raise ValueError(f'A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), '
+                         f'but "{method}" was given: other methods cannot be written in SQL')
     return _percentile_operation(element, p, True, _QUANTILE_METHODS[method], label, discrete_kind)
 
 
 def _sample(ddof: int) -> bool:
     if ddof not in (0, 1):
-        raise ValueError(f"ddof is 0 (population) or 1 (sample), not {ddof}")
+        raise ValueError(f"The degrees of freedom adjustment (ddof) must be 0 for a population or 1 for a sample, but {ddof} was given")
     return ddof == 1
 
 
@@ -179,7 +195,7 @@ class Membership(_Operand, Generic[T]):
     def _constants(self, values: 'Iterable[T]') -> 'list[ConstantOperation]':
         values = list(values)
         if not values:
-            raise ValueError("is_in / is_not_in need at least one value")
+            raise ValueError("A list of values to test against must have at least one value")
         if any(v is None for v in values):
             raise TypeError("is_in / is_not_in take values and not None: x IN (..., NULL) is never true and x NOT IN (..., NULL) is never true in SQL; "
                             "use is_none() or is_not_none() for a missing value")
@@ -254,7 +270,7 @@ class ArithmeticOperator(Enum):
 
 def _constant_operand(value) -> 'ConstantOperation':
     if isinstance(value, bool) or not isinstance(value, (int, float, decimal.Decimal)):
-        raise TypeError(f"Arithmetic is between numbers and numeric columns, not {type(value).__name__}")
+        raise TypeError(f"Arithmetic needs a number on each side, but one side is of type {type_name(value)}")
     if isinstance(value, int):
         return IntegerConstantOperation(value)
     if isinstance(value, float):
@@ -1178,7 +1194,7 @@ class DoubleConstantOperation(ConstantOperation, NumericFunctions['DoubleFunctio
     def __init__(self, value:float):
         super().__init__()
         if not math.isfinite(value):  # SQL has no literal for NaN or infinity that every database reads
-            raise ValueError(f"The numbers of a query are finite: not {value}")
+            raise ValueError("A number in a query must be finite, not NaN or infinity")
         self.value = value
 
 class StringConstantOperation(ConstantOperation, StringFunctions, StringPredicates, Equatable[str],
@@ -1245,7 +1261,7 @@ class DecimalConstantOperation(ConstantOperation, NumericFunctions['DecimalFunct
     def __init__(self, value: decimal.Decimal):
         super().__init__()
         if isinstance(value, decimal.Decimal) and not value.is_finite():
-            raise ValueError(f"The numbers of a query are finite: not {value}")
+            raise ValueError("A number in a query must be finite, not NaN or infinity")
         self.value = value
 
 class BooleanConstantOperation(ConstantOperation, Equatable[bool], Aggregates['UntypedAggregateOperation']):
@@ -1448,7 +1464,7 @@ def concat(left, right) -> ConcatOperation:
             return [StringConstantOperation(value)]
         if isinstance(value, RelationalOperationElement):
             return [value._arithmetic_operand()]
-        raise TypeError(f"Text is joined with text, not {type(value).__name__}")
+        raise TypeError(f"Joining needs text on each side, but one side is of type {type_name(value)}")
     return ConcatOperation([*parts_of(left), *parts_of(right)])
 
 
@@ -1524,7 +1540,7 @@ class AggregateOperation(UnaryOperation, Sortable):
 
     def over(self, partition_by=None, order_by=None):
         if self.operator in (AggregateOperator.PERCENTILE_CONT, AggregateOperator.PERCENTILE_DISC):
-            raise ValueError("A percentile is an aggregate of a group, and is not given a window")
+            raise ValueError("A percentile is worked out over a group of rows, so it cannot be given a window")
         return type(self)(self.element, self.operator, self.display_name,
                           WindowSpecification(partition_by, order_by), self.separator, self.order_by)
 
@@ -1814,9 +1830,9 @@ class VectorValue:
     def __init__(self, values):
         numbers = [float(value) for value in values]
         if not numbers:
-            raise ValueError("A vector has at least one number")
+            raise ValueError("A vector must have at least one number")
         if not all(math.isfinite(number) for number in numbers):
-            raise ValueError("The numbers of a vector are finite: not nan or infinity")
+            raise ValueError("The numbers of a vector must be finite, not NaN or infinity")
         self.values = tuple(numbers)
 
     def __len__(self) -> int:
@@ -1849,7 +1865,7 @@ class VectorFunctions:
         value = vector if isinstance(vector, VectorValue) else VectorValue(vector)
         dimension = self.dimension()
         if dimension is not None and len(value) != dimension:
-            raise ValueError(f"{self._function_label()} has {dimension} numbers in a vector, and the one given has {len(value)}")
+            raise ValueError(f'The vector given has {len(value)} numbers, but the column "{self._function_label()}" has vectors of {dimension}')
         return double_function(self._function_input(), function, f'{label} {self._function_label()}', extra_args=[value])
 
     def cosine_distance(self, vector) -> 'DoubleFunctionOperation':

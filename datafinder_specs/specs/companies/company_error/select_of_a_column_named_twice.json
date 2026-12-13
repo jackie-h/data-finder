@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"select"},"args":["name"],"kwargs":{}},
   "error": {
     "kind": "value",
-    "message": "A result needs each column named once, but ['name'] are repeated: name them with alias()"
+    "message": "Each column of a result needs its own name, but \"name\" is used more than once: rename them with an alias"
   }
 }

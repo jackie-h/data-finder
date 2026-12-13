@@ -950,7 +950,7 @@ class TestArithmetic:
             _ = a * True
 
     def test_a_function_that_gives_text_is_not_a_number(self):
-        with pytest.raises(TypeError, match="Text is joined with text"):
+        with pytest.raises(TypeError, match="Joining needs text on each side"):
             _ = StringAttribute("Name", "name", "VARCHAR", _OWNER_T).upper() + 1
 
 
@@ -986,7 +986,7 @@ class TestConcat:
 
     def test_a_number_is_not_text(self):
         a, _ = self._ab()
-        with pytest.raises(TypeError, match="Text is joined with text"):
+        with pytest.raises(TypeError, match="Joining needs text on each side"):
             _ = a + 1
 
     def test_numbers_still_add(self):

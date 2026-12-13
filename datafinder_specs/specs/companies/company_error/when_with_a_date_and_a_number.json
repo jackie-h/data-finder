@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"when"},"args":[{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":1}],"kwargs":{}},"name":"then"},"args":[{"kind":"date","value":"2020-01-01"}],"kwargs":{}},"name":"otherwise"},"args":[1],"kwargs":{}}]}],"kwargs":{}},
   "error": {
     "kind": "type",
-    "message": "The branches of a conditional give one type, not date or datetime and number"
+    "message": "The branches of a conditional must all give the same type, but they give date or datetime and number"
   }
 }

@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"right":"x"}]}],"kwargs":{}},
   "error": {
     "kind": "type",
-    "message": "Arithmetic is between numbers and numeric columns, not str"
+    "message": "Arithmetic needs a number on each side, but one side is of type text"
   }
 }

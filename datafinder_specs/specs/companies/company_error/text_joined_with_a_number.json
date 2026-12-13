@@ -6,6 +6,6 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"right":1}]}],"kwargs":{}},
   "error": {
     "kind": "type",
-    "message": "Text is joined with text, not int"
+    "message": "Joining needs text on each side, but one side is of type whole number"
   }
 }
