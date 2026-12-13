@@ -1115,17 +1115,6 @@ class TestConditionAsColumn:
         assert "SUBSTR" in self._sql(b.substring(0, 2).is_in(["ab"])) and " IN ('ab')" in self._sql(b.substring(0, 2).is_in(["ab"]))
         assert " NOT IN ('ab', 'cd')" in self._sql(b.substring(0, 2).is_not_in(["ab", "cd"]))
 
-    def test_a_slice_that_a_string_function_cannot_make_is_refused(self):
-        """``s[:n]``, ``s[-n:]``, ``s[n:]``, ``s[a:b]`` and ``s[::-1]`` are ``left``, ``right``, ``substring`` and ``reverse`` (specced in
-        ``companies_string_scalar``); the rest are errors: an index that is not a slice, a step, a negative stop and a stop that is not after the start."""
-        b = StringAttribute("B", "b", "VARCHAR", _OWNER_T)
-        with pytest.raises(TypeError, match="slice indexing"):
-            b[1]
-        for key, message in ((slice(None, None, 2), "step"), (slice(0, 5, 2), "step"), (slice(None, None, -2), "step"), (slice(None, -1), r"\[None:-1:None\]"),
-                             (slice(3, 3), r"\[3:3:None\]"), (slice(3, 1), r"\[3:1:None\]"), (slice(-3, 5), r"\[-3:5:None\]")):
-            with pytest.raises(ValueError, match=message):
-                b[key]
-
     def test_next_to_a_plain_column(self):
         a = IntegerAttribute("A", "a", "INT", _OWNER_T)
         assert self._sql(a, a > 3) == 'SELECT t0.a AS "A",CASE WHEN t0.a > 3 THEN TRUE ELSE FALSE END AS "Expression" FROM t AS t0'
@@ -1292,12 +1281,6 @@ class TestIf:
         a, b = self._ab()
         assert self._sql(when(a.eq(1).or_(b.is_none())).then(True).otherwise(False)) == \
             'SELECT CASE WHEN t0.a = 1 OR t0.b IS NULL THEN TRUE ELSE FALSE END AS "Expression" FROM t AS t0'
-
-    def test_a_branch_must_be_a_value(self):
-        from datafinder import when
-        a, _ = self._ab()
-        with pytest.raises(TypeError, match="branch"):
-            when(a > 1).then([1])
 
 
 class TestOrFilter:

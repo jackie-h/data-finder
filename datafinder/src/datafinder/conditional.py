@@ -7,6 +7,7 @@ from datafinder.typed_attributes import (
     BooleanAttribute, DateAttribute, DateTimeAttribute, IntervalAttribute, StringAttribute, as_condition,
 )
 from model.relational import (
+    type_name,
     BooleanAggregateOperation, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, StringAggregateOperation,
     StringFunctionOperation, BooleanConstantOperation, CaseOperation, Condition, ConstantOperation, DateConstantOperation,
     DateTimeConstantOperation, DecimalConstantOperation, ExistsOperation, DoubleConstantOperation, InOperation,
@@ -30,7 +31,7 @@ def _value(value) -> RelationalOperationElement:
     for python_type, constant in constants:
         if isinstance(value, python_type):
             return constant(value)
-    raise TypeError(f"A branch is a column, an expression or a value, not {type(value).__name__}")
+    raise TypeError(f"A branch of a conditional must be a column, an expression or a value, not a {type_name(value)}")
 
 
 def _kind(value) -> str | None:

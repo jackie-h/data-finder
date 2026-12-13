@@ -1,0 +1,11 @@
+{
+  "name": "a_vector_with_no_numbers",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.embedding().l2_distance([])])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"embedding"},"args":[],"kwargs":{}},"name":"l2_distance"},"args":[{"kind":"list","items":[]}],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A vector must have at least one number"
+  }
+}

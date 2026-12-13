@@ -31,11 +31,6 @@ def test_a_distance_is_a_floating_point_number_of_the_query(distance):
     assert isinstance(getattr(_embedding(), distance)([1, 0, 0]), DoubleFunctionOperation)
 
 
-def test_an_empty_vector_is_an_error():
-    with pytest.raises(ValueError):
-        _embedding().l2_distance([])
-
-
 def test_a_vector_of_a_column_of_unknown_length_is_not_checked():
     assert _embedding("VECTOR").cosine_distance([1, 2]) is not None
 

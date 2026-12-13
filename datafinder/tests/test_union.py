@@ -56,8 +56,6 @@ def test_a_concatenated_result_is_ordered_and_limited_like_any_other():
     union = _result([_NAME, _ID]).concatenate(_result([_NAME, _ID]))
     ordered = union.order_by(union["name"].ascending(), union["id"].descending()).offset(2).limit(5)
     assert ordered.to_sql().endswith(") AS t0 ORDER BY t0.name ASC NULLS FIRST, t0.id DESC NULLS LAST LIMIT 5 OFFSET 2")
-    with pytest.raises(ValueError, match='No column "missing"'):
-        union["missing"]
 
 
 def test_concatenate_chains_and_a_side_with_an_order_is_in_brackets():

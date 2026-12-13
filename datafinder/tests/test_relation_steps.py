@@ -68,11 +68,6 @@ def test_the_steps_of_a_chain_number_their_tables_from_the_outside_in():
     assert sql.count("AS t") >= 2 and "AS t0 WHERE" in sql and "AS t1" in sql
 
 
-def test_a_column_that_is_not_there_says_which_are():
-    with pytest.raises(ValueError, match="account"):
-        _trades()["missing"]
-
-
 def test_a_column_of_a_row_that_is_not_there_says_which_are():
     with pytest.raises(AttributeError, match="account"):
         _trades().filter(lambda r: r.prise > 1.0)

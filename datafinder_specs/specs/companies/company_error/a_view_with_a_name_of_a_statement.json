@@ -1,0 +1,11 @@
+{
+  "name": "a_view_with_a_name_of_a_statement",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).to_view(\"v; DROP TABLE x\", \"s\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["v; DROP TABLE x","s"],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "View name must be a plain identifier (letters, digits and underscores), but \"v; DROP TABLE x\" was given"
+  }
+}

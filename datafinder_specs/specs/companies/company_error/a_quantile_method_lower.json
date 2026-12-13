@@ -1,0 +1,11 @@
+{
+  "name": "a_quantile_method_lower",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_().quantile(0.5, method=\"lower\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"quantile"},"args":[0.5],"kwargs":{"method":"lower"}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A quantile method must be \"linear\" (interpolates between the two values either side) or \"inverted_cdf\" (a value that is in the data), but \"lower\" was given: other methods cannot be written in SQL"
+  }
+}

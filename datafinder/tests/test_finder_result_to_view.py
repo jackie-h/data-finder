@@ -94,12 +94,6 @@ def test_two_columns_with_the_same_name_are_rejected():
         _query([_symbol(), _symbol()]).to_view("v", "reporting")
 
 
-@pytest.mark.parametrize("name, schema", [("v; DROP TABLE x", "reporting"), ("v", "bad schema"), ("1v", "reporting")])
-def test_names_must_be_plain_identifiers(name, schema):
-    with pytest.raises(ViewDefinitionError, match="identifier"):
-        _query([_symbol()]).to_view(name, schema)
-
-
 def test_a_join_that_cannot_be_anchored_is_rejected_when_the_view_is_defined():
     business_dated = MilestonedTable("vt.rate", [], SingleBusinessDateColumn(Column("rate_date", "DATE")))
     with pytest.raises(ViewDefinitionError, match="no business date to anchor"):

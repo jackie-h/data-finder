@@ -157,7 +157,7 @@ def _percentile_operation(element: RelationalOperationElement, p: float, ascendi
     percentile interpolates between the two values either side of the position, so it is floating point; a discrete one is the nearest
     value that is there, so it is of the type of ``element``."""
     if isinstance(p, bool) or not isinstance(p, (int, float)) or not 0 <= p <= 1:
-        raise ValueError(f"A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but {p} was given")
+        raise ValueError(f"A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but {p if isinstance(p, (int, float)) and not isinstance(p, bool) else 'a value of type ' + type_name(p)} was given")
     if continuous:
         return DoubleAggregateOperation(element, AggregateOperator.PERCENTILE_CONT, label, fraction=float(p), from_largest=not ascending)
     return (discrete_kind or UntypedAggregateOperation)(element, AggregateOperator.PERCENTILE_DISC, label, fraction=float(p), from_largest=not ascending)
@@ -638,12 +638,12 @@ class StringFunctions:
             s[a:b]    → substring(a, b - a)
         """
         if not isinstance(key, slice):
-            raise TypeError("StringAttribute only supports slice indexing")
+            raise TypeError("Text can be cut only with a range of characters, not a single position")
         start, stop, step = key.start, key.stop, key.step
         if step == -1 and start is None and stop is None:
             return self.reverse()
         if step is not None and step != 1:
-            raise ValueError(f"Unsupported slice step: {step}")
+            raise ValueError(f"Text cannot be cut with a step of {step}: only a step of 1, or -1 to reverse the whole text, is supported")
         if start is not None and start < 0 and stop is None:
             return self.right(-start)
         if start is None and stop is not None and stop >= 0:
@@ -653,7 +653,9 @@ class StringFunctions:
                 return self.substring(start)
             if stop > start:
                 return self.substring(start, stop - start)
-        raise ValueError(f"Unsupported slice: [{start}:{stop}:{step}]")
+        where = (f"from {'the start' if start is None else start} to {'the end' if stop is None else stop}")
+        raise ValueError(f"Text cannot be cut {where}: a range needs a start of 0 or more with a stop after it, a start with no stop, "
+                         f"a stop of 0 or more with no start, or a negative start with no stop")
 
 
 class NumericFunctions(Generic[N]):

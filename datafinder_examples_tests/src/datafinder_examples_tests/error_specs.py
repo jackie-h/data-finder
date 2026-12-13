@@ -14,6 +14,10 @@ from datafinder import constant, when
 from datafinder.expressions import count_all
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
+def _quantile_by(method: str):
+    return lambda f: f.find_all([f.id_().quantile(0.5, method=method)])
+
+
 COMPANY_ERROR_FINDER_SPECS = FinderSpec(
     finder_name="CompanyFinder",
     mapping_file="companies_mapping.md",
@@ -37,6 +41,15 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
                         query=lambda f: f.find_all([when(f.id_() > 1).then(1).when(f.id_() > 3).then("a").otherwise(2)])),
         TestExpectation(name="when_with_a_date_and_a_number",
                         query=lambda f: f.find_all([when(f.id_() > 1).then(datetime.date(2020, 1, 1)).otherwise(1)])),
+        TestExpectation(name="when_with_a_branch_that_is_a_list", query=lambda f: f.find_all([when(f.id_() > 1).then([1]).otherwise(2)])),
+        # --- text cut by a range of characters ---
+        TestExpectation(name="text_cut_at_a_single_position", query=lambda f: f.find_all([f.name()[1]])),
+        TestExpectation(name="text_cut_with_a_step_of_2", query=lambda f: f.find_all([f.name()[::2]])),
+        TestExpectation(name="text_cut_with_a_step_of_minus_2", query=lambda f: f.find_all([f.name()[::-2]])),
+        TestExpectation(name="text_cut_to_a_negative_stop", query=lambda f: f.find_all([f.name()[:-1]])),
+        TestExpectation(name="text_cut_to_the_position_it_starts_at", query=lambda f: f.find_all([f.name()[3:3]])),
+        TestExpectation(name="text_cut_to_a_stop_before_the_start", query=lambda f: f.find_all([f.name()[3:1]])),
+        TestExpectation(name="text_cut_from_a_negative_start_to_a_stop", query=lambda f: f.find_all([f.name()[-3:5]])),
         # --- aggregates and windows ---
         TestExpectation(name="a_standard_deviation_with_ddof_2", query=lambda f: f.find_all([f.id_().std(ddof=2)])),
         TestExpectation(name="a_variance_with_ddof_below_0", query=lambda f: f.find_all([f.id_().var(ddof=-1)])),
@@ -44,6 +57,15 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="a_percentile_below_0", query=lambda f: f.find_all([f.id_().percentile(-0.1)])),
         TestExpectation(name="a_percentile_of_nan", query=lambda f: f.find_all([f.id_().percentile(float("nan"))])),
         TestExpectation(name="a_quantile_method_that_is_not_linear_or_inverted_cdf", query=lambda f: f.find_all([f.id_().quantile(0.5, method="nearest")])),
+        TestExpectation(name="a_percentile_of_95", query=lambda f: f.find_all([f.id_().percentile(95)])),
+        TestExpectation(name="a_percentile_of_a_boolean", query=lambda f: f.find_all([f.id_().percentile(True)])),
+        TestExpectation(name="a_percentile_of_text", query=lambda f: f.find_all([f.id_().percentile("0.5")])),
+        TestExpectation(name="a_quantile_of_50", query=lambda f: f.find_all([f.id_().quantile(50)])),
+        TestExpectation(name="a_quantile_method_lower", query=_quantile_by("lower")),
+        TestExpectation(name="a_quantile_method_higher", query=_quantile_by("higher")),
+        TestExpectation(name="a_quantile_method_midpoint", query=_quantile_by("midpoint")),
+        TestExpectation(name="a_quantile_method_hazen", query=_quantile_by("hazen")),
+        TestExpectation(name="a_quantile_method_median_unbiased", query=_quantile_by("median_unbiased")),
         TestExpectation(name="a_percentile_in_a_window", query=lambda f: f.find_all([f.id_().percentile(0.5).over()])),
         TestExpectation(name="a_rank_with_a_direction_and_an_order",
                         query=lambda f: f.find_all([f.id_().rank(ascending=False, order_by=[f.id_().ascending()])])),
@@ -53,6 +75,7 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="an_aggregate_in_a_group_by", query=lambda f: f.find_all([f.id_().sum()]).group_by(f.id_().sum())),
         # --- the steps that follow a query ---
         TestExpectation(name="select_of_a_column_that_is_not_there", query=lambda f: f.find_all([f.name()]).select("nope")),
+        TestExpectation(name="a_column_of_a_result_that_is_not_there", query=lambda f: f.find_all([f.name()])["nope"]),
         TestExpectation(name="select_of_a_column_named_twice", query=lambda f: f.find_all([f.name(), f.name()]).select("name")),
         TestExpectation(name="a_query_that_selects_nothing", query=lambda f: f.find_all([])),
         TestExpectation(name="a_date_given_to_a_class_with_no_milestoning", query=lambda f: f.find_all("2024-01-02", [f.id_()])),
@@ -63,6 +86,7 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="concatenate_of_results_with_different_columns", query=lambda f: f.find_all([f.name()]).concatenate(f.find_all([f.id_()]))),
         # --- a vector: of the length of the column, of finite numbers; and the rows nearest to it ---
         TestExpectation(name="a_vector_of_the_wrong_length", query=lambda f: f.find_all([f.embedding().cosine_distance([1.0, 2.0])])),
+        TestExpectation(name="a_vector_with_no_numbers", query=lambda f: f.find_all([f.embedding().l2_distance([])])),
         TestExpectation(name="a_vector_with_a_number_that_is_not_a_number", query=lambda f: f.find_all([f.embedding().cosine_distance([1.0, 2.0, float("nan")])])),
         TestExpectation(name="a_vector_with_an_infinite_number", query=lambda f: f.find_all([f.embedding().cosine_distance([1.0, 2.0, float("inf")])])),
         TestExpectation(name="nearest_of_no_rows",
@@ -71,6 +95,8 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         # --- a view has no order and no limit, and a name that is a plain identifier ---
         TestExpectation(name="a_view_with_an_order", query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).to_view("v", "s")),
         TestExpectation(name="a_view_with_a_limit", query=lambda f: f.find_all([f.id_()]).limit(1).to_view("v", "s")),
+        TestExpectation(name="a_view_with_a_schema_that_is_not_an_identifier", query=lambda f: f.find_all([f.id_()]).to_view("v", "bad schema")),
+        TestExpectation(name="a_view_with_a_name_of_a_statement", query=lambda f: f.find_all([f.id_()]).to_view("v; DROP TABLE x", "s")),
         TestExpectation(name="a_view_with_a_name_that_is_not_an_identifier", query=lambda f: f.find_all([f.id_()]).to_view("1 bad", "s")),
     ],
 )
