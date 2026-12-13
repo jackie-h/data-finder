@@ -197,8 +197,8 @@ class Membership(_Operand, Generic[T]):
         if not values:
             raise ValueError("A list of values to test against must have at least one value")
         if any(v is None for v in values):
-            raise TypeError("is_in / is_not_in take values and not None: x IN (..., NULL) is never true and x NOT IN (..., NULL) is never true in SQL; "
-                            "use is_none() or is_not_none() for a missing value")
+            raise TypeError("A list of values to test against cannot contain a missing value, because a comparison with a missing value is never true: "
+                            "test for a missing value with a null check instead")
         constants = [self._to_constant(v) for v in values]
         return constants
 

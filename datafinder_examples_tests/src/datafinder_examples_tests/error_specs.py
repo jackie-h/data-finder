@@ -28,6 +28,8 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="a_constant_that_is_infinite_is_refused", query=lambda f: f.find_all([f.id_(), constant(float("-inf")).alias("x")])),
         TestExpectation(name="is_in_of_no_values", query=lambda f: f.find_all([f.id_()], f.id_().is_in([]))),
         TestExpectation(name="is_not_in_of_no_values", query=lambda f: f.find_all([f.id_()], f.id_().is_not_in([]))),
+        TestExpectation(name="is_in_with_a_missing_value", query=lambda f: f.find_all([f.id_()], f.id_().is_in([1, None]))),
+        TestExpectation(name="is_not_in_with_a_missing_value", query=lambda f: f.find_all([f.id_()], f.id_().is_not_in([None, 2]))),
         # --- a conditional: a condition, and branches of one type ---
         TestExpectation(name="when_of_a_column_that_is_not_a_condition", query=lambda f: f.find_all([when(f.id_()).then(1).otherwise(2)])),
         TestExpectation(name="when_with_branches_of_a_number_and_text", query=lambda f: f.find_all([when(f.id_() > 1).then(1).otherwise("a")])),

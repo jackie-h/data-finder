@@ -1148,9 +1148,9 @@ class TestConditionAsColumn:
         """``x NOT IN (1, NULL)`` is never true in SQL, so a list holds values and is refused a ``None``, whatever the type of the column
         (to match a missing value, use ``is_none`` and ``is_not_none``)."""
         for attribute in (StringAttribute("B", "b", "VARCHAR", _OWNER_T), IntegerAttribute("B", "b", "INT", _OWNER_T)):
-            with pytest.raises(TypeError, match="is_none"):
+            with pytest.raises(TypeError, match="cannot contain a missing value"):
                 attribute.is_in(["ab", None])  # pyright: ignore[reportArgumentType]
-            with pytest.raises(TypeError, match="is_none"):
+            with pytest.raises(TypeError, match="cannot contain a missing value"):
                 attribute.is_not_in([1, None])  # pyright: ignore[reportArgumentType]
 
     def test_next_to_a_plain_column(self):
