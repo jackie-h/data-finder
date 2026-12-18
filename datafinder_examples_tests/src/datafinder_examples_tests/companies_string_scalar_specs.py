@@ -276,6 +276,27 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_(), constant("it's").alias("quoted"), constant("'").alias("a_quote"), constant("it's")], f.id_() < 3).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # an alias names a column of the result and does not rename the column: the same attribute is also shown under its own name
+            name="an_alias_does_not_rename_the_column_shown_beside_it",
+            query=lambda f: f.find_all([f.id_().alias("key"), f.id_()], f.id_() < 3).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a column beside an arithmetic of aggregates is grouped by: Percent (9, 10) has 19 / 2, Underscore (11, 12) 23 / 2
+            name="a_column_beside_an_arithmetic_of_aggregates_is_grouped",
+            query=lambda f: f.find_all([f.category(), (f.id_().sum() / f.id_().count()).alias("mean")], f.id_().is_in([9, 10, 11, 12]))
+                             .order_by(f.category().ascending()),
+        ),
+        TestExpectation(
+            # the length of a text against the absolute value of a number column: 13 > 1, 9 > 2, 11 > 3, 11 > 8, and a missing name is not greater
+            name="the_length_of_a_text_is_compared_with_a_function_of_a_number_column",
+            query=lambda f: f.find_all([f.id_()], f.name().length() > f.id_().abs()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a quote in the value compared with the result of a function of the column
+            name="a_function_of_a_column_is_compared_with_a_value_with_a_quote",
+            query=lambda f: f.find_all([f.id_()], f.name().upper().eq("O'BRIEN LTD")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             # a concatenation on each side of another is one flat concatenation (see the SQL); a missing name or category (id 5 has neither) makes the whole missing
             name="a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is",
             query=lambda f: f.find_all([f.id_(), ((f.name() + "-") + (f.category() + "-")).alias("nested")], f.id_() > 1).order_by(f.id_().ascending()),
