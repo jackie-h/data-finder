@@ -1,0 +1,1 @@
+SELECT t1.name AS `Employee Name`, MIN(t0.logged_in_at) AS `first` FROM hr.login_events AS t0 LEFT OUTER JOIN hr.employees AS t1 ON (t1.id = t0.employee_id) GROUP BY t1.name HAVING MIN(t0.logged_in_at) < '2024-12-31 00:00:00' ORDER BY t1.name ASC

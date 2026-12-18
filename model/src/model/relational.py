@@ -1636,8 +1636,20 @@ class BooleanAggregateOperation(AggregateOperation, Equatable[bool]):
 class DateAggregateOperation(AggregateOperation, Orderable[datetime.date], Extremes['DateAggregateOperation']):
     """The earliest or latest date of a group."""
 
+    _value_kind = "date or datetime"
+
+    def _from_text(self, text: str) -> Any:
+        """Text compared with it is read as a date is."""
+        return parse_date(text)
+
 class DateTimeAggregateOperation(AggregateOperation, Orderable[datetime.datetime | datetime.date], Extremes['DateTimeAggregateOperation']):
     """The earliest or latest datetime of a group."""
+
+    _value_kind = "date or datetime"
+
+    def _from_text(self, text: str) -> Any:
+        """Text compared with it is read as a datetime is."""
+        return parse_datetime(text)
 
 class IntervalAggregateOperation(AggregateOperation, Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
     """The shortest or longest interval of a group."""
