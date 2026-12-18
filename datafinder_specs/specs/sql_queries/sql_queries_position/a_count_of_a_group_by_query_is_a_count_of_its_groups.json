@@ -1,0 +1,8 @@
+{
+  "name": "a_count_of_a_group_by_query_is_a_count_of_its_groups",
+  "finder": "PositionFinder",
+  "mapping": "sql_queries_mapping.md",
+  "query_text": "f.find_all([count_all().alias(\"n\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}},"name":"alias"},"args":["n"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "a_count_of_a_group_by_query_is_a_count_of_its_groups.csv"
+}

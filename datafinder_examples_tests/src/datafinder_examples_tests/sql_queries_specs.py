@@ -7,6 +7,7 @@ PostgreSQL, and a query over the class is a query over that SQL, written as a de
 
 import decimal
 
+from datafinder.expressions import count_all
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 SQL_QUERIES_MAPPING = "sql_queries_mapping.md"
@@ -19,6 +20,15 @@ SQL_QUERIES_FIRM_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_distinct_query_gives_each_firm_once",
             query=lambda f: f.find_all([f.id_(), f.legal_name()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the people are four rows and the query gives each firm once: a count is of what the query gives (3), not of the table
+            name="a_count_of_a_query_is_a_count_of_its_rows",
+            query=lambda f: f.find_all([count_all().alias("n")]),
+        ),
+        TestExpectation(
+            name="a_count_of_a_query_by_each_firm_is_one",
+            query=lambda f: f.find_all([f.legal_name(), count_all().alias("n")]).group_by(f.legal_name()).order_by(f.legal_name().ascending()),
         ),
         TestExpectation(
             name="a_join_from_a_query_back_to_the_table_it_reads",
@@ -35,6 +45,15 @@ SQL_QUERIES_POSITION_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_group_by_query_gives_the_sum_of_each_group",
             query=lambda f: f.find_all([f.gsn(), f.quantity()]).order_by(f.gsn().ascending()),
+        ),
+        TestExpectation(
+            # the trades are three rows of two goods (G1 twice): the query gives each once, so the count is 2, as COUNT(DISTINCT gsn)
+            name="a_count_of_a_group_by_query_is_a_count_of_its_groups",
+            query=lambda f: f.find_all([count_all().alias("n")]),
+        ),
+        TestExpectation(
+            name="a_count_of_a_group_by_query_with_a_filter_on_a_computed_column",
+            query=lambda f: f.find_all([count_all().alias("n")], f.quantity() > 5),
         ),
         TestExpectation(
             name="a_filter_on_a_column_the_query_computes",

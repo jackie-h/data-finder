@@ -1,0 +1,1 @@
+SELECT t0.firm_name AS "LegalName", COUNT(*) AS "n" FROM (SELECT DISTINCT t1.firm_id AS "firm_id", t1.firm_name AS "firm_name" FROM org.people AS t1) AS t0 GROUP BY t0.firm_name ORDER BY t0.firm_name ASC NULLS FIRST

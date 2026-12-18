@@ -1,0 +1,8 @@
+{
+  "name": "a_count_of_a_group_by_query_with_a_filter_on_a_computed_column",
+  "finder": "PositionFinder",
+  "mapping": "sql_queries_mapping.md",
+  "query_text": "f.find_all([count_all().alias(\"n\")], (f.quantity() > 5))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}},"name":"alias"},"args":["n"],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"quantity"},"args":[],"kwargs":{}},"right":5}],"kwargs":{}},
+  "result": "a_count_of_a_group_by_query_with_a_filter_on_a_computed_column.csv"
+}
