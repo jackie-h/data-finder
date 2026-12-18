@@ -544,7 +544,8 @@ class TestMultiHopJoins:
 class TestEmbeddedJoinElision:
     """A joined property with a pre-built join-less alternate (Attribute.embedded / ColumnWithJoin.embedded)
     is only used when *every* reference to that join node has one — otherwise the real join is kept
-    for all of them. See RelationalEmbeddedSetMapping / Join.embedded in model.relational_mapping."""
+    for all of them. See RelationalEmbeddedSetMapping / Join.embedded in model.relational_mapping. Which SQL is written for each is
+    specced in embedded_specs; what is left is a property of the Python API."""
 
     def _make_trades_with_account_join(self):
         trades = Table("trading.trades", [])
@@ -559,37 +560,6 @@ class TestEmbeddedJoinElision:
         )
         id_attr = IntegerAttribute("Account Id", "ID", "INT", _OWNER_REF_DATA_ACCOUNT_MASTER, node)
         return trades, node, name_attr, id_attr
-
-    def test_only_embedded_property_selected_elides_join(self):
-        trades, node, name_attr, id_attr = self._make_trades_with_account_join()
-        sql = to_sql(None, None, [name_attr], trades, NoOperation())
-        assert "JOIN" not in sql
-        assert "acct_name" in sql
-
-    def test_embedded_and_non_embedded_property_of_same_join_keeps_join(self):
-        trades, node, name_attr, id_attr = self._make_trades_with_account_join()
-        sql = to_sql(None, None, [name_attr, id_attr], trades, NoOperation())
-        assert "JOIN" in sql
-        assert "ACCT_NAME" in sql
-        assert "ID" in sql
-
-    def test_non_embedded_filter_on_same_join_keeps_join_even_if_only_embedded_property_displayed(self):
-        from model.relational import ColumnWithJoin, ComparisonOperation, ComparisonOperator, IntegerConstantOperation
-
-        trades, node, name_attr, id_attr = self._make_trades_with_account_join()
-        kwargs_filter = ComparisonOperation(
-            ColumnWithJoin(Column("ID", "INT", _OWNER_REF_DATA_ACCOUNT_MASTER), node),
-            ComparisonOperator.EQUAL, IntegerConstantOperation(5),
-        )
-        sql = to_sql(None, None, [name_attr], trades, kwargs_filter)
-        assert "JOIN" in sql
-
-    def test_order_by_only_embedded_property_elides_join(self):
-        trades, node, name_attr, id_attr = self._make_trades_with_account_join()
-        sym_attr = StringAttribute("Symbol", "sym", "VARCHAR", _OWNER_TRADING_TRADES, None)
-        sql = to_sql(None, None, [sym_attr], trades, NoOperation(), order_by=[name_attr.ascending()])
-        assert "JOIN" not in sql
-        assert "ORDER BY" in sql and "acct_name" in sql
 
     def test_a_sort_cannot_be_aliased(self):
         attr = IntegerAttribute("Id", "id", "INT", _OWNER_T)
