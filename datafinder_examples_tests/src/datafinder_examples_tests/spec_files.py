@@ -213,7 +213,8 @@ def checks(expectation: TestExpectation) -> Checks:
         columns, _, rows = typed_csv.read((folder / document["result"]).read_text(encoding="utf-8"))
         _CHECKS[key] = Checks(columns, np.asarray(rows, dtype=object), sql_files={b: sql_folder(b, suite, group) / f"{expectation.name}.sql" for b in ENGINES if b not in skip},
                               sql_contains=document.get("sql_contains", {}), sql_not_contains=document.get("sql_not_contains", {}),
-                              skip=skip, approximate=document.get("approximate", False))
+                              skip=skip, approximate=document.get("approximate", False),
+                              order_by=document.get("order_by"), comments=document.get("comments", False))
     return _CHECKS[key]
 
 

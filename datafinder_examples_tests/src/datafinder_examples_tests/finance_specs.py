@@ -929,52 +929,52 @@ TRADE_VIEW_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="view_of_root_columns_adds_the_validity_columns",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.price()])
-            .to_view("trade_prices", "reporting").result().order_by("symbol"),
+            .to_view("trade_prices", "reporting"),
         ),
         # the description of each property that is a column of the view becomes the COMMENT of that column, after the view is created
         TestExpectation(
             name="a_view_comments_its_columns_with_the_descriptions_of_their_properties",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.price(), (f.price() * 2).alias("double_price", "The price after the 2x markup")])
-            .to_view("trade_prices_commented", "reporting").result().comments().order_by("symbol"),
+            .to_view("trade_prices_commented", "reporting"),
         ),
         # the description given to an alias is the comment of its column, and replaces the description of the property it reads
         TestExpectation(
             name="the_description_of_an_alias_replaces_that_of_its_property",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.price().alias("execution_price", "The price the trade was executed at, before fees")])
-            .to_view("trade_prices_described", "reporting").result().comments().order_by("symbol"),
+            .to_view("trade_prices_described", "reporting"),
         ),
         TestExpectation(
             name="each_trade_sees_the_account_applicable_when_it_was_recorded",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.account().name()])
-            .to_view("trade_account", "reporting").result().order_by("symbol"),
+            .to_view("trade_account", "reporting"),
         ),
         TestExpectation(
             name="an_ancestor_nothing_projects_is_pinned_too",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.account().branch().city()])
-            .to_view("trade_branch", "reporting").result().order_by("symbol"),
+            .to_view("trade_branch", "reporting"),
         ),
         TestExpectation(
             name="filter_on_a_root_column",
             query=lambda f: f.find_all(None, None, [f.account().name()], f.symbol().eq("GOOG"))
-            .to_view("goog_account", "reporting").result(),
+            .to_view("goog_account", "reporting"),
         ),
         TestExpectation(
             name="filter_on_a_joined_column",
             query=lambda f: f.find_all(None, None, [f.symbol()], f.account().name().is_not_none())
-            .to_view("trades_with_account", "reporting").result().order_by("symbol"),
+            .to_view("trades_with_account", "reporting"),
         ),
         TestExpectation(
             # a window function keeps every row, so there is no grouping by the validity columns
             name="a_view_with_a_window_function_keeps_every_row",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.symbol().rank(method="first", order_by=[f.symbol().ascending()]).alias("n")])
-            .to_view("numbered", "reporting").result().order_by("symbol"),
+            .to_view("numbered", "reporting"),
         ),
         # Aggregates and group_by come from the same builder. A grouped view also groups by the validity columns,
         # so AAPL and GOOG, which are valid over different periods, are separate groups.
         TestExpectation(
             name="grouped_view_groups_by_the_validity_columns_too",
             query=lambda f: f.find_all(None, None, [f.account().name(), f.price().sum()])
-            .group_by(f.account().name()).to_view("account_totals", "reporting").result().order_by("sum_price"),
+            .group_by(f.account().name()).to_view("account_totals", "reporting"),
         ),
     ],
 )

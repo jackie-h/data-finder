@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
-from datafinder import BooleanAttribute, DoubleAttribute, IntegerAttribute, QueryRunnerBase, StringAttribute, ViewResult
+from datafinder import BooleanAttribute, DoubleAttribute, IntegerAttribute, QueryRunnerBase, StringAttribute
 from datafinder.typed_attributes import BooleanAttribute, DoubleAttribute, IntegerAttribute, StringAttribute
 from datafinder_duckdb.duckdb_engine import DuckDbConnect
 from datafinder_examples_tests.spec import TestExpectation
@@ -180,12 +180,12 @@ class TestDuckDbSelectView:
         DuckDbConnect.create_or_modify(view)
         assert len(DuckDbConnect.select_view(view).to_pandas()) == 2
 
-    def test_a_view_result_works_in_the_existing_test_expectation(self, view):
+    def test_a_view_works_in_the_existing_test_expectation(self, view):
         QueryRunnerBase.clear()
         QueryRunnerBase.register(DuckDbConnect)
         TestExpectation(
             name="each_trade_sees_the_account_applicable_at_its_time",
-            query=lambda _: ViewResult(view),
+            query=lambda _: view,
             expected_columns=["symbol", "account_name", "in_z", "out_z"],
             expected_result=np.array([
                 ["AAPL", "Acme Old", datetime.datetime(2020, 6, 1), datetime.datetime(9999, 12, 31)],

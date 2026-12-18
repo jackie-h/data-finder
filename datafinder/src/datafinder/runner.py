@@ -566,7 +566,7 @@ class FinderResult(DataFrame):
         A view has no dates, so ``find_all`` must have been called with ``None`` for the business date and
         processing time. The view exposes the root table's milestoning columns instead, and every joined
         milestoned table is pinned to the version that applied when the root row was recorded. A view also
-        has no ORDER BY or row limit; to order the rows you read back use ``ViewDefinition.result().order_by()``.
+        has no ORDER BY or row limit; to order the rows you read back give ``select_view`` the columns to order by.
         Each column is named after its display name in snake_case, e.g. "Account Name" becomes ``account_name``.
         """
         q, a = self._query, self._as_of
@@ -613,69 +613,11 @@ class FinderResult(DataFrame):
 
 
 class ViewDefinition(View):
-    """A relational View that can render itself as DDL and be read back through a ViewResult."""
+    """A relational View that can render itself as DDL. A runner creates it (``create_or_modify``) and reads its rows (``select_view``)."""
 
     def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
         """``CREATE OR REPLACE VIEW`` DDL, in generic SQL or transpiled to ``dialect`` (a sqlglot dialect by name, or an engine's ``DatabricksDialect``)."""
         return view_sql_to_string(self, dialect)
-
-    def result(self) -> 'ViewResult':
-        """The view's rows, read by creating it on the registered runner's backend."""
-        return ViewResult(self)
-
-
-class ViewResult(DataFrame):
-    """The rows of a view.
-
-    ``to_sql()`` is the view's CREATE VIEW DDL. ``to_pandas()`` and ``to_numpy()`` have the registered runner
-    create the view, then select all of its rows. Like FinderResult, nothing runs until
-    one of them is asked for.
-
-    A view has no ORDER BY, so its rows come back in no particular order; ``order_by`` orders the read-back
-    (not the view) by output column name.
-    """
-
-    def __init__(self, view: View):
-        self._view = view
-        self._order_by: list[str] = []
-        self._timeout_ms: int = _DEFAULT_TIMEOUT_MS
-        self._comments = False
-
-    def comments(self, include: bool = True) -> 'ViewResult':
-        """Also comment each column of the view that has a description (the documentation of its property in the model), with ``COMMENT`` statements run
-        after the view is created. A column that is computed has none."""
-        self._comments = include
-        return self
-
-    def order_by(self, *columns: str) -> 'ViewResult':
-        unknown = [c for c in columns if c not in self._view.column_names()]
-        if unknown:
-            raise ValueError(f"Unknown view columns {unknown} — valid columns are: {self._view.column_names()}")
-        self._order_by = list(columns)
-        return self
-
-    def timeout(self, milliseconds: int) -> 'ViewResult':
-        self._timeout_ms = milliseconds
-        return self
-
-    def _execute(self) -> DataFrame:
-        runner = QueryRunnerBase.get_runner()
-        runner.create_or_modify(self._view, self._comments)
-        return runner.select_view(self._view, self._order_by, self._timeout_ms)
-
-    def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
-        return view_sql_to_string(self._view, dialect)
-
-    def runner_sql(self) -> str:
-        """The statements the registered runner runs to create the view, one to a line, as that backend spells them: the schema, and the CREATE of the view
-        with its SELECT."""
-        return "\n".join(QueryRunnerBase.get_runner().ddl(self._view, self._comments))
-
-    def to_pandas(self):
-        return self._execute().to_pandas()
-
-    def to_numpy(self):
-        return self._execute().to_numpy()
 
 
 def _check_columns(columns: Sequence[Attribute]) -> None:
@@ -772,9 +714,18 @@ class QueryRunnerBase(metaclass=RegistryBase):
         and not an alteration: what the view held is dropped."""
         cls.execute_ddl(cls.ddl(view, comments))
 
+    @classmethod
+    def select_view(cls, view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
+        """Return all rows of a view that already exists, ordered by the named view columns. A view has no ORDER BY, so its rows come back in no
+        particular order unless it is asked for here. Nothing is created: the view must be there (``create_or_modify``)."""
+        unknown = [column for column in order_by or [] if column not in view.column_names()]
+        if unknown:
+            raise ValueError(f"Unknown view columns {unknown} — valid columns are: {view.column_names()}")
+        return cls.read_view(view, order_by, timeout_ms)
+
     @staticmethod
-    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
-        """Return all rows of a view that already exists, ordered by the named view columns."""
+    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
+        """What a backend does to read the rows of a view (``select_view`` has checked the columns)."""
         raise NotImplementedError()
 
     @staticmethod

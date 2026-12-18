@@ -12,6 +12,9 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
+from datafinder import QueryRunnerBase
+from model.view import View
+
 
 def _normalize_missing(values: np.ndarray) -> np.ndarray:
     """Normalize any missing-value marker (None, NaN, pd.NA, NaT, ...) to None.
@@ -40,12 +43,25 @@ def _assert_rows_close(actual: np.ndarray, expected: np.ndarray, name: str) -> N
             assert a == e, f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
 
 
-def _sql_of(result: Any) -> str:
-    """The SQL the registered runner sends for the result (that backend's spelling of it), or the generic SQL when the runner has no spelling of its own."""
+def _sql_of(result: Any, comments: bool = False) -> str:
+    """The SQL the registered runner sends for the result (that backend's spelling of it), or the generic SQL when the runner has no spelling of its own.
+    For a view it is each statement the runner runs to create it, one to a line."""
+    if isinstance(result, View):
+        return "\n".join(QueryRunnerBase.get_runner().ddl(result, comments))
     try:
         return result.runner_sql()
     except (NotImplementedError, AttributeError):
         return result.to_sql()
+
+
+def _rows_of(result: Any, checks: "Checks") -> Any:
+    """The rows of the result. A view is created on the registered runner (replacing the view of that name) and then read, ordered as the spec says: a
+    query reads nothing it has not made, and a view is made by the runner, and not by reading it."""
+    if isinstance(result, View):
+        runner = QueryRunnerBase.get_runner()
+        runner.create_or_modify(result, checks.comments)
+        return runner.select_view(result, checks.order_by)
+    return result
 
 
 # The kinds of error a spec can expect, by what went wrong and not by the name of a class (each language maps them to its own errors): a value of the wrong
@@ -71,6 +87,9 @@ class Checks:
     approximate: bool = False
     # The error the query must raise, instead of rows: ``{"kind": "type" | "value" | "unsupported", "message": "its message"}``. Then columns and rows are empty.
     error: dict[str, str] | None = None
+    # For a query that is a view: the columns its rows are read back in the order of (a view has no order), and whether its columns are commented.
+    order_by: list[str] | None = None
+    comments: bool = False
 
 
 @dataclass
@@ -96,13 +115,20 @@ class TestExpectation:
     approximate: bool = False
     # The type of each column, in the names of the model, when the values the spec expects do not say it (a column with no value).
     expected_types: list[str] | None = None
+    # For a query that is a view, as in Checks, when the spec is not written as files.
+    order_by: list[str] | None = None
+    comments: bool = False
 
     def checks(self) -> Checks:
         if self.expected_columns is None or self.expected_result is None:
             from datafinder_examples_tests import spec_files
             return spec_files.checks(self)
         return Checks(self.expected_columns, self.expected_result, sql_contains=self.expected_sql, sql_not_contains=self.unexpected_sql,
-                      skip=self.skip_backends, approximate=self.approximate)
+                      skip=self.skip_backends, approximate=self.approximate, order_by=self.order_by, comments=self.comments)
+
+    def runner_sql(self, finder: Any) -> str:
+        """The SQL the registered runner sends for the query, in its spelling: for a view, each statement that creates it, one to a line."""
+        return _sql_of(self.query(finder), self.checks().comments)
 
     def run(self, finder: Any, backend: str | None = None) -> None:
         checks = self.checks()
@@ -113,7 +139,7 @@ class TestExpectation:
             return
         result = self.query(finder)
         if backend and (backend in checks.sql_files or backend in checks.sql_contains or backend in checks.sql_not_contains):
-            actual_sql = _sql_of(result)
+            actual_sql = _sql_of(result, checks.comments)
             if backend in checks.sql_files:
                 self._assert_sql(checks.sql_files[backend], actual_sql)
             if backend in checks.sql_contains:
@@ -130,7 +156,7 @@ class TestExpectation:
                     f"Unwanted fragment: {fragment}\n"
                     f"Actual SQL: {actual_sql}"
                 )
-        df = result.to_pandas()
+        df = _rows_of(result, checks).to_pandas()
         assert list(df.columns) == checks.columns, (
             f"[{self.name}] Column mismatch.\n"
             f"Expected: {checks.columns}\n"
@@ -149,7 +175,7 @@ class TestExpectation:
         """The query raises the error of the kind the spec says, whose message is the one it gives, whole: whether the query is refused as it is made, or as it is run."""
         kind = ERROR_KINDS[error["kind"]]
         with pytest.raises(kind) as raised:
-            self.query(finder).to_pandas()
+            _rows_of(self.query(finder), self.checks()).to_pandas()
         assert str(raised.value) == error["message"], (
             f"[{self.name}] The error has another message.\nExpected: {error['message']}\nActual: {type(raised.value).__name__}: {raised.value}"
         )

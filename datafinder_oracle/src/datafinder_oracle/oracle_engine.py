@@ -286,7 +286,7 @@ class OracleConnect(QueryRunnerBase):
                 cursor.execute(statement)
 
     @staticmethod
-    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
         connect = _CONNECT
         if connect is None:
             raise RuntimeError("OracleConnect.configure(connect) must be called before use")

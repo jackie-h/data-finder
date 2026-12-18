@@ -153,7 +153,7 @@ class SparkConnect(QueryRunnerBase):
             session.sql(statement)
 
     @staticmethod
-    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
         session = SparkConnect._session
         if session is None:
             raise RuntimeError("SparkConnect.configure(session) must be called before use")
