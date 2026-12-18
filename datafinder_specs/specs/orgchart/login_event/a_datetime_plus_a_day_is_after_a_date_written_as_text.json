@@ -1,0 +1,8 @@
+{
+  "name": "a_datetime_plus_a_day_is_after_a_date_written_as_text",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], (f.logged_in_at().add_days(1) > \"2025-01-01\")).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"name":"add_days"},"args":[1],"kwargs":{}},"right":"2025-01-01"}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_datetime_plus_a_day_is_after_a_date_written_as_text.csv"
+}

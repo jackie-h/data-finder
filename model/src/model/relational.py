@@ -6,6 +6,8 @@ import math
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Callable, Generic, Iterable, Iterator, Sequence, TypeVar, overload
 
+from model.iso_dates import parse_date, parse_datetime
+
 if TYPE_CHECKING:
     from model.milestoning import AsOf, MilestoningColumns
 
@@ -843,6 +845,10 @@ class DateFunctions(_CalendarFunctions):
         trade_date.diff_days(other)   # (other - d).days
     """
 
+    def _from_text(self, text: str) -> Any:
+        """A date written as text, ``YYYY-MM-DD``, is the date."""
+        return parse_date(text)
+
     if TYPE_CHECKING:  # provided by the class this is mixed into; declared here only, so it does not hide the real one
         def _function_input(self) -> Any: ...
         def _function_label(self) -> str: ...
@@ -972,6 +978,10 @@ class DateTimeFunctions(_Operand, _CalendarFunctions):
         ts.diff_seconds(other)
     """
 
+    def _from_text(self, text: str) -> Any:
+        """A datetime written as text, ``YYYY-MM-DD HH:MM:SS``, is the datetime, and a date, ``YYYY-MM-DD``, is the datetime at midnight."""
+        return parse_datetime(text)
+
     if TYPE_CHECKING:  # provided by the class this is mixed into; declared here only, so it does not hide the real one
         def _function_input(self) -> Any: ...
         def _function_label(self) -> str: ...
@@ -1035,67 +1045,67 @@ class DateTimeFunctions(_Operand, _CalendarFunctions):
 
     def add_days(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` days. Equivalent to ``dt + timedelta(days=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, True, 'Add Days ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, True, 'Add Days ' + self._function_label(), holds_time=True)
 
     def add_months(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` calendar months."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, True, 'Add Months ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, True, 'Add Months ' + self._function_label(), holds_time=True)
 
     def add_years(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` calendar years."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, True, 'Add Years ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, True, 'Add Years ' + self._function_label(), holds_time=True)
 
     def add_hours(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` hours. Equivalent to ``dt + timedelta(hours=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, True, 'Add Hours ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, True, 'Add Hours ' + self._function_label(), holds_time=True)
 
     def add_minutes(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` minutes. Equivalent to ``dt + timedelta(minutes=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, True, 'Add Minutes ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, True, 'Add Minutes ' + self._function_label(), holds_time=True)
 
     def add_seconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` seconds. Equivalent to ``dt + timedelta(seconds=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, True, 'Add Seconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, True, 'Add Seconds ' + self._function_label(), holds_time=True)
 
     def add_weeks(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` weeks. Equivalent to ``dt + timedelta(weeks=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, True, 'Add Weeks ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, True, 'Add Weeks ' + self._function_label(), holds_time=True)
 
     def add_microseconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` microseconds. Equivalent to ``dt + timedelta(microseconds=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, True, 'Add Microseconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, True, 'Add Microseconds ' + self._function_label(), holds_time=True)
 
     def subtract_weeks(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` weeks."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, False, 'Subtract Weeks ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, False, 'Subtract Weeks ' + self._function_label(), holds_time=True)
 
     def subtract_microseconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` microseconds."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, False, 'Subtract Microseconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, False, 'Subtract Microseconds ' + self._function_label(), holds_time=True)
 
     def subtract_days(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` days. Equivalent to ``dt - timedelta(days=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, False, 'Subtract Days ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, False, 'Subtract Days ' + self._function_label(), holds_time=True)
 
     def subtract_months(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` calendar months."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, False, 'Subtract Months ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, False, 'Subtract Months ' + self._function_label(), holds_time=True)
 
     def subtract_years(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` calendar years."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, False, 'Subtract Years ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, False, 'Subtract Years ' + self._function_label(), holds_time=True)
 
     def subtract_hours(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` hours. Equivalent to ``dt - timedelta(hours=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, False, 'Subtract Hours ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, False, 'Subtract Hours ' + self._function_label(), holds_time=True)
 
     def subtract_minutes(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` minutes. Equivalent to ``dt - timedelta(minutes=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, False, 'Subtract Minutes ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, False, 'Subtract Minutes ' + self._function_label(), holds_time=True)
 
     def subtract_seconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` seconds. Equivalent to ``dt - timedelta(seconds=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, False, 'Subtract Seconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, False, 'Subtract Seconds ' + self._function_label(), holds_time=True)
 
     def __add__(self, td: datetime.timedelta):
         """Add a ``timedelta``. Equivalent to ``dt + td``.
@@ -1626,10 +1636,8 @@ class BooleanAggregateOperation(AggregateOperation, Equatable[bool]):
 class DateAggregateOperation(AggregateOperation, Orderable[datetime.date], Extremes['DateAggregateOperation']):
     """The earliest or latest date of a group."""
 
-
 class DateTimeAggregateOperation(AggregateOperation, Orderable[datetime.datetime | datetime.date], Extremes['DateTimeAggregateOperation']):
     """The earliest or latest datetime of a group."""
-
 
 class IntervalAggregateOperation(AggregateOperation, Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
     """The shortest or longest interval of a group."""
@@ -1758,6 +1766,11 @@ class DateExtractOperation(UnaryOperation, Sortable, Orderable[int]):
 class DateTruncOperation(UnaryOperation, Sortable, Orderable[datetime.date]):
     """The first day of the week, month, quarter or year that the date falls in, as a date."""
 
+    _value_kind = "date or datetime"
+
+    def _from_text(self, text: str) -> Any:
+        return parse_date(text)
+
     def __init__(self, element: RelationalOperationElement, part: DatePart, display_name: str | None = None):
         super().__init__(element)
         self.part = part
@@ -1777,13 +1790,20 @@ class DateArithmeticOperation(UnaryOperation, Sortable, Orderable[T]):
     """A date or datetime moved by an amount of time. It is a ``T``, the type it is moved from: a date stays a date, a
     datetime a datetime."""
 
+    _value_kind = "date or datetime"
+
     def __init__(self, element: RelationalOperationElement, n: int, unit: DatePart,
-                 is_add: bool = True, display_name: str | None = None):
+                 is_add: bool = True, display_name: str | None = None, holds_time: bool = False):
         super().__init__(element)
+        self.holds_time = holds_time
         self.n = n
         self.unit = unit
         self.is_add = is_add
         self.display_name = display_name
+
+    def _from_text(self, text: str) -> Any:
+        """Text compared with a date moved by an amount is a date if it was moved from a date, and a datetime if from a datetime."""
+        return parse_datetime(text) if self.holds_time else parse_date(text)
 
 
 class DateDiffOperation(UnaryOperation, Sortable, Orderable[int]):
