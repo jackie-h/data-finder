@@ -60,10 +60,14 @@ def view_sql_to_string(view: View, dialect: 'str | type[Dialect] | None' = None)
 
 
 def view_column_comments(view: View) -> list[tuple[str, str]]:
-    """The ``(view column, description)`` of each column of the view that is a plain column with a description: the text of its ``COMMENT``. A computed column
-    (an aggregate, an expression) and the milestoning columns the view adds have none."""
+    """The ``(view column, description)`` of each column of the view that has one, the text of its ``COMMENT``: the description its alias was given, else
+    that of the plain column it is. A computed column (an aggregate, an expression) has one only when it was described, and the milestoning columns the
+    view adds have none."""
     comments = []
     for alias in view.projection:
+        if alias.description and alias.description.strip():
+            comments.append((alias.name, alias.description))
+            continue
         element = _AsColumns().element(alias.element)
         column = element.column if isinstance(element, ColumnWithJoin) else element
         if isinstance(column, Column) and column.description and column.description.strip():
