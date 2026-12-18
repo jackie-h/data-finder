@@ -27,7 +27,7 @@ def _embedded_for_{{to_python_name(rpm.property)}}(incoming: dict | None, parent
     on this table, merged with any deeper embedding forwarded by the caller."""
     result: dict = {}
 {% for dotted, leaf_prop, col in flatten_embedded(rpm.target) %}
-    result['{{dotted}}'] = {{leaf_prop.type.name}}Attribute(relation_name.title() + ' {{display_name(leaf_prop)}}', '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ embedded_optional(rpm.target)[dotted] }})
+    result['{{dotted}}'] = {{leaf_prop.type.name}}Attribute(relation_name.title() + ' {{display_name(leaf_prop)}}', '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ embedded_optional(rpm.target)[dotted] }}, description={{ description_code(leaf_prop) }})
 {% endfor %}
     if incoming:
         result.update({k[len('{{rpm.property.id}}.'):]: v for k, v in incoming.items() if k.startswith('{{rpm.property.id}}.')})
@@ -43,7 +43,7 @@ class {{ec.name}}:
     def __init__(self, parent=None, prefix: str = ''):
         self.__parent = parent
 {% for prop, col in ec.columns %}
-        self.__{{to_python_name(prop)}} = {{prop.type.name}}Attribute(f'{prefix} {{ec.label}} {{display_name(prop)}}'.strip(), '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ ec.optional or prop.multiplicity.lower == 0 }})
+        self.__{{to_python_name(prop)}} = {{prop.type.name}}Attribute(f'{prefix} {{ec.label}} {{display_name(prop)}}'.strip(), '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ ec.optional or prop.multiplicity.lower == 0 }}, description={{ description_code(prop) }})
 {% endfor %}
 {% for prop, child in ec.children %}
         self.__{{to_python_name(prop)}} = {{child}}(parent, prefix)
@@ -133,7 +133,7 @@ class {{rcm.clazz.name}}RelatedFinder({{rcm.clazz.name}}RelatedFinderBase, Relat
             condition_reverse=condition_reverse, **kwargs)
 {% for rpm in rcm.property_mappings %}
 {% if is_primitive(rpm.property) %}
-        self.__{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute(display_prefix(relation_name, parent_join) + ' {{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, self.__node, embedded=(embedded or {}).get('{{rpm.property.id}}'), nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }})
+        self.__{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute(display_prefix(relation_name, parent_join) + ' {{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, self.__node, embedded=(embedded or {}).get('{{rpm.property.id}}'), nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }}, description={{ description_code(rpm.property) }})
 {% endif %}
 {% endfor %}
 {% for rpm in rcm.property_mappings %}
@@ -242,7 +242,7 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
 
 {% for rpm in rcm.property_mappings %}
 {% if is_primitive(rpm.property) %}
-    __{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute('{{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }})
+    __{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute('{{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }}, description={{ description_code(rpm.property) }})
 {% endif %}
 {% endfor %}
 {% for rpm in rcm.property_mappings %}

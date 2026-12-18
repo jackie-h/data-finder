@@ -2053,7 +2053,7 @@ class Column(RelationalOperationElement):
     owner: 'Relation | None'
 
     def __init__(self, name: str, _type: str, owner: 'Relation | None' = None, primary_key: bool = False,
-                 nullable: bool = True):
+                 nullable: bool = True, description: str | None = None):
         self.table = None
         super().__init__()
         self.name = name
@@ -2063,6 +2063,7 @@ class Column(RelationalOperationElement):
         self.owner = owner
         self.primary_key = primary_key
         self.nullable = nullable and not primary_key  # a primary key is never null
+        self.description = description  # what the column is documented as, for the COMMENT of a view's column
 
     @property
     def owner_relation(self) -> 'Relation':

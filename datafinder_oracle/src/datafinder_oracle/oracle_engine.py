@@ -4,7 +4,7 @@ from typing import Any, Callable, Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from model.relational import Condition
-from datafinder.sql_generator import view_select_to_string
+from datafinder.sql_generator import sql_literal, view_column_comments, view_select_to_string
 from model.view import View
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from model.relational import Relation
@@ -266,20 +266,24 @@ class OracleConnect(QueryRunnerBase):
         return _run(connect, query, timeout_ms, types)
 
     @staticmethod
-    def view_ddl(view: View) -> list[str]:
+    def view_ddl(view: View, comments: bool = False) -> list[str]:
         schema = _quoted(view.schema)
         # the schema is a user, made when it is missing (ORA-01920: it is there) and allowed to read the tables of the others
-        return [f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {schema} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""",
+        name = f"{schema}.{_quoted(view.name)}"
+        statements = [f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {schema} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""",
                 f"GRANT SELECT ANY TABLE TO {schema}",
-                f"CREATE OR REPLACE VIEW {schema}.{_quoted(view.name)} AS {OracleConnect.view_sql(view)}"]
+                f"CREATE OR REPLACE VIEW {name} AS {OracleConnect.view_sql(view)}"]
+        if comments:
+            statements += [f"COMMENT ON COLUMN {name}.{_quoted(column)} IS {sql_literal(text)}" for column, text in view_column_comments(view)]
+        return statements
 
     @staticmethod
-    def create_view(view: View) -> None:
+    def create_view(view: View, comments: bool = False) -> None:
         """Create the view, replacing any of that name. Its schema is a user, made when it is missing, and allowed to read the tables of the others."""
         connect = _CONNECT
         if connect is None:
             raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        statements = OracleConnect.view_ddl(view)
+        statements = OracleConnect.view_ddl(view, comments)
         connection = connect()
         with connection.cursor() as cursor:
             for statement in statements:

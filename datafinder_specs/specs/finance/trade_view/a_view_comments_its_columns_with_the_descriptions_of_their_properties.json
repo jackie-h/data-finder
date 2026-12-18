@@ -1,0 +1,12 @@
+{
+  "name": "a_view_comments_its_columns_with_the_descriptions_of_their_properties",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, None, [f.symbol(), f.price(), (f.price() * 2).alias(\"double_price\")]).to_view(\"trade_prices_commented\", \"reporting\").result().comments().order_by(\"symbol\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"*","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},"right":2},"name":"alias"},"args":["double_price"],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["trade_prices_commented","reporting"],"kwargs":{}},"name":"result"},"args":[],"kwargs":{}},"name":"comments"},"args":[],"kwargs":{}},"name":"order_by"},"args":["symbol"],"kwargs":{}},
+  "result": "a_view_comments_its_columns_with_the_descriptions_of_their_properties.csv",
+  "skip": {
+    "graphql": "Views are not supported by the GraphQL backend",
+    "spark": "The Spark engine does not create views"
+  }
+}

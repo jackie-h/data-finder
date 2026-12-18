@@ -15,7 +15,7 @@ class Attribute(RelationalOperationElement, Aliasable):
     __embedded: Any
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a typed attribute for a named column.
 
         ``embedded``, when set, is a fully-built alternate Attribute pointing at a flat column
@@ -27,10 +27,12 @@ class Attribute(RelationalOperationElement, Aliasable):
         something different: ``is_not_in`` matches NULL rows when the column is nullable, even for a required property,
         and an ordering or pattern comparison is guarded with IS NOT NULL when the property is optional, even over a
         column that is NOT NULL.
+
+        ``description`` is what the property is documented as, kept on the column so a view that includes it can comment its column.
         """
         super().__init__()
         self.__display_name = display_name
-        self.__column = Column(column_name, column_db_type, owner, nullable=nullable)
+        self.__column = Column(column_name, column_db_type, owner, nullable=nullable, description=description)
         self.__owner = owner
         self.__parent = parent
         self.__embedded = embedded
