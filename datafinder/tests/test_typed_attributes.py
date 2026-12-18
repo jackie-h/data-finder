@@ -16,7 +16,6 @@ from datafinder import (
     StringAttribute,
     to_sql,
 )
-from datafinder.pgvector_dialect import PgVector
 from datafinder.runner import FinderResult
 from datafinder.typed_attributes import (
     BooleanAttribute,
@@ -678,13 +677,12 @@ def test_a_vector_of_a_column_of_unknown_length_is_not_checked():
     assert _embedding("VECTOR").cosine_distance([1, 2]) is not None
 
 
-def test_the_generated_sql_is_pgvectors_and_postgres_writes_it_as_it_is():
-    """The SQL we generate is Postgres with pgvector: ``COSINE_DISTANCE``, ``L2_DISTANCE`` and ``INNER_PRODUCT`` of the column and a ``VECTOR(n)``."""
+def test_the_generated_sql_has_the_vector_functions_of_pgvector():
+    """The SQL we generate is Postgres with pgvector: ``COSINE_DISTANCE``, ``L2_DISTANCE`` and ``INNER_PRODUCT`` of the column and a ``VECTOR(n)``. It is
+    written for PostgreSQL as it is in ``datafinder_postgres/tests/test_postgres_dialect.py``."""
     query = to_sql(None, None, [_embedding().cosine_distance([1, 0.5, 0]), _embedding().l2_distance([1, 0.5, 0]), _embedding().inner_product([1, 0.5, 0])],
                    _OWNER, NoOperation(), None, None, None)
     vector = "CAST(ARRAY[1.0, 0.5, 0.0] AS VECTOR(3))"
     assert f"COSINE_DISTANCE(t0.embedding, {vector})" in query and f"L2_DISTANCE(t0.embedding, {vector})" in query \
         and f"INNER_PRODUCT(t0.embedding, {vector})" in query
-    postgres = sql_for_dialect(query, PgVector)
-    assert f"L2_DISTANCE(t0.embedding, {vector})" in postgres and f"INNER_PRODUCT(t0.embedding, {vector})" in postgres
-    assert "EUCLIDEAN_DISTANCE" not in postgres and "DOT_PRODUCT" not in postgres  # not sqlglot's own names for them
+

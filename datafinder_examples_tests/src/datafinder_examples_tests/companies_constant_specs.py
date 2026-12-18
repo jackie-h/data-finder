@@ -68,6 +68,14 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
         TestExpectation(name="a_whole_number_written_as_a_double_constant", query=lambda f: f.find_all([constant(5.0)], _THE_FIRST(f))),
         TestExpectation(name="a_bare_integer_constant", query=lambda f: f.find_all([constant(5)], _THE_FIRST(f))),
         # a fraction of a second is written as the seconds and its fraction: five microseconds, and a second and a half taken away
+        # a length of time that is itself negative (-1.5 seconds) is added, and taken away: the sign is before the seconds, and the fraction has six digits
+        TestExpectation(
+            name="a_negative_interval_added_to_and_taken_from_a_datetime_constant",
+            query=lambda f: f.find_all([
+                (constant(_DT) + datetime.timedelta(microseconds=-1500000)).alias("plus"),
+                (constant(_DT) - datetime.timedelta(microseconds=-1500000)).alias("minus"),
+            ], _THE_FIRST(f)),
+        ),
         TestExpectation(
             name="a_few_microseconds_added_to_and_taken_from_a_datetime_constant",
             query=lambda f: f.find_all([
