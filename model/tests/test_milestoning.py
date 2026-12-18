@@ -1,4 +1,4 @@
-"""The dates a query reads its rows as of, and what they add to what was asked of them."""
+"""Tests of milestoning.py."""
 import dataclasses
 import datetime
 
@@ -6,6 +6,10 @@ import pytest
 
 from model.milestoning import AsOf
 from model.relational import ComparisonOperation, ComparisonOperator, IntegerConstantOperation, NoOperation, QuerySpecification, Table
+
+
+# --- from test_as_of.py
+# The dates a query reads its rows as of, and what they add to what was asked of them.
 
 _TABLE = Table("accounts", [("ID", "INT")])
 

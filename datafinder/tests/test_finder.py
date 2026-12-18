@@ -1,7 +1,11 @@
-"""Display names chain along the join path from the root, so a column's name says how it was reached."""
+"""Tests of finder.py."""
 from datafinder.finder import display_prefix
-from model.relational import Column, JoinOperation, JoinTreeNodeOperation, Table, JoinKind
-from model.relational import Table as _OwnerTable
+from model.relational import Column, JoinKind, JoinOperation, JoinTreeNodeOperation, Table, Table as _OwnerTable
+
+
+# --- from test_display_prefix.py
+# Display names chain along the join path from the root, so a column's name says how it was reached.
+
 _OWNER_T = _OwnerTable('t', [])
 
 

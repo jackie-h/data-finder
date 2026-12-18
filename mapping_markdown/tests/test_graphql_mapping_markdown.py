@@ -1,18 +1,26 @@
+"""Tests of graphql_mapping_markdown.py."""
 import os
 
 import pytest
+
 from mapping_markdown.graphql_mapping_markdown import load, loads, save, to_markdown
 from model.graphql_mapping import (
-    GraphQLClassMapping,
     GraphQLAssociationMapping,
-    GraphQLProcessingMilestone,
-    GraphQLBusinessDateMilestone,
     GraphQLBiTemporalMilestone,
+    GraphQLBusinessDateMilestone,
+    GraphQLClassMapping,
+    GraphQLProcessingMilestone,
 )
 
+
+# --- from test_graphql_markdown_mapping.py
+
 FIXTURE = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "datafinder_specs", "specs", "mappings", "finance_graphql_mapping.md"))
+
+
 _MODELS_DIR = os.path.join(os.path.dirname(FIXTURE), "..", "models")
-# A mapping written to a temporary folder names its models by absolute path.
+
+
 MODEL_PATHS = [os.path.abspath(os.path.join(_MODELS_DIR, name)) for name in ("finance.md", "finance_trade.md")]
 
 

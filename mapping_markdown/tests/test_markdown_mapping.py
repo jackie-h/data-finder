@@ -1,17 +1,46 @@
+"""Tests of markdown_mapping.py: loading and saving a mapping, its query sets, SQL queries and milestoning schemes, and a draft from a repository."""
 import os
+import tempfile
+from pathlib import Path
+from typing import cast, TypeVar
 
+import duckdb
 import pytest
-from mapping_markdown.markdown_mapping import load, loads, save, to_markdown
-from model_markdown.markdown_model import load as load_model
+
+from datafinder_duckdb.duckdb_reader import DuckDBCatalogReader
+from datafinder_examples import example_path
+from mapping_markdown import export_json
+from mapping_markdown.markdown_mapping import draft_from_repository, load, loads, save, to_markdown
 from model.m3 import Class, Date, ONE_TO_ONE, ZERO_TO_ONE
-from model.relational import Database, Schema, Table, Column
-from model.mapping import ProcessingDateMilestonesPropertyMapping, BusinessDateAndProcessingMilestonePropertyMapping, \
-    BiTemporalMilestonePropertyMapping
-from model.relational_mapping import RelationalEmbeddedSetMapping, RelationalPropertyMapping, Join
+from model.mapping import (
+    BiTemporalMilestonePropertyMapping,
+    BusinessDateAndProcessingMilestonePropertyMapping,
+    NavigationPropertyMapping,
+    ProcessingDateMilestonesPropertyMapping,
+)
+from model.relational import Column, Database, Schema, Table
+from model.relational_mapping import (
+    Join,
+    RelationalClassMapping,
+    RelationalEmbeddedSetMapping,
+    RelationalPropertyMapping,
+    RelationalUnionMapping,
+)
+from model.sql_query import SqlQueryError
+from model_markdown.markdown_model import load as load_model
+
+
+# --- from test_markdown_mapping.py
 
 FIXTURE = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "datafinder_specs", "specs", "mappings", "finance_mapping.md"))
+
+
 EMBEDDED_FIXTURE = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "datafinder_specs", "specs", "mappings", "finance_mapping_embedded.md"))
+
+
 MODEL_FILE = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "datafinder_specs", "specs", "models", "finance.md"))
+
+
 TRADE_MODEL_FILE = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "datafinder_specs", "specs", "models", "finance_trade.md"))
 
 
@@ -903,7 +932,6 @@ class TestMilestonedWithMissingColumns:
         assert isinstance(mapping.mappings[0].milestone_mapping, ProcessingDateMilestonesPropertyMapping)
 
 
-
 class TestEmbeddedMapping:
     """Structural assertions load the real finance_mapping_embedded.md example (so the same
     mapping can be exercised by other language implementations); only the parser's error-path
@@ -1273,3 +1301,931 @@ class TestInfinityOfEachAxis:
         again = load(str(path)).mappings[0].milestone_mapping
         assert isinstance(again, BiTemporalMilestonePropertyMapping)
         assert (again.processing_infinite_datetime, again.business_infinite_datetime) == ("9999-12-31 00:00:00", None)
+
+
+# --- from test_query_sets.py
+# A class can be mapped to several queries, each its own named set, which the mapping puts together as a union and checks.
+
+_MODEL = "sql_queries_model.md"
+
+
+_COLUMNS = """| Column | Type    | Key | Nullable | Property ID |
+|--------|---------|-----|----------|-------------|
+| id     | INT     | PK  | N        | id          |
+| name   | VARCHAR |     | Y        | legalName   |
+"""
+
+
+def _query(name, heading_options, sql="SELECT id, name FROM big_firms", columns=_COLUMNS, cls="Firm"):
+    return f"""#### Query: {name} → {cls}{heading_options}
+
+```sql
+{sql}
+```
+
+{columns}
+"""
+
+
+_DEFAULT = _query("BIG", " (set: big)") + "\n" + _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms")
+
+
+def _mapping(tmp_path, queries=_DEFAULT, extra_tables=""):
+    from datafinder_examples import example_path
+    text = f"""# Sets
+
+## Model: {example_path(_MODEL)}
+
+## DataStore: db (Database)
+
+### Schema: org
+
+#### Table: big_firms
+
+| Column | Type    | Key | Nullable | Property ID |
+|--------|---------|-----|----------|-------------|
+| id     | INT     | PK  | N        |             |
+| name   | VARCHAR |     | Y        |             |
+| region | VARCHAR |     | Y        |             |
+| from_z | DATE    |     | Y        |             |
+| thru_z | DATE    |     | Y        |             |
+
+#### Table: small_firms
+
+| Column | Type    | Key | Nullable | Property ID |
+|--------|---------|-----|----------|-------------|
+| id     | INT     | PK  | N        |             |
+| name   | VARCHAR |     | Y        |             |
+| from_z | DATE    |     | Y        |             |
+| thru_z | DATE    |     | Y        |             |
+
+#### Table: regions
+
+| Column | Type    | Key | Nullable | Property ID |
+|--------|---------|-----|----------|-------------|
+| id     | INT     | PK  | N        |             |
+| name   | VARCHAR |     | Y        |             |
+
+{extra_tables}
+{queries}
+"""
+    path = tmp_path / "mapping.md"
+    path.write_text(text)
+    return path
+
+
+def _firm(mapping) -> RelationalUnionMapping:
+    firm = next(r for r in mapping.mappings if r.clazz.name == "Firm")
+    assert isinstance(firm, RelationalUnionMapping)
+    return firm
+
+
+def test_the_sets_of_a_class_are_one_class_mapping_that_keeps_its_sets(tmp_path):
+    firm = _firm(load(str(_mapping(tmp_path))))
+    assert [s.id for s in firm.sets] == ["big", "small"]
+    assert firm.id == "Firm"  # the union has the id of its class, and its sets their own
+    assert [getattr(s.main_relation, "name", None) for s in firm.sets] == ["BIG", "SMALL"]
+
+
+def test_the_union_is_a_union_mapping_that_holds_its_sets_and_a_set_is_an_ordinary_class_mapping(tmp_path):
+    """The union holds its sets, each with an id; a set knows nothing of the union."""
+    from model.mapping import UnionMapping
+    from model.relational import TableAlias, UnionOperation
+    firm = _firm(load(str(_mapping(tmp_path))))
+    assert isinstance(firm, UnionMapping) and isinstance(firm, RelationalClassMapping) and isinstance(firm.main_relation, TableAlias) and isinstance(firm.main_relation.relation, UnionOperation)
+    assert all(isinstance(each, RelationalClassMapping) and not isinstance(each, UnionMapping) for each in firm.sets)
+    assert not any(hasattr(each, "sets") or hasattr(each, "union") for each in firm.sets)
+    assert [each.id for each in firm.sets] == ["big", "small"]
+
+
+def test_the_union_of_the_sets_is_one_query_with_the_number_of_the_set_each_row_came_from(tmp_path):
+    from model.relational import TableAlias, UnionOperation
+    firm = _firm(load(str(_mapping(tmp_path))))
+    union = firm.main_relation
+    assert isinstance(union, TableAlias) and isinstance(union.relation, UnionOperation) and union.relation.all
+    assert [getattr(c, "name", None) for c in union.columns] == ["id", "name", "_set"]
+    assert [pm.target.name for pm in firm.property_mappings] == ["id", "name"]
+    assert all(pm.target.table is union for pm in firm.property_mappings)
+
+
+@pytest.mark.parametrize("queries,message", [
+    # the same set name twice, of one class and of two
+    (_query("BIG", " (set: s)") + _query("SMALL", " (set: s)", "SELECT id, name FROM small_firms"), "the set 's' is already the name of a set"),
+    (_query("BIG", " (set: s)") + _query("OTHER", " (set: S)", cls="Person"), "the set 'S' is already the name of a set"),
+    # the same query name twice, or a table's name
+    (_query("BIG", " (set: a)") + _query("BIG", " (set: b)", "SELECT id, name FROM small_firms"), "the query 'BIG' is already the name of a query"),
+    (_query("big_firms", " (set: a)") + _query("SMALL", " (set: b)", "SELECT id, name FROM small_firms"), "'big_firms' is already the name of a table"),
+    # a name that is not an identifier
+    (_query("BIG", " (set: two words)") + _query("SMALL", " (set: b)", "SELECT id, name FROM small_firms"), "is not a name"),
+    # several queries of a class, and one has no set
+    (_query("BIG", " (set: a)") + _query("SMALL", "", "SELECT id, name FROM small_firms"), "Firm is mapped to several queries: each needs a set"),
+    (_query("BIG", "") + _query("SMALL", "", "SELECT id, name FROM small_firms"), "Firm is mapped to several queries: each needs a set"),
+    # an option that is not one
+    (_query("BIG", " (sett: a)"), "is not a heading option"),
+])
+def test_names_are_unique_and_every_set_of_a_class_is_named(tmp_path, queries, message):
+    with pytest.raises(ValueError, match=message):
+        load(str(_mapping(tmp_path, queries)))
+
+
+def test_a_class_is_not_mapped_to_a_table_and_to_a_query(tmp_path):
+    table = """#### Table: firms → Firm
+
+| Column | Type | Key | Nullable | Property ID |
+|--------|------|-----|----------|-------------|
+| id     | INT  | PK  | N        | id          |
+
+"""
+    with pytest.raises(ValueError, match="Firm is mapped to a table and to a query"):
+        load(str(_mapping(tmp_path, table + _query("BIG", " (set: a)"))))
+
+
+def test_the_sets_must_give_the_same_columns(tmp_path):
+    other = _query("SMALL", " (set: small)", "SELECT id, name AS label FROM small_firms", columns=_COLUMNS.replace("| name   |", "| label  |"))
+    with pytest.raises(ValueError, match=r"the sets 'big' and 'small' of Firm give different columns: \['id', 'name'\] and \['id', 'label'\]"):
+        load(str(_mapping(tmp_path, _query("BIG", " (set: big)") + other)))
+
+
+def test_the_sets_must_map_the_same_properties_to_the_same_columns(tmp_path):
+    swapped = _COLUMNS.replace("| legalName   |", "|             |").replace("| id          |", "| legalName   |")
+    other = _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms", columns=swapped)
+    with pytest.raises(ValueError, match="the sets 'big' and 'small' of Firm map the columns to different properties"):
+        load(str(_mapping(tmp_path, _query("BIG", " (set: big)") + other)))
+
+
+def test_the_sets_must_give_the_same_types(tmp_path):
+    other = _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms", columns=_COLUMNS.replace("| INT     |", "| VARCHAR |"))
+    with pytest.raises(ValueError, match="give different types"):
+        load(str(_mapping(tmp_path, _query("BIG", " (set: big)") + other)))
+
+
+def test_a_set_cannot_give_the_column_that_says_which_set_a_row_came_from(tmp_path):
+    cols = _COLUMNS + "| _set   | VARCHAR |     | Y        |             |\n"
+    big = _query("BIG", " (set: big)", "SELECT id, name, 'x' AS _set FROM big_firms", columns=cols)
+    small = _query("SMALL", " (set: small)", "SELECT id, name, 'x' AS _set FROM small_firms", columns=cols)
+    with pytest.raises(ValueError, match="_set is the column that says which set a row came from"):
+        load(str(_mapping(tmp_path, big + small)))
+
+
+def test_every_set_of_a_class_says_its_key(tmp_path):
+    keyless = _COLUMNS.replace("| PK  |", "|     |")
+    with pytest.raises(ValueError, match="the set 'big' of Firm has no key column"):
+        load(str(_mapping(tmp_path, _query("BIG", " (set: big)", columns=keyless) + _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms"))))
+
+
+def test_a_set_has_the_key_of_its_table(tmp_path):
+    """Selecting name and not the table's key: two rows of the set can look the same, so the rows of the union cannot be told apart."""
+    cols = "| Column | Type    | Key | Nullable | Property ID |\n|---|---|---|---|---|\n| name | VARCHAR | PK | N | legalName |\n"
+    big = _query("BIG", " (set: big)", "SELECT name FROM big_firms", columns=cols)
+    small = _query("SMALL", " (set: small)", "SELECT name FROM small_firms", columns=cols)
+    with pytest.raises(ValueError, match=r"the set 'big' of Firm does not select the key of big_firms \(id\)"):
+        load(str(_mapping(tmp_path, big + small)))
+
+
+def test_a_set_can_give_the_key_of_its_table_under_another_name(tmp_path):
+    """The key is the column of the table, wherever the query names it: ``id AS firm_id`` selects the key."""
+    cols = "| Column | Type    | Key | Nullable | Property ID |\n|---|---|---|---|---|\n| firm_id | INT | PK | N | id |\n| name | VARCHAR |  | Y | legalName |\n"
+    big = _query("BIG", " (set: big)", "SELECT id AS firm_id, name FROM big_firms", columns=cols)
+    small = _query("SMALL", " (set: small)", "SELECT id AS firm_id, name FROM small_firms", columns=cols)
+    assert [s.id for s in _firm(load(str(_mapping(tmp_path, big + small)))).sets] == ["big", "small"]
+
+
+def test_a_set_that_gives_the_key_of_its_table_under_another_name_must_mark_it_as_its_key(tmp_path):
+    cols = "| Column | Type    | Key | Nullable | Property ID |\n|---|---|---|---|---|\n| firm_id | INT | PK | N | id |\n| name | VARCHAR |  | Y | legalName |\n"
+    unmarked = "| Column | Type    | Key | Nullable | Property ID |\n|---|---|---|---|---|\n| firm_id | INT |  | N | id |\n| name | VARCHAR | PK | Y | legalName |\n"
+    big = _query("BIG", " (set: big)", "SELECT id AS firm_id, name FROM big_firms", columns=unmarked)
+    small = _query("SMALL", " (set: small)", "SELECT id AS firm_id, name FROM small_firms", columns=cols)
+    with pytest.raises(ValueError, match="does not select the key"):
+        load(str(_mapping(tmp_path, big + small)))
+
+
+def test_a_join_in_a_set_is_to_the_key_of_what_it_joins(tmp_path):
+    """Joined on the region's name, a firm can match several regions: its row repeats, and so does its key."""
+    sql = "SELECT b.id, b.name FROM big_firms b INNER JOIN regions r ON r.name = b.region"
+    with pytest.raises(ValueError, match=r"the set 'big' of Firm joins regions on columns that are not its key \(id\)"):
+        load(str(_mapping(tmp_path, _query("BIG", " (set: big)", sql) + _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms"))))
+
+
+def test_a_join_on_the_key_of_what_it_joins_keeps_the_key(tmp_path):
+    sql = "SELECT b.id, b.name FROM big_firms b INNER JOIN regions r ON r.id = b.id"
+    load(str(_mapping(tmp_path, _query("BIG", " (set: big)", sql) + _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms"))))
+
+
+def test_a_distinct_set_has_every_column_as_its_key_and_a_grouped_set_the_group_by_as_its_key(tmp_path):
+    both = _COLUMNS.replace("|     | Y        | legalName", "| PK  | N        | legalName")
+    big = _query("BIG", " (set: big)", "SELECT DISTINCT id, name FROM big_firms", columns=both)
+    small = _query("SMALL", " (set: small)", "SELECT DISTINCT id, name FROM small_firms", columns=both)
+    load(str(_mapping(tmp_path, big + small)))
+    grouped = _query("BIG", " (set: big)", "SELECT id, MAX(name) AS name FROM big_firms GROUP BY id")
+    load(str(_mapping(tmp_path, grouped + _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms"))))  # the group by is the key
+    by_name = _query("BIG", " (set: big)", "SELECT name, MAX(id) AS id FROM big_firms GROUP BY name",
+                     columns=_COLUMNS)
+    with pytest.raises(ValueError, match=r"the set 'big' of Firm is grouped by \['name'\] but its key is \['id'\]"):
+        load(str(_mapping(tmp_path, by_name + _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms"))))
+
+
+def test_the_sets_survive_writing(tmp_path):
+    first = load(str(_mapping(tmp_path)))
+    path = tmp_path / "written.md"
+    from datafinder_examples import example_path
+    save(str(path), "Sets", first, [str(example_path(_MODEL))])
+    text = path.read_text()
+    assert "(set: big)" in text and "(set: small)" in text and "UNION" not in text
+    again = _firm(load(str(path)))
+    assert [s.id for s in again.sets] == ["big", "small"]
+
+
+_PEOPLE_TABLES = """#### Table: people
+
+| Column  | Type | Key | Nullable | Property ID |
+|---------|------|-----|----------|-------------|
+| id      | INT  | PK  | N        | id          |
+| name    | VARCHAR |  | Y        | firstName   |
+| age     | INT  |     | Y        | age         |
+| firm_id | INT  |     | Y        |             |
+
+"""
+
+
+_PERSON_COLUMNS = """| Column  | Type    | Key | Nullable | Property ID |
+|---------|---------|-----|----------|-------------|
+| id      | INT     | PK  | N        | id          |
+| name    | VARCHAR |     | Y        | firstName   |
+| age     | INT     |     | Y        | age         |
+| firm_id | INT     |     | Y        |             |
+"""
+
+
+_PERSON_SETS = (_query("STAFF_Q", " (set: staff)", "SELECT id, name, age, firm_id FROM staff", _PERSON_COLUMNS, "Person")
+                + _query("CONTRACTORS_Q", " (set: contractors)", "SELECT id, name, age, firm_id FROM contractors", _PERSON_COLUMNS, "Person"))
+
+
+_PERSON_TABLES = "".join(f"""#### Table: {t}
+
+| Column  | Type | Key | Nullable | Property ID |
+|---------|------|-----|----------|-------------|
+| id      | INT  | PK  | N        |             |
+| name    | VARCHAR |  | Y        |             |
+| age     | INT  |     | Y        |             |
+| firm_id | INT  |     | Y        |             |
+
+""" for t in ("staff", "contractors"))
+
+
+def _assoc(options, source_column="id", target="people", target_column="firm_id"):
+    return f"""#### Association: FirmPerson{options}
+
+| Source Column | Target Table | Target Column |
+|---------------|--------------|---------------|
+| {source_column} | {target} | {target_column} |
+
+"""
+
+
+def _employees(mapping) -> list[NavigationPropertyMapping]:
+    """The property mappings of Firm.employees: one for each pair of sets."""
+    pms = [pm for pm in _firm(mapping).property_mappings if pm.property.id == "employees"]
+    navigations = [pm for pm in pms if isinstance(pm, NavigationPropertyMapping)]
+    assert len(navigations) == len(pms)
+    return navigations
+
+
+def test_an_association_from_a_class_of_sets_is_a_property_mapping_for_each_pair_of_sets_and_each_has_its_own_plain_join(tmp_path):
+    mapping = load(str(_mapping(tmp_path, _DEFAULT + _PEOPLE_TABLES.replace("#### Table: people", "#### Table: people → Person") + _assoc(" (source set: big)")
+                                + _assoc(" (source set: small)"))))
+    big, small = _employees(mapping)
+    assert [(pm.source_set_id, pm.target_set_id) for pm in (big, small)] == [("big", "Person"), ("small", "Person")]  # a class that is not a union is reached as itself
+    assert big.target is not small.target and big.target.condition is None and small.target.condition is None
+
+
+def test_the_pairs_of_one_navigation_are_merged_for_the_finder_into_one_join_on_the_sets_of_the_pairs(tmp_path):
+    from model.query_sets import merge_set_navigations
+    from model.relational import ComparisonOperation, LogicalOperation, LogicalOperator
+    text = _DEFAULT + _PERSON_TABLES + _PERSON_SETS + _assoc(" (source set: big, target set: staff)", target="STAFF_Q") + \
+        _assoc(" (source set: small, target set: contractors)", target="CONTRACTORS_Q")
+    merged = [pm for pm in merge_set_navigations(_firm(load(str(_mapping(tmp_path, text))))) if pm.property.id == "employees"]
+    assert len(merged) == 1
+    condition = merged[0].target.condition
+    assert isinstance(condition, LogicalOperation) and condition.operator == LogicalOperator.OR
+    first = condition.left
+    assert isinstance(first, LogicalOperation) and first.operator == LogicalOperator.AND
+    assert isinstance(first.left, ComparisonOperation) and getattr(first.left.right, "value", None) == "big"
+
+
+def test_pairs_that_join_on_different_columns_are_read_but_the_finder_joins_on_one_pair_of_columns(tmp_path):
+    from model.query_sets import merge_set_navigations
+    text = _DEFAULT + _PEOPLE_TABLES.replace("#### Table: people", "#### Table: people → Person") + _assoc(" (source set: big)") \
+        + _assoc(" (source set: small)", source_column="name")
+    firm = _firm(load(str(_mapping(tmp_path, text))))
+    assert len(_employees(load(str(_mapping(tmp_path, text))))) == 2
+    with pytest.raises(ValueError, match="the pairs of sets of the navigation employees of Firm join on different columns"):
+        merge_set_navigations(firm)
+
+
+@pytest.mark.parametrize("assoc,message", [
+    (_assoc(""), "Firm has sets: the association FirmPerson must say its source set"),
+    (_assoc(" (source set: nope)"), "'nope' is not a set of Firm"),
+    (_assoc(" (source set: big, target set: staff)"), "Person has no sets: 'staff' is not one"),
+    (_assoc(" (source set: big)") + _assoc(" (source set: big)"), r"the sets \(big\) of FirmPerson are given twice"),
+    (_assoc(" (target set: big)"), "Firm has sets: the association FirmPerson must say its source set"),
+])
+def test_an_association_of_sets_is_refused_unless_it_names_real_sets_once_each(tmp_path, assoc, message):
+    text = _DEFAULT + _PEOPLE_TABLES.replace("#### Table: people", "#### Table: people → Person") + assoc
+    with pytest.raises(ValueError, match=message):
+        load(str(_mapping(tmp_path, text)))
+
+
+def test_an_association_that_joins_to_the_set_of_a_class_must_name_the_sets(tmp_path):
+    text = _DEFAULT + _PERSON_TABLES + _PERSON_SETS + _assoc(" (source set: big)", target="STAFF_Q")
+    with pytest.raises(ValueError, match="Person has sets: the association FirmPerson must say its target set"):
+        load(str(_mapping(tmp_path, text)))
+
+
+def test_the_target_table_of_a_set_is_the_query_of_that_set(tmp_path):
+    text = _DEFAULT + _PERSON_TABLES + _PERSON_SETS + _assoc(" (source set: big, target set: staff)", target="CONTRACTORS_Q")
+    with pytest.raises(ValueError, match="the target set 'staff' of FirmPerson is the query STAFF_Q, not CONTRACTORS_Q"):
+        load(str(_mapping(tmp_path, text)))
+
+
+def test_the_sets_of_an_association_survive_writing(tmp_path):
+    from datafinder_examples import example_path
+    text = _DEFAULT + _PERSON_TABLES + _PERSON_SETS + _assoc(" (source set: big, target set: staff)", target="STAFF_Q") + \
+        _assoc(" (source set: small, target set: contractors)", target="CONTRACTORS_Q")
+    path = tmp_path / "written.md"
+    save(str(path), "Sets", load(str(_mapping(tmp_path, text))), [str(example_path(_MODEL))])
+    written = path.read_text()
+    assert "#### Association: FirmPerson (source set: big, target set: staff)" in written
+    assert "#### Association: FirmPerson (source set: small, target set: contractors)" in written
+    assert [(pm.source_set_id, pm.target_set_id) for pm in _employees(load(str(path)))] == [("big", "staff"), ("small", "contractors")]
+
+
+def test_the_sets_must_have_the_same_milestoning(tmp_path):
+    scheme = """| Scheme              | processing_start | processing_end | business_date | business_date_from | business_date_to | infinite_datetime |
+|---------------------|------------------|----------------|---------------|--------------------|------------------|-------------------|
+| business_date_range |                  |                |               | from_z             | thru_z           | 9999-12-31        |
+
+"""
+    dated = _COLUMNS + "| from_z | DATE    |     | Y        | businessFrom |\n| thru_z | DATE    |     | Y        | businessThru |\n"
+    text = _mapping(tmp_path, _query("BIG", " (set: big, milestoning: business_date_range)", "SELECT id, name, from_z, thru_z FROM big_firms", dated)
+                    + _query("SMALL", " (set: small)", "SELECT id, name, from_z, thru_z FROM small_firms",
+                                      _COLUMNS + "| from_z | DATE    |     | Y        |              |\n| thru_z | DATE    |     | Y        |              |\n"))
+    text.write_text(text.read_text().replace("### Schema: org", scheme + "### Schema: org", 1))
+    with pytest.raises(ValueError, match="the sets 'big' and 'small' of Firm have different milestoning"):
+        load(str(text))
+
+
+def test_a_property_mapping_starts_from_the_id_of_what_holds_it(tmp_path):
+    firm = _firm(load(str(_mapping(tmp_path))))
+    assert {pm.source_set_id for pm in firm.property_mappings} == {"Firm"}  # the union's own, on the columns of the union
+    assert [{pm.source_set_id for pm in each.property_mappings} for each in firm.sets] == [{"big"}, {"small"}]
+
+
+def test_a_set_cannot_have_the_id_of_another_class_mapping(tmp_path):
+    people = _PEOPLE_TABLES.replace("#### Table: people", "#### Table: people → Person")
+    with pytest.raises(ValueError, match="the id 'Person' is the id of more than one class mapping"):
+        load(str(_mapping(tmp_path, _query("BIG", " (set: Person)") + _query("SMALL", " (set: small)", "SELECT id, name FROM small_firms") + people)))
+
+
+def test_a_property_of_a_set_that_is_not_a_column_is_refused_and_not_dropped_from_the_union(tmp_path):
+    """The properties of a union are its columns: a set with another kind of mapping would lose it silently."""
+    from model.query_sets import union_of_sets
+    from model.relational_mapping import RelationalPropertyMapping
+    firm = _firm(load(str(_mapping(tmp_path))))
+    sets = [firm.sets[0], firm.sets[1]]
+    cast(list, sets[0].property_mappings).append(RelationalPropertyMapping(firm.clazz.properties["legalName"], object(), "big"))  # pyright: ignore[reportArgumentType]
+    with pytest.raises(ValueError, match="the set 'big' of Firm maps legalName to something other than a column"):
+        union_of_sets("Firm", sets)
+
+
+def _embedded_text(tmp_path, change=None):
+    from datafinder_examples import example_path
+    text = open(example_path("sql_query_sets_embedded_mapping.md")).read().replace("## Model: ../models/sql_query_sets_embedded_model.md",
+                                                                                   f"## Model: {example_path('sql_query_sets_embedded_model.md')}")
+    path = tmp_path / "embedded.md"
+    path.write_text(change(text) if change else text)
+    return path
+
+
+def _application(mapping) -> RelationalUnionMapping:
+    application = next(r for r in mapping.mappings if r.clazz.name == "Application")
+    assert isinstance(application, RelationalUnionMapping)
+    return application
+
+
+def test_each_set_has_its_own_embedded_objects_and_the_union_has_them_on_its_columns(tmp_path):
+    from model.relational import Column
+    from model.relational_mapping import RelationalEmbeddedSetMapping, RelationalNavigationPropertyMapping
+    application = _application(load(str(_embedded_text(tmp_path))))
+
+    def embedded(holder):
+        return {pm.property.id: pm.target for pm in holder.property_mappings if isinstance(pm.target, RelationalEmbeddedSetMapping)}
+
+    for each in application.sets:
+        assert sorted(embedded(each)) == ["applicant", "firm"]
+        assert embedded(each)["applicant"].id == f"{each.id}_applicant"
+    on_union = embedded(application)
+    assert sorted(on_union) == ["applicant", "firm"] and on_union["applicant"].id == "Application_applicant"
+    leaves = {pm.property.id: pm.target for pm in on_union["applicant"].property_mappings if isinstance(pm.target, Column)}
+    assert sorted(leaves) == ["firstName", "nickName"] and {getattr(c.owner, "name", None) for c in leaves.values()} == {"APPLICATION_SETS"}
+    nested = next(pm for pm in on_union["applicant"].property_mappings if isinstance(pm, RelationalNavigationPropertyMapping))
+    assert isinstance(nested.target, RelationalEmbeddedSetMapping) and nested.target.id == "Application_applicant_address"
+    assert [pm.target.name for pm in nested.target.property_mappings if isinstance(pm.target, Column)] == ["applicant_home"]
+
+
+def test_the_sets_must_embed_the_same_objects_from_the_same_columns(tmp_path):
+    def change(text):
+        first, second = text.split("#### Query: AGENCY_TWO")
+        return first + "#### Query: AGENCY_TWO" + second.replace("| applicant_nick_name  | VARCHAR |     | Y        | applicant.nickName      |",
+                                                                  "| applicant_nick_name  | VARCHAR |     | Y        | applicant.firstName     |", 1)
+    with pytest.raises(ValueError, match="map the columns to different properties of the objects embedded in their rows"):
+        load(str(_embedded_text(tmp_path, change)))
+
+
+def test_a_set_that_leaves_out_an_embedded_property_is_refused(tmp_path):
+    def change(text):
+        first, second = text.split("#### Query: AGENCY_TWO")
+        return first + "#### Query: AGENCY_TWO" + second.replace("applicant.address.name", "", 1)
+    with pytest.raises(ValueError, match="different properties of the objects embedded|different properties"):
+        load(str(_embedded_text(tmp_path, change)))
+
+
+def test_the_embedded_objects_of_the_sets_survive_writing(tmp_path):
+    from datafinder_examples import example_path
+    from model.relational import Column
+    first = load(str(_embedded_text(tmp_path)))
+    path = tmp_path / "written.md"
+    save(str(path), "Embedded", first, [str(example_path("sql_query_sets_embedded_model.md"))])
+    assert "applicant.address.name" in path.read_text() and "firm.legalName" in path.read_text()
+    again = _application(load(str(path)))
+    assert [s.id for s in again.sets] == ["agency_one", "agency_two"]
+    assert sorted(pm.property.id for pm in again.property_mappings if not isinstance(pm.target, Column)) == ["applicant", "firm"]
+
+
+def test_an_object_embedded_in_a_set_that_reaches_another_table_is_refused(tmp_path):
+    from model.query_sets import union_of_sets
+    from model.relational_mapping import Join, RelationalEmbeddedSetMapping, RelationalNavigationPropertyMapping
+    application = _application(load(str(_embedded_text(tmp_path))))
+    first = application.sets[0]
+    embedded = next(pm for pm in first.property_mappings if isinstance(pm.target, RelationalEmbeddedSetMapping)).target
+    assert isinstance(embedded, RelationalEmbeddedSetMapping)
+    column = next(pm.target for pm in embedded.property_mappings if not isinstance(pm.target, RelationalEmbeddedSetMapping))
+    embedded.property_mappings.append(RelationalNavigationPropertyMapping(embedded.property_mappings[0].property, Join(column, column), embedded.id, "Address"))
+    with pytest.raises(ValueError, match="of an embedded object to something other than a column"):
+        union_of_sets("Application", list(application.sets))
+
+
+# --- from test_schema_milestoning.py
+# A milestoning scheme can be defined in a Schema section, which its tables use before the data store's.
+
+def _mapping_schema_milestoning():
+    return load(str(example_path("schema_milestoning_mapping.md")))
+
+
+def _milestone(mapping, class_name):
+    found = next(m for m in mapping.mappings if m.clazz.name == class_name).milestone_mapping
+    assert isinstance(found, BiTemporalMilestonePropertyMapping)
+    return found
+
+
+def test_a_table_uses_the_scheme_of_its_schema_before_the_data_stores():
+    quote = _milestone(_mapping_schema_milestoning(), "Quote")
+    assert quote._in.target.name == "recorded_from" and quote._date_from.target.name == "valid_from"
+    assert (quote.processing_infinite_datetime, quote.business_infinite_datetime) == (None, "9999-12-31")
+
+
+def test_a_table_of_a_schema_with_no_scheme_of_that_name_uses_the_data_stores():
+    rate = _milestone(_mapping_schema_milestoning(), "Rate")
+    assert rate._in.target.name == "in_z" and rate._date_from.target.name == "from_z"
+    assert (rate.processing_infinite_datetime, rate.business_infinite_datetime) == ("9999-12-31 00:00:00", None)
+
+
+def test_the_schemes_of_each_scope_are_kept_where_they_are_defined():
+    from model.relational import Schema
+    datastore = _mapping_schema_milestoning().mappings[0].property_mappings[0].target.table.schema.datastore
+    schemas = {each.name: each for each in datastore.schemas}
+    assert [s.name for s in datastore.milestoning_schemes] == ["bitemporal"]
+    assert [s.name for s in schemas["mkt"].milestoning_schemes] == ["bitemporal"]
+    assert schemas["ref"].milestoning_schemes == []
+    assert datastore.milestoning_scheme_named("bitemporal", schemas["mkt"]) is schemas["mkt"].milestoning_schemes[0]
+    assert datastore.milestoning_scheme_named("bitemporal", schemas["ref"]) is datastore.milestoning_schemes[0]
+    assert datastore.milestoning_scheme_named("bitemporal") is datastore.milestoning_schemes[0]
+    assert datastore.milestoning_scheme_named("nosuch", schemas["mkt"]) is None
+    assert isinstance(schemas["mkt"], Schema)
+
+
+def test_each_scope_survives_writing(tmp_path):
+    path = tmp_path / "mapping.md"
+    save(str(path), "Schema Milestoning Mapping", _mapping_schema_milestoning(), [str(example_path("schema_milestoning_model.md"))])
+    text = path.read_text()
+    assert text.count("| bitemporal ") == 2  # one in the data store, one in the schema that has its own
+    again = load(str(path))
+    assert _milestone(again, "Quote")._in.target.name == "recorded_from"
+    assert _milestone(again, "Rate")._in.target.name == "in_z"
+
+
+def test_a_scheme_defined_twice_in_one_scope_is_refused(tmp_path):
+    source = example_path("schema_milestoning_mapping.md").read_text()
+    row = "| bitemporal | recorded_from    | recorded_to    |               | valid_from         | valid_to         |                              | 9999-12-31                 |"
+    assert row in source
+    path = tmp_path / "mapping.md"
+    path.write_text(source.replace(row, row + "\n" + row).replace("## Model: ../models/schema_milestoning_model.md",
+                                                                  f"## Model: {example_path('schema_milestoning_model.md')}"))
+    with pytest.raises(ValueError, match="Schema 'mkt': the milestoning scheme 'bitemporal' is defined twice"):
+        load(str(path))
+
+
+def test_the_json_export_has_the_schemes_of_each_schema():
+    path = example_path("schema_milestoning_mapping.md")
+    exported = export_json.export_mapping(str(path), path.name, str(path.parent))
+    schemas = {schema["name"]: schema for schema in exported["schemas"]}
+    assert [m["name"] for m in exported["dataStore"]["milestoningSchemes"]] == ["bitemporal"]
+    assert [(m["name"], m["processingStart"], m["businessInfiniteDatetime"]) for m in schemas["mkt"]["milestoningSchemes"]] == [
+        ("bitemporal", "recorded_from", "9999-12-31")]
+    assert schemas["ref"]["milestoningSchemes"] == []
+
+
+def test_a_scheme_that_is_not_one_of_the_supported_milestonings_is_refused(tmp_path):
+    source = example_path("schema_milestoning_mapping.md").read_text()
+    row = "| bitemporal | recorded_from    | recorded_to    |               | valid_from         | valid_to         |                              | 9999-12-31                 |"
+    assert row in source
+    odd = "| odd        | recorded_from    |                |               | valid_from         |                  |                              |                            |"
+    path = tmp_path / "mapping.md"
+    path.write_text(source.replace(row, row + "\n" + odd).replace("## Model: ../models/schema_milestoning_model.md",
+                                                                  f"## Model: {example_path('schema_milestoning_model.md')}"))
+    with pytest.raises(ValueError, match="Schema 'mkt': milestoning scheme 'odd': a processing range has both processing_start and processing_end"):
+        load(str(path))
+
+
+# --- from test_sql_queries.py
+# A Query section of a mapping is read as SQL, checked against the tables and the columns it lists, and written back.
+
+def _mapping_sql_queries(tmp_path, query_sql, table_columns="| firm_id   | INT     | PK  | N        | id          |\n| firm_name | VARCHAR |     | Y        | legalName   |",
+             query_name="FIRM_QUERY"):
+    from datafinder_examples import example_path
+    text = f"""# Queries
+
+## Model: {example_path(_MODEL)}
+
+## DataStore: db (Database)
+
+### Schema: org
+
+#### Table: people → Person
+
+| Column     | Type    | Key | Nullable | Property ID |
+|------------|---------|-----|----------|-------------|
+| person_id  | INT     | PK  | N        | id          |
+| first_name | VARCHAR |     | Y        | firstName   |
+| firm_id    | INT     |     | Y        |             |
+| firm_name  | VARCHAR |     | Y        |             |
+
+#### Query: {query_name} → Firm
+
+```sql
+{query_sql}
+```
+
+| Column    | Type    | Key | Nullable | Property ID |
+|-----------|---------|-----|----------|-------------|
+{table_columns}
+"""
+    path = tmp_path / "mapping.md"
+    path.write_text(text)
+    return path
+
+
+def _alias(mapping, class_name):
+    rcm = next(r for r in mapping.mappings if r.clazz.name == class_name)
+    return rcm.property_mappings[0].target.table
+
+
+def test_a_query_is_read_into_a_table_alias_that_knows_its_sql(tmp_path):
+    from model.relational import Column, QuerySpecification, Table, TableAlias
+    alias = _alias(load(str(_mapping_sql_queries(tmp_path, "SELECT DISTINCT firm_id, firm_name FROM people"))), "Firm")
+    assert isinstance(alias, TableAlias) and alias.name == "FIRM_QUERY"
+    assert isinstance(alias.relation, QuerySpecification) and alias.relation.distinct
+    assert alias.sql == "SELECT DISTINCT firm_id, firm_name FROM people"
+    assert [r.name for r in alias.reads] == ["people"] and isinstance(alias.reads[0], Table)
+    columns = [c for c in alias.columns if isinstance(c, Column)]
+    assert len(columns) == len(alias.columns)
+    assert [(c.name, c.type, c.primary_key) for c in columns] == [("firm_id", "INT", True), ("firm_name", "VARCHAR", False)]
+    assert all(c.owner is alias and c.table is alias for c in columns)
+
+
+def test_a_query_is_in_the_data_stores_queries_and_in_no_schema(tmp_path):
+    from mapping_markdown.markdown_mapping import _build_repository_from_content, _md_parser
+    from markdown_it.tree import SyntaxTreeNode
+    repo = _build_repository_from_content(SyntaxTreeNode(_md_parser.parse(_mapping_sql_queries(tmp_path, "SELECT DISTINCT firm_id, firm_name FROM people").read_text())).children)
+    assert repo is not None
+    assert [q.name for q in repo.queries] == ["FIRM_QUERY"]
+    assert [t.name for t in repo.schemas[0].tables] == ["people"]
+
+
+def test_a_query_survives_writing(tmp_path):
+    mapping = load(str(_mapping_sql_queries(tmp_path, "SELECT DISTINCT firm_id, firm_name FROM people")))
+    from datafinder_examples import example_path
+    path = tmp_path / "again.md"
+    save(str(path), "Queries", mapping, [str(example_path(_MODEL))])
+    text = path.read_text()
+    assert "#### Query: FIRM_QUERY → Firm" in text and "```sql" in text and "### Queries" in text
+    assert _alias(load(str(path)), "Firm").sql == "SELECT DISTINCT firm_id, firm_name FROM people"
+
+
+@pytest.mark.parametrize("sql,message", [
+    ("SELECT DISTINCT firm_id, firm_name FROM nowhere", "is not one of the tables there are"),
+    ("SELECT DISTINCT firm_id, nope FROM people", "no table of the query has a column 'nope'"),
+    ("SELEC firm_id FROM people", "cannot be read as postgres SQL"),
+    ("SELECT firm_id FROM people", "the SQL gives the columns ['firm_id'] but its section lists"),
+    ("SELECT firm_id, firm_name FROM people ORDER BY firm_id", "ORDER is not part of a mapped query"),
+])
+def test_a_query_that_cannot_be_read_or_does_not_match_its_columns_is_refused(tmp_path, sql, message):
+    with pytest.raises((SqlQueryError, ValueError)) as error:
+        load(str(_mapping_sql_queries(tmp_path, sql)))
+    assert message in str(error.value)
+
+
+def test_a_query_needs_its_sql_in_a_sql_block(tmp_path):
+    path = _mapping_sql_queries(tmp_path, "X")
+    path.write_text(path.read_text().replace("```sql\nX\n```", "SELECT 1"))
+    with pytest.raises(ValueError, match="needs its SQL in a fenced"):
+        load(str(path))
+
+
+def test_every_query_of_the_example_mapping_survives_writing(tmp_path):
+    from datafinder_examples import example_path
+
+    def queries(mapping):
+        return {r.clazz.name: r.property_mappings[0].target.table.sql
+                for r in mapping.mappings if getattr(r.property_mappings[0].target.table, "sql", None)}
+
+    mapping = load(str(example_path("sql_queries_mapping.md")))
+    path = tmp_path / "again.md"
+    save(str(path), "SQL Queries Mapping", mapping, [str(example_path(_MODEL))])
+    again = load(str(path))
+    assert queries(again) == queries(mapping)
+    assert set(queries(mapping)) == {"Firm", "Position", "FirmXPerson", "Tag", "FirmSize", "Shout", "Rate", "Quote", "Unit"}
+
+
+def test_a_query_is_milestoned_by_the_columns_its_sql_gives_and_the_scheme_survives_writing(tmp_path):
+    from datafinder_examples import example_path
+    from model.milestoning import BiTemporalColumns, BusinessDateRangeColumns  # noqa: F401
+    mapping = load(str(example_path("sql_queries_mapping.md")))
+    rate, quote = _alias(mapping, "Rate"), _alias(mapping, "Quote")
+    assert rate.milestoning_scheme is not None and rate.milestoning_scheme.name == "business_date_range"
+    assert quote.milestoning_scheme is not None and quote.milestoning_scheme.name == "bitemporal"
+    assert quote.milestoning_scheme.processing_infinite_datetime == "9999-12-31 00:00:00"
+    assert quote.milestoning_scheme.business_infinite_datetime == "9999-12-31"
+    path = tmp_path / "again.md"
+    save(str(path), "SQL Queries Mapping", mapping, [str(example_path(_MODEL))])
+    text = path.read_text()
+    assert "#### Query: RATE_QUERY → Rate (milestoning: business_date_range)" in text
+    assert "#### Query: QUOTE_QUERY → Quote (milestoning: bitemporal)" in text
+    again = load(str(path))
+    assert _alias(again, "Quote").milestoning_scheme.name == "bitemporal"
+    # the scheme's columns are columns of the query, which the section lists
+    assert {c.name for c in rate.columns} >= {"from_z", "thru_z"}
+
+
+# --- from test_table_milestoning.py
+# A table can map columns to the ids of the parts of milestoning (validFrom, businessFrom, ...) in place of its scheme's, and give its own infinities.
+
+_Milestone = TypeVar("_Milestone")
+
+
+_MAPPING = "table_milestoning_mapping.md"
+
+
+_MODEL_table_milestoning = "table_milestoning_model.md"
+
+
+def _mapping_table_milestoning():
+    return load(str(example_path(_MAPPING)))
+
+
+def _mapping_of(source: str, tmp_path: Path):
+    path = tmp_path / "mapping.md"
+    path.write_text(source.replace(f"## Model: ../models/{_MODEL_table_milestoning}", f"## Model: {example_path(_MODEL_table_milestoning)}"))
+    return load(str(path))
+
+
+def _source() -> str:
+    return example_path(_MAPPING).read_text()
+
+
+def _milestone_table_milestoning(mapping, class_name: str, kind: type[_Milestone]) -> _Milestone:
+    found = next(m for m in mapping.mappings if m.clazz.name == class_name).milestone_mapping
+    assert isinstance(found, kind), found
+    return found
+
+
+def test_a_table_that_overrides_nothing_has_its_scheme():
+    quote = _milestone_table_milestoning(_mapping_table_milestoning(), "Quote", BiTemporalMilestonePropertyMapping)
+    assert (quote._in.target.name, quote._out.target.name) == ("in_z", "out_z")
+    assert (quote._date_from.target.name, quote._date_to.target.name) == ("from_z", "thru_z")
+    assert (quote.processing_infinite_datetime, quote.business_infinite_datetime) == ("9999-12-31 00:00:00", None)
+
+
+def test_a_table_has_the_business_range_it_maps_and_the_processing_of_its_scheme():
+    rate = _milestone_table_milestoning(_mapping_table_milestoning(), "Rate", BiTemporalMilestonePropertyMapping)
+    assert (rate._in.target.name, rate._out.target.name) == ("in_z", "out_z")
+    assert (rate._date_from.target.name, rate._date_to.target.name) == ("valid_from", "valid_to")
+
+
+def test_a_business_date_replaces_the_business_range_of_the_scheme():
+    fee = _milestone_table_milestoning(_mapping_table_milestoning(), "Fee", BusinessDateAndProcessingMilestonePropertyMapping)
+    assert fee._date.target.name == "fee_date"
+    assert (fee._in.target.name, fee._out.target.name) == ("in_z", "out_z")
+    assert fee.processing_infinite_datetime == "9999-12-31 00:00:00"
+
+
+def test_a_heading_gives_the_infinity_of_an_axis_in_place_of_the_schemes():
+    rate = _milestone_table_milestoning(_mapping_table_milestoning(), "Rate", BiTemporalMilestonePropertyMapping)
+    assert (rate.processing_infinite_datetime, rate.business_infinite_datetime) == ("9999-12-31 00:00:00", "9999-12-31")
+
+
+def test_a_heading_infinity_of_null_is_a_null_end(tmp_path):
+    source = _source().replace("(milestoning: bitemporal, business_infinity: 9999-12-31)", "(milestoning: bitemporal, processing_infinity: null)")
+    rate = _milestone_table_milestoning(_mapping_of(source, tmp_path), "Rate", BiTemporalMilestonePropertyMapping)
+    assert (rate.processing_infinite_datetime, rate.business_infinite_datetime) == (None, None)
+
+
+def test_a_single_column_of_a_dimension_can_be_overridden(tmp_path):
+    source = _source().replace("| out_z      | TIMESTAMP |     | Y        | validTo      |", "| ended_z    | TIMESTAMP |     | Y        | validTo      |")
+    rate = _milestone_table_milestoning(_mapping_of(source, tmp_path), "Rate", BiTemporalMilestonePropertyMapping)
+    assert (rate._in.target.name, rate._out.target.name) == ("in_z", "ended_z")  # the end only; the start is the scheme's
+
+
+def test_a_table_that_names_no_scheme_is_milestoned_by_the_columns_it_maps(tmp_path):
+    source = _source().replace("#### Table: fees → Fee (milestoning: bitemporal)", "#### Table: fees → Fee (processing_infinity: 9999-01-01 00:00:00)")
+    fee = _milestone_table_milestoning(_mapping_of(source, tmp_path), "Fee", BusinessDateAndProcessingMilestonePropertyMapping)
+    assert (fee._date.target.name, fee._in.target.name, fee.processing_infinite_datetime) == ("fee_date", "in_z", "9999-01-01 00:00:00")
+
+
+def test_a_range_needs_both_of_its_ids(tmp_path):
+    source = _source().replace("| valid_to   | DATE      |     | Y        | businessThru |\n", "").replace(
+        "(milestoning: bitemporal, business_infinity: 9999-12-31)", "(processing_infinity: null)")
+    with pytest.raises(ValueError, match="a business range: businessFrom and businessThru are both needed"):
+        _mapping_of(source, tmp_path)
+
+
+def test_a_business_date_and_a_business_range_are_not_both_mapped(tmp_path):
+    source = _source().replace("| fee_date | DATE      |     | Y        | businessDate |\n",
+                               "| fee_date | DATE      |     | Y        | businessDate |\n| from_z   | DATE      |     | Y        | businessFrom |\n")
+    with pytest.raises(ValueError, match="a table has a business date .* or a business range .*, not both"):
+        _mapping_of(source, tmp_path)
+
+
+def test_two_columns_are_not_mapped_to_one_id(tmp_path):
+    source = _source().replace("| fee_date | DATE      |     | Y        | businessDate |\n",
+                               "| fee_date | DATE      |     | Y        | businessDate |\n| other    | DATE      |     | Y        | businessDate |\n")
+    with pytest.raises(ValueError, match="the columns 'fee_date' and 'other' are both mapped to 'businessDate'"):
+        _mapping_of(source, tmp_path)
+
+
+def test_an_infinity_is_not_given_to_a_table_that_is_not_milestoned(tmp_path):
+    source = _source().replace("#### Table: fees → Fee (milestoning: bitemporal)", "#### Table: fees → Fee (business_infinity: 9999-12-31)").replace(
+        "| in_z     | TIMESTAMP |     | Y        | validFrom    |\n| out_z    | TIMESTAMP |     | Y        | validTo      |\n| fee_date | DATE      |     | Y        | businessDate |\n", "")
+    with pytest.raises(ValueError, match="an infinity is given for a table that is not milestoned"):
+        _mapping_of(source, tmp_path)
+
+
+def test_each_table_survives_writing(tmp_path):
+    path = tmp_path / "mapping.md"
+    save(str(path), "Table Milestoning Mapping", _mapping_table_milestoning(), [str(example_path(_MODEL_table_milestoning))])
+    written = path.read_text()
+    # a table that overrides names its scheme and says only what is not the scheme's
+    assert "→ Quote (milestoning: bitemporal)" in written
+    assert "→ Rate (milestoning: bitemporal, business_infinity: 9999-12-31)" in written
+    assert "→ Fee (milestoning: bitemporal)" in written
+    again = load(str(path))
+    rate = _milestone_table_milestoning(again, "Rate", BiTemporalMilestonePropertyMapping)
+    fee = _milestone_table_milestoning(again, "Fee", BusinessDateAndProcessingMilestonePropertyMapping)
+    assert (rate._date_from.target.name, rate.business_infinite_datetime) == ("valid_from", "9999-12-31")
+    assert (fee._date.target.name, fee._in.target.name) == ("fee_date", "in_z")
+    assert _milestone_table_milestoning(again, "Quote", BiTemporalMilestonePropertyMapping)._date_from.target.name == "from_z"
+
+
+def test_the_scheme_a_table_makes_of_its_own_columns_is_one_of_the_supported_milestonings(tmp_path):
+    # a snapshot replaces the processing range of the scheme, which still has its business range: a snapshot is a scheme on its own
+    source = _source().replace("| in_z       | TIMESTAMP |     | Y        | validFrom    |\n| out_z      | TIMESTAMP |     | Y        | validTo      |\n",
+                               "| taken_at   | TIMESTAMP |     | Y        | processingDatetime |\n")
+    with pytest.raises(ValueError, match="Table 'rates' → 'Rate': milestoning scheme 'bitemporal' has a processing_datetime, a processing snapshot, "
+                                         "which cannot be combined with business_date_from, business_date_to"):
+        _mapping_of(source, tmp_path)
+
+
+# --- from test_draft_mapping.py
+
+def _build_repository_draft_mapping() -> Database:
+    repo = Database("finance_db", "duckdb://test.db")
+    ref_data = Schema("ref_data", repo)
+    trading = Schema("trading", repo)
+    Table("account_master", [("ID", "INT"), ("ACCT_NAME", "VARCHAR")], ref_data)
+    Table("price", [("SYM", "VARCHAR"), ("PRICE", "DOUBLE"),
+                    ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], ref_data)
+    Table("trades", [("sym", "VARCHAR"), ("price", "DOUBLE"),
+                     ("account_id", "INT"), ("in_z", "TIMESTAMP"),
+                     ("out_z", "TIMESTAMP")], trading)
+    return repo
+
+
+class TestDraftFromRepository:
+
+    def setup_method(self):
+        self.repo = _build_repository_draft_mapping()
+        self.draft = draft_from_repository("Finance Draft", self.repo)
+
+    def test_draft_has_title(self):
+        assert "# Finance Draft" in self.draft
+
+    def test_draft_has_repository(self):
+        assert "## DataStore: finance_db" in self.draft
+
+    def test_draft_has_schemas(self):
+        assert "### Schema: ref_data" in self.draft
+        assert "### Schema: trading" in self.draft
+
+    def test_draft_table_headings_use_placeholder(self):
+        assert "#### Table: account_master → ?" in self.draft
+        assert "#### Table: price → ?" in self.draft
+        assert "#### Table: trades → ?" in self.draft
+
+    def test_draft_has_column_names(self):
+        assert "ID" in self.draft
+        assert "ACCT_NAME" in self.draft
+        assert "account_id" in self.draft
+
+    def test_draft_has_column_types(self):
+        assert "INT" in self.draft
+        assert "VARCHAR" in self.draft
+        assert "DOUBLE" in self.draft
+        assert "TIMESTAMP" in self.draft
+
+    def test_draft_property_column_is_empty(self):
+        for line in self.draft.splitlines():
+            if "|" in line and "Column" not in line and "---" not in line:
+                cells = [c.strip() for c in line.strip().strip("|").split("|")]
+                if len(cells) == 3:
+                    # last cell is Property — should be blank in draft rows
+                    assert cells[2] == ""
+
+
+class TestDuckDbReader:
+
+    def setup_method(self):
+        self.db_file = tempfile.mktemp(suffix=".db")
+        conn = duckdb.connect(self.db_file)
+        conn.execute("CREATE SCHEMA trading")
+        conn.execute("CREATE TABLE trading.trades (sym VARCHAR, price DOUBLE, account_id INT)")
+        conn.execute("CREATE SCHEMA ref_data")
+        conn.execute("CREATE TABLE ref_data.account_master (id INT, name VARCHAR)")
+        conn.close()
+
+    def teardown_method(self):
+        if os.path.exists(self.db_file):
+            os.unlink(self.db_file)
+        wal = self.db_file + ".wal"
+        if os.path.exists(wal):
+            os.unlink(wal)
+
+    def test_repository_name(self):
+        repo = DuckDBCatalogReader(self.db_file, "test_repo").read()
+        assert repo.name == "test_repo"
+
+    def test_repository_location(self):
+        repo = DuckDBCatalogReader(self.db_file).read()
+        assert repo.location == f"duckdb://{self.db_file}"
+
+    def test_schemas_discovered(self):
+        repo = DuckDBCatalogReader(self.db_file).read()
+        schema_names = {s.name for s in repo.schemas}
+        assert "trading" in schema_names
+        assert "ref_data" in schema_names
+
+    def test_tables_discovered(self):
+        repo = DuckDBCatalogReader(self.db_file).read()
+        tables = {t.name for s in repo.schemas for t in s.tables}
+        assert "trades" in tables
+        assert "account_master" in tables
+
+    def test_columns_discovered(self):
+        repo = DuckDBCatalogReader(self.db_file).read()
+        trades = next(t for s in repo.schemas for t in s.tables if t.name == "trades")
+        col_names = [c.name for c in trades.columns]
+        assert col_names == ["sym", "price", "account_id"]
+
+    def test_column_types(self):
+        repo = DuckDBCatalogReader(self.db_file).read()
+        trades = next(t for s in repo.schemas for t in s.tables if t.name == "trades")
+        col_types = {c.name: c.type for c in trades.columns}
+        assert col_types["sym"] == "VARCHAR"
+        assert col_types["price"] == "DOUBLE"
+        assert col_types["account_id"] == "INT"  # the type is the one of the specs
+
+    def test_draft_from_duckdb(self):
+        repo = DuckDBCatalogReader(self.db_file, "finance_db").read()
+        draft = draft_from_repository("Finance Draft", repo)
+        assert "#### Table: trades → ?" in draft
+        assert "#### Table: account_master → ?" in draft
+        assert "VARCHAR" in draft
+        assert "DOUBLE" in draft
