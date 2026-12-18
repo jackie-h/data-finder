@@ -931,6 +931,16 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_(), when((f.logged_out_at() - f.logged_in_at()) > datetime.timedelta(microseconds=500000)).then("long").otherwise("short").alias("length")])
                              .order_by(f.id_().ascending()),
         ),
+        TestExpectation(
+            # a datetime column against a date, which is midnight: before 2024-12-31 00:00:00
+            name="a_datetime_column_is_compared_with_a_date",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at() <= datetime.date(2024, 12, 31)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the login 2 is at exactly midnight on 2025-01-01, so it is equal to the date
+            name="a_datetime_column_at_midnight_is_equal_to_a_date",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at() >= datetime.date(2025, 1, 1)).order_by(f.id_().ascending()),
+        ),
     ],
 )
 
@@ -1030,6 +1040,19 @@ LEVEL_FINDER_SPECS = FinderSpec(
             name="an_integer_column_is_not_equal_to_a_value",
             query=lambda f: f.find_all(None, _NOW, [f.id_()], f.band() != 5).order_by(f.id_().ascending()),
         ),
+        # --- the type of the processing time: a date is a date literal, a datetime a timestamp even at midnight (the rows replaced at 2024-01-01 00:00:00) ---
+        TestExpectation(
+            name="a_date_as_the_processing_time",
+            query=lambda f: f.find_all(None, datetime.date(2023, 6, 1), [f.id_(), f.level(), f.band()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_date_as_the_processing_time_on_the_day_a_row_was_replaced",
+            query=lambda f: f.find_all(None, datetime.date(2024, 1, 1), [f.id_(), f.level(), f.band()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_datetime_at_midnight_as_the_processing_time",
+            query=lambda f: f.find_all(None, datetime.datetime(2024, 1, 1, 0, 0, 0), [f.id_(), f.level(), f.band()]).order_by(f.id_().ascending()),
+        ),
     ],
 )
 
@@ -1110,6 +1133,11 @@ REVIEW_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_boolean_column_is_not_equal_to_a_comparison",
             query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() != (f.rating() > 2.0)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a date column against a datetime at noon: a date is midnight, so 2019-12-31 is before it
+            name="a_date_column_is_compared_with_a_datetime",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.due_date() <= datetime.datetime(2019, 12, 31, 12, 0, 0)).order_by(f.id_().ascending()),
         ),
     ],
 )
