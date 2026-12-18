@@ -82,6 +82,12 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.name().substring(0, 5)], f.id_().eq(3)),
         ),
         TestExpectation(
+            # each argument stays with its own function when another wraps it: LEFT(LOWER(name), 4) and UPPER(SUBSTRING(name, 2, 3))
+            name="an_argument_is_kept_at_each_step_of_a_chain",
+            query=lambda f: f.find_all([f.id_(), f.name().lower().left(4).alias("lower_then_left"), f.name().substring(1, 3).upper().alias("substring_then_upper")],
+                                       f.id_().is_in([2, 3])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="expression_is_in",
             query=lambda f: f.find_all([f.id_()], f.name().substring(0, 4).is_in(["beta", "Hell"])).order_by(f.id_().ascending()),
         ),
