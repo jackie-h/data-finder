@@ -69,8 +69,9 @@ class Aliasable:
     """Something that can be a column of the result, so can be given a name there: ``f.price().sum().alias("Total")``.
     As in Pure, the name is held by an ``Alias`` that wraps the column."""
 
-    def alias(self, name: str) -> 'Alias':
-        return Alias(_element(self), name)
+    def alias(self, name: str, description: str | None = None) -> 'Alias':
+        """The column under ``name``. ``description`` says what it holds: it is the COMMENT of the column in a view that has comments."""
+        return Alias(_element(self), name, description)
 
 
 class Aggregates(_Operand, Generic[AG]):
@@ -2392,13 +2393,15 @@ class CountAllOperation(RelationalOperationElement, Aliasable, Sortable, Orderab
 
 
 class Alias(RelationalOperationElement, Sortable):
-    def __init__(self, element: RelationalOperationElement, name: str):
+    def __init__(self, element: RelationalOperationElement, name: str, description: str | None = None):
         super().__init__()
         self.element = element
         self.name = name
+        self.description = description
 
-    def alias(self, name: str) -> 'Alias':
-        return Alias(self.element, name)
+    def alias(self, name: str, description: str | None = None) -> 'Alias':
+        """The same column under another name, which keeps its description unless it is given another."""
+        return Alias(self.element, name, self.description if description is None else description)
 
 
 class ExistsOperation(Operation, Condition):

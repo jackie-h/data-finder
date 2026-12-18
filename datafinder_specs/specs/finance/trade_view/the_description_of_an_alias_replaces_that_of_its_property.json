@@ -1,0 +1,11 @@
+{
+  "name": "the_description_of_an_alias_replaces_that_of_its_property",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, None, [f.symbol(), f.price().alias(\"execution_price\", \"The price the trade was executed at, before fees\")]).to_view(\"trade_prices_described\", \"reporting\").result().comments().order_by(\"symbol\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},"name":"alias"},"args":["execution_price","The price the trade was executed at, before fees"],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["trade_prices_described","reporting"],"kwargs":{}},"name":"result"},"args":[],"kwargs":{}},"name":"comments"},"args":[],"kwargs":{}},"name":"order_by"},"args":["symbol"],"kwargs":{}},
+  "result": "the_description_of_an_alias_replaces_that_of_its_property.csv",
+  "skip": {
+    "graphql": "Views are not supported by the GraphQL backend"
+  }
+}
