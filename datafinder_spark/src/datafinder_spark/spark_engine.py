@@ -3,7 +3,7 @@ import itertools
 import threading
 from typing import Any, Sequence
 
-from datafinder.sql_generator import view_select_to_string
+from datafinder.sql_generator import view_column_comments, view_select_to_string
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from model.relational import Condition
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
@@ -77,6 +77,38 @@ def _as_declared(table: pa.Table, types: list[str]) -> pa.Table:
     return table
 
 
+def _quoted(identifier: str) -> str:
+    return "`" + identifier.replace("`", "``") + "`"
+
+
+def _string_literal(text: str) -> str:
+    """``text`` as a Spark string: a backslash escapes in Spark, so it is doubled, and so is the quote's escape."""
+    return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def _run(session: Any, query: str, timeout_ms: int) -> pa.Table:
+    """The rows of ``query``, run as a job group of its own so that a timeout can cancel the jobs Spark is running for it and not only stop waiting."""
+    group = f"datafinder-{next(_JOB_GROUPS)}"
+    context = session.sparkContext
+    timed_out = threading.Event()
+
+    def cancel() -> None:
+        timed_out.set()
+        context.cancelJobGroup(group)
+
+    context.setJobGroup(group, query[:200], interruptOnCancel=True)
+    try:
+        with interrupt_after(timeout_ms, cancel):
+            return _arrow_table(session.sql(query))
+    except Exception as error:
+        if timed_out.is_set():
+            raise TimeoutError(f"Query exceeded {timeout_ms}ms timeout") from error
+        raise
+    finally:
+        for key in ("spark.jobGroup.id", "spark.job.description", "spark.job.interruptOnCancel"):
+            context.setLocalProperty(key, None)  # the next query is not in this group
+
+
 class SparkConnect(QueryRunnerBase):
     """Runs the queries on a Spark session, which ``configure`` is given: a local one for the tests, or the one of a cluster. Like the other
     QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(SparkConnect)``)."""
@@ -103,6 +135,36 @@ class SparkConnect(QueryRunnerBase):
         return sql_for_dialect(view_select_to_string(view), SparkDialect)
 
     @staticmethod
+    def view_ddl(view: View, comments: bool = False) -> list[str]:
+        name = f"{_quoted(view.schema)}.{_quoted(view.name)}"
+        # Spark has no COMMENT ON COLUMN for a view: the comments are in the column list of the CREATE, which then names each column
+        described = dict(view_column_comments(view)) if comments else {}
+        columns = ""
+        if described:
+            columns = " (" + ", ".join(_quoted(column) + (f" COMMENT {_string_literal(described[column])}" if column in described else "")
+                                       for column in view.column_names()) + ")"
+        return [f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}", f"CREATE OR REPLACE VIEW {name}{columns} AS {SparkConnect.view_sql(view)}"]
+
+    @staticmethod
+    def create_view(view: View, comments: bool = False) -> None:
+        """Create the view, replacing any of that name (the schema is created when it is missing)."""
+        session = SparkConnect._session
+        if session is None:
+            raise RuntimeError("SparkConnect.configure(session) must be called before use")
+        for statement in SparkConnect.view_ddl(view, comments):
+            session.sql(statement)
+
+    @staticmethod
+    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+        session = SparkConnect._session
+        if session is None:
+            raise RuntimeError("SparkConnect.configure(session) must be called before use")
+        query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
+        if order_by:
+            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
+        return SparkOutput(_run(session, query, timeout_ms))
+
+    @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
                columns: Sequence[Attribute], table: Relation, op: Condition,
                order_by: list | None = None, group_by: list | None = None,
@@ -116,26 +178,7 @@ class SparkConnect(QueryRunnerBase):
         query = _to_spark_sql(business_date, processing_datetime, columns, table, op,
                               order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
                               processing_datetime_to=processing_datetime_to)
-        # The query is a job group of its own, so that a timeout can cancel the jobs that Spark is running for it and not only stop waiting.
-        group = f"datafinder-{next(_JOB_GROUPS)}"
-        context = session.sparkContext
-        timed_out = threading.Event()
-
-        def cancel() -> None:
-            timed_out.set()
-            context.cancelJobGroup(group)
-
-        context.setJobGroup(group, query[:200], interruptOnCancel=True)
-        try:
-            with interrupt_after(timeout_ms, cancel):
-                table_of_rows = _arrow_table(session.sql(query))
-        except Exception as error:
-            if timed_out.is_set():
-                raise TimeoutError(f"Query exceeded {timeout_ms}ms timeout") from error
-            raise
-        finally:
-            for key in ("spark.jobGroup.id", "spark.job.description", "spark.job.interruptOnCancel"):
-                context.setLocalProperty(key, None)  # the next query is not in this group
+        table_of_rows = _run(session, query, timeout_ms)
         return SparkOutput(_as_declared(table_of_rows, column_types(columns)))
 
 
