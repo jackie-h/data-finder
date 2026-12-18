@@ -17,6 +17,7 @@ from model.relational import Database, Schema, Table
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
 
+from datafinder_examples_tests.error_specs import BUSINESS_RANGE_ERROR_FINDER_SPECS
 from datafinder_examples_tests.business_range_specs import (
     BUSINESS_RANGE_RATE_FINDER_SPECS,
 )
@@ -69,4 +70,11 @@ def rate_finder():
     "expectation", BUSINESS_RANGE_RATE_FINDER_SPECS.expectations, ids=lambda e: e.name
 )
 def test_business_range(expectation, rate_finder):
+    expectation.run(rate_finder, backend="duckdb")
+
+
+@pytest.mark.parametrize(
+    "expectation", BUSINESS_RANGE_ERROR_FINDER_SPECS.expectations, ids=lambda e: e.name
+)
+def test_business_range_errors(expectation, rate_finder):
     expectation.run(rate_finder, backend="duckdb")

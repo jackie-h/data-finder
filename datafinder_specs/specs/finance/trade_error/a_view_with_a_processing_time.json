@@ -1,0 +1,11 @@
+{
+  "name": "a_view_with_a_processing_time",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.symbol()]).to_view(\"v\", \"s\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["v","s"],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A view has no dates: give no business date or processing time, and the view will expose the milestoning columns instead"
+  }
+}

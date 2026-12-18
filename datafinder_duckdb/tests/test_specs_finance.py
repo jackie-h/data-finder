@@ -21,6 +21,7 @@ from model.relational import Database, Schema, Table
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
 
+from datafinder_examples_tests.error_specs import TRADE_ERROR_FINDER_SPECS
 from datafinder_examples_tests.finance_specs import (
     ACCOUNT_FINDER_SPECS,
     TRADE_FINDER_SPECS,
@@ -220,6 +221,13 @@ def test_trade_to_many_exists(expectation, finance_finders):
     "expectation", TRADE_VIEW_FINDER_SPECS.expectations, ids=lambda e: e.name
 )
 def test_trade_view(expectation, finance_finders):
+    expectation.run(finance_finders[1], backend="duckdb")
+
+
+@pytest.mark.parametrize(
+    "expectation", TRADE_ERROR_FINDER_SPECS.expectations, ids=lambda e: e.name
+)
+def test_trade_errors(expectation, finance_finders):
     expectation.run(finance_finders[1], backend="duckdb")
 
 

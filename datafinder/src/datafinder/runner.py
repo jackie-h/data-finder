@@ -51,13 +51,13 @@ def convert_date_time(maybe_datetime) -> datetime.datetime | datetime.date:
                 return to_value(datetime.datetime.strptime(maybe_datetime, fmt))
             except ValueError:
                 pass
-        raise ValueError("Processing date string must be in the format '%Y-%m-%d %H:%M:%S' or '%Y-%m-%d'")
+        raise ValueError("A processing time written as text must be 'YYYY-MM-DD HH:MM:SS' or 'YYYY-MM-DD'")
     elif isinstance(maybe_datetime, datetime.datetime):  # before date: datetime is a subclass of date
         return maybe_datetime
     elif isinstance(maybe_datetime, datetime.date):
         return maybe_datetime
     else:
-        raise TypeError("Input must be a string, a datetime object or a date object.")
+        raise TypeError("A processing time must be text, a datetime or a date")
 
 def convert_date(maybe_date) -> datetime.date:
     if isinstance(maybe_date, str):
@@ -66,11 +66,11 @@ def convert_date(maybe_date) -> datetime.date:
             dt = datetime.datetime.strptime(maybe_date, "%Y-%m-%d")
             return dt.date()
         except ValueError:
-            raise ValueError("Date time string must be in the format '%Y-%m-%d'")
+            raise ValueError("A business date written as text must be 'YYYY-MM-DD'")
     elif isinstance(maybe_date, datetime.date):
         return maybe_date
     else:
-        raise TypeError("Input must be a string or a date object.")
+        raise TypeError("A business date must be text or a date")
 
 
 _DEFAULT_TIMEOUT_MS = 60_000
@@ -578,14 +578,14 @@ class FinderResult(DataFrame):
         if (a.business_date is not None or a.business_date_to is not None
                 or a.processing_datetime is not None or a.processing_datetime_to is not None):
             raise ViewDefinitionError(
-                "A view has no dates: pass None for the business date and processing time, and the view will "
+                "A view has no dates: give no business date or processing time, and the view will "
                 "expose the milestoning columns instead")
         if q.distinct:
             raise ViewDefinitionError("A view cannot be distinct")
         if q.offset is not None:
             raise ViewDefinitionError("A view has no row offset")
         if q.having is not None:
-            raise ViewDefinitionError("A view has no HAVING; filter the rows you read back from it")
+            raise ViewDefinitionError("A view has no filter on its groups; filter the rows you read back from it")
         if q.order_by or q.limit is not None:
             raise ViewDefinitionError(
                 "A view cannot have an order or a row limit: order the rows when you read from the view")
@@ -697,11 +697,11 @@ def convert_inputs_and_select_for_date_range(
         processing_datetime: Union[datetime.datetime, datetime.date, str],
         columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
     if business_date_from is None:
-        raise ValueError("business_date_from is required for find_for_date_range")
+        raise ValueError("A date range needs the business date it starts at")
     if business_date_to is None:
-        raise ValueError("business_date_to is required for find_for_date_range")
+        raise ValueError("A date range needs the business date it ends at")
     if processing_datetime is None and isinstance(milestoning_columns_of(table), ProcessingTemporalColumns):
-        raise ValueError("processing_time is required for find_for_date_range")
+        raise ValueError("A date range over a table with a processing time needs a processing time")
     _check_columns(columns)
     # a table with no processing columns, such as a single business date, has no processing time to give
     bd_from = convert_date(business_date_from)

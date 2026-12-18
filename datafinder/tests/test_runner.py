@@ -51,24 +51,10 @@ class TestFindForDateRangeValidation:
 
     _PDT = datetime.datetime(2024, 6, 1, 0, 0, 0)
 
-    def test_none_business_date_from_raises(self):
-        with pytest.raises(ValueError, match="business_date_from"):
-            convert_inputs_and_select_for_date_range(
-                None, datetime.date(2024, 12, 31), self._PDT, [], self._table(), NoOperation())  # pyright: ignore[reportArgumentType]
-
-    def test_none_business_date_to_raises(self):
-        with pytest.raises(ValueError, match="business_date_to"):
-            convert_inputs_and_select_for_date_range(
-                datetime.date(2024, 1, 1), None, self._PDT, [], self._table(), NoOperation())  # pyright: ignore[reportArgumentType]
-
-    def test_both_none_raises_on_from(self):
-        with pytest.raises(ValueError, match="business_date_from"):
-            convert_inputs_and_select_for_date_range(
-                None, None, self._PDT, [], self._table(), NoOperation())  # pyright: ignore[reportArgumentType]
-
     def test_none_processing_datetime_raises_for_a_table_with_processing_columns(self):
+        """The other refusals of a date range are specced in error_specs (BUSINESS_RANGE_ERROR_FINDER_SPECS); this one needs a table with both a processing time and a range of business dates, which no spec has."""
         table = MilestonedTable("trades", [], ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP")))
-        with pytest.raises(ValueError, match="processing_time"):
+        with pytest.raises(ValueError, match="needs a processing time"):
             convert_inputs_and_select_for_date_range(
                 datetime.date(2024, 1, 1), datetime.date(2024, 12, 31),
                 None, [], table, NoOperation())  # pyright: ignore[reportArgumentType]
@@ -118,14 +104,6 @@ class TestConvertDateTime:
 
     def test_midnight_datetime_stays_a_datetime(self):
         assert isinstance(convert_date_time("2024-06-01 00:00:00"), datetime.datetime)
-
-    def test_bad_string_raises(self):
-        with pytest.raises(ValueError, match="Processing date string"):
-            convert_date_time("01/06/2024")
-
-    def test_bad_type_raises(self):
-        with pytest.raises(TypeError):
-            convert_date_time(20240601)
 
     def test_find_all_keeps_a_date_processing_date(self):
         result = convert_inputs_and_select(None, "2024-06-01", _COLUMNS, Table("trades", []), NoOperation())
@@ -190,28 +168,12 @@ class TestDistinct:
         distinct = result.distinct()
         assert distinct._query.distinct is True and result._query.distinct is False
 
-    def test_a_view_cannot_be_distinct(self):
-        from model.view import ViewDefinitionError
-        with pytest.raises(ViewDefinitionError, match="distinct"):
-            _make_result().distinct().to_view("v", "s")
-
-
 class TestOffset:
 
     def test_offset_and_slice(self):
         assert _make_result().offset(3)._query.offset == 3
         sliced = _make_result().slice(2, 7)
         assert (sliced._query.offset, sliced._query.limit) == (2, 5)
-
-    def test_bad_values_are_refused(self):
-        with pytest.raises(ValueError):
-            _make_result().slice(-1, 2)
-
-    def test_a_view_has_no_offset(self):
-        from model.view import ViewDefinitionError
-        with pytest.raises(ViewDefinitionError, match="offset"):
-            _make_result().offset(1).to_view("v", "s")
-
 
 class TestDuckDbTimeout:
     """DuckDbConnect.select() only builds the (unexecuted) query plan — the timeout can only
