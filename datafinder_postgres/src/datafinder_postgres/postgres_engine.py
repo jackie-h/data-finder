@@ -4,7 +4,7 @@ from typing import Any, Callable, Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from model.relational import Condition
-from datafinder.pgvector_dialect import PgVector
+from datafinder_postgres.postgres_dialect import PgVector
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from model.relational import Relation
 from model.view import View
