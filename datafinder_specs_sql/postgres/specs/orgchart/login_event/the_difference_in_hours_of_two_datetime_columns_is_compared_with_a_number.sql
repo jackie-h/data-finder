@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "hr"."login_events" AS "t0" WHERE CAST(EXTRACT(EPOCH FROM (DATE_TRUNC('HOUR', CAST("t0"."logged_out_at" AS TIMESTAMP)) - DATE_TRUNC('HOUR', CAST("t0"."logged_in_at" AS TIMESTAMP)))) / 3600 AS BIGINT) > 0 ORDER BY "t0"."id" ASC NULLS FIRST

@@ -588,6 +588,7 @@ ORGCHART_DATE_FINDER_SPECS = FinderSpec(
         ),
         # --- Date extract ---
         TestExpectation(name="year_extract", query=lambda f: f.find_all([f.start_date().year()], f.id_().eq(2))),
+        TestExpectation(name="a_date_part_is_in_a_list", query=lambda f: f.find_all([f.id_()], f.start_date().year().is_in([2019, 2021])).order_by(f.id_().ascending())),
         TestExpectation(name="month_extract", query=lambda f: f.find_all([f.start_date().month()], f.id_().eq(2))),
         TestExpectation(name="day_extract", query=lambda f: f.find_all([f.start_date().day()], f.id_().eq(2))),
         TestExpectation(name="quarter_extract", query=lambda f: f.find_all([f.start_date().quarter()], f.id_().eq(4))),
@@ -892,6 +893,35 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
             name="a_datetime_column_is_not_equal_to_a_datetime",
             query=lambda f: f.find_all([f.id_()], f.logged_out_at() != datetime.datetime(2025, 1, 1, 0, 0, 1)).order_by(f.id_().ascending()),
         ),
+        TestExpectation(
+            # the hour of a datetime compared with a number: 23, 0, 8, 10, 23 and 10
+            name="the_hour_of_a_datetime_column_is_compared_with_a_number",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at().hour() >= 10).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # only the login that crosses an hour (23:59:59 to 00:00:00) has a difference in hours over 0
+            name="the_difference_in_hours_of_two_datetime_columns_is_compared_with_a_number",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at().diff_hours(f.logged_out_at()) > 0).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the time between the two is 0, 1s, -0.25s, missing, 1s and 30s: only the 3rd is negative, by a fraction of a second
+            name="an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta",
+            query=lambda f: f.find_all([f.id_()], (f.logged_out_at() - f.logged_in_at()) < datetime.timedelta(0)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="an_interval_is_compared_with_a_timedelta_of_microseconds",
+            query=lambda f: f.find_all([f.id_()], (f.logged_out_at() - f.logged_in_at()) > datetime.timedelta(microseconds=500000)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # sorted by the interval, a missing one first, then the same intervals by id
+            name="sorted_by_an_interval",
+            query=lambda f: f.find_all([f.id_()]).order_by((f.logged_out_at() - f.logged_in_at()).ascending(), f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="an_interval_in_a_when",
+            query=lambda f: f.find_all([f.id_(), when((f.logged_out_at() - f.logged_in_at()) > datetime.timedelta(microseconds=500000)).then("long").otherwise("short").alias("length")])
+                             .order_by(f.id_().ascending()),
+        ),
     ],
 )
 
@@ -972,6 +1002,11 @@ LEVEL_FINDER_SPECS = FinderSpec(
             # a column against an expression of another, the expression on the left: only the employee 2 has twice its level under its band
             name="an_expression_of_a_column_is_less_than_another_column",
             query=lambda f: f.find_all(None, _NOW, [f.id_()], f.level() * 2 < f.band()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # sorted by an expression of two columns: band - level is 0, 3, -3 and missing, and a missing value is first
+            name="sorted_by_an_arithmetic_expression",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()]).order_by((f.band() - f.level()).ascending(), f.id_().ascending()),
         ),
         # --- a value is not equal to a column that is missing for one row (the employee 4 has no band) ---
         TestExpectation(
