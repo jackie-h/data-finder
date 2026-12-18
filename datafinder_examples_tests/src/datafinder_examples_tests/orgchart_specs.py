@@ -538,6 +538,16 @@ ORGCHART_EXISTS_FINDER_SPECS = FinderSpec(
     mapping_file=ORGCHART_MAPPING,
     expectations=[
         TestExpectation(
+            # exists and not_exists are conditions like the others: they combine with | and &. Alice has no manager
+            name="not_exists_or_a_comparison",
+            query=lambda f: f.find_all([f.name()], f.manager().not_exists() | (f.id_() == 4)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # (a manager or the id 1) and an id under 4: the brackets are what keep the id 4 out
+            name="exists_or_a_comparison_under_an_and",
+            query=lambda f: f.find_all([f.name()], (f.manager().exists() | (f.id_() == 1)) & (f.id_() < 4)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             # a to-one association: Alice has no manager (her manager_id is missing), so she is the one with none
             name="exists_to_one_is_a_row_with_a_manager",
             query=lambda f: f.find_all([f.name()], f.manager().exists()).order_by(f.id_().ascending()),
