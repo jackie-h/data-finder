@@ -17,7 +17,7 @@ from model.relational import (
     RelationalOperationElement, SortOperation, Table, TableAlias, UnionOperation, LogicalOperation, LogicalOperator, ConstantOperation,
     ArithmeticOperation, ScalarFunction, ScalarFunctionOperation, ColumnWithJoin, Column, ComparisonOperation, VECTOR_METRICS,
     AggregateOperation, CountAllOperation)
-from model.view import View, ViewDefinitionError, contains_aggregate, contains_aggregate_or_window
+from model.view import MaterializedView, Refresh, View, ViewDefinitionError, contains_aggregate, contains_aggregate_or_window
 
 
 #TODO revisit this, don't want this to be static per class as need to be able to switch them
@@ -143,8 +143,7 @@ class GroupedRows:
                 continue
             if isinstance(key, Alias) and not isinstance(key.element, Alias):
                 continue
-            raise ValueError("A group_by key is a column, or an expression named with alias(): "
-                             "group_by(lambda r: r.ship_date.year().alias(\"year\"))")
+            raise ValueError("A group_by key is a column, or an expression named with alias(), such as the year of a date named \"year\"")
         return keys
 
     def _aggregates_of(self, row: 'Row', keys: list, columns: dict[str, Callable[['Row'], Any]]) -> list[Alias]:
@@ -456,7 +455,7 @@ class FinderResult(DataFrame):
         if keys and all(functions):
             return GroupedRows(self, keys)
         if any(functions):
-            raise TypeError("group_by takes finder attributes, or functions of a row (lambda r: r.dept), not both")
+            raise TypeError("group_by takes finder attributes, or functions of a row, not both")
         return self._then(_with_clauses(self._read("group_by"), group_by=list(keys)))
 
     def _read(self, name: str) -> OrderedQuerySpecification:
@@ -615,9 +614,21 @@ class FinderResult(DataFrame):
 class ViewDefinition(View):
     """A relational View that can render itself as DDL. A runner creates it (``create_or_replace``) and reads its rows (``select_view``)."""
 
+    def materialized(self, refresh: Refresh | None = None) -> 'MaterializedViewDefinition':
+        """The same view as a materialized view, whose rows are stored and refreshed as ``refresh`` says (on request, by default). A backend that has no
+        materialized views, or none refreshed so, refuses it when the DDL is written."""
+        return MaterializedViewDefinition(self.name, self.schema, self.table, self.projection, self.filter, self.declared_group_by, refresh)
+
     def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
         """``CREATE OR REPLACE VIEW`` DDL, in generic SQL or transpiled to ``dialect`` (a sqlglot dialect by name, or an engine's ``DatabricksDialect``)."""
         return view_sql_to_string(self, dialect)
+
+
+class MaterializedViewDefinition(ViewDefinition, MaterializedView):
+    """A materialized view: what a ``ViewDefinition`` is, and the ``refresh`` of its rows."""
+
+    def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
+        raise NotImplementedError("A materialized view is written for a backend: use the runner's ddl()")
 
 
 def _check_columns(columns: Sequence[Attribute]) -> None:

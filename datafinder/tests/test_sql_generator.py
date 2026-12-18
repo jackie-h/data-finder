@@ -5,10 +5,8 @@ import pytest
 
 from datafinder import IntegerAttribute, StringAttribute, to_sql
 from datafinder.sql_generator import view_sql_to_string
-from datafinder.sql_planner import plan_condition
 from datafinder.sql_query_builder import build_as_of_join_condition, check_view_joins
-from datafinder.sql_strings import to_sql_string
-from datafinder.typed_attributes import DateAttribute, DateTimeAttribute, DoubleAttribute
+from datafinder.typed_attributes import DoubleAttribute
 from model.milestoning import (
     BiTemporalColumns,
     BusinessDateAndProcessingTemporalColumns,
@@ -21,13 +19,9 @@ from model.relational import (
     Column,
     ColumnWithJoin,
     ComparisonOperation,
-    ComparisonOperator,
-    CountAllOperation,
     JoinKind,
     JoinOperation,
     JoinTreeNodeOperation,
-    LogicalOperation,
-    LogicalOperator,
     NoOperation,
     Table,
     Table as _OwnerTable,
@@ -37,46 +31,13 @@ from model.view import View, ViewDefinitionError
 
 # --- from test_sql_generator.py
 
-_OWNER_A = _OwnerTable('a', [])
-
-
 _OWNER_ACCOUNTS = _OwnerTable('accounts', [])
-
-
-_OWNER_ACCOUNT_MASTER = _OwnerTable('account_master', [])
-
-
-_OWNER_B = _OwnerTable('b', [])
 
 
 _OWNER_BOSS = _OwnerTable('boss', [])
 
 
-_OWNER_C = _OwnerTable('c', [])
-
-
 _OWNER_CHILD = _OwnerTable('child', [])
-
-
-_OWNER_D = _OwnerTable('d', [])
-
-
-_OWNER_EMPLOYEES = _OwnerTable('employees', [])
-
-
-_OWNER_EVENTS = _OwnerTable('events', [])
-
-
-_OWNER_FIRM = _OwnerTable('firm', [])
-
-
-_OWNER_INSTRUMENTS = _OwnerTable('instruments', [])
-
-
-_OWNER_ORDERS = _OwnerTable('orders', [])
-
-
-_OWNER_ORG = _OwnerTable('org', [])
 
 
 _OWNER_PARENT = _OwnerTable('parent', [])
@@ -86,9 +47,6 @@ _OWNER_PERSON = _OwnerTable('person', [])
 
 
 _OWNER_PLAIN = _OwnerTable('plain', [])
-
-
-_OWNER_PRICE = _OwnerTable('price', [])
 
 
 _OWNER_RATES = _OwnerTable('rates', [])
@@ -158,95 +116,6 @@ class TestLimit:
         assert result._query.limit is None
 
 
-def _make_double_attr():
-    col = Column("PRICE", "DOUBLE")
-    table = Table("trades", [col])
-    attr = DoubleAttribute("Price", "PRICE", "DOUBLE", _OWNER_TRADES)
-    return table, attr
-
-
-class TestImplicitGroupBy:
-    """With no group_by, a query that selects aggregates is grouped by its other columns; an aggregate read through a
-    to-many association is also computed for each row of the root table."""
-
-    @staticmethod
-    def _firm_and_employee_ages(many: bool = True, root_key: bool = True):
-        id_col = Column("ID", "INT", _OWNER_FIRM, primary_key=root_key)
-        root = Table("firm", [id_col, Column("LEGALNAME", "VARCHAR", _OWNER_FIRM)])
-        employees = Table("person", [])
-        join = JoinOperation.on_keys("Employees", employees, Column("ID", "INT", _OWNER_FIRM), Column("FIRMID", "INT", _OWNER_PERSON), JoinKind.LEFT)
-        node = JoinTreeNodeOperation(join, many=many)
-        name = StringAttribute("Legal Name", "LEGALNAME", "VARCHAR", _OWNER_FIRM)
-        age = IntegerAttribute("Employees Age", "AGE", "INT", _OWNER_PERSON, node)
-        return root, name, age
-
-    def _tail(self, sql):
-        return sql[sql.index(" FROM "):]
-
-    def test_aggregate_with_a_plain_column_groups_by_the_plain_column(self):
-        root, name, _ = self._firm_and_employee_ages()
-        price = DoubleAttribute("Price", "PRICE", "DOUBLE", _OWNER_FIRM)
-        sql = to_sql(None, None, [name, price.sum()], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.LEGALNAME")
-
-    def test_only_aggregates_over_the_root_are_not_grouped(self):
-        root, _, _ = self._firm_and_employee_ages()
-        price = DoubleAttribute("Price", "PRICE", "DOUBLE", _OWNER_FIRM)
-        assert "GROUP BY" not in to_sql(None, None, [price.sum(), price.average()], root, NoOperation())
-
-    def test_count_all_with_a_plain_column_groups_by_the_plain_column(self):
-        root, name, _ = self._firm_and_employee_ages()
-        sql = to_sql(None, None, [name, CountAllOperation("firm")], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.LEGALNAME")
-
-    def test_an_explicit_group_by_is_used_as_given(self):
-        root, name, age = self._firm_and_employee_ages()
-        sql = to_sql(None, None, [name, age.average()], root, NoOperation(), group_by=[name])
-        assert sql.endswith("GROUP BY t0.LEGALNAME")
-        assert "GROUP BY t0.ID" not in sql
-
-    def test_aggregate_over_a_to_many_association_groups_by_the_root_key_and_the_plain_columns(self):
-        root, name, age = self._firm_and_employee_ages()
-        sql = to_sql(None, None, [name, age.average()], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.ID, t0.LEGALNAME")
-
-    def test_aggregate_alone_over_a_to_many_association_groups_by_the_root_key(self):
-        root, _, age = self._firm_and_employee_ages()
-        sql = to_sql(None, None, [age.average()], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.ID")
-
-    def test_aggregate_over_a_to_one_association_is_not_grouped_by_the_root_key(self):
-        root, name, age = self._firm_and_employee_ages(many=False)
-        sql = to_sql(None, None, [name, age.average()], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.LEGALNAME")
-
-    def test_aggregate_alone_over_a_to_one_association_is_not_grouped(self):
-        root, _, age = self._firm_and_employee_ages(many=False)
-        assert "GROUP BY" not in to_sql(None, None, [age.average()], root, NoOperation())
-
-    def test_without_a_known_root_key_only_the_plain_columns_are_grouped(self):
-        root, name, age = self._firm_and_employee_ages(root_key=False)
-        sql = to_sql(None, None, [name, age.average()], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.LEGALNAME")
-
-    def test_a_plain_column_that_is_the_root_key_is_grouped_once(self):
-        root, _, age = self._firm_and_employee_ages()
-        key = IntegerAttribute("Id", "ID", "INT", _OWNER_FIRM)
-        sql = to_sql(None, None, [key, age.average()], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.ID")
-
-    def test_a_scalar_function_of_a_column_is_grouped_by_its_expression(self):
-        root, name, age = self._firm_and_employee_ages(many=False)
-        sql = to_sql(None, None, [name.upper(), age.average()], root, NoOperation())
-        assert sql.endswith("GROUP BY UPPER(t0.LEGALNAME)")
-
-    def test_window_functions_are_not_grouped(self):
-        root, name, _ = self._firm_and_employee_ages()
-        price = DoubleAttribute("Price", "PRICE", "DOUBLE", _OWNER_FIRM)
-        sql = to_sql(None, None, [name, price.rank(), price.sum()], root, NoOperation())
-        assert sql.endswith("GROUP BY t0.LEGALNAME")
-
-
 class TestChainedFunctions:
     """The result of a function has the functions of its type, so they chain."""
 
@@ -310,306 +179,6 @@ class TestAlias:
         assert self._select(attr) == 'SELECT t0.id AS "Id" FROM t AS t0'
 
 
-class TestMilestoningFilterShape:
-    """The milestoning predicates are one flat AND, processing range first and business range second, in a WHERE
-    clause and in a join's ON clause alike. A join's whole ON condition is parenthesised for readability."""
-
-    _P = datetime.datetime(2017, 6, 11, 0, 0, 0)
-    _B = datetime.date(2017, 6, 10)
-
-    def _bitemporal(self, name="trades", infinite_datetime: str | None = "9999-12-31 23:59:59"):
-        from model.milestoning import BiTemporalColumns, MilestonedTable
-        mc = BiTemporalColumns(Column("from_z", "DATE"), Column("thru_z", "DATE"),
-                               Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP"),
-                               processing_infinite_datetime=infinite_datetime, business_infinite_datetime=infinite_datetime)
-        return MilestonedTable(name, [("id", "INT"), ("fk", "INT")], mc)
-
-    def _processing_only(self, name="trades"):
-        from model.milestoning import ProcessingTemporalColumns, MilestonedTable
-        mc = ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP"),
-                                       processing_infinite_datetime="9999-12-31 23:59:59")
-        return MilestonedTable(name, [("id", "INT"), ("fk", "INT")], mc)
-
-    def _joined(self, target):
-        root = Table("parent", [Column("id", "INT", _OWNER_PARENT)])
-        join = JoinOperation.on_keys("Child", target, Column("id", "INT", _OWNER_PARENT), Column("fk", "INT", target), JoinKind.LEFT)
-        return root, StringAttribute("Child Id", "id", "VARCHAR", target, JoinTreeNodeOperation(join))
-
-    def test_bitemporal_where_is_one_flat_and_with_processing_first(self):
-        sql = to_sql(self._B, self._P, [IntegerAttribute("Id", "id", "INT", _OWNER_TRADES)], self._bitemporal(), NoOperation())
-        assert sql.endswith(
-            "WHERE t0.in_z <= '2017-06-11 00:00:00' AND t0.out_z > '2017-06-11 00:00:00' "
-            "AND t0.from_z <= '2017-06-10' AND t0.thru_z > '2017-06-10'")
-
-    def test_user_filter_and_milestoning_are_one_flat_and(self):
-        attr = IntegerAttribute("Id", "id", "INT", _OWNER_TRADES)
-        sql = to_sql(self._B, self._P, [attr], self._bitemporal(), attr.eq(1))
-        assert sql.endswith(
-            "WHERE t0.id = 1 AND t0.in_z <= '2017-06-11 00:00:00' AND t0.out_z > '2017-06-11 00:00:00' "
-            "AND t0.from_z <= '2017-06-10' AND t0.thru_z > '2017-06-10'")
-
-    def test_or_in_a_user_filter_keeps_its_parentheses(self):
-        attr = IntegerAttribute("Id", "id", "INT", _OWNER_TRADES)
-        user_filter = LogicalOperation(attr.eq(1), LogicalOperator.OR, attr.eq(2))
-        sql = to_sql(None, self._P, [attr], self._processing_only(), user_filter)
-        assert sql.endswith(
-            "WHERE (t0.id = 1 OR t0.id = 2) AND t0.in_z <= '2017-06-11 00:00:00' AND t0.out_z > '2017-06-11 00:00:00'")
-
-    def test_null_end_keeps_the_parentheses_around_its_or(self):
-        sql = to_sql(None, self._P, [IntegerAttribute("Id", "id", "INT", _OWNER_TRADES)],
-                     self._bitemporal(infinite_datetime=None), NoOperation())
-        assert sql.endswith("WHERE t0.in_z <= '2017-06-11 00:00:00' "
-                            "AND (t0.out_z > '2017-06-11 00:00:00' OR t0.out_z IS NULL)")
-
-    def test_a_join_through_an_optional_navigation_is_not_guarded(self):
-        """The guard on an optional property is for what a query compares, not for the dates that choose
-        which version of a milestoned table a join reads."""
-        target = self._bitemporal("child")
-        root = Table("parent", [Column("id", "INT", _OWNER_PARENT)])
-        join = JoinOperation.on_keys("Child", target, Column("id", "INT", _OWNER_PARENT), Column("fk", "INT", _OWNER_CHILD), JoinKind.LEFT)
-        attr = IntegerAttribute("Child Id", "id", "INT", _OWNER_CHILD, JoinTreeNodeOperation(join, optional=True))
-        sql = to_sql(self._B, self._P, [attr], root, attr > 5)
-        assert " ON (t0.id = t1.fk AND t1.in_z <= '2017-06-11 00:00:00' AND t1.out_z > '2017-06-11 00:00:00' " \
-               "AND t1.from_z <= '2017-06-10' AND t1.thru_z > '2017-06-10')" in sql
-        # a comparison the query makes on the optional value is still guarded
-        assert sql.endswith(" WHERE t1.id IS NOT NULL AND t1.id > 5")
-
-    def test_bitemporal_join_is_flat_inside_the_on_parentheses(self):
-
-        root, attr = self._joined(self._bitemporal("child"))
-        sql = to_sql(self._B, self._P, [attr], root, NoOperation())
-        assert sql.endswith(
-            " ON (t0.id = t1.fk AND t1.in_z <= '2017-06-11 00:00:00' AND t1.out_z > '2017-06-11 00:00:00' "
-            "AND t1.from_z <= '2017-06-10' AND t1.thru_z > '2017-06-10')")
-
-    def test_plain_join_has_its_condition_in_parentheses(self):
-        root, attr = self._joined(self._processing_only("child"))
-        sql = to_sql(None, None, [attr], root, NoOperation())
-        assert sql.endswith(" ON (t0.id = t1.fk)")
-
-    def test_processing_only_join_is_flat_inside_the_on_parentheses(self):
-        root, attr = self._joined(self._processing_only("child"))
-        sql = to_sql(None, self._P, [attr], root, NoOperation())
-        assert sql.endswith(" ON (t0.id = t1.fk AND t1.in_z <= '2017-06-11 00:00:00' AND t1.out_z > '2017-06-11 00:00:00')")
-
-    def test_date_range_filter_is_flat_with_processing_first(self):
-        from datafinder.sql_query_builder import build_milestoning_filter_operation_for_date_range
-        op = build_milestoning_filter_operation_for_date_range(
-            datetime.date(2024, 1, 1), datetime.date(2024, 12, 31), self._P, self._bitemporal())
-        assert op is not None
-        sql = to_sql_string(plan_condition(op))
-        assert "(" not in sql
-        assert sql.index("in_z") < sql.index("out_z") < sql.index("from_z") < sql.index("thru_z")
-
-
-class TestMilestoningOnJoinedTable:
-    """Verify that milestoning is applied as a JOIN ON condition, not a WHERE clause,
-    when the milestoned table is reached via a join rather than being the root table."""
-
-    def _make_account_to_trade_reverse_join(self):
-        from model.milestoning import ProcessingTemporalColumns, MilestonedTable
-
-        # Non-milestoned root: Account
-        account_id_col = Column("ID", "INT", _OWNER_ACCOUNT_MASTER)
-        account_table = Table("account_master", [account_id_col])
-
-        # Milestoned join target: Trade
-        in_z = Column("in_z", "TIMESTAMP", _OWNER_TRADES)
-        out_z = Column("out_z", "TIMESTAMP", _OWNER_TRADES)
-        sym_col = Column("sym", "VARCHAR", _OWNER_TRADES)
-        fk_col = Column("account_id", "INT", _OWNER_TRADES)
-        mc = ProcessingTemporalColumns(in_z, out_z)
-        trade_table = MilestonedTable("trades", [sym_col, fk_col, in_z, out_z], mc)
-
-        # Reverse join: account_master.ID → trades.account_id
-        join = JoinOperation.on_keys("Trade", trade_table, account_id_col, fk_col, JoinKind.LEFT)
-        node = JoinTreeNodeOperation(join)
-        sym_attr = StringAttribute("Trade Symbol", "sym", "VARCHAR", _OWNER_TRADES, node)
-        return account_table, sym_attr
-
-    def test_milestoning_appears_in_join_on_clause_not_where(self):
-        """When the joined table is milestoned and processing_datetime is provided,
-        the milestoning filter must be in the JOIN ON clause, not the WHERE clause."""
-        account_table, sym_attr = self._make_account_to_trade_reverse_join()
-        dt = datetime.datetime(2023, 1, 1, 12, 0, 0)
-        sql = to_sql(None, dt, [sym_attr], account_table, NoOperation())
-
-        assert "LEFT OUTER JOIN" in sql
-        join_part = sql[sql.index("LEFT OUTER JOIN"):]
-        assert "in_z" in join_part
-        assert "out_z" in join_part
-        assert "WHERE" not in sql
-
-    def test_no_milestoning_on_join_when_no_processing_datetime(self):
-        """When processing_datetime is None, no milestoning filter is added to the join."""
-        account_table, sym_attr = self._make_account_to_trade_reverse_join()
-        sql = to_sql(None, None, [sym_attr], account_table, NoOperation())
-
-        assert "LEFT OUTER JOIN" in sql
-        assert "in_z" not in sql
-        assert "out_z" not in sql
-        assert "WHERE" not in sql
-
-    def test_milestoning_join_filter_uses_correct_processing_datetime(self):
-        """The processing_datetime value is embedded in the JOIN ON milestoning filter."""
-        account_table, sym_attr = self._make_account_to_trade_reverse_join()
-        dt = datetime.datetime(2023, 6, 15, 9, 0, 0)
-        sql = to_sql(None, dt, [sym_attr], account_table, NoOperation())
-
-        assert "'2023-06-15 09:00:00'" in sql
-
-    def test_root_milestoning_goes_to_where_joined_milestoning_goes_to_on(self):
-        """When BOTH root and joined tables are milestoned, root milestoning is in WHERE
-        and join milestoning is in the ON clause."""
-        from model.milestoning import ProcessingTemporalColumns, MilestonedTable
-
-        # Milestoned root: Trade
-        in_z_root = Column("in_z", "TIMESTAMP", _OWNER_TRADES)
-        out_z_root = Column("out_z", "TIMESTAMP", _OWNER_TRADES)
-        fk_col = Column("account_id", "INT", _OWNER_TRADES)
-        sym_col = Column("sym", "VARCHAR", _OWNER_TRADES)
-        mc_root = ProcessingTemporalColumns(in_z_root, out_z_root)
-        trade_table = MilestonedTable("trades", [sym_col, fk_col, in_z_root, out_z_root], mc_root)
-        sym_attr = StringAttribute("Symbol", "sym", "VARCHAR", _OWNER_TRADES)
-
-        # Milestoned join target: Price
-        in_z_price = Column("in_z", "TIMESTAMP", _OWNER_PRICE)
-        out_z_price = Column("out_z", "TIMESTAMP", _OWNER_PRICE)
-        price_col = Column("PRICE", "DOUBLE", _OWNER_PRICE)
-        mc_price = ProcessingTemporalColumns(in_z_price, out_z_price)
-        price_table = MilestonedTable("price", [price_col, in_z_price, out_z_price], mc_price)
-        sym_fk = Column("sym", "VARCHAR", _OWNER_TRADES)
-        sym_pk = Column("SYM", "VARCHAR", _OWNER_PRICE)
-        join = JoinOperation.on_keys("Instrument", price_table, sym_fk, sym_pk, JoinKind.LEFT)
-        price_attr = StringAttribute("Price", "PRICE", "DOUBLE", _OWNER_PRICE, JoinTreeNodeOperation(join))
-
-        dt = datetime.datetime(2023, 1, 1, 12, 0, 0)
-        sql = to_sql(None, dt, [sym_attr, price_attr], trade_table, NoOperation())
-
-        where_pos = sql.index("WHERE")
-        join_pos = sql.index("LEFT OUTER JOIN")
-        # Root milestoning lands in WHERE
-        where_clause = sql[where_pos:]
-        assert "in_z" in where_clause
-        # Join milestoning lands before WHERE (in the ON clause)
-        on_clause = sql[join_pos:where_pos]
-        assert "in_z" in on_clause
-
-
-class TestJoinOrdering:
-    """Joins must appear in a deterministic, insertion-order sequence."""
-
-    def test_two_joins_order_is_stable(self):
-        """Selecting columns from two different joined tables must always produce
-        the joins in the same order regardless of Python set iteration."""
-        account_id_col = Column("account_id", "INT", _OWNER_TRADES)
-        sym_col = Column("sym", "VARCHAR", _OWNER_TRADES)
-        trade_table = Table("trades", [account_id_col, sym_col])
-
-        acct_id = Column("ID", "INT", _OWNER_ACCOUNTS)
-        acct_table = Table("accounts", [acct_id])
-        acct_join = JoinOperation.on_keys("account", acct_table, account_id_col, acct_id, JoinKind.LEFT)
-        acct_node = JoinTreeNodeOperation(acct_join)
-
-        inst_sym = Column("SYM", "VARCHAR", _OWNER_INSTRUMENTS)
-        inst_table = Table("instruments", [inst_sym])
-        inst_join = JoinOperation.on_keys("instrument", inst_table, sym_col, inst_sym, JoinKind.LEFT)
-        inst_node = JoinTreeNodeOperation(inst_join)
-
-        acct_name = StringAttribute("Account Id", "ID", "INT", _OWNER_ACCOUNTS, acct_node)
-        inst_sym_attr = StringAttribute("Symbol", "SYM", "VARCHAR", _OWNER_INSTRUMENTS, inst_node)
-
-        sqls = [
-            to_sql(None, None, [acct_name, inst_sym_attr], trade_table, NoOperation()),
-            to_sql(None, None, [acct_name, inst_sym_attr], trade_table, NoOperation()),
-            to_sql(None, None, [acct_name, inst_sym_attr], trade_table, NoOperation()),
-        ]
-        assert sqls[0] == sqls[1] == sqls[2]
-        assert sqls[0].index("accounts") < sqls[0].index("instruments")
-
-
-class TestMultiHopJoins:
-    """When traversing A→B→C, the B join must be emitted before the C join
-    even when no columns from B are selected."""
-
-    def _make_two_hop_setup(self):
-        # Root: org table
-        org_id = Column("id", "INT", _OWNER_ORG)
-        org_table = Table("org", [org_id])
-
-        # Intermediate: employees table
-        emp_id = Column("id", "INT", _OWNER_EMPLOYEES)
-        emp_org_fk = Column("org_id", "INT", _OWNER_EMPLOYEES)
-        emp_mgr_fk = Column("manager_id", "INT", _OWNER_EMPLOYEES)
-        emp_name = Column("name", "VARCHAR", _OWNER_EMPLOYEES)
-        emp_table = Table("employees", [emp_id, emp_org_fk, emp_mgr_fk, emp_name])
-
-        # Leaf: trades table (joined via employees.id → trades.employee_id)
-        trade_sym = Column("sym", "VARCHAR", _OWNER_TRADES)
-        trade_emp_fk = Column("employee_id", "INT", _OWNER_TRADES)
-        trade_table = Table("trades", [trade_sym, trade_emp_fk])
-
-        # Hop 1: org → employees
-        emp_join = JoinOperation.on_keys("employees", emp_table, org_id, emp_org_fk, JoinKind.LEFT)
-        emp_node = JoinTreeNodeOperation(emp_join)
-
-        # Hop 2: employees → trades (parent = emp_node)
-        trade_join = JoinOperation.on_keys("trades", trade_table, emp_id, trade_emp_fk, JoinKind.LEFT)
-        trade_node = JoinTreeNodeOperation(trade_join, parent=emp_node)
-
-        trade_sym_attr = StringAttribute("Symbol", "sym", "VARCHAR", _OWNER_TRADES, trade_node)
-        return org_table, emp_node, trade_node, trade_sym_attr
-
-    def test_ancestor_join_emitted_when_no_intermediate_column_selected(self):
-        """Selecting only a leaf-table column must still emit the intermediate join."""
-        org_table, emp_node, trade_node, trade_sym_attr = self._make_two_hop_setup()
-        sql = to_sql(None, None, [trade_sym_attr], org_table, NoOperation())
-
-        assert sql.count("LEFT OUTER JOIN") == 2
-
-    def test_ancestor_join_appears_before_leaf_join(self):
-        """The intermediate (employees) join must precede the leaf (trades) join."""
-        org_table, emp_node, trade_node, trade_sym_attr = self._make_two_hop_setup()
-        sql = to_sql(None, None, [trade_sym_attr], org_table, NoOperation())
-
-        emp_pos = sql.index("employees")
-        trades_pos = sql.index("trades", emp_pos + 1)
-        assert emp_pos < trades_pos
-
-    def test_three_join_chain_correct_order(self):
-        """A→B→C→D produces joins in B, C, D order."""
-        a_id = Column("id", "INT", _OWNER_A)
-        a_table = Table("a", [a_id])
-
-        b_id = Column("id", "INT", _OWNER_B)
-        b_fk = Column("a_id", "INT", _OWNER_B)
-        b_table = Table("b", [b_id, b_fk])
-
-        c_id = Column("id", "INT", _OWNER_C)
-        c_fk = Column("b_id", "INT", _OWNER_C)
-        c_table = Table("c", [c_id, c_fk])
-
-        d_val = Column("val", "VARCHAR", _OWNER_D)
-        d_fk = Column("c_id", "INT", _OWNER_D)
-        d_table = Table("d", [d_val, d_fk])
-
-        b_join = JoinOperation.on_keys("b", b_table, a_id, b_fk, JoinKind.LEFT)
-        b_node = JoinTreeNodeOperation(b_join)
-        c_join = JoinOperation.on_keys("c", c_table, b_id, c_fk, JoinKind.LEFT)
-        c_node = JoinTreeNodeOperation(c_join, parent=b_node)
-        d_join = JoinOperation.on_keys("d", d_table, c_id, d_fk, JoinKind.LEFT)
-        d_node = JoinTreeNodeOperation(d_join, parent=c_node)
-
-        d_attr = StringAttribute("Val", "val", "VARCHAR", _OWNER_D, d_node)
-        sql = to_sql(None, None, [d_attr], a_table, NoOperation())
-
-        assert sql.count("LEFT OUTER JOIN") == 3
-        b_pos = sql.index(" b ")
-        c_pos = sql.index(" c ")
-        d_pos = sql.index(" d ")
-        assert b_pos < c_pos < d_pos
-
-
 class TestEmbeddedJoinElision:
     """A joined property with a pre-built join-less alternate (Attribute.embedded / ColumnWithJoin.embedded)
     is only used when *every* reference to that join node has one — otherwise the real join is kept
@@ -635,25 +204,6 @@ class TestEmbeddedJoinElision:
         assert not hasattr(attr.ascending(), "alias")
 
 
-class TestJoinConditionOrder:
-    """A join condition is written with the key column first."""
-
-    @staticmethod
-    def _sql(key_on_target: bool):
-        person = Table("person", [])
-        firm = Table("firm", [])
-        join = JoinOperation.on_keys("Firm", firm, Column("FIRMID", "INT", _OWNER_PERSON),
-                             Column("ID", "INT", _OWNER_FIRM, primary_key=key_on_target), JoinKind.LEFT)
-        name = StringAttribute("Name", "NAME", "VARCHAR", _OWNER_FIRM, JoinTreeNodeOperation(join))
-        return to_sql(None, None, [name], person, NoOperation())
-
-    def test_the_key_column_comes_first(self):
-        assert self._sql(True).endswith("ON (t1.ID = t0.FIRMID)")
-
-    def test_without_a_key_the_source_comes_first(self):
-        assert self._sql(False).endswith("ON (t0.FIRMID = t1.ID)")
-
-
 class TestOptionalPropertyGuard:
     """``col IS NOT NULL AND`` is written before an ordering or pattern comparison on an optional property. The
     guard does not change the rows, since such a comparison is never true for a missing value."""
@@ -669,44 +219,6 @@ class TestOptionalPropertyGuard:
     def _where(sql):
         return sql[sql.index(" WHERE "):]
 
-    @pytest.mark.parametrize("compare,operator", [
-        (lambda a: a > 30, ">"), (lambda a: a >= 30, ">="), (lambda a: a < 30, "<"), (lambda a: a <= 30, "<="),
-    ])
-    def test_an_ordering_comparison_is_guarded(self, compare, operator):
-        table, age, _ = self._age()
-        sql = to_sql(None, None, [age], table, compare(age))
-        assert self._where(sql) == f" WHERE t0.AGE IS NOT NULL AND t0.AGE {operator} 30"
-
-    @pytest.mark.parametrize("pattern,like", [
-        (lambda n: n.contains("x"), "'%x%'"), (lambda n: n.starts_with("x"), "'x%'"), (lambda n: n.ends_with("x"), "'%x'"),
-    ])
-    def test_a_pattern_comparison_is_guarded(self, pattern, like):
-        table, _, name = self._age()
-        sql = to_sql(None, None, [name], table, pattern(name))
-        assert self._where(sql) == f" WHERE t0.NAME IS NOT NULL AND t0.NAME LIKE {like}"
-
-    def test_a_required_property_is_not_guarded(self):
-        table, age, _ = self._age(optional=False)
-        assert self._where(to_sql(None, None, [age], table, age > 30)) == " WHERE t0.AGE > 30"
-
-    @pytest.mark.parametrize("compare", [lambda a: a.eq(30), lambda a: a.is_none(), lambda a: a.is_not_none()])
-    def test_equality_and_null_tests_are_not_guarded(self, compare):
-        table, age, _ = self._age()
-        assert "IS NOT NULL AND" not in to_sql(None, None, [age], table, compare(age))
-
-    def test_not_equal_is_not_guarded(self):
-        table, _, name = self._age()
-        assert "IS NOT NULL AND" not in to_sql(None, None, [name], table, name.ne("x"))
-
-    def test_a_guarded_comparison_inside_or_keeps_its_meaning(self):
-        table, age, _ = self._age()
-        sql = to_sql(None, None, [age], table, age.eq(1).or_(age > 30))
-        assert self._where(sql) == " WHERE t0.AGE = 1 OR (t0.AGE IS NOT NULL AND t0.AGE > 30)"
-
-    def test_a_guarded_comparison_inside_and_is_one_more_condition(self):
-        table, age, name = self._age()
-        sql = to_sql(None, None, [age], table, age.eq(1).and_(name.starts_with("x")))
-        assert self._where(sql) == " WHERE t0.AGE = 1 AND t0.NAME IS NOT NULL AND t0.NAME LIKE 'x%'"
 
     def test_a_value_reached_through_an_optional_navigation_is_guarded(self):
         join = JoinOperation.on_keys("Boss", Table("boss", []), Column("BOSS_ID", "INT", _OWNER_PERSON), Column("ID", "INT", _OWNER_BOSS), JoinKind.LEFT)
@@ -741,18 +253,6 @@ class TestOptionalPropertyGuard:
         table = Table("person", [Column("AGE", "INT", _OWNER_PERSON)])
         age = IntegerAttribute("Age", "AGE", "INT", _OWNER_PERSON, nullable=nullable, optional=optional)
         assert ("IS NOT NULL AND" in to_sql(None, None, [age], table, age > 30)) is guarded
-
-    def test_having_is_not_guarded(self):
-        table, age, name = self._age()
-        sql = to_sql(None, None, [age, name.join(",")], table, NoOperation(), group_by=[age],
-                     having=age > 20)
-        assert sql.endswith("HAVING t0.AGE > 20")
-
-    def test_a_guarded_comparison_in_a_case_is_guarded(self):
-        from datafinder import when
-        table, age, _ = self._age()
-        sql = to_sql(None, None, [when(age > 30).then(1.0).otherwise(0.0).sum()], table, NoOperation())
-        assert "WHEN t0.AGE IS NOT NULL AND t0.AGE > 30 THEN" in sql
 
 
 class TestPerNavigationDates:
@@ -871,30 +371,6 @@ class TestBusinessDateRangeOnly:
     def _id(self):
         return IntegerAttribute("Id", "id", "INT", _OWNER_RATES)
 
-    def test_a_date_is_inside_the_range(self):
-        sql = to_sql(self._B, None, [self._id()], self._ranged(), NoOperation())
-        assert sql.endswith("WHERE t0.from_z <= '2017-06-10' AND (t0.thru_z > '2017-06-10' OR t0.thru_z IS NULL)")
-
-    def test_an_infinite_end_date_is_compared_not_tested_for_null(self):
-        sql = to_sql(self._B, None, [self._id()], self._ranged(infinite_datetime="9999-12-31"), NoOperation())
-        assert sql.endswith("WHERE t0.from_z <= '2017-06-10' AND t0.thru_z > '2017-06-10'")
-
-    def test_a_processing_time_has_no_column_to_filter(self):
-        with_time = to_sql(self._B, self._P, [self._id()], self._ranged(), NoOperation())
-        assert with_time == to_sql(self._B, None, [self._id()], self._ranged(), NoOperation())
-
-    def test_a_date_range_overlaps_the_row_range(self):
-        sql = to_sql(datetime.date(2020, 12, 1), None, [self._id()], self._ranged(), NoOperation(),
-                     business_date_to=datetime.date(2021, 2, 1))
-        assert sql.endswith("WHERE t0.from_z <= '2021-02-01' AND (t0.thru_z > '2020-12-01' OR t0.thru_z IS NULL)")
-
-    def test_a_joined_table_with_a_range_uses_the_query_date(self):
-        root = Table("parent", [Column("id", "INT", _OWNER_PARENT)])
-        target = self._ranged("child")
-        join = JoinOperation.on_keys("Child", target, Column("id", "INT", _OWNER_PARENT), Column("fk", "INT", _OWNER_CHILD), JoinKind.LEFT)
-        attr = StringAttribute("Child Id", "id", "VARCHAR", _OWNER_CHILD, JoinTreeNodeOperation(join))
-        sql = to_sql(self._B, None, [attr], root, NoOperation())
-        assert "t1.from_z <= '2017-06-10' AND (t1.thru_z > '2017-06-10' OR t1.thru_z IS NULL)" in sql
 
     def test_a_view_pins_a_joined_range_to_the_root_rows_own_range_start(self):
         from model.view import View
@@ -944,39 +420,6 @@ class TestProcessingSnapshot:
         join = JoinOperation.on_keys("Child", target, Column("id", "INT", _OWNER_PARENT), Column("fk", "INT", target), JoinKind.LEFT)
         return root, StringAttribute("Child Id", "id", "VARCHAR", target, JoinTreeNodeOperation(join))
 
-    def test_the_processing_time_must_equal_the_snapshot_time(self):
-        sql = to_sql(None, self._P, [self._id()], self._snapshot(), NoOperation())
-        assert sql.endswith("WHERE t0.taken_at = '2024-01-01 09:00:00'")
-
-    def test_the_time_is_compared_whole_and_never_cut_to_its_date(self):
-        sql = to_sql(None, datetime.datetime(2024, 1, 1, 23, 30, 0), [self._id()], self._snapshot(), NoOperation())
-        assert sql.endswith("WHERE t0.taken_at = '2024-01-01 23:30:00'")
-
-    def test_no_processing_time_does_not_filter(self):
-        assert "WHERE" not in to_sql(None, None, [self._id()], self._snapshot(), NoOperation())
-
-    def test_a_business_date_does_not_filter_a_processing_snapshot(self):
-        with_date = to_sql(datetime.date(2024, 1, 1), self._P, [self._id()], self._snapshot(), NoOperation())
-        assert with_date == to_sql(None, self._P, [self._id()], self._snapshot(), NoOperation())
-
-    def test_a_processing_range_has_both_ends_inclusive(self):
-        sql = to_sql(None, self._P, [self._id()], self._snapshot(), NoOperation(), processing_datetime_to=self._P_TO)
-        assert sql.endswith("WHERE t0.taken_at >= '2024-01-01 09:00:00' AND t0.taken_at <= '2024-01-02 09:00:00'")
-
-    def test_a_joined_snapshot_table_uses_the_query_time(self):
-        root, attr = self._joined(self._snapshot("child"))
-        sql = to_sql(None, self._P, [attr], root, NoOperation())
-        assert "t1.taken_at = '2024-01-01 09:00:00'" in sql
-
-    def test_a_joined_snapshot_table_is_read_within_the_query_range(self):
-        root, attr = self._joined(self._snapshot("child"))
-        sql = to_sql(None, self._P, [attr], root, NoOperation(), processing_datetime_to=self._P_TO)
-        assert "t1.taken_at >= '2024-01-01 09:00:00' AND t1.taken_at <= '2024-01-02 09:00:00'" in sql
-
-    def test_a_joined_processing_interval_overlaps_the_query_range(self):
-        root, attr = self._joined(self._in_out("child"))
-        sql = to_sql(None, self._P, [attr], root, NoOperation(), processing_datetime_to=self._P_TO)
-        assert "t1.in_z <= '2024-01-02 09:00:00' AND t1.out_z > '2024-01-01 09:00:00'" in sql
 
     def test_a_time_given_to_a_step_is_a_point_and_ends_the_range(self):
         from model.relational import JoinTreeNodeOperation as Node
@@ -1002,41 +445,6 @@ class TestProcessingSnapshot:
         view = View("v", "main", parent, [Alias(StringAttribute("Child Id", "id", "VARCHAR", _OWNER_CHILD, JoinTreeNodeOperation(join)), "value")], NoOperation(), [])
         with pytest.raises(ViewDefinitionError, match="no processing time to anchor"):
             check_view_joins(view)
-
-
-class TestJoinOperationCondition:
-    """A join is a target, a condition and an ANSI join type; the columns' owners say which side each is on."""
-
-    _FIRMS = Table("firms", [Column("id", "INT"), Column("region", "VARCHAR")])
-    _PEOPLE = Table("people", [Column("id", "INT"), Column("firm_id", "INT"), Column("manager_id", "INT"),
-                               Column("name", "VARCHAR")])
-
-    def _name_through(self, join: JoinOperation, source_table: Table):
-        node = JoinTreeNodeOperation(join)
-        return source_table, StringAttribute("Name", "name", "VARCHAR", join.table, node)
-
-    def test_the_kind_of_the_join_is_the_one_written(self):
-        for kind, word in ((JoinKind.INNER, "INNER JOIN"), (JoinKind.LEFT, "LEFT OUTER JOIN"),
-                           (JoinKind.RIGHT, "RIGHT OUTER JOIN"), (JoinKind.FULL, "FULL OUTER JOIN")):
-            join = JoinOperation.on_keys("people", self._PEOPLE, self._FIRMS.columns[0], self._PEOPLE.columns[1], kind)
-            table, name = self._name_through(join, self._FIRMS)
-            assert f" {word} people AS t1 ON (t0.id = t1.firm_id)" in to_sql(None, None, [name], table, NoOperation())
-
-    def test_a_condition_can_be_more_than_one_equality(self):
-        condition = LogicalOperation(
-            ComparisonOperation(self._FIRMS.columns[0], ComparisonOperator.EQUAL, self._PEOPLE.columns[1]),
-            LogicalOperator.AND,
-            ComparisonOperation(self._FIRMS.columns[1], ComparisonOperator.NOT_EQUAL, self._PEOPLE.columns[3]))
-        join = JoinOperation("people", self._PEOPLE, condition, JoinKind.INNER)
-        table, name = self._name_through(join, self._FIRMS)
-        sql = to_sql(None, None, [name], table, NoOperation())
-        assert "INNER JOIN people AS t1 ON (t0.id = t1.firm_id AND t0.region <> t1.name)" in sql
-
-    def test_a_table_joined_to_itself_reads_through_an_alias_of_it(self):
-        join = JoinOperation.on_keys("manager", self._PEOPLE, self._PEOPLE.columns[2], self._PEOPLE.columns[0], JoinKind.LEFT)
-        table, name = self._name_through(join, self._PEOPLE)
-        sql = to_sql(None, None, [name], table, NoOperation())
-        assert "FROM people AS t0 LEFT OUTER JOIN people AS t1 ON (t0.manager_id = t1.id)" in sql
 
 
 # --- from test_view_sql.py

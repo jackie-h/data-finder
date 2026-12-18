@@ -1,0 +1,17 @@
+{
+  "name": "a_materialized_view_is_read_like_a_view",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, None, [f.symbol(), f.price()]).to_view(\"trade_prices_stored\", \"reporting\").materialized()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["trade_prices_stored","reporting"],"kwargs":{}},"name":"materialized"},"args":[],"kwargs":{}},
+  "result": "a_materialized_view_is_read_like_a_view.csv",
+  "order_by": [
+    "symbol"
+  ],
+  "skip": {
+    "graphql": "Views are not supported by the GraphQL backend",
+    "duckdb": "DuckDB has no materialized views",
+    "clickhouse": "The ClickHouse engine has no materialized view that is a snapshot of a query (its materialized views are insert triggers)",
+    "spark": "Spark has no materialized views"
+  }
+}

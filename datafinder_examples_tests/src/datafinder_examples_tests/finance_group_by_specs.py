@@ -251,6 +251,42 @@ def _totals_by_account_and_whether_settled(f):
     return totals.order_by(totals["flag_account"].ascending(), totals["settled"].ascending())
 
 
+def _trades_between_150_and_450_by_two_conditions_of_one_filter(f):
+    """Two conditions given to one ``filter`` are both required: GOOG (200), MSFT (300) and TSLA (400) are over 150 and under 450."""
+    kept = _trades(f).filter(lambda r: r.price > 150.0, lambda r: r.price < 450.0)
+    return kept.order_by(kept["price"].ascending())
+
+
+def _totals_by_the_length_of_the_symbol(f):
+    """A group key that is an expression with a name of its own: AAPL, GOOG, MSFT and TSLA are 4 long (100 + 200 + 300 + 400) and GS is 2 (500)."""
+    totals = _trades(f).group_by(lambda r: r.sym.length().alias("size")).aggregate(n=lambda r: r.price.count(), total=lambda r: r.price.sum())
+    return totals.order_by(totals["size"].ascending())
+
+
+def _accounts_paired_with_the_trades_by_and_or_or(f):
+    """``((account is the trade's and the total is not its price) or the price is over 450)``: each account has its trades but for Gamma's GS (its total
+    is its price), and every account is paired with GS, the one price over 450."""
+    joined = _account_totals(f).join(
+        _trades(f), lambda a, t: ((a.total_account == t.account) & (a.total != t.price)) | (t.price > 450.0), how="inner")
+    result = joined.select("total_account", "sym")
+    return result.order_by(result["total_account"].ascending(), result["sym"].ascending())
+
+
+def _accounts_with_a_trade_over_350_and_none_over_450(f):
+    accounts = _account_totals(f).select("total_account")
+    dear, dearest = _dearer_trades(f), _dearer_trades(f, 450.0)
+    kept = accounts.filter(lambda r: exists(dear, lambda t: t.dear_account == r.total_account)
+                           & ~exists(dearest, lambda t: t.dear_account == r.total_account))
+    return kept.order_by(kept["total_account"].ascending())
+
+
+def _totals_of_the_trades_over_150_of_each_account_total(f):
+    """A join, filtered, grouped and ordered like any result: the trades over 150 are GOOG (Alpha, 200), MSFT and TSLA (Beta, 300 and 400) and GS (Gamma, 500)."""
+    joined = _trades(f).join(_account_totals(f), lambda t, a: t.account == a.total_account, how="inner")
+    totals = joined.filter(lambda r: r.price > 150.0).group_by(lambda r: r.total_account).aggregate(n=lambda r: r.price.count(), spent=lambda r: r.price.sum())
+    return totals.order_by(totals["spent"].descending())
+
+
 def _percentile_of_each_account(name: str, column: Callable) -> TestExpectation:
     """The percentile of the prices of each account (the CSV has numpy's quantile of the prices of an account)."""
     return TestExpectation(
@@ -405,6 +441,11 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
             name="a_column_beside_an_aggregate_of_aggregates_is_grouped",
             query=lambda f: f.find_all(None, _AT, [f.account().name(), f.price().sum() / f.price().count()]).order_by(f.account().name().ascending()),
         ),
+        TestExpectation(name="chain_filter_with_two_conditions", query=_trades_between_150_and_450_by_two_conditions_of_one_filter),
+        TestExpectation(name="chain_group_by_an_expression_with_a_name", query=_totals_by_the_length_of_the_symbol),
+        TestExpectation(name="join_on_comparisons_combined_with_and_and_or", query=_accounts_paired_with_the_trades_by_and_or_or),
+        TestExpectation(name="exists_and_not_exists_of_the_same_row", query=_accounts_with_a_trade_over_350_and_none_over_450),
+        TestExpectation(name="a_join_then_filter_group_and_order", query=_totals_of_the_trades_over_150_of_each_account_total),
         TestExpectation(
             name="exists_with_a_bare_boolean_in_its_condition",
             query=_accounts_with_a_settled_trade_over_350,

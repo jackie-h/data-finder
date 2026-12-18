@@ -769,6 +769,13 @@ COMPANY_FINDER_SPECS = FinderSpec(
                 .concatenate(f.find_all([f.id_()], f.id_().eq(3)), all=True), "id"),
         ),
         TestExpectation(
+            # UNION ALL, then UNION: the second removes the repeats of the whole, so a chain of two kinds is not one list of UNION ALL (1, 2, 2, 3, 3)
+            name="concatenate_all_then_concatenate_removes_the_repeats_of_both",
+            query=lambda f: _ascending(
+                f.find_all([f.id_()], f.id_() < 3).concatenate(f.find_all([f.id_()], (f.id_() > 1) & (f.id_() < 4)), all=True)
+                .concatenate(f.find_all([f.id_()], f.id_().eq(3))), "id"),
+        ),
+        TestExpectation(
             name="concatenate_more_than_two_results_with_named_columns",
             # one chain of unions, not a select over each union
             query=lambda f: _descending(
