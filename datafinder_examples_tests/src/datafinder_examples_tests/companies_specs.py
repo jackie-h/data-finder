@@ -541,6 +541,24 @@ COMPANY_FINDER_SPECS = FinderSpec(
                 [f.name()]
             ).order_by(f.name().ascending()).order_by(f.name().descending()),
         ),
+        # sorted by an aggregate: Technology and Finance have two companies each, Manufacturing one
+        TestExpectation(
+            name="chained_order_by_an_aggregate_makes_it_primary",
+            query=lambda f: f.find_all([f.category(), f.id_().count().alias("n")]).group_by(f.category())
+                             .order_by(f.category().ascending()).order_by(f.id_().count().descending()),
+        ),
+        TestExpectation(
+            # two counts made apart are two sorts, the later primary: the count ascending breaks the ties of the count descending (there are none)
+            name="chained_order_by_the_same_aggregate_made_again_adds_a_sort",
+            query=lambda f: f.find_all([f.category(), f.id_().count().alias("n")]).group_by(f.category())
+                             .order_by(f.category().ascending()).order_by(f.id_().count().ascending()).order_by(f.id_().count().descending()),
+        ),
+        TestExpectation(
+            # the very same count sorted again replaces its direction
+            name="chained_order_by_the_same_aggregate_object_replaces_its_direction",
+            query=lambda f: (lambda n: f.find_all([f.category(), n.alias("n")]).group_by(f.category())
+                             .order_by(f.category().ascending()).order_by(n.ascending()).order_by(n.descending()))(f.id_().count()),
+        ),
         TestExpectation(
             name="chained_order_by_of_three_calls",
             query=lambda f: f.find_all(
