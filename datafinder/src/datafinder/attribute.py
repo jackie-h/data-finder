@@ -177,7 +177,7 @@ class Attribute(RelationalOperationElement, Aliasable):
     def fill_null(self, default: str | int | float | bool) -> ScalarFunctionOperation:
         """Return the value, or ``default`` when it is NULL: ``name().fill_null("N/A")``. Like ``Series.fillna``."""
         if not isinstance(default, (str, int, float, bool)):
-            raise TypeError(f"A fill_null default is a string, number or bool, not {type(default).__name__}")
+            raise TypeError("A default for a missing value must be text, a number or a boolean")
         return self._coalesce_type()(self._column_with_join(), ScalarFunction.COALESCE,
                                      'Fill Null ' + self.__display_name, extra_args=[default])
 

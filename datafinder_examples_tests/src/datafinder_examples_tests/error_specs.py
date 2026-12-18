@@ -9,12 +9,16 @@ as it is made or as it is run, but never by the database: the same error is rais
     companies — id INT, name VARCHAR, category VARCHAR, embedding VECTOR(3)
 """
 import datetime
+from typing import Any
 
 from datafinder import constant, when
 from datafinder.expressions import count_all
 from datafinder_examples_tests.business_range_specs import BUSINESS_RANGE_MAPPING
 from datafinder_examples_tests.finance_specs import FINANCE_MAPPING
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
+
+_NOT_A_VALUE: Any = [1]  # a list is not a value of a column: the type is hidden so that the query can be written
+
 
 def _quantile_by(method: str):
     return lambda f: f.find_all([f.id_().quantile(0.5, method=method)])
@@ -32,6 +36,9 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="a_number_that_is_not_a_number_is_refused", query=lambda f: f.find_all([f.id_() + float("nan")])),
         TestExpectation(name="a_number_that_is_infinite_is_refused", query=lambda f: f.find_all([f.id_() + float("inf")])),
         TestExpectation(name="a_constant_that_is_infinite_is_refused", query=lambda f: f.find_all([f.id_(), constant(float("-inf")).alias("x")])),
+        TestExpectation(name="a_value_to_compare_with_that_is_a_list", query=lambda f: f.find_all([f.id_()], f.name().upper().eq([1]))),
+        TestExpectation(name="a_constant_that_is_a_list", query=lambda f: f.find_all([constant(_NOT_A_VALUE).alias("x")])),
+        TestExpectation(name="a_default_for_a_missing_value_that_is_a_date", query=lambda f: f.find_all([f.name().fill_null(datetime.date(2020, 1, 1))])),
         TestExpectation(name="is_in_of_no_values", query=lambda f: f.find_all([f.id_()], f.id_().is_in([]))),
         TestExpectation(name="is_not_in_of_no_values", query=lambda f: f.find_all([f.id_()], f.id_().is_not_in([]))),
         # --- a comparison is of like with like: the database would refuse these, each in its own words, or read the text as a name ---

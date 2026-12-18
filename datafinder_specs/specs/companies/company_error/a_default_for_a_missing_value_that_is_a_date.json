@@ -1,0 +1,11 @@
+{
+  "name": "a_default_for_a_missing_value_that_is_a_date",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.name().fill_null(date('2020-01-01'))])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"fill_null"},"args":[{"kind":"date","value":"2020-01-01"}],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "A default for a missing value must be text, a number or a boolean"
+  }
+}

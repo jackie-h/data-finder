@@ -47,7 +47,7 @@ def constant(value: bool | int | float | decimal.Decimal | str | datetime.date |
         return DateConstantOperation(value)
     if isinstance(value, datetime.timedelta):
         return IntervalConstantOperation(value)
-    raise TypeError(f"A constant column holds a bool, number, string, date, datetime or timedelta, not {type(value).__name__}")
+    raise TypeError("A constant column holds a boolean, number, text, date, datetime or interval")
 
 
 def count_all() -> CountAllOperation:

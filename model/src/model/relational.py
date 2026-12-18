@@ -1424,7 +1424,7 @@ def _value_operand(value) -> 'ConstantOperation':
         return DateConstantOperation(value)
     if isinstance(value, datetime.timedelta):
         return IntervalConstantOperation(value)
-    raise TypeError(f"A value to compare with is a bool, number, string, date, datetime or timedelta, not {type(value).__name__}")
+    raise TypeError("A value to compare with must be a boolean, number, text, date, datetime or interval")
 
 
 class ArithmeticOperation(BinaryOperation, Sortable):
