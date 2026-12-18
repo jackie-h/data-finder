@@ -59,7 +59,7 @@ def _rows_of(result: Any, checks: "Checks") -> Any:
     query reads nothing it has not made, and a view is made by the runner, and not by reading it."""
     if isinstance(result, View):
         runner = QueryRunnerBase.get_runner()
-        runner.create_or_modify(result, checks.comments)
+        runner.create_or_replace(result, checks.comments)
         return runner.select_view(result, checks.order_by)
     return result
 
