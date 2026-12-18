@@ -15,6 +15,7 @@ from datafinder import constant, exists, when
 from datafinder.expressions import count_all
 from datafinder_examples_tests.business_range_specs import BUSINESS_RANGE_MAPPING
 from datafinder_examples_tests.finance_specs import FINANCE_MAPPING
+from datafinder_examples_tests.orgchart_specs import ORGCHART_MAPPING
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 _NOT_A_CONDITION: Any = 5  # not a condition or a function of a row: the type is hidden so that the query can be written
@@ -175,5 +176,35 @@ BUSINESS_RANGE_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="a_view_with_a_business_date", query=lambda f: f.find_all("2024-01-01", None, [f.code()]).to_view("v", "s")),
         TestExpectation(name="a_view_of_a_date_range", query=lambda f: f.find_for_date_range("2024-01-01", "2024-12-31", None, [f.code()]).to_view("v", "s")),
         TestExpectation(name="a_date_range_written_in_another_format", query=lambda f: f.find_for_date_range("01/01/2024", "2024-12-31", None, [f.code()])),
+    ],
+)
+
+
+# A date or a datetime written as text is read as ISO 8601 and nothing else.
+ORGCHART_ERROR_FINDER_SPECS = FinderSpec(
+    finder_name="EmployeeFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        TestExpectation(name="a_date_written_day_first", query=lambda f: f.find_all([f.id_()], f.start_date().eq("15/01/2024"))),
+        TestExpectation(name="a_date_without_zero_padding", query=lambda f: f.find_all([f.id_()], f.start_date().eq("2024-1-5"))),
+        TestExpectation(name="a_date_without_dashes", query=lambda f: f.find_all([f.id_()], f.start_date() > "20240115")),
+        TestExpectation(name="a_day_that_does_not_exist", query=lambda f: f.find_all([f.id_()], f.start_date().eq("2023-02-29"))),
+        TestExpectation(name="a_date_column_compared_with_a_datetime_written_as_text", query=lambda f: f.find_all([f.id_()], f.start_date().eq("2024-01-15 10:30:00"))),
+        TestExpectation(name="a_date_in_a_list_written_day_first", query=lambda f: f.find_all([f.id_()], f.start_date().is_in(["2024-01-15", "15/01/2024"]))),
+        TestExpectation(name="a_date_column_compared_with_text_that_is_not_a_date", query=lambda f: f.find_all([f.id_()], f.start_date().ne("yesterday"))),
+    ],
+)
+
+
+LOGIN_EVENT_ERROR_FINDER_SPECS = FinderSpec(
+    finder_name="LoginEventFinder",
+    mapping_file=ORGCHART_MAPPING,
+    expectations=[
+        TestExpectation(name="a_datetime_written_with_a_time_zone", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2024-01-15 10:30:00Z"))),
+        TestExpectation(name="a_datetime_written_with_an_offset", query=lambda f: f.find_all([f.id_()], f.logged_in_at() > "2024-01-15T10:30:00+01:00")),
+        TestExpectation(name="a_datetime_without_seconds", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2024-01-15 10:30"))),
+        TestExpectation(name="a_datetime_with_an_hour_that_does_not_exist", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2024-01-15 24:00:00"))),
+        TestExpectation(name="a_datetime_with_seven_digits_of_fraction", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2024-01-15 10:30:00.1234567"))),
+        TestExpectation(name="a_datetime_in_a_list_that_is_not_a_datetime", query=lambda f: f.find_all([f.id_()], f.logged_in_at().is_not_in(["2024-01-15", "tomorrow"]))),
     ],
 )

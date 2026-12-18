@@ -1,0 +1,11 @@
+{
+  "name": "a_date_column_compared_with_text_that_is_not_a_date",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], f.start_date().ne(\"yesterday\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"start_date"},"args":[],"kwargs":{}},"name":"ne"},"args":["yesterday"],"kwargs":{}}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but 'yesterday' is not"
+  }
+}

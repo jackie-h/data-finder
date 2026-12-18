@@ -17,6 +17,7 @@ from mapping_markdown.markdown_mapping import load
 from datafinder_examples import example_path
 from datafinder_examples_tests.suite_data import load_duckdb
 
+from datafinder_examples_tests.error_specs import LOGIN_EVENT_ERROR_FINDER_SPECS, ORGCHART_ERROR_FINDER_SPECS
 from datafinder_examples_tests.orgchart_specs import (
     ORGCHART_AGGREGATE_FINDER_SPECS,
     ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS,
@@ -116,6 +117,16 @@ def test_orgchart_shift_and_login(expectation, employee_finder):
 
 @pytest.mark.parametrize("expectation", LOGIN_EVENT_FINDER_SPECS.expectations, ids=lambda e: e.name)
 def test_login_event(expectation, finders):
+    expectation.run(finders["LoginEventFinder"], backend="duckdb")
+
+
+@pytest.mark.parametrize("expectation", ORGCHART_ERROR_FINDER_SPECS.expectations, ids=lambda e: e.name)
+def test_orgchart_error(expectation, employee_finder):
+    expectation.run(employee_finder, backend="duckdb")
+
+
+@pytest.mark.parametrize("expectation", LOGIN_EVENT_ERROR_FINDER_SPECS.expectations, ids=lambda e: e.name)
+def test_login_event_error(expectation, finders):
     expectation.run(finders["LoginEventFinder"], backend="duckdb")
 
 

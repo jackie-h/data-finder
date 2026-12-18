@@ -193,8 +193,13 @@ class Membership(_Operand, Generic[T]):
         """A Python value as the constant this compares with. A column narrows it to its type."""
         return _value_operand(value)
 
+    def _from_text(self, text: str) -> Any:
+        """A value written as text, as the value this column holds: the text as it is, unless the column reads it (a date or a datetime)."""
+        return text
+
     def _constants(self, values: 'Iterable[T]') -> 'list[ConstantOperation]':
-        values = list(values)
+        read: list[Any] = [self._from_text(v) if isinstance(v, str) else v for v in values]
+        values = read
         if not values:
             raise ValueError("A list of values to test against must have at least one value")
         mine = value_kind(self)
@@ -225,6 +230,8 @@ class Equatable(Membership[T]):
     A boolean or a string is Equatable only."""
 
     def _compared(self, operator: 'ComparisonOperator', other) -> 'ComparisonOperation':
+        if isinstance(other, str):
+            other = self._from_text(other)
         mine, theirs = value_kind(self), value_kind(other)
         if mine is not None and theirs is not None and mine != theirs:
             raise TypeError(f"A comparison needs the same type on each side, but one side is {mine} and the other is {theirs}")

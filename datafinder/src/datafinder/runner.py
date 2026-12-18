@@ -8,6 +8,7 @@ from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
     made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses)
 from datafinder.typed_attributes import as_condition, typed_attribute
+from model.iso_dates import parse_date, parse_datetime
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
 from model.relational import (
@@ -43,15 +44,13 @@ class RegistryBase(type):
         RegistryBase.REGISTRY = {}
 
 def convert_date_time(maybe_datetime) -> datetime.datetime | datetime.date:
-    """Convert a processing date input. A date (or "%Y-%m-%d" string) stays a date, so it is rendered as a date
-    literal in SQL; a datetime (or "%Y-%m-%d %H:%M:%S" string) stays a timestamp."""
+    """Convert a processing date input. A date (or "YYYY-MM-DD" string) stays a date, so it is rendered as a date
+    literal in SQL; a datetime (or "YYYY-MM-DD HH:MM:SS" string) stays a timestamp."""
     if isinstance(maybe_datetime, str):
-        for fmt, to_value in (("%Y-%m-%d %H:%M:%S", lambda dt: dt), ("%Y-%m-%d", lambda dt: dt.date())):
-            try:
-                return to_value(datetime.datetime.strptime(maybe_datetime, fmt))
-            except ValueError:
-                pass
-        raise ValueError("A processing time written as text must be 'YYYY-MM-DD HH:MM:SS' or 'YYYY-MM-DD'")
+        try:
+            return parse_date(maybe_datetime) if len(maybe_datetime) == 10 else parse_datetime(maybe_datetime)
+        except ValueError:
+            raise ValueError("A processing time written as text must be 'YYYY-MM-DD HH:MM:SS' or 'YYYY-MM-DD'") from None
     elif isinstance(maybe_datetime, datetime.datetime):  # before date: datetime is a subclass of date
         return maybe_datetime
     elif isinstance(maybe_datetime, datetime.date):
@@ -61,12 +60,10 @@ def convert_date_time(maybe_datetime) -> datetime.datetime | datetime.date:
 
 def convert_date(maybe_date) -> datetime.date:
     if isinstance(maybe_date, str):
-        # Assume a specific format for string input, or try multiple formats
         try:
-            dt = datetime.datetime.strptime(maybe_date, "%Y-%m-%d")
-            return dt.date()
+            return parse_date(maybe_date)
         except ValueError:
-            raise ValueError("A business date written as text must be 'YYYY-MM-DD'")
+            raise ValueError("A business date written as text must be 'YYYY-MM-DD'") from None
     elif isinstance(maybe_date, datetime.date):
         return maybe_date
     else:
