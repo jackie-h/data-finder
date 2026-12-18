@@ -1,0 +1,1 @@
+SELECT COUNT(*) AS "n" FROM (SELECT "t1"."gsn" AS "gsn", SUM("t1"."qty") AS "quantity" FROM "org"."trades" "t1" GROUP BY "t1"."gsn") "t0" WHERE "t0"."quantity" > 5
