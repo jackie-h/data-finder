@@ -143,8 +143,7 @@ class GroupedRows:
                 continue
             if isinstance(key, Alias) and not isinstance(key.element, Alias):
                 continue
-            raise ValueError("A group_by key is a column, or an expression named with alias(): "
-                             "group_by(lambda r: r.ship_date.year().alias(\"year\"))")
+            raise ValueError("A group_by key is a column, or an expression named with alias(), such as the year of a date named \"year\"")
         return keys
 
     def _aggregates_of(self, row: 'Row', keys: list, columns: dict[str, Callable[['Row'], Any]]) -> list[Alias]:
@@ -456,7 +455,7 @@ class FinderResult(DataFrame):
         if keys and all(functions):
             return GroupedRows(self, keys)
         if any(functions):
-            raise TypeError("group_by takes finder attributes, or functions of a row (lambda r: r.dept), not both")
+            raise TypeError("group_by takes finder attributes, or functions of a row, not both")
         return self._then(_with_clauses(self._read("group_by"), group_by=list(keys)))
 
     def _read(self, name: str) -> OrderedQuerySpecification:

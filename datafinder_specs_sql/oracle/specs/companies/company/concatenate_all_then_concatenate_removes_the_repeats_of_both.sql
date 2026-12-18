@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "id" FROM (SELECT "t1"."id" AS "id" FROM (SELECT "t2"."id" AS "id" FROM "main"."companies" "t2" WHERE "t2"."id" < 3 UNION ALL SELECT "t3"."id" AS "id" FROM "main"."companies" "t3" WHERE "t3"."id" > 1 AND "t3"."id" < 4) "t1" UNION SELECT "t4"."id" AS "id" FROM "main"."companies" "t4" WHERE "t4"."id" = 3) "t0" ORDER BY "t0"."id" ASC NULLS FIRST

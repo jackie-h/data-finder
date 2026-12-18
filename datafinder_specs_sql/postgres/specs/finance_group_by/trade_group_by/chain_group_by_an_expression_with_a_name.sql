@@ -1,0 +1,1 @@
+SELECT LENGTH("t0"."sym") AS "size", COUNT("t0"."price") AS "n", SUM("t0"."price") AS "total" FROM "trading"."trades" AS "t0" WHERE "t0"."in_z" <= '2030-01-01 00:00:00' AND ("t0"."out_z" > '2030-01-01 00:00:00' OR "t0"."out_z" IS NULL) GROUP BY LENGTH("t0"."sym") ORDER BY "size" ASC NULLS FIRST
