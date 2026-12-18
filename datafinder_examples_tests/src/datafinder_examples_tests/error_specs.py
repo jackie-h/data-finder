@@ -12,6 +12,8 @@ import datetime
 
 from datafinder import constant, when
 from datafinder.expressions import count_all
+from datafinder_examples_tests.business_range_specs import BUSINESS_RANGE_MAPPING
+from datafinder_examples_tests.finance_specs import FINANCE_MAPPING
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 def _quantile_by(method: str):
@@ -100,9 +102,40 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="nearest_of_a_column_that_is_not_a_distance", query=lambda f: f.find_all([f.id_()]).nearest(f.id_(), 2)),
         # --- a view has no order and no limit, and a name that is a plain identifier ---
         TestExpectation(name="a_view_with_an_order", query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).to_view("v", "s")),
+        TestExpectation(name="a_distinct_view", query=lambda f: f.find_all([f.id_()]).distinct().to_view("v", "s")),
+        TestExpectation(name="a_view_with_an_offset", query=lambda f: f.find_all([f.id_()]).offset(1).to_view("v", "s")),
+        TestExpectation(name="a_view_with_a_filter_on_its_groups",
+                        query=lambda f: f.find_all([f.category(), f.id_().sum()]).group_by(f.category()).having(f.id_().sum() > 1).to_view("v", "s")),
         TestExpectation(name="a_view_with_a_limit", query=lambda f: f.find_all([f.id_()]).limit(1).to_view("v", "s")),
         TestExpectation(name="a_view_with_a_schema_that_is_not_an_identifier", query=lambda f: f.find_all([f.id_()]).to_view("v", "bad schema")),
         TestExpectation(name="a_view_with_a_name_of_a_statement", query=lambda f: f.find_all([f.id_()]).to_view("v; DROP TABLE x", "s")),
         TestExpectation(name="a_view_with_a_name_that_is_not_an_identifier", query=lambda f: f.find_all([f.id_()]).to_view("1 bad", "s")),
+    ],
+)
+
+
+# The dates a query is given, on a table that has them (the trades: a business date and a processing time).
+TRADE_ERROR_FINDER_SPECS = FinderSpec(
+    finder_name="TradeFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        TestExpectation(name="a_processing_time_written_in_another_format", query=lambda f: f.find_all(None, "01/06/2024", [f.symbol()])),
+        TestExpectation(name="a_processing_time_that_is_a_number", query=lambda f: f.find_all(None, 20240601, [f.symbol()])),
+        TestExpectation(name="a_view_with_a_processing_time", query=lambda f: f.find_all(None, "2024-06-01 00:00:00", [f.symbol()]).to_view("v", "s")),
+    ],
+)
+
+
+# The business dates a query is given, on a table that has a business date range (the rates).
+BUSINESS_RANGE_ERROR_FINDER_SPECS = FinderSpec(
+    finder_name="RateFinder",
+    mapping_file=BUSINESS_RANGE_MAPPING,
+    expectations=[
+        TestExpectation(name="a_business_date_written_in_another_format", query=lambda f: f.find_all("01/06/2024", None, [f.code()])),
+        TestExpectation(name="a_business_date_that_is_a_number", query=lambda f: f.find_all(20240601, None, [f.code()])),
+        TestExpectation(name="a_date_range_with_no_start", query=lambda f: f.find_for_date_range(None, "2024-12-31", None, [f.code()])),
+        TestExpectation(name="a_date_range_with_no_end", query=lambda f: f.find_for_date_range("2024-01-01", None, None, [f.code()])),
+        TestExpectation(name="a_date_range_with_no_start_and_no_end", query=lambda f: f.find_for_date_range(None, None, None, [f.code()])),
+        TestExpectation(name="a_date_range_written_in_another_format", query=lambda f: f.find_for_date_range("01/01/2024", "2024-12-31", None, [f.code()])),
     ],
 )

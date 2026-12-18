@@ -1,0 +1,11 @@
+{
+  "name": "a_view_with_an_offset",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).offset(1).to_view(\"v\", \"s\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"offset"},"args":[1],"kwargs":{}},"name":"to_view"},"args":["v","s"],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A view has no row offset"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "a_date_range_with_no_start_and_no_end",
+  "finder": "RateFinder",
+  "mapping": "business_range_mapping.md",
+  "query_text": "f.find_for_date_range(None, None, None, [f.code()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":[null,null,null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A date range needs the business date it starts at"
+  }
+}

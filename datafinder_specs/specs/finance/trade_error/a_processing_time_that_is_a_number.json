@@ -1,0 +1,11 @@
+{
+  "name": "a_processing_time_that_is_a_number",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, 20240601, [f.symbol()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,20240601,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "A processing time must be text, a datetime or a date"
+  }
+}
