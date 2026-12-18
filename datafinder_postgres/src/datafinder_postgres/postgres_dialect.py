@@ -9,6 +9,11 @@ from datafinder.view_ddl import ViewDdl
 
 class PostgresViewDdl(ViewDdl):
     identify = True
+    refresh_kinds = frozenset({"manual"})  # a refresh is REFRESH MATERIALIZED VIEW, run when it is wanted: PostgreSQL has no schedule of its own
+
+    def create_materialized(self, name, select, refresh):
+        # a materialized view of that name is dropped, and a plain view of that name is not (DROP MATERIALIZED VIEW refuses it): drop it first to change the kind
+        return [f"DROP MATERIALIZED VIEW IF EXISTS {name}", f"CREATE MATERIALIZED VIEW {name} AS {select} WITH DATA"]
 
     def create(self, name, select, columns, comments):
         # not CREATE OR REPLACE VIEW: PostgreSQL replaces a view only when it keeps the columns it has (their names, order and types) and adds to the end,
