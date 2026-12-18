@@ -271,6 +271,11 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
                 .order_by(f.id_().sum().ascending()),
         ),
         TestExpectation(
+            # a quote in a text constant is doubled, with a name of its own and with the name a constant has (see the SQL)
+            name="a_quote_in_a_text_constant",
+            query=lambda f: f.find_all([f.id_(), constant("it's").alias("quoted"), constant("'").alias("a_quote"), constant("it's")], f.id_() < 3).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             # a concatenation on each side of another is one flat concatenation (see the SQL); a missing name or category (id 5 has neither) makes the whole missing
             name="a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is",
             query=lambda f: f.find_all([f.id_(), ((f.name() + "-") + (f.category() + "-")).alias("nested")], f.id_() > 1).order_by(f.id_().ascending()),

@@ -941,6 +941,16 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
             name="a_datetime_column_at_midnight_is_equal_to_a_date",
             query=lambda f: f.find_all([f.id_()], f.logged_in_at() >= datetime.date(2025, 1, 1)).order_by(f.id_().ascending()),
         ),
+        TestExpectation(
+            name="a_datetime_column_is_in_a_list",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at().is_in([datetime.datetime(2024, 12, 31, 23, 59, 59), datetime.datetime(2025, 1, 1)]))
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_datetime_column_is_not_in_a_list",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at().is_not_in([datetime.datetime(2024, 12, 31, 23, 59, 59), datetime.datetime(2025, 1, 1)]))
+                             .order_by(f.id_().ascending()),
+        ),
     ],
 )
 
@@ -1138,6 +1148,28 @@ REVIEW_FINDER_SPECS = FinderSpec(
             # a date column against a datetime at noon: a date is midnight, so 2019-12-31 is before it
             name="a_date_column_is_compared_with_a_datetime",
             query=lambda f: f.find_all(None, _NOW, [f.id_()], f.due_date() <= datetime.datetime(2019, 12, 31, 12, 0, 0)).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a list of a double and a whole number: 1.5 and 4 (rating 4.0)
+            name="a_double_column_is_in_a_list_of_numbers",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.rating().is_in([1.5, 4])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the employee 4 has no target rating, which is not in the list
+            name="a_double_column_that_can_be_missing_is_not_in_a_list",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.target_rating().is_not_in([1.5, 3])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_boolean_column_is_in_a_list",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved().is_in([True])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_boolean_column_that_can_be_missing_is_not_in_a_list",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved().is_not_in([True])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_date_column_that_can_be_missing_is_not_in_a_list",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.reviewed_on().is_not_in([datetime.date(2019, 12, 31)])).order_by(f.id_().ascending()),
         ),
     ],
 )
