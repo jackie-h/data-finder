@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "hr"."employees" "t0" WHERE TRUNC(CAST("t0"."start_date" + NUMTODSINTERVAL(LEAST(ADD_MONTHS(TRUNC("t0"."start_date"), 1), ADD_MONTHS(TRUNC(TRUNC("t0"."start_date"), 'MM'), 1) + (EXTRACT(DAY FROM TRUNC("t0"."start_date")) - 1)) - TRUNC("t0"."start_date"), 'DAY') AS DATE)) = '2020-03-29'

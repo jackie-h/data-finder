@@ -4,7 +4,6 @@ from typing import TYPE_CHECKING, Callable, Generic, TypeVar, cast
 from datafinder import Attribute
 import decimal
 
-from model.iso_dates import parse_date, parse_datetime
 from model.relational import DateFunctions, DateTimeFunctions, N, NumericFunctions, StringFunctions, VectorFunctions
 from model.relational import DecimalFunctionOperation, DoubleFunctionOperation, IntegerFunctionOperation, StringFunctionOperation
 
@@ -304,10 +303,6 @@ class DateAttribute(_MinMax[DateAggregateOperation], DateFunctions, Attribute, O
     def _to_constant(self, value):
         return DateConstantOperation(value)
 
-    def _from_text(self, text):
-        """A date written as text, ``YYYY-MM-DD``, is the date."""
-        return parse_date(text)
-
 
 class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, Attribute, Orderable[datetime.datetime | datetime.date]):
     """A datetime attribute (YYYY-MM-DD HH:MM:SS) supporting extract, arithmetic, and diff operations.
@@ -340,10 +335,6 @@ class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, 
 
     def _to_constant(self, value):
         return _temporal_constant(value)
-
-    def _from_text(self, text):
-        """A datetime written as text, ``YYYY-MM-DD HH:MM:SS``, is the datetime, and a date, ``YYYY-MM-DD``, is the datetime at midnight."""
-        return parse_datetime(text)
 
     def _constants(self, values):
         """A date in a list to test a datetime against is the datetime at midnight: engines do not compare a timestamp with a date in a list alike (Spark reads it as text)."""

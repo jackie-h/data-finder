@@ -699,6 +699,17 @@ ORGCHART_DATE_FINDER_SPECS = FinderSpec(
                         query=lambda f: f.find_all([f.id_()], f.start_date().is_in(["2019-12-31", "2023-07-14"])).order_by(f.id_().ascending())),
         TestExpectation(name="a_date_column_is_not_in_dates_written_as_text",
                         query=lambda f: f.find_all([f.id_()], f.start_date().is_not_in(["2019-12-31", "2023-07-14"])).order_by(f.id_().ascending())),
+        # --- A date moved or cut, compared with a date written as text ---
+        TestExpectation(name="a_date_plus_a_day_equals_a_date_written_as_text", query=lambda f: f.find_all([f.id_()], f.start_date().add_days(1).eq("2020-01-01"))),
+        TestExpectation(name="a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date().add_days(1).eq("2020-03-01"))),
+        TestExpectation(name="a_leap_day_plus_a_month_equals_a_date_written_as_text", query=lambda f: f.find_all([f.id_()], f.start_date().add_months(1).eq("2020-03-29"))),
+        TestExpectation(name="the_first_day_of_the_month_equals_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date().first_day_of_month().eq("2021-03-01"))),
+        TestExpectation(name="a_date_minus_a_day_is_after_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date().subtract_days(1) > "2021-02-28").order_by(f.id_().ascending())),
+        TestExpectation(name="a_date_plus_a_day_is_in_dates_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date().add_days(1).is_in(["2020-01-01", "2023-07-15"])).order_by(f.id_().ascending())),
         TestExpectation(name="rows_before_today", query=lambda f: f.find_all([f.id_()], f.start_date() < today()).order_by(f.id_().ascending())),
         TestExpectation(name="no_row_is_today", query=lambda f: f.find_all([f.id_()], f.start_date().eq(today()))),
         TestExpectation(name="rows_before_now", query=lambda f: f.find_all([f.id_()], f.start_date() < now()).order_by(f.id_().ascending())),
@@ -823,6 +834,15 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
     mapping_file=ORGCHART_MAPPING,
     expectations=[
         # --- A datetime column: the time of each login ---
+        # --- A datetime moved, compared with a datetime or a date written as text ---
+        TestExpectation(name="a_datetime_plus_an_hour_equals_a_datetime_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.logged_in_at().add_hours(1).eq("2024-02-29 11:00:00"))),
+        TestExpectation(name="a_datetime_plus_a_day_is_after_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.logged_in_at().add_days(1) > "2025-01-01").order_by(f.id_().ascending())),
+        TestExpectation(name="a_datetime_minus_a_second_equals_a_datetime_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.logged_in_at().subtract_seconds(1).eq("2024-12-31 23:59:58"))),
+        TestExpectation(name="a_datetime_plus_minutes_is_in_datetimes_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.logged_in_at().add_minutes(30).is_in(["2024-02-29 10:30:00", "2024-06-10 11:00:15"])).order_by(f.id_().ascending())),
         # --- A datetime column compared with a datetime written as text, which is ISO: YYYY-MM-DD HH:MM:SS, or a T for the space, or a fraction of a second ---
         TestExpectation(name="a_datetime_column_equals_a_datetime_written_as_text", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2025-01-01 00:00:00"))),
         TestExpectation(name="a_datetime_column_equals_a_datetime_written_with_a_t", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2024-02-29T10:00:00"))),
