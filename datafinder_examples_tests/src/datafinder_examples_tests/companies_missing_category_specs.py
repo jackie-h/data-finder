@@ -144,6 +144,11 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_()], f.name().is_none().and_(f.category().is_none())).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # the OR IS NULL of is_not_in on a nullable column is in brackets under an AND: without them id 2 (no category) would match too
+            name="is_not_in_of_a_nullable_column_under_an_and_keeps_its_brackets",
+            query=lambda f: f.find_all([f.id_()], (f.id_() > 3).and_(f.category().is_not_in(["Technology"]))).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             # is_in and is_not_in together: Technology and Finance, without the id 1
             name="is_in_combined_with_is_not_in_of_another_column",
             query=lambda f: f.find_all([f.id_()], f.category().is_in(["Technology", "Finance"]).and_(f.id_().is_not_in([1]))).order_by(f.id_().ascending()),
