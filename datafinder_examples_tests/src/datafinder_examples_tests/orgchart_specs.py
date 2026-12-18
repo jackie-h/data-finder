@@ -171,6 +171,12 @@ ORGCHART_FINDER_SPECS = FinderSpec(
             ).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # the name of the employee and the name of the manager are two sorts, though both are a column called name: the later is primary
+            # (Alice has no manager, which sorts first; then Alice's reports by name descending, then Bob's)
+            name="chained_order_by_a_column_and_the_same_column_of_a_joined_table_are_two_sorts",
+            query=lambda f: f.find_all([f.name()]).order_by(f.name().descending()).order_by(f.manager().name().ascending()),
+        ),
+        TestExpectation(
             name="a_condition_on_a_related_column_as_a_column",
             query=lambda f: f.find_all(
                 [f.name(), f.manager().name().is_none()]
