@@ -63,6 +63,19 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
     finder_name="CompanyFinder",
     mapping_file=COMPANIES_MAPPING,
     expectations=[
+        # a constant with no alias is a column named Constant, and a whole number is an integer unless it is written as a double
+        TestExpectation(name="a_bare_double_constant", query=lambda f: f.find_all([constant(1.5)], _THE_FIRST(f))),
+        TestExpectation(name="a_whole_number_written_as_a_double_constant", query=lambda f: f.find_all([constant(5.0)], _THE_FIRST(f))),
+        TestExpectation(name="a_bare_integer_constant", query=lambda f: f.find_all([constant(5)], _THE_FIRST(f))),
+        # a fraction of a second is written as the seconds and its fraction: five microseconds, and a second and a half taken away
+        TestExpectation(
+            name="a_few_microseconds_added_to_and_taken_from_a_datetime_constant",
+            query=lambda f: f.find_all([
+                (constant(_DT) + datetime.timedelta(microseconds=5)).alias("plus"),
+                (constant(_DT) - datetime.timedelta(seconds=1, microseconds=500000)).alias("minus"),
+                (constant(_DT) + datetime.timedelta(weeks=2)).alias("two_weeks"),
+            ], _THE_FIRST(f)),
+        ),
         # --- text ---
         TestExpectation(
             name="text_constant_case_and_trimming",

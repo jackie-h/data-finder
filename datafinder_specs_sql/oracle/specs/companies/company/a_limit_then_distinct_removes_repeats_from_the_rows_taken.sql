@@ -1,0 +1,1 @@
+SELECT DISTINCT "t0"."category" AS "category" FROM (SELECT "t1"."category" AS "category" FROM "main"."companies" "t1" ORDER BY "t1"."category" ASC NULLS FIRST FETCH FIRST 3 ROWS ONLY) "t0" ORDER BY "category" ASC NULLS FIRST

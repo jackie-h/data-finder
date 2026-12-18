@@ -1,0 +1,11 @@
+{
+  "name": "two_columns_of_a_view_with_the_same_name",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.id_()]).to_view(\"v\", \"s\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["v","s"],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "Projected columns resolve to the same name: ['id']"
+  }
+}
