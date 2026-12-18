@@ -5,6 +5,7 @@ import time
 from typing import Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
+from datafinder.view_ddl import ViewDdl
 from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
@@ -20,8 +21,47 @@ from sqlglot.generators.databricks import DatabricksGenerator
 _log = logging.getLogger(__name__)
 
 
+# what a Databricks schedule allows: the number of hours, days and weeks
+_EVERY_LIMITS = {"hour": 72, "day": 31, "week": 8}
+
+
+def _interval(delta: datetime.timedelta) -> str:
+    seconds = int(delta.total_seconds())
+    for unit, size in (("DAY", 86_400), ("HOUR", 3_600), ("MINUTE", 60)):
+        if seconds % size == 0:
+            return f"INTERVAL {seconds // size} {unit}"
+    return f"INTERVAL {seconds} SECOND"
+
+
+class DatabricksViewDdl(ViewDdl):
+    refresh_kinds = frozenset({"manual", "every", "cron", "on_update"})
+
+    def literal(self, text):
+        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"  # a backslash escapes in a Databricks string, and so does the quote
+
+    def create_materialized(self, name, select, refresh):
+        schedule = ""
+        if refresh.kind == "every":
+            assert refresh.period is not None
+            count, unit = refresh.period
+            if count > _EVERY_LIMITS[unit]:
+                raise ValueError(f"A Databricks schedule is at most {_EVERY_LIMITS[unit]} {unit}s, but {count} was given")
+            schedule = f" SCHEDULE EVERY {count} {unit.upper()}{'S' if count != 1 else ''}"
+        elif refresh.kind == "cron":
+            schedule = f" SCHEDULE CRON {self.literal(refresh.cron or '')} AT TIME ZONE {self.literal(refresh.time_zone or '')}"
+        elif refresh.kind == "on_update":
+            schedule = " TRIGGER ON UPDATE" + (f" AT MOST EVERY {_interval(refresh.at_most_every)}" if refresh.at_most_every is not None else "")
+        return [f"CREATE OR REPLACE MATERIALIZED VIEW {name}{schedule} AS {select}"]
+
+    def comments(self, name, comments):
+        # a column of a materialized view is commented with ALTER (the CREATE's column list needs the type of each column too)
+        return [f"ALTER MATERIALIZED VIEW {name} ALTER COLUMN {self.quote(column)} COMMENT {self.literal(text)}" for column, text in comments.items()]
+
+
 class DatabricksDialect(Databricks):
     """Databricks as sqlglot writes it, changed as Spark is (``spark_sql``): Databricks is Spark."""
+
+    VIEW_DDL = DatabricksViewDdl
 
     class Generator(SparkFixes, DatabricksGenerator):
         TRANSFORMS = spark_transforms(DatabricksGenerator.TRANSFORMS)
@@ -71,6 +111,7 @@ class DatabricksConnect(QueryRunnerBase):
     business_date positionally in self's slot. Call configure() once before use instead.
     """
 
+    dialect = DatabricksDialect
     _server_hostname: str | None = None
     _http_path: str | None = None
     _access_token: str | None = None

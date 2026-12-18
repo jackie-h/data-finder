@@ -1,5 +1,7 @@
+import datetime
 import re
-from typing import Sequence
+from dataclasses import dataclass
+from typing import Literal, Sequence
 
 from model.milestoning import MilestonedTable
 from model.relational import QuerySpecification, NamedRelation, Alias, Table, Column, Condition, Operation, NoOperation, \
@@ -71,6 +73,7 @@ class View(QuerySpecification, NamedRelation):
         NamedRelation.__init__(self, name, self._columns)
 
         group_by = list(group_by or [])
+        self.declared_group_by = list(group_by)  # what was given, before the validity columns are added to a grouped view
         if group_by or any(contains_aggregate(column) for column in self.projection):
             group_by += [alias.element for alias in milestoning_aliases]
         QuerySpecification.__init__(self, self._columns, NoOperation() if filter is None else filter, group_by, table)
@@ -101,3 +104,65 @@ class View(QuerySpecification, NamedRelation):
         duplicates = sorted({n for n in names if names.count(n) > 1})
         if duplicates:
             raise ViewDefinitionError(f"Projected columns resolve to the same name: {duplicates}")
+
+
+@dataclass(frozen=True)
+class Refresh:
+    """When a materialized view is brought up to date with the tables it reads. A backend supports some of these and refuses the others, and says so when
+    the DDL is written (see ``ViewDdl.refresh_kinds``).
+
+    ``manual`` is on request (the default: nothing in the DDL), ``every`` on a schedule of hours, days or weeks, ``on_cron`` on a Quartz cron schedule
+    (six fields, in a time zone), ``on_update`` when a table it reads changes (at most as often as ``at_most_every``), and ``on_commit`` when a
+    transaction commits.
+    """
+
+    kind: Literal["manual", "every", "cron", "on_update", "on_commit"]
+    period: tuple[int, str] | None = None  # for ``every``: how many, of "hour", "day" or "week"
+    cron: str | None = None
+    time_zone: str | None = None
+    at_most_every: datetime.timedelta | None = None
+
+    @staticmethod
+    def manual() -> "Refresh":
+        return Refresh("manual")
+
+    @staticmethod
+    def every(*, hours: int | None = None, days: int | None = None, weeks: int | None = None) -> "Refresh":
+        """On a schedule of every so many hours, days or weeks: give one of them."""
+        given = {unit: n for unit, n in (("hour", hours), ("day", days), ("week", weeks)) if n is not None}
+        if len(given) != 1:
+            raise ValueError(f"A schedule is every so many hours, days or weeks, one of them, but {len(given)} were given")
+        (unit, n), = given.items()
+        if isinstance(n, bool) or not isinstance(n, int) or n < 1:
+            raise ValueError(f"A schedule is every one or more {unit}s, but {n!r} was given")
+        return Refresh("every", period=(n, unit))
+
+    @staticmethod
+    def on_cron(cron: str, time_zone: str) -> "Refresh":
+        """On a Quartz cron schedule: seconds, minutes, hours, day of month, month and day of week, with ``?`` for the day field that is not used."""
+        if len(cron.split()) != 6:
+            raise ValueError(f'A cron schedule has six fields (seconds minutes hours day-of-month month day-of-week), but "{cron}" was given')
+        if not time_zone.strip():
+            raise ValueError("A cron schedule needs a time zone")
+        return Refresh("cron", cron=cron, time_zone=time_zone)
+
+    @staticmethod
+    def on_update(at_most_every: datetime.timedelta | None = None) -> "Refresh":
+        """When a table the view reads changes, and no more often than ``at_most_every`` (at least a minute) when it is given."""
+        if at_most_every is not None and at_most_every < datetime.timedelta(minutes=1):
+            raise ValueError(f"A refresh on update is at most every minute or longer, but {at_most_every} was given")
+        return Refresh("on_update", at_most_every=at_most_every)
+
+    @staticmethod
+    def on_commit() -> "Refresh":
+        return Refresh("on_commit")
+
+
+class MaterializedView(View):
+    """A view whose rows are stored, as of when it was refreshed: the same definition as a ``View``, and the ``refresh`` that says when it is brought up
+    to date. What its rows hold is a snapshot, so a function of the time (``now()``) is as of the refresh."""
+
+    def __init__(self, name: str, schema: str, table: Table, projection: Sequence[Alias],
+                 filter: Condition | None = None, group_by: list | None = None, refresh: Refresh | None = None):
+        super().__init__(name, schema, table, projection, filter, group_by)
+        self.refresh = refresh or Refresh.manual()

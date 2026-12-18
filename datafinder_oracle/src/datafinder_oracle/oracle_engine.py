@@ -76,6 +76,21 @@ def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
 
 class OracleViewDdl(ViewDdl):
     identify = True
+    refresh_kinds = frozenset({"manual", "every"})
+
+    def materialized_schema(self, schema):
+        # a materialized view is a table that Oracle fills, in the schema it is made in: its owner needs to be allowed to have both
+        return [*self.schema(schema), f"GRANT CREATE TABLE, CREATE MATERIALIZED VIEW TO {self.quote(schema)}"]
+
+    def create_materialized(self, name, select, refresh):
+        # Oracle has no CREATE OR REPLACE for a materialized view: it is dropped when it is there (ORA-12003: it is not), and made again with its data
+        schedule = ""
+        if refresh.period is not None:
+            count, unit = refresh.period
+            days = {"hour": f"{count}/24", "day": f"{count}", "week": f"{count * 7}"}[unit]
+            schedule = f" START WITH SYSDATE NEXT SYSDATE + {days}"
+        return [f"""BEGIN EXECUTE IMMEDIATE 'DROP MATERIALIZED VIEW {name}'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -12003 THEN RAISE; END IF; END;""",
+                f"CREATE MATERIALIZED VIEW {name} BUILD IMMEDIATE REFRESH COMPLETE{schedule if schedule else ' ON DEMAND'} AS {select}"]
 
     def schema(self, schema):
         # the schema is a user, made when it is missing (ORA-01920: it is there) and allowed to read the tables of the others

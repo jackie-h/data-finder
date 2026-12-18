@@ -8,11 +8,18 @@ from typing import Any, Sequence
 
 from sqlglot import exp
 
+from model.view import Refresh
+
+MATERIALIZED_VIEWS_UNSUPPORTED = "This backend does not support materialized views"
+_REFRESH_WHEN = {"every": "on a schedule", "cron": "on a cron schedule", "on_update": "when its tables change", "on_commit": "when a transaction commits"}
+
 
 class ViewDdl:
     # Quote every identifier of the SELECT, for a database that reads a quoted name as it is written and an unquoted one in one case (PostgreSQL's lower,
     # Oracle's upper), as the SQL quotes the names it gives.
     identify = False
+    # The kinds of ``Refresh`` a materialized view of this database can have. None: the database has no materialized views, and asking for one is refused.
+    refresh_kinds: frozenset[str] = frozenset()
 
     def __init__(self, dialect: Any = None):
         self.dialect = dialect
@@ -36,6 +43,22 @@ class ViewDdl:
     def comments(self, name: str, comments: dict[str, str]) -> list[str]:
         """The statements, after the view is created, that give its columns their comments."""
         return [f"COMMENT ON COLUMN {name}.{self.quote(column)} IS {self.literal(text)}" for column, text in comments.items()]
+
+    def materialized_schema(self, schema: str) -> list[str]:
+        """The statements that make the schema, and what a materialized view in it needs of it."""
+        return self.schema(schema)
+
+    def create_materialized(self, name: str, select: str, refresh: Refresh) -> list[str]:
+        """The statements that create the materialized view ``name`` of ``select`` that is refreshed as ``refresh``, replacing one of that name."""
+        raise NotImplementedError(MATERIALIZED_VIEWS_UNSUPPORTED)
+
+    def materialized_statements(self, schema: str, view: str, select: str, comments: dict[str, str], refresh: Refresh) -> list[str]:
+        if not self.refresh_kinds:
+            raise NotImplementedError(MATERIALIZED_VIEWS_UNSUPPORTED)
+        if refresh.kind != "manual" and refresh.kind not in self.refresh_kinds:
+            raise NotImplementedError(f"This backend does not support a materialized view that is refreshed {_REFRESH_WHEN[refresh.kind]}")
+        name = f"{self.quote(schema)}.{self.quote(view)}"
+        return [*self.materialized_schema(schema), *self.create_materialized(name, select, refresh), *self.comments(name, comments)]
 
     def statements(self, schema: str, view: str, select: str, columns: Sequence[str], comments: dict[str, str]) -> list[str]:
         name = f"{self.quote(schema)}.{self.quote(view)}"

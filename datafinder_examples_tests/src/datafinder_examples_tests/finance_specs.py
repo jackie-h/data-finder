@@ -937,6 +937,18 @@ TRADE_VIEW_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all(None, None, [f.symbol(), f.price(), (f.price() * 2).alias("double_price", "The price after the 2x markup")])
             .to_view("trade_prices_commented", "reporting"),
         ),
+        # a materialized view stores its rows: it is read as a view is, and made by the backends that have one (PostgreSQL, Oracle)
+        TestExpectation(
+            name="a_materialized_view_is_read_like_a_view",
+            query=lambda f: f.find_all(None, None, [f.symbol(), f.price()])
+            .to_view("trade_prices_stored", "reporting").materialized(),
+        ),
+        # the group by of the view it is made from is kept: the view is still grouped by the validity columns too
+        TestExpectation(
+            name="a_grouped_materialized_view_groups_by_the_validity_columns_too",
+            query=lambda f: f.find_all(None, None, [f.account().name(), f.price().sum()])
+            .group_by(f.account().name()).to_view("account_totals_stored", "reporting").materialized(),
+        ),
         # the description given to an alias is the comment of its column, and replaces the description of the property it reads
         TestExpectation(
             name="the_description_of_an_alias_replaces_that_of_its_property",

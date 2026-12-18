@@ -11,7 +11,7 @@ from datafinder.sql_query_builder import _AsColumns, _apply_join_filters, build_
 from datafinder.sql_strings import SOURCE_DIALECT, query_to_string, sql_for_dialect
 from datafinder.view_ddl import ViewDdl
 from model.relational import Column, ColumnWithJoin, QuerySpecification
-from model.view import View
+from model.view import MaterializedView, View
 
 
 def to_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
@@ -80,11 +80,15 @@ def view_statements(view: View, dialect: 'str | type[Dialect] | None' = None, co
     """The statements that create the view, in order: its schema, the view of its SELECT (replacing one of that name), and with ``comments`` the comment of
     each column that has a description. They are written as the SQL of a query is: the SELECT is planned and then spelled by ``dialect`` (a sqlglot dialect
     by name, or the class an engine defines for its database), and the DDL around it is that of the dialect's ``VIEW_DDL`` when it has one. With no
-    dialect they are in the generic SQL the generator writes."""
+    dialect they are in the generic SQL the generator writes. A materialized view is created as the dialect's database has it, and refused (``NotImplementedError``)
+    by one that has none, or none refreshed as asked."""
     ddl = getattr(dialect, "VIEW_DDL", ViewDdl)(dialect)
     select = view_select_to_string(view)
     if dialect is None:
         sqlglot.transpile(select, read=SOURCE_DIALECT, error_level=sqlglot.ErrorLevel.RAISE)
     else:
         select = sql_for_dialect(select, dialect, identify=ddl.identify)
-    return ddl.statements(view.schema, view.name, select, view.column_names(), dict(view_column_comments(view)) if comments else {})
+    described = dict(view_column_comments(view)) if comments else {}
+    if isinstance(view, MaterializedView):
+        return ddl.materialized_statements(view.schema, view.name, select, described, view.refresh)
+    return ddl.statements(view.schema, view.name, select, view.column_names(), described)

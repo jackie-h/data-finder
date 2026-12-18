@@ -875,6 +875,17 @@ A view has no `ORDER BY` or row limit, so `to_view` rejects a query that has the
 back, give `select_view` the columns to order by: `runner.select_view(view, order_by=["symbol"])`. Reading never creates the view.
 `runner.ddl(view, comments=True)` and `create_or_replace(view, comments=True)` also comment each column that has a description.
 
+**Materialized views.** `view.materialized(refresh)` is the same view with its rows stored, and refreshed as `refresh` says: `Refresh.manual()` (the default: nothing in the DDL, you refresh it when you want), `Refresh.every(hours=6)` (or `days`, `weeks`), `Refresh.on_cron("0 0 3 * * ?", "UTC")`, `Refresh.on_update(at_most_every=timedelta(minutes=5))` or `Refresh.on_commit()`. It is created and read like a view (`runner.ddl(mv)`, `runner.create_or_replace(mv)`, `runner.select_view(mv)`), and a backend that has no materialized view, or none refreshed so, refuses it (`NotImplementedError`) when the DDL is written:
+
+| Backend | Materialized view | Refresh |
+|---|---|---|
+| PostgreSQL | `CREATE MATERIALIZED VIEW … WITH DATA` | manual |
+| Oracle | `CREATE MATERIALIZED VIEW … BUILD IMMEDIATE REFRESH COMPLETE` | manual, `every` (`START WITH SYSDATE NEXT SYSDATE + n`) |
+| Databricks | `CREATE OR REPLACE MATERIALIZED VIEW …` | manual, `every`, `on_cron`, `on_update` |
+| DuckDB, ClickHouse, Spark | refused | |
+
+Replacing drops the view and builds it again, so its rows are rebuilt each time; reading never does it. PostgreSQL drops a materialized view of that name, and not a plain view of that name: drop it first to change the kind.
+
 **Joined milestoned tables are pinned to the root row.** Each is joined on the version that applied when the root
 row was recorded (`child.in_z <= root.in_z AND child.out_z > root.in_z`), and on the root's business date where
 there is one. Later changes to reference data never alter rows already in the view; a new version of the root
