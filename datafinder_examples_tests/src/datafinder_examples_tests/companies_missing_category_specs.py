@@ -131,6 +131,24 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_()], ~(f.category().length() < 8)).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            name="is_none_filters_the_rows_with_no_category",
+            query=lambda f: f.find_all([f.id_()], f.category().is_none()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="is_not_none_filters_the_rows_with_a_category_and_shows_it",
+            query=lambda f: f.find_all([f.id_(), f.category()], f.category().is_not_none()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the one row with neither a name nor a category is 5
+            name="is_none_of_two_columns_combined_with_and",
+            query=lambda f: f.find_all([f.id_()], f.name().is_none().and_(f.category().is_none())).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # is_in and is_not_in together: Technology and Finance, without the id 1
+            name="is_in_combined_with_is_not_in_of_another_column",
+            query=lambda f: f.find_all([f.id_()], f.category().is_in(["Technology", "Finance"]).and_(f.id_().is_not_in([1]))).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="is_in_does_not_match_a_missing_value",
             query=lambda f: f.find_all([f.id_()], f.category().is_in(["Finance", "Technology"])).order_by(f.id_().ascending()),
         ),
