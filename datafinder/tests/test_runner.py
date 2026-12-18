@@ -1,5 +1,6 @@
 """Tests of runner.py: the FinderResult and the steps that chain from it (filter, extend, group_by, join, concatenate, exists, to_view), and the dates and timeout it is run with."""
 import datetime
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -356,6 +357,16 @@ def test_the_steps_of_a_chain_number_their_tables_from_the_outside_in():
 def test_a_column_of_a_row_that_is_not_there_says_which_are():
     with pytest.raises(AttributeError, match="account"):
         _trades().filter(lambda r: r.prise > 1.0)
+
+
+def test_a_row_is_read_and_not_changed():
+    """The row a step is given is read-only: an assignment to a column is refused, and says to use extend() to add one."""
+    def assign(row) -> Any:
+        row.price = 1.0
+        return row.price > 1.0
+
+    with pytest.raises(AttributeError, match=r"^A row is read, not changed: use extend\(\) to add a column$"):
+        _trades().filter(assign)
 
 
 def test_a_condition_is_a_function_of_a_row():
