@@ -287,6 +287,11 @@ COMPANIES_STRING_SCALAR_SPECS = FinderSpec(
                              .order_by(f.category().ascending()),
         ),
         TestExpectation(
+            # the length of a text against a number column as it stands, not a function of it: 13 > 1, 9 > 2, 11 > 3, 11 > 8; "au café" is 7 characters (8 bytes), so it is not greater than 7
+            name="the_length_of_a_text_is_compared_with_a_number_column",
+            query=lambda f: f.find_all([f.id_()], f.name().length() > f.id_()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             # the length of a text against the absolute value of a number column: 13 > 1, 9 > 2, 11 > 3, 11 > 8, and a missing name is not greater
             name="the_length_of_a_text_is_compared_with_a_function_of_a_number_column",
             query=lambda f: f.find_all([f.id_()], f.name().length() > f.id_().abs()).order_by(f.id_().ascending()),
