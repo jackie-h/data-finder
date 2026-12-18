@@ -234,7 +234,7 @@ def test_trade_errors(expectation, finance_finders):
 def test_trade_view_is_created_in_the_database(finance_finders):
     """The view outlives the call that created it, which is what deploying it relies on."""
     tf = finance_finders[1]
-    QueryRunnerBase.get_runner().create_or_modify(tf.find_all(None, None, [tf.symbol()]).to_view("trade_symbols", "reporting"))
+    QueryRunnerBase.get_runner().create_or_replace(tf.find_all(None, None, [tf.symbol()]).to_view("trade_symbols", "reporting"))
     conn = duckdb.connect("test.db")
     try:
         assert conn.execute("SELECT symbol FROM reporting.trade_symbols ORDER BY symbol").fetchall() == \
@@ -251,7 +251,7 @@ def test_trade_view_rows_do_not_change_when_reference_data_changes(finance_finde
     def rows():
         view = tf.find_all(None, None, [tf.symbol(), tf.account().name()]).to_view("trade_account", "reporting")
         runner = QueryRunnerBase.get_runner()
-        runner.create_or_modify(view)
+        runner.create_or_replace(view)
         df = runner.select_view(view, ["symbol", "in_z"]).to_pandas()
         return [(r.symbol, None if pd.isna(r.account_name) else r.account_name, r.in_z) for r in df.itertuples()]
 

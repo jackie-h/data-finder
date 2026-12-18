@@ -859,7 +859,7 @@ view.to_sql(dialect="databricks")   # transpiled with sqlglot
 
 runner = QueryRunnerBase.get_runner()                       # the registered backend
 runner.ddl(view)                                            # the statements that create it, in its spelling: a list of str
-runner.create_or_modify(view)                               # create it, or replace the view of that name
+runner.create_or_replace(view)                               # create it, or replace the view of that name
 runner.select_view(view, order_by=["symbol"]).to_pandas()   # read its rows (the view must be there: this never creates it)
 ```
 
@@ -873,7 +873,7 @@ rows with the same validity.
 
 A view has no `ORDER BY` or row limit, so `to_view` rejects a query that has them. To order the rows you read
 back, give `select_view` the columns to order by: `runner.select_view(view, order_by=["symbol"])`. Reading never creates the view.
-`runner.ddl(view, comments=True)` and `create_or_modify(view, comments=True)` also comment each column that has a description.
+`runner.ddl(view, comments=True)` and `create_or_replace(view, comments=True)` also comment each column that has a description.
 
 **Joined milestoned tables are pinned to the root row.** Each is joined on the version that applied when the root
 row was recorded (`child.in_z <= root.in_z AND child.out_z > root.in_z`), and on the root's business date where

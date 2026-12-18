@@ -228,7 +228,7 @@ class _Rows(DataFrame):
 
 
 class TestViewOnARunner:
-    """A runner makes a view and reads it: ``ddl`` and ``create_or_modify`` write and run the statements that create it, ``select_view`` only reads. The
+    """A runner makes a view and reads it: ``ddl`` and ``create_or_replace`` write and run the statements that create it, ``select_view`` only reads. The
     SQL of each engine's view is specced (``trade_view``); what is checked here is what no query can show."""
 
     @pytest.fixture
@@ -266,10 +266,10 @@ class TestViewOnARunner:
         recording.ddl(_view())
         assert calls == []
 
-    def test_create_or_modify_runs_the_ddl(self, runner):
+    def test_create_or_replace_runs_the_ddl(self, runner):
         recording, calls = runner
         view = _view()
-        recording.create_or_modify(view)
+        recording.create_or_replace(view)
         assert calls == [("run", recording.ddl(view))]
 
     def test_reading_the_rows_of_a_view_does_not_create_it(self, runner):
@@ -286,7 +286,7 @@ class TestViewOnARunner:
 
     def test_a_runner_that_does_not_support_views_says_so(self):
         with pytest.raises(NotImplementedError):
-            QueryRunnerBase.create_or_modify(_view())
+            QueryRunnerBase.create_or_replace(_view())
         with pytest.raises(NotImplementedError):
             QueryRunnerBase.select_view(_view())
 

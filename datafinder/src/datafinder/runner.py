@@ -613,7 +613,7 @@ class FinderResult(DataFrame):
 
 
 class ViewDefinition(View):
-    """A relational View that can render itself as DDL. A runner creates it (``create_or_modify``) and reads its rows (``select_view``)."""
+    """A relational View that can render itself as DDL. A runner creates it (``create_or_replace``) and reads its rows (``select_view``)."""
 
     def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
         """``CREATE OR REPLACE VIEW`` DDL, in generic SQL or transpiled to ``dialect`` (a sqlglot dialect by name, or an engine's ``DatabricksDialect``)."""
@@ -705,19 +705,19 @@ class QueryRunnerBase(metaclass=RegistryBase):
     @classmethod
     def ddl(cls, view: View, comments: bool = False) -> list[str]:
         """The statements, in order and in the backend's spelling, that create the view: what makes its schema, and the view's own CREATE, and with
-        ``comments`` the comment of each column that has a description. ``create_or_modify`` runs these, so what is recorded is what is run."""
+        ``comments`` the comment of each column that has a description. ``create_or_replace`` runs these, so what is recorded is what is run."""
         return view_statements(view, cls.dialect, comments)
 
     @classmethod
-    def create_or_modify(cls, view: View, comments: bool = False) -> None:
-        """Create the view on the backend, or replace the view of that name, with the comments of its columns when ``comments`` is set. It is a replace
-        and not an alteration: what the view held is dropped."""
+    def create_or_replace(cls, view: View, comments: bool = False) -> None:
+        """Create the view on the backend, or replace the view of that name (what the old one held is dropped, and it is not altered), with the comments
+        of its columns when ``comments`` is set."""
         cls.execute_ddl(cls.ddl(view, comments))
 
     @classmethod
     def select_view(cls, view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
         """Return all rows of a view that already exists, ordered by the named view columns. A view has no ORDER BY, so its rows come back in no
-        particular order unless it is asked for here. Nothing is created: the view must be there (``create_or_modify``)."""
+        particular order unless it is asked for here. Nothing is created: the view must be there (``create_or_replace``)."""
         unknown = [column for column in order_by or [] if column not in view.column_names()]
         if unknown:
             raise ValueError(f"Unknown view columns {unknown} — valid columns are: {view.column_names()}")
