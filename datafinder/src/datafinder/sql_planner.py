@@ -11,7 +11,6 @@ import sqlglot
 import sqlglot.errors
 
 from datafinder import DateTimeAttribute, DateAttribute
-from datafinder.pgvector_dialect import PgVector
 from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumns, SingleBusinessDateColumn, \
     SingleProcessingDatetimeColumn, \
     BusinessDateAndProcessingTemporalColumns, BiTemporalColumns, BusinessDateRangeColumns, MilestonedTable

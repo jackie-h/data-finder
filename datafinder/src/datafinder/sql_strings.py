@@ -8,7 +8,7 @@ from typing import Any, Sequence, cast
 import sqlglot
 import sqlglot.errors
 from sqlglot.dialects.dialect import Dialect
-from datafinder.pgvector_dialect import PgVector
+from datafinder.source_dialect import GeneratedSql
 from model.relational import _value_operand, Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, IntegerFunctionOperation, DecimalFunctionOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
@@ -72,7 +72,7 @@ def sql_for_dialect(sql: str, dialect: 'str | type[Dialect]', identify: bool = F
     """The generated SQL as ``dialect`` spells it: a sqlglot dialect, by name (``snowflake``) or as the class an engine defines for its database, which is
     where the fixes of a database are. ``identify`` quotes every identifier, for a database that reads a quoted name as it is written and an unquoted one
     in one case (PostgreSQL's lower, Oracle's upper), as the SQL quotes the names it gives."""
-    return sqlglot.transpile(sql, read=PgVector, write=dialect, identify=identify)[0]
+    return sqlglot.transpile(sql, read=GeneratedSql, write=dialect, identify=identify)[0]
 
 
 _DAY_NAMES = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
