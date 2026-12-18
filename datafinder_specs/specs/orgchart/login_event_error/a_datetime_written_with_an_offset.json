@@ -1,0 +1,11 @@
+{
+  "name": "a_datetime_written_with_an_offset",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], (f.logged_in_at() > \"2024-01-15T10:30:00+01:00\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"right":"2024-01-15T10:30:00+01:00"}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A datetime written as text has no time zone, but '2024-01-15T10:30:00+01:00' has one"
+  }
+}

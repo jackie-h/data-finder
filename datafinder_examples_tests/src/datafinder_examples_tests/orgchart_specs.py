@@ -687,6 +687,18 @@ ORGCHART_DATE_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.start_date().previous_day_of_week(DayOfWeek.SUNDAY)], f.id_().eq(2)),
         ),
         # --- Relative to now: today(), now() and the first day of this period ---
+        # --- A date column compared with a date written as text, which is ISO: YYYY-MM-DD ---
+        TestExpectation(name="a_date_column_equals_a_date_written_as_text", query=lambda f: f.find_all([f.id_()], f.start_date().eq("2020-02-29"))),
+        TestExpectation(name="a_date_column_is_not_equal_to_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date().ne("2020-02-29")).order_by(f.id_().ascending())),
+        TestExpectation(name="a_date_column_is_after_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date() > "2020-02-29").order_by(f.id_().ascending())),
+        TestExpectation(name="a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date() <= "2019-12-31")),
+        TestExpectation(name="a_date_column_is_in_dates_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date().is_in(["2019-12-31", "2023-07-14"])).order_by(f.id_().ascending())),
+        TestExpectation(name="a_date_column_is_not_in_dates_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.start_date().is_not_in(["2019-12-31", "2023-07-14"])).order_by(f.id_().ascending())),
         TestExpectation(name="rows_before_today", query=lambda f: f.find_all([f.id_()], f.start_date() < today()).order_by(f.id_().ascending())),
         TestExpectation(name="no_row_is_today", query=lambda f: f.find_all([f.id_()], f.start_date().eq(today()))),
         TestExpectation(name="rows_before_now", query=lambda f: f.find_all([f.id_()], f.start_date() < now()).order_by(f.id_().ascending())),
@@ -811,6 +823,17 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
     mapping_file=ORGCHART_MAPPING,
     expectations=[
         # --- A datetime column: the time of each login ---
+        # --- A datetime column compared with a datetime written as text, which is ISO: YYYY-MM-DD HH:MM:SS, or a T for the space, or a fraction of a second ---
+        TestExpectation(name="a_datetime_column_equals_a_datetime_written_as_text", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2025-01-01 00:00:00"))),
+        TestExpectation(name="a_datetime_column_equals_a_datetime_written_with_a_t", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2024-02-29T10:00:00"))),
+        TestExpectation(name="a_datetime_column_equals_a_datetime_written_with_a_fraction", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2024-12-31 23:59:59.5"))),
+        TestExpectation(name="a_datetime_column_equals_a_date_written_as_text_at_midnight", query=lambda f: f.find_all([f.id_()], f.logged_in_at().eq("2025-01-01"))),
+        TestExpectation(name="a_datetime_column_is_after_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.logged_in_at() > "2024-12-31").order_by(f.id_().ascending())),
+        TestExpectation(name="a_datetime_column_is_before_a_datetime_written_with_a_fraction",
+                        query=lambda f: f.find_all([f.id_()], f.logged_in_at() < "2024-03-10 08:55:30.25").order_by(f.id_().ascending())),
+        TestExpectation(name="a_datetime_column_is_in_datetimes_and_dates_written_as_text",
+                        query=lambda f: f.find_all([f.id_()], f.logged_in_at().is_in(["2024-02-29 10:00:00", "2025-01-01"])).order_by(f.id_().ascending())),
         # the number of boundaries crossed from the login to the logout, counted in whole seconds, minutes and so on: the logout of the employee 3 is a quarter of a second before the
         # login, in the same second, and the last login has none
         TestExpectation(

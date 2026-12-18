@@ -1,0 +1,11 @@
+{
+  "name": "a_date_without_dashes",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], (f.start_date() > \"20240115\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"start_date"},"args":[],"kwargs":{}},"right":"20240115"}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but '20240115' is not"
+  }
+}
