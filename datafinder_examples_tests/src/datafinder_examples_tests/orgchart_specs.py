@@ -953,6 +953,17 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
                              .order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # a date in the list is midnight: the login 2 is at midnight on 2025-01-01, and the login 4 is the datetime
+            name="a_datetime_column_is_in_a_list_of_a_date_and_a_datetime",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at().is_in([datetime.date(2025, 1, 1), datetime.datetime(2024, 2, 29, 10, 0, 0)]))
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_datetime_column_is_in_a_list_of_dates",
+            query=lambda f: f.find_all([f.id_()], f.logged_in_at().is_in([datetime.date(2025, 1, 1), datetime.date(2024, 12, 31)]))
+                             .order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="a_datetime_column_is_not_in_a_list",
             query=lambda f: f.find_all([f.id_()], f.logged_in_at().is_not_in([datetime.datetime(2024, 12, 31, 23, 59, 59), datetime.datetime(2025, 1, 1)]))
                              .order_by(f.id_().ascending()),

@@ -336,6 +336,10 @@ class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, 
     def _to_constant(self, value):
         return _temporal_constant(value)
 
+    def _constants(self, values):
+        """A date in a list to test a datetime against is the datetime at midnight: engines do not compare a timestamp with a date in a list alike (Spark reads it as text)."""
+        return super()._constants([datetime.datetime(v.year, v.month, v.day) if type(v) is datetime.date else v for v in values])
+
 
 class IntervalAttribute(_MinMax[IntervalAggregateOperation], Attribute, Orderable[datetime.timedelta]):
     """A column that holds a length of time, as the difference of two datetimes is: compared with a ``timedelta`` and ordered,
