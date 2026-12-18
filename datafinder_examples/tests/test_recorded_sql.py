@@ -37,7 +37,7 @@ def test_the_sql_of_each_spec_is_the_recorded_sql_of_each_engine(suite_name, gro
                 QueryRunnerBase.clear()
                 QueryRunnerBase.register(_RUNNERS[engine])
                 try:
-                    expectation._assert_sql(file, expectation.query(finder).runner_sql())
+                    expectation._assert_sql(file, expectation.runner_sql(finder))
                 except AssertionError as error:
                     problems.append(f"{engine}: {error}")
     QueryRunnerBase.clear()

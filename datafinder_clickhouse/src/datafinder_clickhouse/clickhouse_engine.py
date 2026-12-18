@@ -112,7 +112,7 @@ class ClickHouseConnect(QueryRunnerBase):
             session.query(statement)
 
     @staticmethod
-    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
         query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
         if order_by:
             query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)

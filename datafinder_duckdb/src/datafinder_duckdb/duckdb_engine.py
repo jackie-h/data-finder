@@ -59,7 +59,7 @@ class DuckDbConnect(QueryRunnerBase):
             conn.execute(statement)
 
     @staticmethod
-    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
         conn = _connect()
         query = f"SELECT * FROM {view.qualified_name}"
         if order_by:

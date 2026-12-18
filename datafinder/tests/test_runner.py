@@ -16,7 +16,6 @@ from datafinder import (
     StringAttribute,
     ViewDefinition,
     ViewDefinitionError,
-    ViewResult,
 )
 from datafinder.runner import (
     _DEFAULT_TIMEOUT_MS,
@@ -24,7 +23,6 @@ from datafinder.runner import (
     convert_inputs_and_select,
     convert_inputs_and_select_for_date_range,
     FinderResult,
-    ViewResult,
 )
 from datafinder.sql_generator import to_sql
 from datafinder.sql_query_builder import build_query_specification
@@ -229,69 +227,62 @@ class _Rows(DataFrame):
         return self.ARRAY
 
 
-class TestViewResult:
+class TestViewOnARunner:
+    """A runner makes a view and reads it: ``ddl`` and ``create_or_modify`` write and run the statements that create it, ``select_view`` only reads. The
+    SQL of each engine's view is specced (``trade_view``); what is checked here is what no query can show."""
 
     @pytest.fixture
     def runner(self):
-        """A runner that records how it was asked to create and select a view."""
+        """A runner that records what it is asked to run, and gives rows for a read."""
         calls = []
         QueryRunnerBase.clear()
 
         class RecordingRunner(QueryRunnerBase):
-            @classmethod
-            def ddl(cls, view, comments=False):
-                return ["CREATE SCHEMA reporting", f"CREATE VIEW reporting.{view.name} AS SELECT 1"]
-
-            @classmethod
-            def create_or_modify(cls, view, comments=False):
-                calls.append(("create", view))
+            @staticmethod
+            def execute_ddl(statements):
+                calls.append(("run", statements))
 
             @staticmethod
-            def select_view(view, order_by=None, timeout_ms=_DEFAULT_TIMEOUT_MS):
-                calls.append(("select", view, order_by, timeout_ms))
+            def read_view(view, order_by=None, timeout_ms=_DEFAULT_TIMEOUT_MS):
+                calls.append(("read", view, order_by, timeout_ms))
                 return _Rows()
 
-        yield calls
+        yield RecordingRunner, calls
         QueryRunnerBase.clear()
 
-    def test_default_timeout_matches_finder_result(self):
-        assert ViewResult(_view())._timeout_ms == _DEFAULT_TIMEOUT_MS
-
-    def test_timeout_sets_value_and_returns_self(self):
-        result = ViewResult(_view())
-        assert result.timeout(500) is result
-        assert result._timeout_ms == 500
-
-    def test_to_sql_is_the_create_view_ddl(self):
-        assert ViewResult(_view()).to_sql() == (
+    def test_the_ddl_of_a_view_is_its_own_create_view_and_the_to_sql(self):
+        assert ViewDefinition("trades_v", "reporting", Table("trades", []), _view().projection).to_sql() == (
             'CREATE OR REPLACE VIEW reporting.trades_v AS SELECT t0.sym AS "symbol" FROM trades AS t0')
-
-    def test_runner_sql_is_the_statements_the_runner_creates_the_view_with(self, runner):
-        """One to a line, as the runner's ``ddl`` gives them, and not the generic DDL of ``to_sql``."""
-        assert ViewResult(_view()).runner_sql() == "CREATE SCHEMA reporting\nCREATE VIEW reporting.trades_v AS SELECT 1"
-        assert runner == []
 
     def test_a_runner_with_no_dialect_writes_the_generic_ddl(self):
         assert QueryRunnerBase.ddl(_view())[-1] == (
             'CREATE OR REPLACE VIEW "reporting"."trades_v" AS SELECT t0.sym AS "symbol" FROM trades AS t0')
 
     def test_to_sql_can_be_transpiled(self):
-        assert "`symbol`" in ViewResult(_view()).to_sql(dialect="databricks")
+        assert "`symbol`" in ViewDefinition("trades_v", "reporting", Table("trades", []), _view().projection).to_sql(dialect="databricks")
 
-    def test_nothing_runs_until_rows_are_asked_for(self, runner):
-        ViewResult(_view()).to_sql()
-        assert runner == []
+    def test_writing_the_ddl_runs_nothing(self, runner):
+        recording, calls = runner
+        recording.ddl(_view())
+        assert calls == []
 
-    def test_rows_are_read_by_creating_the_view_then_selecting_from_it(self, runner):
+    def test_create_or_modify_runs_the_ddl(self, runner):
+        recording, calls = runner
         view = _view()
-        result = ViewResult(view).order_by("symbol").timeout(250)
-        assert result.to_pandas() is _Rows.FRAME
-        assert result.to_numpy() is _Rows.ARRAY
-        assert runner == [("create", view), ("select", view, ["symbol"], 250)] * 2
+        recording.create_or_modify(view)
+        assert calls == [("run", recording.ddl(view))]
 
-    def test_order_by_accepts_only_columns_of_the_view(self):
+    def test_reading_the_rows_of_a_view_does_not_create_it(self, runner):
+        recording, calls = runner
+        view = _view()
+        assert recording.select_view(view, ["symbol"], 250).to_pandas() is _Rows.FRAME
+        assert calls == [("read", view, ["symbol"], 250)]
+
+    def test_a_read_orders_by_the_columns_of_the_view_only(self, runner):
+        recording, calls = runner
         with pytest.raises(ValueError, match="Unknown view columns"):
-            ViewResult(_view()).order_by("nope")
+            recording.select_view(_view(), ["nope"])
+        assert calls == []
 
     def test_a_runner_that_does_not_support_views_says_so(self):
         with pytest.raises(NotImplementedError):
@@ -299,21 +290,6 @@ class TestViewResult:
         with pytest.raises(NotImplementedError):
             QueryRunnerBase.select_view(_view())
 
-    def test_reading_rows_fails_on_a_runner_that_cannot_create_views(self):
-        QueryRunnerBase.clear()
-
-        class QueryOnlyRunner(QueryRunnerBase):
-            pass
-
-        try:
-            with pytest.raises(NotImplementedError):
-                ViewResult(_view()).to_pandas()
-        finally:
-            QueryRunnerBase.clear()
-
-
-# --- from test_relation_steps.py
-# A result as a relation: ``filter``, ``extend`` and ``select`` each take the result before them and return one, and the SQL of a step is a query over the query before it.
 
 def _trades() -> FinderResult:
     table = Table("trades", [("ACCOUNT", "VARCHAR"), ("SYM", "VARCHAR"), ("PRICE", "DOUBLE")])
@@ -938,12 +914,11 @@ def test_columns_are_named_after_their_display_names_in_snake_case():
     assert view.column_names() == ["symbol", "account_name", "in_z", "out_z"]
 
 
-def test_the_view_renders_ddl_and_wraps_itself_in_a_result():
+def test_the_view_renders_ddl():
     view = _query([_symbol()]).to_view("v", "reporting")
     assert isinstance(view, ViewDefinition)
     assert view.to_sql().startswith("CREATE OR REPLACE VIEW reporting.v AS SELECT ")
     assert "`symbol`" in view.to_sql(dialect="databricks")
-    assert isinstance(view.result(), ViewResult)
 
 
 def test_the_filter_becomes_the_views_where_clause():
