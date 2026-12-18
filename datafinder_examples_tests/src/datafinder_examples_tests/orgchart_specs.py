@@ -358,6 +358,13 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
     finder_name="EmployeeFinder",
     mapping_file=ORGCHART_MAPPING,
     expectations=[
+        # --- The earliest or latest date of a group compared with a date written as text ---
+        TestExpectation(name="the_earliest_date_of_each_manager_is_after_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.manager().name(), f.start_date().min().alias("first")]).group_by(f.manager().name())
+                        .having(f.start_date().min() > "2020-01-01").order_by(f.manager().name().ascending())),
+        TestExpectation(name="the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.manager().name(), f.start_date().max().alias("last")]).group_by(f.manager().name())
+                        .having(f.start_date().max() <= "2021-03-01").order_by(f.manager().name().ascending())),
         TestExpectation(
             name="count_of_reports_for_each_employee",
             query=lambda f: f.find_all(
@@ -834,6 +841,12 @@ LOGIN_EVENT_FINDER_SPECS = FinderSpec(
     mapping_file=ORGCHART_MAPPING,
     expectations=[
         # --- A datetime column: the time of each login ---
+        TestExpectation(name="the_earliest_login_of_each_employee_is_before_a_date_written_as_text",
+                        query=lambda f: f.find_all([f.employee().name(), f.logged_in_at().min().alias("first")]).group_by(f.employee().name())
+                        .having(f.logged_in_at().min() < "2024-12-31").order_by(f.employee().name().ascending())),
+        TestExpectation(name="the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text",
+                        query=lambda f: f.find_all([f.employee().name(), f.logged_in_at().max().alias("last")]).group_by(f.employee().name())
+                        .having(f.logged_in_at().max() >= "2025-01-01 00:00:00").order_by(f.employee().name().ascending())),
         # --- A datetime moved, compared with a datetime or a date written as text ---
         TestExpectation(name="a_datetime_plus_an_hour_equals_a_datetime_written_as_text",
                         query=lambda f: f.find_all([f.id_()], f.logged_in_at().add_hours(1).eq("2024-02-29 11:00:00"))),
