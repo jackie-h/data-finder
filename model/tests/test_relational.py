@@ -1,5 +1,41 @@
-from model.relational import Database, DataCatalog, Schema, Table, Column
+"""Tests of relational.py: tables, relations, joins, queries and milestoning schemes."""
+import pytest
 
+from model.query_sets import union_alias
+from model.relational import (
+    Alias,
+    Column,
+    Column as _JoinColumn,
+    ComparisonOperation,
+    ComparisonOperator,
+    Database,
+    DataCatalog,
+    JoinKind,
+    JoinOperation,
+    LogicalOperation,
+    LogicalOperator,
+    MilestoningScheme,
+    NamedRelation,
+    NoOperation,
+    OrderedQuerySpecification,
+    query_of,
+    QueryExpression,
+    QuerySpecification,
+    Relation,
+    RelationalOperationElement,
+    Schema,
+    Table,
+    Table as _JoinTable,
+    Table as _OwnerTable,
+    TableAlias,
+    TableAlias as _JoinAlias,
+    UnionOperation,
+)
+from model.sql_query import parse_query
+from model.view import View
+
+
+# --- from test_relational.py
 
 class TestDatabase:
 
@@ -92,7 +128,6 @@ class TestSchema:
         assert col.table is table
 
 
-
 class TestQualifiedName:
 
     def test_no_schema(self):
@@ -124,13 +159,9 @@ class TestColumnNullable:
         assert Column("id", "INTEGER", primary_key=True).nullable is False
 
 
-# --- JoinOperation: a relation joined on a condition, of an ANSI join type ---------------------------------------------
-
-import pytest
-from model.relational import (ComparisonOperation, ComparisonOperator, JoinKind, JoinOperation, LogicalOperation,
-                              LogicalOperator, Table as _JoinTable, TableAlias as _JoinAlias, Column as _JoinColumn)
-
 _FIRMS = _JoinTable("firms", [("ID", "INT")], primary_key=["ID"])
+
+
 _PEOPLE = _JoinTable("people", [("ID", "INT"), ("FIRMID", "INT"), ("MANAGERID", "INT")], primary_key=["ID"])
 
 
@@ -184,3 +215,262 @@ def test_one_table_on_both_sides_is_joined_to_an_alias_of_it_that_owns_its_colum
 def test_a_different_table_is_joined_as_it_is():
     join = JoinOperation.on_keys("firm", _FIRMS, _PEOPLE.columns[1], _FIRMS.columns[0], JoinKind.LEFT)
     assert join.target is _FIRMS
+
+
+# --- from test_relation.py
+# Relations: a relation has columns, a named relation has a name, and a table alias is a relation under a name.
+
+_OWNER_ACCOUNTS = _OwnerTable('accounts', [])
+
+
+_ID = Column("ID", "INT", _OWNER_ACCOUNTS)
+
+
+_NAME = Column("NAME", "VARCHAR", _OWNER_ACCOUNTS)
+
+
+_TABLE = Table("accounts", [_ID, _NAME])
+
+
+def test_a_table_and_a_view_are_named_relations():
+    view = View("v", "s", _TABLE, [Alias(_NAME, "name")])
+    for named in (_TABLE, view):
+        assert isinstance(named, NamedRelation) and isinstance(named, Relation)
+    assert _TABLE.name == "accounts" and view.name == "v"
+
+
+def test_a_select_is_an_expression_as_well_as_a_relation_but_a_union_is_not():
+    """A SELECT of one column can stand where a value does (a scalar subquery); a union of two cannot. The specs that read a subquery in a filter
+    show how it is written; this is only the type a query has."""
+    select = QuerySpecification([_ID], NoOperation(), table=_TABLE)
+    ordered = OrderedQuerySpecification([_ID], NoOperation(), table=_TABLE)
+    view = View("v", "s", _TABLE, [Alias(_NAME, "name")])
+    for query in (select, ordered, view):
+        assert isinstance(query, RelationalOperationElement) and isinstance(query, Relation)
+    assert not isinstance(UnionOperation(select, select), RelationalOperationElement)
+
+
+def test_a_query_is_a_relation_that_has_no_name():
+    select = QuerySpecification([_NAME, _ID], NoOperation(), table=_TABLE)
+    ordered = OrderedQuerySpecification([_NAME], NoOperation(), table=_TABLE)
+    for query in (select, ordered):
+        assert isinstance(query, QueryExpression) and isinstance(query, Relation)
+        assert not isinstance(query, NamedRelation)
+
+
+def test_the_columns_of_each_relation():
+    # a table's Columns, in the order it was given them
+    assert list(_TABLE.columns) == [_ID, _NAME]
+    # a query's display list
+    assert list(QuerySpecification([_NAME, _ID], NoOperation(), table=_TABLE).columns) == [_NAME, _ID]
+    # a view's projection, then the milestoning columns of its root
+    view = View("v", "s", _TABLE, [Alias(_NAME, "name")])
+    assert [c.name for c in view.columns if isinstance(c, Alias)] == ["name"]
+    # a relation is given its columns
+    assert list(Relation([_ID]).columns) == [_ID]
+
+
+def test_a_table_alias_is_a_named_relation_with_the_columns_of_what_it_names():
+    query = QuerySpecification([_NAME], NoOperation(), table=_TABLE)
+    alias = TableAlias(query, "relation1")
+    assert isinstance(alias, NamedRelation) and alias.name == "relation1" and alias.relation is query
+    assert list(alias.columns) == [_NAME]
+
+
+def test_an_alias_of_a_table_has_columns_of_its_own_that_it_owns():
+    alias = TableAlias(_TABLE, "a")
+    columns = [c for c in alias.columns if isinstance(c, Column)]
+    assert [(c.name, c.type) for c in columns] == [("ID", "INT"), ("NAME", "VARCHAR")]
+    assert all(c.owner is alias and c is not original for c, original in zip(columns, _TABLE.columns))
+    assert alias.column("ID", "INT") is alias.columns[0]
+    made = alias.column("EXTRA", "DATE")  # a table in a finder lists only the columns it reads: the alias makes the rest
+    assert made.owner is alias and alias.columns[-1] is made
+
+
+def test_the_same_relation_can_be_read_under_two_names():
+    query = QuerySpecification([_NAME], NoOperation(), table=_TABLE)
+    first, second = TableAlias(query, "one"), TableAlias(query, "two")
+    assert (first.name, second.name) == ("one", "two") and first.relation is second.relation
+
+
+def test_a_columns_owner_is_a_relation():
+    owner = Table("accounts", [])
+    assert Column("ID", "INT", owner).owner is owner
+    assert Column("ID", "INT", owner).owner_name == "accounts"
+    # a query read under a name is owned by the alias
+    alias = TableAlias(QuerySpecification([_NAME], NoOperation(), table=_TABLE), "relation1")
+    assert Column("name", "VARCHAR", alias).owner_name == "relation1"
+    # until a table claims it, a column has no owner
+    assert Column("ID", "INT").owner is None
+
+
+def test_a_name_is_not_an_owner():
+    import pytest
+    with pytest.raises(TypeError, match="owned by a Relation"):
+        Column("ID", "INT", "accounts")  # pyright: ignore[reportArgumentType]
+
+
+def test_a_table_is_the_owner_of_its_columns():
+    first, second = Column("ID", "INT"), Column("NAME", "VARCHAR")
+    table = Table("accounts", [first, second])
+    assert first.owner is table and second.owner is table and first.table is table
+    # a milestoned table owns its milestoning columns too
+    from model.milestoning import MilestonedTable, ProcessingTemporalColumns
+    start, end = Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP")
+    milestoned = MilestonedTable("trades", [], ProcessingTemporalColumns(start, end))
+    assert start.owner is milestoned and end.owner is milestoned
+
+
+def test_a_column_with_no_owner_says_so_when_its_owner_is_needed():
+    import pytest
+    orphan = Column("ID", "INT")
+    with pytest.raises(ValueError, match="Column 'ID' has no owner"):
+        orphan.owner_relation
+    with pytest.raises(ValueError, match="no owner"):
+        orphan.owner_name
+    # a column of a table has one
+    table = Table("accounts", [("NAME", "VARCHAR")])
+    assert table.columns[0].owner_relation is table and table.columns[0].owner_name == "accounts"
+
+
+def test_a_column_of_an_unnamed_relation_has_no_name_to_read_it_by():
+    import pytest
+    query = QuerySpecification([_NAME], NoOperation(), table=_TABLE)
+    with pytest.raises(TypeError, match="has no name"):
+        Column("name", "VARCHAR", query).owner_name
+
+
+def test_a_table_is_made_of_names_and_types():
+    table = Table("accounts", [("ID", "INT"), ("NAME", "VARCHAR")])
+    assert [(c.name, c.type) for c in table.columns] == [("ID", "INT"), ("NAME", "VARCHAR")]
+    assert all(c.owner is table and c.table is table for c in table.columns)
+    # a column that is more than a name and a type is a Column, and the two can be mixed
+    key = Column("ID", "INT", primary_key=True)
+    mixed = Table("accounts", [key, ("NAME", "VARCHAR")])
+    assert mixed.columns[0] is key and key.owner is mixed and mixed.columns[1].name == "NAME"
+    assert Table("empty").columns == []
+
+
+def test_add_column_adds_a_column_the_table_owns():
+    table = Table("accounts", [("ID", "INT")])
+    name = table.add_column("NAME", "VARCHAR")
+    key = table.add_column("CODE", "VARCHAR", primary_key=True)
+    assert [c.name for c in table.columns] == ["ID", "NAME", "CODE"]
+    assert name.owner is table and name.table is table and name.nullable
+    assert key.primary_key and not key.nullable
+    assert table.add_column("AGE", "INT", nullable=False).nullable is False
+    # a relation that reads the table sees its columns
+    assert len(TableAlias(table, "a").columns) == 4
+
+
+def test_a_column_name_is_used_once_in_a_table():
+    import pytest
+    with pytest.raises(ValueError, match="Duplicate column name 'ID' in table 'accounts'"):
+        Table("accounts", [("ID", "INT"), ("ID", "INT")])
+    table = Table("accounts", [("ID", "INT")])
+    with pytest.raises(ValueError, match="Duplicate column name 'ID'"):
+        table.add_column("ID", "INT")
+    with pytest.raises(ValueError, match="Duplicate column name 'ID'"):
+        Table("accounts", [("ID", "INT"), ("ID", "INT")])
+
+
+def test_a_milestoned_table_is_made_of_names_and_types_too():
+    from model.milestoning import MilestonedTable, ProcessingTemporalColumns
+    milestoned = MilestonedTable("trades", [("ID", "INT")], ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"),
+                                                                                       Column("out_z", "TIMESTAMP")))
+    assert [c.name for c in milestoned.columns] == ["ID"] and milestoned.columns[0].owner is milestoned
+
+
+def test_a_table_takes_its_primary_key_in_the_constructor():
+    table = Table("accounts", [("ID", "INT"), ("REGION", "VARCHAR"), ("NAME", "VARCHAR")], primary_key=["ID", "REGION"])
+    id_, region, name = table.columns
+    assert id_.primary_key and region.primary_key and not name.primary_key
+    # a primary key is never null
+    assert not id_.nullable and not region.nullable and name.nullable
+    assert table.primary_key == [id_, region]
+    assert Table("none", [("ID", "INT")]).primary_key == []
+
+
+def test_the_primary_key_can_name_columns_or_be_them():
+    key = Column("ID", "INT")
+    table = Table("accounts", [key, ("NAME", "VARCHAR")], primary_key=[key])
+    assert key.primary_key and table.primary_key == [key]
+    # a column already made a key stays one
+    assert Table("accounts", [Column("ID", "INT", primary_key=True)], primary_key=["ID"]).primary_key[0].primary_key
+
+
+def test_a_primary_key_is_a_column_of_the_table():
+    import pytest
+    with pytest.raises(ValueError, match="Primary key column 'MISSING' is not a column of table 'accounts'"):
+        Table("accounts", [("ID", "INT")], primary_key=["MISSING"])
+    with pytest.raises(ValueError, match="Primary key column 'ID' is not a column of table 'accounts'"):
+        Table("accounts", [("ID", "INT")], primary_key=[Column("ID", "INT")])  # another column of that name
+
+
+def test_a_milestoned_table_has_a_primary_key_too():
+    from model.milestoning import MilestonedTable, ProcessingTemporalColumns
+    milestoned = MilestonedTable("trades", [("ID", "INT"), ("SYM", "VARCHAR")],
+                                 ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP")),
+                                 primary_key=["ID"])
+    assert [c.name for c in milestoned.primary_key] == ["ID"]
+    # add_column makes a key the same way
+    table = Table("t")
+    key = table.add_column("ID", "INT", primary_key=True)
+    assert table.primary_key == [key] and not key.nullable
+
+
+# --- from test_query_of.py
+# A query that a class is mapped to is an alias of a query expression: a SELECT, or the UNION ALL of the SELECTs of the sets of a class. A table, and an alias of a table, is not.
+
+_PEOPLE_query_of = Table("people", [("id", "INT"), ("name", "VARCHAR")])
+
+
+def test_a_table_and_an_alias_of_a_table_are_not_queries():
+    assert query_of(_PEOPLE_query_of) is None
+    assert query_of(TableAlias(_PEOPLE_query_of, "p")) is None
+
+
+def test_an_alias_of_a_select_is_a_query():
+    select = parse_query("SELECT id, name FROM people", [_PEOPLE_query_of])
+    assert isinstance(select, QuerySpecification)
+    alias = TableAlias(select, "PEOPLE_Q", [("id", "INT"), ("name", "VARCHAR")])
+    assert query_of(alias) is alias
+
+
+def test_the_union_of_sets_is_a_table_alias_of_a_union_and_a_query():
+    sets = [(TableAlias(parse_query("SELECT id, name FROM people", [_PEOPLE_query_of]), name, [("id", "INT"), ("name", "VARCHAR")]), name.lower())
+            for name in ("A", "B")]
+    union = union_alias("PEOPLE_SETS", sets, "People")
+    assert type(union) is TableAlias and isinstance(union.relation, UnionOperation)
+    assert query_of(union) is union
+
+
+# --- from test_milestoning_scheme.py
+# A milestoning scheme is one of the supported milestonings, and not any set of columns.
+
+@pytest.mark.parametrize("columns, kind", [
+    (dict(processing_start="in_z", processing_end="out_z"), "processing_only"),
+    (dict(business_date="d"), "business_date"),
+    (dict(business_date="d", processing_start="in_z", processing_end="out_z"), "business_date_processing"),
+    (dict(business_date_from="f", business_date_to="t", processing_start="in_z", processing_end="out_z"), "bitemporal"),
+    (dict(business_date_from="f", business_date_to="t"), "business_date_range"),
+    (dict(processing_datetime="taken_at"), "processing_snapshot"),
+])
+def test_each_supported_set_of_columns_is_a_kind(columns, kind):
+    assert MilestoningScheme("any name", **columns).kind() == kind
+
+
+@pytest.mark.parametrize("columns, message", [
+    (dict(), "has no columns"),
+    (dict(processing_start="in_z"), "has both processing_start and processing_end"),
+    (dict(processing_end="out_z"), "has both processing_start and processing_end"),
+    (dict(business_date_from="f"), "has both business_date_from and business_date_to"),
+    (dict(business_date_to="t", business_date="d"), "has both business_date_from and business_date_to"),
+    (dict(business_date="d", business_date_from="f", business_date_to="t"), "a business date .* or a business range .*, not both"),
+    (dict(processing_datetime="taken_at", processing_start="in_z", processing_end="out_z"),
+     "cannot be combined with processing_start, processing_end"),
+    (dict(processing_datetime="taken_at", business_date="d"), "cannot be combined with business_date"),
+])
+def test_any_other_set_of_columns_is_refused(columns, message):
+    with pytest.raises(ValueError, match=message):
+        MilestoningScheme("odd", **columns).kind()

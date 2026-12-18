@@ -1,8 +1,11 @@
-"""A timeout interrupts until the query is stopped: an interrupt that comes before the database has started the query does nothing."""
+"""Tests of output.py."""
 import time
 
 from datafinder.output import interrupt_after
 
+
+# --- from test_interrupt_after.py
+# A timeout interrupts until the query is stopped: an interrupt that comes before the database has started the query does nothing.
 
 def test_it_interrupts_again_until_the_block_ends():
     calls: list[float] = []

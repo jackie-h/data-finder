@@ -1,12 +1,22 @@
+"""Tests of graphql_mapping.py."""
 import datetime
 
 import pytest
 
 from model.graphql_mapping import (
-    GraphQLBiTemporalMilestone, GraphQLBusinessDateMilestone, GraphQLProcessingMilestone, PathSegment,
-    association_segment, format_path_segment, parse_field_path, plain_field_path, temporal_arguments,
+    association_segment,
+    format_path_segment,
+    GraphQLBiTemporalMilestone,
+    GraphQLBusinessDateMilestone,
+    GraphQLProcessingMilestone,
+    parse_field_path,
+    PathSegment,
+    plain_field_path,
+    temporal_arguments,
 )
 
+
+# --- from test_graphql_field_path.py
 
 def test_a_plain_path_has_a_segment_per_field():
     assert parse_field_path("account.branch.city") == [

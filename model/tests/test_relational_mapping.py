@@ -1,10 +1,14 @@
-"""An embedded set mapping is a class mapped in a row, which is not relational; the relational one is also a relational operation element, so a relational property mapping can have it as its target."""
+"""Tests of relational_mapping.py."""
 import pytest
 
-from model.m3 import Class, Property, ONE_TO_ONE, PrimitiveType
+from model.m3 import Class, ONE_TO_ONE, PrimitiveType, Property
 from model.mapping import EmbeddedSetMapping, PropertyMapping
 from model.relational import RelationalOperationElement
 from model.relational_mapping import RelationalEmbeddedSetMapping, RelationalPropertyMapping
+
+
+# --- from test_embedded_set_mapping.py
+# An embedded set mapping is a class mapped in a row, which is not relational; the relational one is also a relational operation element, so a relational property mapping can have it as its target.
 
 _PERSON = Class("Person", [Property("Name", "name", PrimitiveType("String"), ONE_TO_ONE)], None)
 
