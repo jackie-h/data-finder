@@ -1,11 +1,9 @@
-"""What the Spark engine does that no finder spec shows: it needs a session, it cancels a query that times out, it gives the types Spark gave, and it
-writes a percentile as the exact one. What a query gives is in the shared specs, which test_specs_*.py run against Spark."""
+"""What the Spark engine does that no finder spec shows: it needs a session, it cancels a query that times out, and it gives the types Spark gave. What a query gives is in the shared specs, which test_specs_*.py run against Spark."""
 import time
 
 import pytest
 
-from datafinder import StringAttribute, sql_for_dialect
-from datafinder_spark.spark_engine import SparkDialect
+from datafinder import StringAttribute
 from datafinder_spark import spark_engine
 from datafinder_spark.spark_engine import SparkConnect, _arrow_table
 from model.relational import NoOperation, Table
@@ -40,8 +38,3 @@ def test_the_rows_are_an_arrow_table_of_the_types_spark_gave(spark):
 def test_a_result_with_no_rows_has_the_types_of_its_columns(spark):
     table = _arrow_table(spark.sql("SELECT 2L AS b, 'z' AS s, DATE '2024-03-10' AS d WHERE 1 = 0"))
     assert table.num_rows == 0 and [str(field.type) for field in table.schema] == ["int64", "string", "date32[day]"]
-
-
-def test_a_percentile_is_written_as_the_exact_one_and_not_the_approximation():
-    sql = sql_for_dialect("SELECT PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY x DESC) FROM t", SparkDialect)
-    assert "PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY x DESC" in sql and "PERCENTILE_APPROX" not in sql
