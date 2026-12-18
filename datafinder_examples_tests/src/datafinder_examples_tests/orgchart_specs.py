@@ -532,6 +532,15 @@ ORGCHART_EXISTS_FINDER_SPECS = FinderSpec(
     mapping_file=ORGCHART_MAPPING,
     expectations=[
         TestExpectation(
+            # a to-one association: Alice has no manager (her manager_id is missing), so she is the one with none
+            name="exists_to_one_is_a_row_with_a_manager",
+            query=lambda f: f.find_all([f.name()], f.manager().exists()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_exists_to_one_includes_a_missing_key",
+            query=lambda f: f.find_all([f.name()], f.manager().not_exists()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="exists_to_many_is_one_row_however_many_rows_match",
             query=lambda f: f.find_all([f.name()], f.employees().exists()).order_by(f.id_().ascending()),
         ),
@@ -1007,6 +1016,14 @@ LEVEL_FINDER_SPECS = FinderSpec(
             # sorted by an expression of two columns: band - level is 0, 3, -3 and missing, and a missing value is first
             name="sorted_by_an_arithmetic_expression",
             query=lambda f: f.find_all(None, _NOW, [f.id_()]).order_by((f.band() - f.level()).ascending(), f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="an_integer_column_is_none",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.band().is_none()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="an_integer_column_is_not_none",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.band().is_not_none()).order_by(f.id_().ascending()),
         ),
         # --- a value is not equal to a column that is missing for one row (the employee 4 has no band) ---
         TestExpectation(
