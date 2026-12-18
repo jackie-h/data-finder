@@ -209,50 +209,8 @@ def register_runner():
 # ---------------------------------------------------------------------------
 
 class TestGraphQLFinanceE2E:
-
-    def test_query_accounts(self, finders):
-        af = finders["account"]
-        data = af.find_all(None, None, [af.id_(), af.name()]).to_numpy()
-        assert_array_equal(data, np.array([[211978, "Trading Account 1"]], dtype="object"))
-
-    def test_query_instruments(self, finders):
-        inf = finders["instrument"]
-        data = inf.find_all(None, None, [inf.symbol(), inf.price()]).to_numpy()
-        assert_array_equal(data, np.array(
-            [["IBM", 2304.5], ["GS", 45.7], ["AAPL", 84.11]], dtype="object"
-        ))
-
-    def test_query_trades(self, finders):
-        tf = finders["trade"]
-        data = tf.find_all(None, None, [tf.symbol(), tf.price()]).to_numpy()
-        assert_array_equal(data, np.array(
-            [["IBM", 3000.5], ["GS", 45.7], ["AAPL", 84.11]], dtype="object"
-        ))
-
-    def test_query_contractual_positions(self, finders):
-        cpf = finders["position"]
-        data = cpf.find_all(None, None, [cpf.quantity(), cpf.npv()]).to_numpy()
-        assert_array_equal(data, np.array(
-            [[200.0, 1500.0], [1000.0, 7500.0]], dtype="object"
-        ))
-
-    def test_query_instruments_to_pandas(self, finders):
-        inf = finders["instrument"]
-        df = inf.find_all(None, None, [inf.symbol(), inf.price()]).to_pandas()
-        assert list(df.columns) == ["Symbol", "Price"]
-        assert df["Symbol"].tolist() == ["IBM", "GS", "AAPL"]
-        assert df["Price"].tolist() == [2304.5, 45.7, 84.11]
-
-    def test_query_accounts_single_column(self, finders):
-        af = finders["account"]
-        data = af.find_all(None, None, [af.name()]).to_numpy()
-        assert_array_equal(data, np.array([["Trading Account 1"]], dtype="object"))
-
-    def test_query_positions_all_columns(self, finders):
-        cpf = finders["position"]
-        data = cpf.find_all(None, None, [cpf.business_date(), cpf.quantity(), cpf.npv()]).to_numpy()
-        assert data.shape == (2, 3)
-        assert list(data[:, 1]) == [200.0, 1000.0]
+    """The results of these queries are specced in the finance specs, which run on GraphQL too (test_specs_graphql.py);
+    what is left here is how the mapping is wired to the endpoint."""
 
     def test_graphql_mapping_wires_model_to_endpoint(self):
         """Verify the mapping file correctly defines all four class queries."""
@@ -386,22 +344,6 @@ class TestGraphQLAssociationE2E:
         assert pm.property.id == "account"
         assert pm.property.type is not None
         assert pm.property.type.name == "Account"
-
-    def test_traverse_account_name(self, finders):
-        """tf.account().name() selects the nested name field from the account object."""
-        tf = finders["trade"]
-        data = tf.find_all(None, None, [tf.symbol(), tf.account().name()]).to_numpy()
-
-        assert data[0][0] == "IBM"
-        assert data[0][1] == "Trading Account 1"
-
-    def test_traverse_account_id(self, finders):
-        """tf.account().id_() selects the nested id field from the account object."""
-        tf = finders["trade"]
-        data = tf.find_all(None, None, [tf.symbol(), tf.account().id_()]).to_numpy()
-
-        assert data[0][0] == "IBM"
-        assert data[0][1] == 211978
 
     def test_multiple_account_fields_produce_nested_query(self, finders):
         """Requesting several account sub-fields emits account { id name } in the query."""

@@ -951,6 +951,12 @@ TRADE_VIEW_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all(None, None, [f.symbol()], f.account().name().is_not_none())
             .to_view("trades_with_account", "reporting").result().order_by("symbol"),
         ),
+        TestExpectation(
+            # a window function keeps every row, so there is no grouping by the validity columns
+            name="a_view_with_a_window_function_keeps_every_row",
+            query=lambda f: f.find_all(None, None, [f.symbol(), f.symbol().rank(method="first", order_by=[f.symbol().ascending()]).alias("n")])
+            .to_view("numbered", "reporting").result().order_by("symbol"),
+        ),
         # Aggregates and group_by come from the same builder. A grouped view also groups by the validity columns,
         # so AAPL and GOOG, which are valid over different periods, are separate groups.
         TestExpectation(
