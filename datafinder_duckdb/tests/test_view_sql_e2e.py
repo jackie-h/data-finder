@@ -1,5 +1,9 @@
 from model.relational import JoinKind
-"""A View rendered as CREATE VIEW DDL and created in DuckDB.
+"""What a view does that no finder query shows: it keeps the version of the account it was created with when the
+reference data later changes, a select on the same joins in between does not change its SQL, and its Databricks spelling.
+What a view selects, filters, groups and numbers is specced in finance_specs (TRADE_VIEW_FINDER_SPECS).
+
+A View rendered as CREATE VIEW DDL and created in DuckDB.
 
 Trade (milestoned) -> Account (milestoned) -> Branch (not milestoned), built by hand the way the generated
 finders build them. Account 1 has two versions that point at different branches.
@@ -69,19 +73,6 @@ def _rows(con, sql):
     return con.execute(sql).fetchall()
 
 
-def test_each_trade_version_sees_the_account_applicable_at_its_time(con):
-    m = _Model()
-    view = View("trade_account", "reporting", m.trades,
-                [Alias(m.symbol, "symbol"), Alias(m.account_name, "account_name")])
-    sql = view_sql_to_string(view)
-    assert "GREATEST" not in sql and "LEAST" not in sql and "ORDER BY" not in sql and "LIMIT" not in sql
-    con.execute(sql)
-    assert _rows(con, "SELECT symbol, account_name FROM reporting.trade_account ORDER BY symbol") == \
-        [("AAPL", "Acme Old"), ("GOOG", "Acme Old"), ("IBM", "Acme New")]
-    assert [c[0] for c in con.execute("DESCRIBE reporting.trade_account").fetchall()] == \
-        ["symbol", "account_name", "in_z", "out_z"]
-
-
 def test_view_does_not_change_when_reference_data_changes(con):
     m = _Model()
     view = View("trade_account", "reporting", m.trades,
@@ -93,48 +84,6 @@ def test_view_does_not_change_when_reference_data_changes(con):
     con.execute("UPDATE vt.account SET out_z = '2024-01-01' WHERE name = 'Acme New'")
     con.execute(f"INSERT INTO vt.account VALUES (1, 'Acme Newest', 11, '2024-01-01', '{_OPEN}')")
     assert _rows(con, query) == before
-
-
-def test_an_ancestor_that_nothing_projects_is_pinned_too(con):
-    m = _Model()
-    view = View("trade_city", "reporting", m.trades, [Alias(m.symbol, "symbol"), Alias(m.city, "city")])
-    con.execute(view_sql_to_string(view, DuckDBDialect))
-    assert _rows(con, "SELECT symbol, city FROM reporting.trade_city ORDER BY symbol") == \
-        [("AAPL", "London"), ("GOOG", "London"), ("IBM", "Paris")]
-
-
-def test_filter(con):
-    m = _Model()
-    view = View("goog", "reporting", m.trades, [Alias(m.account_name, "account_name")], filter=m.symbol.eq("GOOG"))
-    con.execute(view_sql_to_string(view, DuckDBDialect))
-    assert _rows(con, "SELECT account_name FROM reporting.goog") == [("Acme Old",)]
-
-
-def test_grouped_view_groups_by_the_root_validity_too(con):
-    m = _Model()
-    total = Alias(AggregateOperation(m.price, AggregateOperator.SUM), "total_price")
-    view = View("account_totals", "reporting", m.trades, [Alias(m.account_name, "account_name"), total],
-                group_by=[m.account_name])
-    sql = view_sql_to_string(view)
-    assert "GROUP BY" in sql
-    con.execute(sql)
-    # AAPL and GOOG share a validity and an account version, so they total together; IBM is its own group
-    assert _rows(con, "SELECT account_name, total_price FROM reporting.account_totals ORDER BY total_price DESC") == \
-        [("Acme Old", 30.0), ("Acme New", 5.0)]
-    assert [c[0] for c in con.execute("DESCRIBE reporting.account_totals").fetchall()] == \
-        ["account_name", "total_price", "in_z", "out_z"]
-
-
-def test_window_function_view_keeps_every_row(con):
-    m = _Model()
-    numbered = Alias(WindowFunctionOperation(None, WindowFunction.ROW_NUMBER,
-                                             window=WindowSpecification([], [m.symbol.ascending()])),
-                     "n")
-    view = View("numbered", "reporting", m.trades, [Alias(m.symbol, "symbol"), numbered])
-    sql = view_sql_to_string(view)
-    assert "GROUP BY" not in sql
-    con.execute(sql)
-    assert _rows(con, "SELECT symbol, n FROM reporting.numbered ORDER BY n") == [("AAPL", 1), ("GOOG", 2), ("IBM", 3)]
 
 
 def test_rendering_is_not_affected_by_selects_run_on_the_same_joins_in_between(con):

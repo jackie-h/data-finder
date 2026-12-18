@@ -1,0 +1,12 @@
+{
+  "name": "a_view_with_a_window_function_keeps_every_row",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, None, [f.symbol(), f.symbol().rank(method=\"first\", order_by=[f.symbol().ascending()]).alias(\"n\")]).to_view(\"numbered\", \"reporting\").result().order_by(\"symbol\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}},"name":"rank"},"args":[],"kwargs":{"method":"first","order_by":{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"symbol"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}]}}},"name":"alias"},"args":["n"],"kwargs":{}}]}],"kwargs":{}},"name":"to_view"},"args":["numbered","reporting"],"kwargs":{}},"name":"result"},"args":[],"kwargs":{}},"name":"order_by"},"args":["symbol"],"kwargs":{}},
+  "result": "a_view_with_a_window_function_keeps_every_row.csv",
+  "skip": {
+    "graphql": "Views are not supported by the GraphQL backend",
+    "spark": "The Spark engine does not create views"
+  }
+}

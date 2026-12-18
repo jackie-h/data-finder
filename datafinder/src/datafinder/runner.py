@@ -591,7 +591,9 @@ class FinderResult(DataFrame):
                 "A view cannot have an order or a row limit: order the rows when you read from the view")
         if not isinstance(q.table, Table):
             raise ViewDefinitionError("A view is defined over a table, not over a union")
-        projection = [Alias(column, to_snake_case(display_alias(column))) for column in q.columns]
+        # a column the query named (``.alias("n")``) keeps its name, as the name of the view's column
+        projection = [Alias(column.element, to_snake_case(column.name)) if isinstance(column, Alias)
+                      else Alias(column, to_snake_case(display_alias(column))) for column in q.columns]
         view = ViewDefinition(name, schema, q.table, projection, q.filter, list(q.group_by))
         check_view_joins(view)
         return view
