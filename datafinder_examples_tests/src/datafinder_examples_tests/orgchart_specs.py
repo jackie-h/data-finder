@@ -317,6 +317,13 @@ ORGCHART_SHIFT_FINDER_SPECS = FinderSpec(
     finder_name="EmployeeFinder",
     mapping_file=ORGCHART_MAPPING,
     expectations=[
+        # a column the query gives no name is named by what is done and to which column; the names are not written in the query
+        TestExpectation(
+            name="columns_without_an_alias_are_named_by_what_is_done_to_which_column",
+            query=lambda f: f.find_all([f.id_(), f.start_date().year(), f.start_date().add_days(1), f.start_date().diff_days(datetime.date(2020, 1, 1)),
+                                        f.name().upper(), f.id_().rank(), f.start_date().shift(1, fill_value=datetime.date(2000, 1, 1))])
+            .order_by(f.id_().ascending()),
+        ),
         TestExpectation(
             name="shift_of_a_date_fills_with_a_date_where_there_is_no_row",
             query=lambda f: f.find_all([f.id_(), f.start_date().shift(1, fill_value=datetime.date(2000, 1, 1)).alias("before"),
@@ -347,6 +354,11 @@ ORGCHART_KEYLESS_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee",
             query=lambda f: f.find_all([f.employees().id_().count().alias("reports")]),
+        ),
+        # an aggregate of an aggregate is worked out for each row of the table, which it tells apart by a key of one column: this table has none
+        TestExpectation(
+            name="an_aggregate_of_an_aggregate_of_a_table_with_no_key_is_refused",
+            query=lambda f: f.find_all([f.employees().id_().sum().sum()]),
         ),
     ],
 )

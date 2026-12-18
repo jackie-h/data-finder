@@ -84,6 +84,22 @@ def _large_totals_of_the_accounts_but_one(f):
     return kept.order_by(kept["account"].ascending())
 
 
+def _accounts_read_through_their_typed_aggregates(f):
+    """A query over a grouped result reads the aggregates by their types: the symbols joined into text, ``all`` and ``any`` of a
+    condition (booleans), a count, a count of the different values, an average, a missing value filled in (the type of the text it is applied to)."""
+    summary = _trades(f).group_by(lambda r: r.account).aggregate(
+        symbols=lambda r: r.sym.join(",", order_by=[r.sym.ascending()]),
+        all_dear=lambda r: (r.price > 250.0).all(),
+        any_dear=lambda r: (r.price > 250.0).any(),
+        trades=lambda r: r.price.count(),
+        different_symbols=lambda r: r.sym.count_distinct(),
+        average=lambda r: r.price.average())
+    first_three = summary.order_by(summary["account"].ascending()).limit(3)  # a limit: the result is read as a relation of its own
+    kept = first_three.filter(lambda r: r.symbols != "MSFT,TSLA").extend(shown=lambda r: r.symbols.fill_null("none"))
+    chosen = kept.select("account", "shown", "all_dear", "any_dear", "trades", "different_symbols", "average")
+    return chosen.order_by(chosen["account"].ascending())
+
+
 def _account_totals(f):
     """One row for each account: ``total_account`` and ``total``."""
     return _trades(f).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(
@@ -315,6 +331,10 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="chain_group_by_a_column_and_aggregate",
             query=_totals_per_account,
+        ),
+        TestExpectation(
+            name="chain_reads_joined_text_and_boolean_aggregates_by_their_types",
+            query=_accounts_read_through_their_typed_aggregates,
         ),
         TestExpectation(
             name="chain_filter_the_groups",

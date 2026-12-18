@@ -1,0 +1,7 @@
+Name,east_place,busy_place
+String,String[0..1],String[0..1]
+Ann,Boston,New York
+Ann,Hoboken,New York
+Ann,New York,New York
+Bob,Boston,Boston
+Cy,,
