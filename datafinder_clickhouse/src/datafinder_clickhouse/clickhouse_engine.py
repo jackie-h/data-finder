@@ -5,7 +5,7 @@ from typing import Any, Sequence
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
-from datafinder.sql_generator import view_select_to_string
+from datafinder.sql_generator import sql_literal, view_column_comments, view_select_to_string
 
 from datafinder_clickhouse.clickhouse_dialect import ClickHouseDialect
 import numpy as np
@@ -109,15 +109,18 @@ class ClickHouseConnect(QueryRunnerBase):
         return ClickHouseOutput(_arrow(query, timeout_ms, column_types(columns)))
 
     @staticmethod
-    def view_ddl(view: View) -> list[str]:
-        return [f"CREATE DATABASE IF NOT EXISTS {_quoted(view.schema)}",
-                f"CREATE OR REPLACE VIEW {_quoted(view.schema)}.{_quoted(view.name)} AS {ClickHouseConnect.view_sql(view)}"]
+    def view_ddl(view: View, comments: bool = False) -> list[str]:
+        name = f"{_quoted(view.schema)}.{_quoted(view.name)}"
+        statements = [f"CREATE DATABASE IF NOT EXISTS {_quoted(view.schema)}", f"CREATE OR REPLACE VIEW {name} AS {ClickHouseConnect.view_sql(view)}"]
+        if comments:  # ClickHouse comments a view's column with ALTER, there is no COMMENT ON
+            statements += [f"ALTER TABLE {name} MODIFY COLUMN {_quoted(column)} COMMENT {sql_literal(text)}" for column, text in view_column_comments(view)]
+        return statements
 
     @staticmethod
-    def create_view(view: View) -> None:
+    def create_view(view: View, comments: bool = False) -> None:
         """Create the view, replacing any of that name (the database is created when it is missing)."""
         session = _session()
-        for statement in ClickHouseConnect.view_ddl(view):
+        for statement in ClickHouseConnect.view_ddl(view, comments):
             session.query(statement)
 
     @staticmethod

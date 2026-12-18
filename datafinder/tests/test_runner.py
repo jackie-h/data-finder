@@ -232,11 +232,11 @@ class TestViewResult:
 
         class RecordingRunner(QueryRunnerBase):
             @staticmethod
-            def view_ddl(view):
+            def view_ddl(view, comments=False):
                 return ["CREATE SCHEMA reporting", f"CREATE VIEW reporting.{view.name} AS SELECT 1"]
 
             @staticmethod
-            def create_view(view):
+            def create_view(view, comments=False):
                 calls.append(("create", view))
 
             @staticmethod

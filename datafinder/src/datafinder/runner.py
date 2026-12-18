@@ -644,6 +644,13 @@ class ViewResult(DataFrame):
         self._view = view
         self._order_by: list[str] = []
         self._timeout_ms: int = _DEFAULT_TIMEOUT_MS
+        self._comments = False
+
+    def comments(self, include: bool = True) -> 'ViewResult':
+        """Also comment each column of the view that has a description (the documentation of its property in the model), with ``COMMENT`` statements run
+        after the view is created. A column that is computed has none."""
+        self._comments = include
+        return self
 
     def order_by(self, *columns: str) -> 'ViewResult':
         unknown = [c for c in columns if c not in self._view.column_names()]
@@ -658,7 +665,7 @@ class ViewResult(DataFrame):
 
     def _execute(self) -> DataFrame:
         runner = QueryRunnerBase.get_runner()
-        runner.create_view(self._view)
+        runner.create_view(self._view, self._comments)
         return runner.select_view(self._view, self._order_by, self._timeout_ms)
 
     def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
@@ -667,7 +674,7 @@ class ViewResult(DataFrame):
     def runner_sql(self) -> str:
         """The statements the registered runner runs to create the view, one to a line, as that backend spells them: the schema, and the CREATE of the view
         with its SELECT."""
-        return "\n".join(QueryRunnerBase.get_runner().view_ddl(self._view))
+        return "\n".join(QueryRunnerBase.get_runner().view_ddl(self._view, self._comments))
 
     def to_pandas(self):
         return self._execute().to_pandas()
@@ -755,14 +762,15 @@ class QueryRunnerBase(metaclass=RegistryBase):
         raise NotImplementedError()
 
     @staticmethod
-    def view_ddl(view: View) -> list[str]:
+    def view_ddl(view: View, comments: bool = False) -> list[str]:
         """The statements, in order and in the backend's spelling, that ``create_view`` runs to create the view: what makes its schema, and the view's own
-        CREATE. ``create_view`` runs these, so what is recorded is what is run."""
+        CREATE, and with ``comments`` the COMMENT of each column that has a description, last. ``create_view`` runs these, so what is recorded is what is
+        run."""
         raise NotImplementedError()
 
     @staticmethod
-    def create_view(view: View) -> None:
-        """Create the view on the backend, replacing any existing view of that name."""
+    def create_view(view: View, comments: bool = False) -> None:
+        """Create the view on the backend, replacing any existing view of that name, with the comments of its columns when ``comments`` is set."""
         raise NotImplementedError()
 
     @staticmethod

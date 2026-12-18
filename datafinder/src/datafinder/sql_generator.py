@@ -7,9 +7,9 @@ import sqlglot.errors
 from sqlglot.dialects.dialect import Dialect
 
 from datafinder.sql_planner import plan_query
-from datafinder.sql_query_builder import _apply_join_filters, build_as_of_join_condition, build_query_specification, check_view_joins
+from datafinder.sql_query_builder import _AsColumns, _apply_join_filters, build_as_of_join_condition, build_query_specification, check_view_joins
 from datafinder.sql_strings import SOURCE_DIALECT, query_to_string, sql_for_dialect
-from model.relational import QuerySpecification
+from model.relational import Column, ColumnWithJoin, QuerySpecification
 from model.view import View
 
 
@@ -57,3 +57,20 @@ def view_sql_to_string(view: View, dialect: 'str | type[Dialect] | None' = None)
         sqlglot.transpile(sql, read=SOURCE_DIALECT, error_level=sqlglot.ErrorLevel.RAISE)
         return sql
     return sql_for_dialect(sql, dialect)
+
+
+def view_column_comments(view: View) -> list[tuple[str, str]]:
+    """The ``(view column, description)`` of each column of the view that is a plain column with a description: the text of its ``COMMENT``. A computed column
+    (an aggregate, an expression) and the milestoning columns the view adds have none."""
+    comments = []
+    for alias in view.projection:
+        element = _AsColumns().element(alias.element)
+        column = element.column if isinstance(element, ColumnWithJoin) else element
+        if isinstance(column, Column) and column.description and column.description.strip():
+            comments.append((alias.name, column.description))
+    return comments
+
+
+def sql_literal(text: str) -> str:
+    """``text`` as a SQL string, with its quotes doubled."""
+    return "'" + text.replace("'", "''") + "'"

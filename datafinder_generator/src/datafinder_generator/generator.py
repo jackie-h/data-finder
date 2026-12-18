@@ -1,7 +1,7 @@
 import os
 import re
 
-from model.m3 import Class, PrimitiveType, Property
+from model.m3 import Class, PrimitiveType, Property, TaggedValue
 from jinja2 import Environment, PackageLoader
 
 from model.m3 import Association
@@ -328,6 +328,12 @@ def display_name(prop: Property) -> str:
     return prop.name
 
 
+def description_code(prop: Property) -> str:
+    """The Python for the description of a property (its doc in the model), ``None`` when it has none: the text of a view's column comment."""
+    doc = prop.tagged_values.get(TaggedValue.DOC)
+    return repr(doc.value) if doc is not None and doc.value.strip() else "None"
+
+
 def table_qualified_name(table) -> str:
     return table.qualified_name
 
@@ -425,6 +431,7 @@ def generate(mapping: Mapping, output_directory):
         has_business_date_range=has_business_date_range,
         has_processing_snapshot=has_processing_snapshot,
         display_name=display_name,
+        description_code=description_code,
         to_python_name=to_python_name,
         table_qualified_name=table_qualified_name,
         to_snake_case=to_snake_case,

@@ -931,6 +931,12 @@ TRADE_VIEW_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all(None, None, [f.symbol(), f.price()])
             .to_view("trade_prices", "reporting").result().order_by("symbol"),
         ),
+        # the description of each property that is a column of the view becomes the COMMENT of that column, after the view is created
+        TestExpectation(
+            name="a_view_comments_its_columns_with_the_descriptions_of_their_properties",
+            query=lambda f: f.find_all(None, None, [f.symbol(), f.price(), (f.price() * 2).alias("double_price")])
+            .to_view("trade_prices_commented", "reporting").result().comments().order_by("symbol"),
+        ),
         TestExpectation(
             name="each_trade_sees_the_account_applicable_when_it_was_recorded",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.account().name()])
