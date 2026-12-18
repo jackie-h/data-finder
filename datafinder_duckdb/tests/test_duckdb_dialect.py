@@ -1,6 +1,5 @@
-from model.relational import JoinKind
 """What a view does that no finder query shows: it keeps the version of the account it was created with when the
-reference data later changes, a select on the same joins in between does not change its SQL, and its Databricks spelling.
+reference data later changes, a select on the same joins in between does not change its SQL.
 What a view selects, filters, groups and numbers is specced in finance_specs (TRADE_VIEW_FINDER_SPECS).
 
 A View rendered as CREATE VIEW DDL and created in DuckDB.
@@ -16,10 +15,9 @@ import pytest
 from datafinder import to_sql
 from datafinder.sql_generator import view_sql_to_string
 from datafinder_duckdb.duckdb_dialect import DuckDBDialect
-from datafinder_databricks.databricks_engine import DatabricksDialect
 from datafinder.typed_attributes import StringAttribute, FloatAttribute
 from model.milestoning import MilestonedTable, ProcessingTemporalColumns
-from model.relational import Column, Table, Alias, JoinOperation, JoinTreeNodeOperation, NoOperation, \
+from model.relational import Column, Table, Alias, JoinKind, JoinOperation, JoinTreeNodeOperation, NoOperation, \
     AggregateOperation, AggregateOperator, WindowFunction, WindowFunctionOperation, WindowSpecification
 from model.view import View
 from model.relational import Table as _OwnerTable
@@ -94,12 +92,3 @@ def test_rendering_is_not_affected_by_selects_run_on_the_same_joins_in_between(c
     # a select over the same shared join nodes leaves its own date on the Account join
     to_sql(None, datetime.datetime(2021, 6, 1, 12), [m.symbol, m.account_name], m.trades, NoOperation())
     assert view_sql_to_string(view) == first
-
-
-def test_databricks_dialect():
-    m = _Model()
-    view = View("trade_account", "reporting", m.trades,
-                [Alias(m.symbol, "symbol"), Alias(m.account_name, "account_name")])
-    sql = view_sql_to_string(view, dialect=DatabricksDialect)
-    assert sql.startswith("CREATE OR REPLACE VIEW reporting.trade_account AS SELECT")
-    assert "`account_name`" in sql

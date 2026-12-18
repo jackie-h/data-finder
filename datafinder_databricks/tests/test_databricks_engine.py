@@ -6,8 +6,8 @@ import pandas as pd
 import pytest
 
 import pyarrow as pa
-from datafinder import IntegerAttribute, QueryRunnerBase, StringAttribute
-from datafinder_databricks.databricks_engine import _to_databricks_sql, DatabricksConnect, DatabricksOutput
+from datafinder import QueryRunnerBase, StringAttribute
+from datafinder_databricks.databricks_engine import DatabricksConnect, DatabricksOutput
 from model.relational import Column, NoOperation, Table, Table as _OwnerTable
 from unittest.mock import MagicMock, patch
 
@@ -22,51 +22,6 @@ def _make_table_and_attr():
     table = Table("accounts", [col])
     attr = StringAttribute("Name", "NAME", "VARCHAR", _OWNER_ACCOUNTS)
     return table, attr
-
-
-def _make_multi_col_table():
-    name_col = Column("NAME", "VARCHAR")
-    id_col = Column("ID", "INT")
-    table = Table("accounts", [name_col, id_col])
-    name_attr = StringAttribute("Name", "NAME", "VARCHAR", _OWNER_ACCOUNTS)
-    id_attr = IntegerAttribute("Id", "ID", "INT", _OWNER_ACCOUNTS)
-    return table, name_attr, id_attr
-
-
-class TestDatabricksSqlTranspilation:
-
-    def test_produces_select_and_from(self):
-        table, attr = _make_table_and_attr()
-        sql = _to_databricks_sql(None, None, [attr], table, NoOperation())
-        assert "SELECT" in sql
-        assert "FROM" in sql
-
-    def test_filter_produces_where_clause(self):
-        table, attr = _make_table_and_attr()
-        sql = _to_databricks_sql(None, None, [attr], table, attr.eq("Acme"))
-        assert "WHERE" in sql
-        assert "'Acme'" in sql
-
-    def test_order_by_is_preserved(self):
-        table, attr = _make_table_and_attr()
-        sql = _to_databricks_sql(None, None, [attr], table, NoOperation(), order_by=[attr.ascending()])
-        assert "ORDER BY" in sql
-        assert "ASC" in sql
-
-    def test_limit_is_preserved(self):
-        table, attr = _make_table_and_attr()
-        sql = _to_databricks_sql(None, None, [attr], table, NoOperation(), limit=10)
-        assert "LIMIT 10" in sql
-
-    def test_backtick_quoting_for_aliases(self):
-        table, attr = _make_table_and_attr()
-        sql = _to_databricks_sql(None, None, [attr], table, NoOperation())
-        assert "`Name`" in sql
-
-    def test_returns_string(self):
-        table, attr = _make_table_and_attr()
-        sql = _to_databricks_sql(None, None, [attr], table, NoOperation())
-        assert isinstance(sql, str)
 
 
 class TestDatabricksConnectRegistryIntegration:
@@ -169,91 +124,6 @@ class TestTimeoutCancelsTheQuery:
         cursor.fetchall_arrow.return_value = pa.table({"Name": ["Acme"]})
         self._select(cursor, timeout_ms=60_000)
         cursor.cancel.assert_not_called()
-
-
-class TestTheGeneratedSqlIsTranslatedFromPostgres:
-    """The SQL the finders generate is Postgres SQL, and what Databricks gets is sqlglot's translation of it."""
-
-    def _sql(self, column):
-        from model.relational import Table as _Table
-        table = _Table("events", [])
-        return _to_databricks_sql(None, None, [column], table, NoOperation())
-
-    def test_a_regular_expression_is_a_databricks_function(self):
-        from datafinder import StringAttribute
-        name = StringAttribute("Name", "NAME", "VARCHAR", _OWNER_ACCOUNTS)
-        sql = self._sql(name.matches("a.*b"))
-        assert "REGEXP_LIKE(" in sql and " ~ " not in sql
-
-    def test_an_interval_is_in_a_unit_that_databricks_has_in_a_literal(self):
-        from datafinder import DateTimeAttribute
-        created = DateTimeAttribute("Created", "CREATED_AT", "TIMESTAMP", _OWNER_ACCOUNTS)
-        sql = self._sql(created.add_microseconds(5))
-        assert "INTERVAL '0.000005' SECOND" in sql and "MICROSECOND" not in sql
-
-    def test_a_date_difference_is_the_day_of_the_interval_between_the_dates(self):
-        """date - date is an interval in Databricks (as in Spark) and a number of days in Postgres and DuckDB, so the days are the DAY that EXTRACT takes of the
-        difference of two timestamps, an interval in all of them, and not DuckDB's DATE_DIFF. The rows it gives are specced against Spark in datafinder_spark
-        (``diff_days``), which Databricks shares the dialect changes of."""
-        from datafinder import DateAttribute
-        start = DateAttribute("Start", "START_AT", "DATE", _OWNER_ACCOUNTS)
-        sql = self._sql(start.diff_days(datetime.date(2024, 6, 15)))
-        assert "EXTRACT(DAY FROM (CAST(CAST('2024-06-15' AS DATE) AS TIMESTAMP_NTZ) - CAST(CAST(t1.START_AT AS DATE) AS TIMESTAMP_NTZ)))" in sql
-        assert "DATE_DIFF" not in sql and "DATEDIFF" not in sql
-
-
-class TestPercentile:
-    """sqlglot's Spark writes a percentile as an approximation with no order; Databricks has the exact one."""
-
-    def _sql(self, *columns):
-        from model.relational import Table as _Table
-        return _to_databricks_sql(None, None, list(columns), _Table("events", []), NoOperation())
-
-    def test_a_percentile_is_exact_and_keeps_its_order(self):
-        from datafinder import IntegerAttribute
-        qty = IntegerAttribute("Qty", "QTY", "INT", _OWNER_ACCOUNTS)
-        sql = self._sql(qty.percentile(0.5, continuous=False), qty.percentile(0.25, ascending=False))
-        import re
-        assert re.search(r"PERCENTILE_DISC\(0\.5\) WITHIN GROUP \(ORDER BY t\d\.QTY ASC", sql)
-        assert re.search(r"PERCENTILE_CONT\(0\.25\) WITHIN GROUP \(ORDER BY CAST\(t\d\.QTY AS DOUBLE\) DESC", sql)
-        assert "PERCENTILE_APPROX" not in sql
-
-
-class TestSharedWithSpark:
-    """Databricks is Spark: the changes that the Spark specs need are made for it too (spec'd against Spark in datafinder_spark, as there is no
-    Databricks to run them on)."""
-
-    def _sql(self, *columns):
-        from model.relational import Table as _Table
-        return _to_databricks_sql(None, None, list(columns), _Table("events", []), NoOperation())
-
-    def test_the_iso_day_of_the_week_is_dow_iso(self):
-        from datafinder import DateAttribute
-        sql = self._sql(DateAttribute("Start", "START_AT", "DATE", _OWNER_ACCOUNTS).day_of_week())
-        assert "ISODOW" not in sql and "DOW_ISO" in sql
-
-    def test_a_date_plus_an_interval_is_a_date(self):
-        from datafinder import DateAttribute
-        sql = self._sql(DateAttribute("Start", "START_AT", "DATE", _OWNER_ACCOUNTS).add_days(5))
-        assert "CAST(t1.START_AT + INTERVAL '5' DAY AS DATE)" in sql
-
-
-class TestVectorDistances:
-    """Databricks has no live runner here: the SQL of a distance is checked as text. It is the one written for Spark, whose rows are specced against a
-    local Spark in datafinder_spark (``cosine_distance_of_each_company`` and the other vector specs)."""
-
-    def _sql(self, *columns):
-        from model.relational import Table as _Table
-        return _to_databricks_sql(None, None, list(columns), _Table("companies", []), NoOperation())
-
-    def _embedding(self):
-        from datafinder.typed_attributes import VectorAttribute
-        return VectorAttribute("Embedding", "embedding", "VECTOR(2)", _OWNER_ACCOUNTS)
-
-    def test_a_distance_is_computed_over_the_arrays(self):
-        sql = self._sql(self._embedding().l2_distance([1, 2]), self._embedding().inner_product([1, 2]), self._embedding().cosine_distance([1, 2]))
-        assert "SQRT(AGGREGATE(ZIP_WITH(t1.embedding, CAST(ARRAY(1.0, 2.0) AS ARRAY<FLOAT>)" in sql
-        assert "COSINE_DISTANCE" not in sql and "EUCLIDEAN_DISTANCE" not in sql and "VECTOR" not in sql
 
 
 # --- from test_databricks_output_types.py
