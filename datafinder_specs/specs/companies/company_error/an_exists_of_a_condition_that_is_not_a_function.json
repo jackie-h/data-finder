@@ -1,0 +1,11 @@
+{
+  "name": "an_exists_of_a_condition_that_is_not_a_function",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).filter(lambda r: exists(f.find_all([f.id_().alias(\"other\")]), 5))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"call","fn":{"kind":"global","name":"exists"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["other"],"kwargs":{}}]}],"kwargs":{}},5],"kwargs":{}}}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "The condition of an exists is a function of a row of the other result, which gives a comparison with a column of the row being filtered"
+  }
+}

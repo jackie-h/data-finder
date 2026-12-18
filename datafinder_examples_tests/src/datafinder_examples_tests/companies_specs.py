@@ -431,6 +431,51 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.category()]).distinct()
             .order_by(f.category().ascending()).offset(1).limit(1),
         ),
+        # --- The steps of a query that take rows, in any order: a limit or an offset in front of another step is a select of its own ---
+        TestExpectation(
+            name="a_limit_after_a_larger_limit_keeps_the_smaller",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(5).limit(2),
+        ),
+        TestExpectation(
+            name="a_limit_after_a_smaller_limit_keeps_the_smaller",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(2).limit(5),
+        ),
+        TestExpectation(
+            name="an_offset_after_an_offset_skips_both",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).offset(2).offset(1),
+        ),
+        TestExpectation(
+            name="a_limit_then_an_offset_drops_from_the_rows_taken",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).offset(1),
+        ),
+        TestExpectation(
+            name="a_limit_then_an_order_by_another_column_orders_the_rows_taken",
+            query=lambda f: f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).limit(3).order_by(f.name().descending()),
+        ),
+        TestExpectation(
+            name="an_offset_then_an_order_by_another_column_orders_the_rows_left",
+            query=lambda f: f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).offset(1).order_by(f.name().descending()),
+        ),
+        TestExpectation(
+            name="a_limit_then_distinct_removes_repeats_from_the_rows_taken",
+            query=lambda f: _ascending(f.find_all([f.category()]).order_by(f.category().ascending()).limit(3).distinct(), "category"),
+        ),
+        TestExpectation(
+            name="an_offset_then_distinct_removes_repeats_from_the_rows_left",
+            query=lambda f: _ascending(f.find_all([f.category()]).order_by(f.category().ascending()).offset(1).distinct(), "category"),
+        ),
+        TestExpectation(
+            name="an_order_by_then_distinct",
+            query=lambda f: f.find_all([f.category()]).order_by(f.category().ascending()).distinct(),
+        ),
+        TestExpectation(
+            name="the_highest_three_are_the_first_of_a_descending_order",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().descending()).limit(3),
+        ),
+        TestExpectation(
+            name="the_lowest_three_in_a_descending_order",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).order_by(f.id_().descending()),
+        ),
         # --- when / then / otherwise: a value that depends on a condition ---
         TestExpectation(
             name="if_chooses_between_two_values",

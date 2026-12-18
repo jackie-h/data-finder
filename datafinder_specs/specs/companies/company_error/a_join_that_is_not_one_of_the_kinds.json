@@ -1,0 +1,11 @@
+{
+  "name": "a_join_that_is_not_one_of_the_kinds",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).join(f.find_all([f.id_().alias(\"other\")]), lambda a, b: (a.id == b.other), how=\"cross\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"join"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"alias"},"args":["other"],"kwargs":{}}]}],"kwargs":{}},{"kind":"lambda","params":["a","b"],"body":{"kind":"binary","op":"==","left":{"kind":"attr","on":{"kind":"param","name":"a"},"name":"id"},"right":{"kind":"attr","on":{"kind":"param","name":"b"},"name":"other"}}}],"kwargs":{"how":"cross"}},
+  "error": {
+    "kind": "value",
+    "message": "A join is one of ['inner', 'left', 'right', 'full'], not 'cross'"
+  }
+}

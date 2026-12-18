@@ -11,13 +11,18 @@ as it is made or as it is run, but never by the database: the same error is rais
 import datetime
 from typing import Any
 
-from datafinder import constant, when
+from datafinder import constant, exists, when
 from datafinder.expressions import count_all
 from datafinder_examples_tests.business_range_specs import BUSINESS_RANGE_MAPPING
 from datafinder_examples_tests.finance_specs import FINANCE_MAPPING
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
+_NOT_A_CONDITION: Any = 5  # not a condition or a function of a row: the type is hidden so that the query can be written
 _NOT_A_VALUE: Any = [1]  # a list is not a value of a column: the type is hidden so that the query can be written
+
+
+def _grouped(f):
+    return f.find_all([f.category(), f.id_().sum()]).group_by(f.category())
 
 
 def _quantile_by(method: str):
@@ -107,6 +112,30 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="nearest_of_no_rows",
                         query=lambda f: f.find_all([f.id_(), f.embedding().cosine_distance([1.0, 0.0, 0.0]).alias("d")]).nearest(f.embedding().cosine_distance([1.0, 0.0, 0.0]), 0)),
         TestExpectation(name="nearest_of_a_column_that_is_not_a_distance", query=lambda f: f.find_all([f.id_()]).nearest(f.id_(), 2)),
+        # --- the steps of a result ---
+        TestExpectation(name="a_join_of_results_with_a_column_of_the_same_name",
+                        query=lambda f: f.find_all([f.id_(), f.name()]).join(f.find_all([f.id_(), f.category()]), lambda a, b: a.id == b.id, how="inner")),
+        TestExpectation(name="a_join_that_is_not_one_of_the_kinds",
+                        query=lambda f: f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), lambda a, b: a.id == b.other, how="cross")),
+        TestExpectation(name="a_join_condition_that_is_not_a_comparison",
+                        query=lambda f: f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), lambda a, b: _NOT_A_CONDITION, how="inner")),
+        TestExpectation(name="an_exists_of_a_condition_that_is_not_a_function",
+                        query=lambda f: f.find_all([f.id_()]).filter(lambda r: exists(f.find_all([f.id_().alias("other")]), _NOT_A_CONDITION))),
+        TestExpectation(name="an_exists_of_a_condition_that_is_not_a_comparison",
+                        query=lambda f: f.find_all([f.id_()]).filter(lambda r: exists(f.find_all([f.id_().alias("other")]), lambda s: _NOT_A_CONDITION))),
+        TestExpectation(name="an_aggregate_of_no_columns", query=lambda f: f.find_all([f.id_()]).aggregate()),
+        TestExpectation(name="an_aggregate_column_that_is_not_an_aggregate", query=lambda f: f.find_all([f.id_()]).aggregate(total=lambda r: r.id)),
+        TestExpectation(name="an_aggregate_column_named_as_its_key",
+                        query=lambda f: f.find_all([f.id_(), f.name()]).group_by(lambda r: r.id).aggregate(id=lambda r: r.name.count())),
+        TestExpectation(name="a_having_after_distinct", query=lambda f: _grouped(f).distinct().having(f.id_().sum() > 1)),
+        TestExpectation(name="a_having_after_an_order", query=lambda f: _grouped(f).order_by(f.category().ascending()).having(f.id_().sum() > 1)),
+        TestExpectation(name="a_having_after_an_offset", query=lambda f: _grouped(f).offset(1).having(f.id_().sum() > 1)),
+        TestExpectation(name="a_having_after_a_limit", query=lambda f: _grouped(f).limit(1).having(f.id_().sum() > 1)),
+        TestExpectation(name="an_order_by_a_column_the_result_does_not_show_after_a_limit",
+                        query=lambda f: f.find_all([f.id_()]).limit(3).order_by(f.name().ascending())),
+        TestExpectation(name="two_columns_of_a_view_with_the_same_name", query=lambda f: f.find_all([f.id_(), f.id_()]).to_view("v", "s")),
+        TestExpectation(name="a_view_of_a_union",
+                        query=lambda f: f.find_all([f.id_()]).concatenate(f.find_all([f.id_()])).to_view("v", "s")),
         # --- a view has no order and no limit, and a name that is a plain identifier ---
         TestExpectation(name="a_view_with_an_order", query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).to_view("v", "s")),
         TestExpectation(name="a_distinct_view", query=lambda f: f.find_all([f.id_()]).distinct().to_view("v", "s")),
@@ -143,6 +172,8 @@ BUSINESS_RANGE_ERROR_FINDER_SPECS = FinderSpec(
         TestExpectation(name="a_date_range_with_no_start", query=lambda f: f.find_for_date_range(None, "2024-12-31", None, [f.code()])),
         TestExpectation(name="a_date_range_with_no_end", query=lambda f: f.find_for_date_range("2024-01-01", None, None, [f.code()])),
         TestExpectation(name="a_date_range_with_no_start_and_no_end", query=lambda f: f.find_for_date_range(None, None, None, [f.code()])),
+        TestExpectation(name="a_view_with_a_business_date", query=lambda f: f.find_all("2024-01-01", None, [f.code()]).to_view("v", "s")),
+        TestExpectation(name="a_view_of_a_date_range", query=lambda f: f.find_for_date_range("2024-01-01", "2024-12-31", None, [f.code()]).to_view("v", "s")),
         TestExpectation(name="a_date_range_written_in_another_format", query=lambda f: f.find_for_date_range("01/01/2024", "2024-12-31", None, [f.code()])),
     ],
 )

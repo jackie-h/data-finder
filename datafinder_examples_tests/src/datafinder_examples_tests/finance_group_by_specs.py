@@ -192,6 +192,49 @@ def _full_join_of_two_accounts_to_the_trades_over_350(f):
     return result.order_by(result["total_account"].ascending(), result["dear_sym"].ascending())
 
 
+def _dearer_trades_of_each_account_joined_again(f):
+    """A join is a result, so it is joined again: the accounts left joined to the trades over 350 (Alpha has none), then inner joined to every trade of the
+    account, and the rows that found a trade over 350 are kept: Beta's TSLA with each of Beta's two trades, and Gamma's GS with its one."""
+    accounts = _account_totals(f).select("total_account")
+    first = accounts.join(_dearer_trades(f), lambda a, t: a.total_account == t.dear_account, how="left")
+    second = first.join(_flagged_trades(f), lambda r, t: r.total_account == t.flag_account, how="inner")
+    kept = second.filter(lambda r: r.dear_sym.is_not_none()).select("total_account", "dear_sym", "flag_sym")
+    return kept.order_by(kept["total_account"].ascending(), kept["flag_sym"].ascending())
+
+
+def _accounts_paired_with_the_trade_of_their_total_by_a_compound_condition(f):
+    """Alpha's total is 300 (its trades are 100 and 200), which is the price of Beta's MSFT; Gamma's total is 500, which is its own GS's price, and the
+    second comparison of the condition leaves that pair out."""
+    joined = _account_totals(f).join(_trades(f), lambda a, t: (a.total_account != t.account) & (a.total == t.price), how="inner")
+    return joined.select("total_account", "sym")
+
+
+def _accounts_with_a_trade_over_350_and_a_total_over_600(f):
+    accounts = _account_totals(f).select("total_account", "total")
+    dearer = _dearer_trades(f)
+    kept = accounts.filter(lambda r: exists(dearer, lambda t: t.dear_account == r.total_account) & (r.total > 600.0))
+    return kept.order_by(kept["total_account"].ascending())
+
+
+def _alpha_or_the_accounts_with_a_trade_over_450(f):
+    accounts = _account_totals(f).select("total_account")
+    dearest = _dearer_trades(f, 450.0)
+    kept = accounts.filter(lambda r: exists(dearest, lambda t: t.dear_account == r.total_account) | (r.total_account == "Alpha Fund"))
+    return kept.order_by(kept["total_account"].ascending())
+
+
+def _accounts_with_a_higher_total_than_another(f):
+    """A result is tested against itself: the totals are 300 (Alpha), 700 (Beta) and 500 (Gamma), and Beta's is the one that none is higher than."""
+    accounts = _account_totals(f)
+    kept = accounts.filter(lambda r: exists(accounts, lambda s: s.total > r.total)).select("total_account", "total")
+    return kept.order_by(kept["total_account"].ascending())
+
+
+def _totals_by_account_and_whether_settled(f):
+    totals = _flagged_trades(f).group_by(lambda r: [r.flag_account, r.settled]).aggregate(total=lambda r: r.flag_price.sum())
+    return totals.order_by(totals["flag_account"].ascending(), totals["settled"].ascending())
+
+
 def _percentile_of_each_account(name: str, column: Callable) -> TestExpectation:
     """The percentile of the prices of each account (the CSV has numpy's quantile of the prices of an account)."""
     return TestExpectation(
@@ -313,6 +356,34 @@ TRADE_GROUP_BY_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="exists_in_the_condition_of_an_exists",
             query=_accounts_with_a_trade_over_350_of_a_symbol_that_has_one_over_450,
+        ),
+        TestExpectation(
+            name="join_of_a_join_then_a_filter_on_the_right_side",
+            query=_dearer_trades_of_each_account_joined_again,
+        ),
+        TestExpectation(
+            name="join_on_two_comparisons_one_of_them_not_equal",
+            query=_accounts_paired_with_the_trade_of_their_total_by_a_compound_condition,
+        ),
+        TestExpectation(
+            name="exists_and_a_condition_on_the_row",
+            query=_accounts_with_a_trade_over_350_and_a_total_over_600,
+        ),
+        TestExpectation(
+            name="exists_or_a_condition_on_the_row",
+            query=_alpha_or_the_accounts_with_a_trade_over_450,
+        ),
+        TestExpectation(
+            name="exists_of_a_result_against_itself",
+            query=_accounts_with_a_higher_total_than_another,
+        ),
+        TestExpectation(
+            name="chain_group_by_two_columns_in_one_step",
+            query=_totals_by_account_and_whether_settled,
+        ),
+        TestExpectation(
+            name="a_column_beside_an_aggregate_of_aggregates_is_grouped",
+            query=lambda f: f.find_all(None, _AT, [f.account().name(), f.price().sum() / f.price().count()]).order_by(f.account().name().ascending()),
         ),
         TestExpectation(
             name="exists_with_a_bare_boolean_in_its_condition",

@@ -113,14 +113,13 @@ def exists(other: 'FinderResult', condition: Callable[['Row'], Condition]) -> Re
                                      & ~exists(late, lambda l3: (l3.order == l1.order) & (l3.supplier != l1.supplier)))
     """
     if not callable(condition):
-        raise TypeError("The condition of an exists is a function of a row of the other result: exists(other, lambda o: o.key == r.key)")
+        raise TypeError("The condition of an exists is a function of a row of the other result, which gives a comparison with a column of the row being filtered")
     relation, _ = other._relation()
     # a name of its own each time, so that a result tested against itself reads as two relations
     inner = TableAlias(relation.relation, f"relation{next(_relation_numbers)}")
     test = as_condition(condition(Row(_attributes(inner))))
     if not isinstance(test, Condition):
-        raise TypeError("The condition of an exists gives a comparison, such as o.key == r.key, not "
-                        f"{type(test).__name__} (combine comparisons with & and |, each in brackets)")
+        raise TypeError("The condition of an exists gives a comparison, such as o.key == r.key (combine comparisons with & and |, each in brackets)")
     return RelationExistsOperation(inner, test)
 
 
@@ -171,7 +170,7 @@ class GroupedRows:
                                                       avg_salary=lambda r: r.salary.average())
         """
         if not columns:
-            raise ValueError("aggregate needs at least one column: aggregate(total=lambda r: r.price.sum())")
+            raise ValueError("An aggregate needs at least one column, each an aggregate of the rows of a group (sum, count, average, min, max, ...)")
         for name, function in columns.items():
             if not callable(function):
                 raise TypeError(f"The column '{name}' is a function of a row: aggregate({name}=lambda r: r.price.sum())")
@@ -429,7 +428,7 @@ class FinderResult(DataFrame):
         except ValueError:
             raise ValueError(f"A join is one of {[k.value for k in JoinKind]}, not '{how}'") from None
         if not callable(condition):
-            raise TypeError("A join condition is a function of a row of each: join(other, lambda a, b: a.key == b.key)")
+            raise TypeError("A join condition is a function of a row of each result, which gives a comparison of their columns")
         left_alias, left = self._relation()
         right_alias, right = other._relation()
         repeated = sorted(set(left) & set(right))
@@ -438,8 +437,7 @@ class FinderResult(DataFrame):
                              "name them with alias(), or extend() then select()")
         test = as_condition(condition(Row(left), Row(right)))
         if not isinstance(test, Condition):
-            raise TypeError("A join condition gives a comparison, such as a.key == b.key, not "
-                            f"{type(test).__name__} (combine comparisons with & and |, each in brackets)")
+            raise TypeError("A join condition gives a comparison, such as a.key == b.key (combine comparisons with & and |, each in brackets)")
         columns = [Alias(a, n) for n, a in (*left.items(), *right.items())]
         joined = QuerySpecification(columns, NoOperation(), table=left_alias, joins=[JoinOperation('', right_alias, test, kind)])
         return self._of(TableAlias(joined, f"relation{next(_relation_numbers)}"))
