@@ -6,7 +6,6 @@ from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase,
 from model.relational import Condition
 from datafinder.pgvector_dialect import PgVector
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
-from datafinder.sql_generator import sql_literal, view_column_comments, view_select_to_string
 from model.relational import Relation
 from model.view import View
 
@@ -50,6 +49,8 @@ class PostgresConnect(QueryRunnerBase):
     """Runs the queries on PostgreSQL, through a connection that ``configure`` is given a function for (``psycopg.connect(...)``). Like the other
     QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(PostgresConnect)``)."""
 
+    dialect = PgVector
+
     @staticmethod
     def configure(connect: Callable[[], Any]) -> None:
         """Set the function that gives the connection each query runs on."""
@@ -67,10 +68,6 @@ class PostgresConnect(QueryRunnerBase):
                       distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
 
     @staticmethod
-    def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), PgVector, identify=True)
-
-    @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
                columns: Sequence[Attribute], table: Relation, op: Condition,
                order_by: list | None = None, group_by: list | None = None,
@@ -84,20 +81,7 @@ class PostgresConnect(QueryRunnerBase):
         return _run(query, timeout_ms, column_types(columns))
 
     @staticmethod
-    def view_ddl(view: View, comments: bool = False) -> list[str]:
-        # not CREATE OR REPLACE VIEW: PostgreSQL replaces a view only when it keeps the columns it has (their names, order and types) and adds to the end,
-        # and a view of the same name with other columns is an error ("cannot drop columns from view", "cannot change name of view column")
-        name = f"{_quoted(view.schema)}.{_quoted(view.name)}"
-        statements = [f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}", f"DROP VIEW IF EXISTS {name}",
-                      f"CREATE VIEW {name} AS {PostgresConnect.view_sql(view)}"]
-        if comments:
-            statements += [f"COMMENT ON COLUMN {name}.{_quoted(column)} IS {sql_literal(text)}" for column, text in view_column_comments(view)]
-        return statements
-
-    @staticmethod
-    def create_view(view: View, comments: bool = False) -> None:
-        """Create the view, replacing any of that name (the schema is created when it is missing)."""
-        statements = PostgresConnect.view_ddl(view, comments)
+    def execute_ddl(statements: list[str]) -> None:
         connection = _connection()
         with connection.cursor() as cursor:
             for statement in statements:

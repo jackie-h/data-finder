@@ -3,7 +3,7 @@ from typing import Any, Callable, Literal, Mapping, Sequence, Union, overload
 from sqlglot.dialects.dialect import Dialect
 
 from datafinder import Attribute, DataFrame
-from datafinder.sql_generator import query_sql_to_string, view_sql_to_string
+from datafinder.sql_generator import query_sql_to_string, view_sql_to_string, view_statements
 from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
     made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses)
@@ -663,7 +663,7 @@ class ViewResult(DataFrame):
 
     def _execute(self) -> DataFrame:
         runner = QueryRunnerBase.get_runner()
-        runner.create_view(self._view, self._comments)
+        runner.create_or_modify(self._view, self._comments)
         return runner.select_view(self._view, self._order_by, self._timeout_ms)
 
     def to_sql(self, dialect: 'str | type[Dialect] | None' = None) -> str:
@@ -672,7 +672,7 @@ class ViewResult(DataFrame):
     def runner_sql(self) -> str:
         """The statements the registered runner runs to create the view, one to a line, as that backend spells them: the schema, and the CREATE of the view
         with its SELECT."""
-        return "\n".join(QueryRunnerBase.get_runner().view_ddl(self._view, self._comments))
+        return "\n".join(QueryRunnerBase.get_runner().ddl(self._view, self._comments))
 
     def to_pandas(self):
         return self._execute().to_pandas()
@@ -754,22 +754,26 @@ class QueryRunnerBase(metaclass=RegistryBase):
         """The SQL that ``select`` sends to the backend, which is its own spelling of the query's SQL."""
         raise NotImplementedError()
 
-    @staticmethod
-    def view_sql(view: View) -> str:
-        """The SELECT that ``create_view`` makes the view of, in the backend's spelling."""
-        raise NotImplementedError()
+    # The dialect the backend's SQL is written in (a sqlglot dialect class, which also holds how it writes the DDL of a view), and the one thing a backend does to
+    # make what is written: run a list of statements.
+    dialect: 'str | type[Dialect] | None' = None
 
     @staticmethod
-    def view_ddl(view: View, comments: bool = False) -> list[str]:
-        """The statements, in order and in the backend's spelling, that ``create_view`` runs to create the view: what makes its schema, and the view's own
-        CREATE, and with ``comments`` the COMMENT of each column that has a description, last. ``create_view`` runs these, so what is recorded is what is
-        run."""
+    def execute_ddl(statements: list[str]) -> None:
+        """Run the statements, in order, on the backend."""
         raise NotImplementedError()
 
-    @staticmethod
-    def create_view(view: View, comments: bool = False) -> None:
-        """Create the view on the backend, replacing any existing view of that name, with the comments of its columns when ``comments`` is set."""
-        raise NotImplementedError()
+    @classmethod
+    def ddl(cls, view: View, comments: bool = False) -> list[str]:
+        """The statements, in order and in the backend's spelling, that create the view: what makes its schema, and the view's own CREATE, and with
+        ``comments`` the comment of each column that has a description. ``create_or_modify`` runs these, so what is recorded is what is run."""
+        return view_statements(view, cls.dialect, comments)
+
+    @classmethod
+    def create_or_modify(cls, view: View, comments: bool = False) -> None:
+        """Create the view on the backend, or replace the view of that name, with the comments of its columns when ``comments`` is set. It is a replace
+        and not an alteration: what the view held is dropped."""
+        cls.execute_ddl(cls.ddl(view, comments))
 
     @staticmethod
     def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:

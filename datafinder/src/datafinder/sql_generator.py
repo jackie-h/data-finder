@@ -9,6 +9,7 @@ from sqlglot.dialects.dialect import Dialect
 from datafinder.sql_planner import plan_query
 from datafinder.sql_query_builder import _AsColumns, _apply_join_filters, build_as_of_join_condition, build_query_specification, check_view_joins
 from datafinder.sql_strings import SOURCE_DIALECT, query_to_string, sql_for_dialect
+from datafinder.view_ddl import ViewDdl
 from model.relational import Column, ColumnWithJoin, QuerySpecification
 from model.view import View
 
@@ -75,6 +76,15 @@ def view_column_comments(view: View) -> list[tuple[str, str]]:
     return comments
 
 
-def sql_literal(text: str) -> str:
-    """``text`` as a SQL string, with its quotes doubled."""
-    return "'" + text.replace("'", "''") + "'"
+def view_statements(view: View, dialect: 'str | type[Dialect] | None' = None, comments: bool = False) -> list[str]:
+    """The statements that create the view, in order: its schema, the view of its SELECT (replacing one of that name), and with ``comments`` the comment of
+    each column that has a description. They are written as the SQL of a query is: the SELECT is planned and then spelled by ``dialect`` (a sqlglot dialect
+    by name, or the class an engine defines for its database), and the DDL around it is that of the dialect's ``VIEW_DDL`` when it has one. With no
+    dialect they are in the generic SQL the generator writes."""
+    ddl = getattr(dialect, "VIEW_DDL", ViewDdl)(dialect)
+    select = view_select_to_string(view)
+    if dialect is None:
+        sqlglot.transpile(select, read=SOURCE_DIALECT, error_level=sqlglot.ErrorLevel.RAISE)
+    else:
+        select = sql_for_dialect(select, dialect, identify=ddl.identify)
+    return ddl.statements(view.schema, view.name, select, view.column_names(), dict(view_column_comments(view)) if comments else {})

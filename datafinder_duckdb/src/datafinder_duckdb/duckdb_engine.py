@@ -4,7 +4,6 @@ from typing import Sequence
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
 from model.relational import Condition
 from datafinder_duckdb.duckdb_dialect import DuckDBDialect
-from datafinder.sql_generator import sql_literal, view_column_comments, view_select_to_string
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
 
 import duckdb
@@ -26,6 +25,8 @@ def _quoted(identifier: str) -> str:
 
 class DuckDbConnect(QueryRunnerBase):
 
+    dialect = DuckDBDialect
+
     @staticmethod
     def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None, columns: Sequence[Attribute],
             table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
@@ -34,10 +35,6 @@ class DuckDbConnect(QueryRunnerBase):
             processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
         query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
         return sql_for_dialect(query, DuckDBDialect)
-
-    @staticmethod
-    def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), DuckDBDialect)
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],
@@ -56,18 +53,9 @@ class DuckDbConnect(QueryRunnerBase):
         return DuckDbOutput(conn, relation, timeout_ms)
 
     @staticmethod
-    def view_ddl(view: View, comments: bool = False) -> list[str]:
-        name = f"{_quoted(view.schema)}.{_quoted(view.name)}"
-        statements = [f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}", f"CREATE OR REPLACE VIEW {name} AS {DuckDbConnect.view_sql(view)}"]
-        if comments:
-            statements += [f"COMMENT ON COLUMN {name}.{_quoted(column)} IS {sql_literal(text)}" for column, text in view_column_comments(view)]
-        return statements
-
-    @staticmethod
-    def create_view(view: View, comments: bool = False) -> None:
-        """Create the view in DuckDB, replacing any view of that name (the schema is created when it is missing, and kept when it is there)."""
+    def execute_ddl(statements: list[str]) -> None:
         conn = _connect()
-        for statement in DuckDbConnect.view_ddl(view, comments):
+        for statement in statements:
             conn.execute(statement)
 
     @staticmethod

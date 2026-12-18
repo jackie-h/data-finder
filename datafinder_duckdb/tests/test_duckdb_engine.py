@@ -161,7 +161,7 @@ class TestDuckDbSelectView:
                      Alias(StringAttribute("Account Name", "name", "VARCHAR", _OWNER_VT_ACCOUNT, node), "account_name")])
 
     def test_select_view_reads_the_rows_of_a_view_that_was_created(self, view):
-        DuckDbConnect.create_view(view)
+        DuckDbConnect.create_or_modify(view)
         df = DuckDbConnect.select_view(view).to_pandas()
         assert list(df.columns) == ["symbol", "account_name", "in_z", "out_z"]
         assert df[["symbol", "account_name"]].values.tolist() == [["AAPL", "Acme Old"], ["IBM", "Acme New"]]
@@ -171,13 +171,13 @@ class TestDuckDbSelectView:
             DuckDbConnect.select_view(view).to_pandas()
 
     def test_rows_can_be_ordered_by_view_columns(self, view):
-        DuckDbConnect.create_view(view)
+        DuckDbConnect.create_or_modify(view)
         df = DuckDbConnect.select_view(view, order_by=["account_name", "symbol"]).to_pandas()
         assert df["symbol"].tolist() == ["IBM", "AAPL"] and df["account_name"].tolist() == ["Acme New", "Acme Old"]
 
     def test_creating_the_same_view_twice_replaces_it(self, view):
-        DuckDbConnect.create_view(view)
-        DuckDbConnect.create_view(view)
+        DuckDbConnect.create_or_modify(view)
+        DuckDbConnect.create_or_modify(view)
         assert len(DuckDbConnect.select_view(view).to_pandas()) == 2
 
     def test_a_view_result_works_in_the_existing_test_expectation(self, view):
