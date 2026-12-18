@@ -118,6 +118,8 @@ COMPANY_ERROR_FINDER_SPECS = FinderSpec(
                         query=lambda f: f.find_all([f.id_(), f.name()]).join(f.find_all([f.id_(), f.category()]), lambda a, b: a.id == b.id, how="inner")),
         TestExpectation(name="a_join_that_is_not_one_of_the_kinds",
                         query=lambda f: f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), lambda a, b: a.id == b.other, how="cross")),
+        TestExpectation(name="a_join_condition_that_is_not_a_function",
+                        query=lambda f: f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), _NOT_A_CONDITION, how="inner")),
         TestExpectation(name="a_join_condition_that_is_not_a_comparison",
                         query=lambda f: f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), lambda a, b: _NOT_A_CONDITION, how="inner")),
         TestExpectation(name="an_exists_of_a_condition_that_is_not_a_function",
