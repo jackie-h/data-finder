@@ -5,6 +5,8 @@ from sqlglot import exp
 from sqlglot.dialects.clickhouse import ClickHouse
 from sqlglot.generators.clickhouse import ClickHouseGenerator
 
+from datafinder.view_ddl import ViewDdl
+
 
 _MICROS = {"DAY": 86_400_000_000, "HOUR": 3_600_000_000, "MINUTE": 60_000_000, "SECOND": 1_000_000}
 _SECONDS = {"DAY": 86_400, "HOUR": 3_600, "MINUTE": 60, "SECOND": 1}
@@ -41,7 +43,24 @@ def _sample(generator, function: str, expression: exp.Expr) -> str:
     return f"if(isNaN({value}), NULL, {value})"
 
 
+class ClickHouseViewDdl(ViewDdl):
+    def quote(self, identifier):
+        return "`" + identifier.replace("`", "\\`") + "`"
+
+    def literal(self, text):
+        return super().literal(text.replace("\\", "\\\\"))  # a backslash escapes in a ClickHouse string
+
+    def schema(self, schema):
+        return [f"CREATE DATABASE IF NOT EXISTS {self.quote(schema)}"]
+
+    def comments(self, name, comments):
+        # ClickHouse comments a view's column with ALTER, there is no COMMENT ON
+        return [f"ALTER TABLE {name} MODIFY COLUMN {self.quote(column)} COMMENT {self.literal(text)}" for column, text in comments.items()]
+
+
 class ClickHouseDialect(ClickHouse):
+    VIEW_DDL = ClickHouseViewDdl
+
     class Generator(ClickHouseGenerator):
         TYPE_MAPPING = {**ClickHouseGenerator.TYPE_MAPPING, exp.DType.TIMESTAMP: "DateTime64(6)", exp.DType.DATE: "Date32", exp.DType.VECTOR: "Array(Float32)"}
         TRANSFORMS = {**ClickHouseGenerator.TRANSFORMS, exp.DotProduct: lambda self, e: _distance(self, "dotProduct", e),

@@ -6,8 +6,21 @@ from sqlglot.dialects.postgres import Postgres
 from sqlglot.generators.postgres import PostgresGenerator
 from sqlglot.parsers.postgres import PostgresParser
 
+from datafinder.view_ddl import ViewDdl
+
+
+class PostgresViewDdl(ViewDdl):
+    identify = True
+
+    def create(self, name, select, columns, comments):
+        # not CREATE OR REPLACE VIEW: PostgreSQL replaces a view only when it keeps the columns it has (their names, order and types) and adds to the end,
+        # and a view of the same name with other columns is an error ("cannot drop columns from view", "cannot change name of view column")
+        return [f"DROP VIEW IF EXISTS {name}", f"CREATE VIEW {name} AS {select}"]
+
 
 class PgVector(Postgres):
+    VIEW_DDL = PostgresViewDdl
+
     class Parser(PostgresParser):
         FUNCTIONS = {**PostgresParser.FUNCTIONS,
                      "L2_DISTANCE": exp.EuclideanDistance.from_arg_list,

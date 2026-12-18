@@ -238,12 +238,12 @@ class TestViewResult:
         QueryRunnerBase.clear()
 
         class RecordingRunner(QueryRunnerBase):
-            @staticmethod
-            def view_ddl(view, comments=False):
+            @classmethod
+            def ddl(cls, view, comments=False):
                 return ["CREATE SCHEMA reporting", f"CREATE VIEW reporting.{view.name} AS SELECT 1"]
 
-            @staticmethod
-            def create_view(view, comments=False):
+            @classmethod
+            def create_or_modify(cls, view, comments=False):
                 calls.append(("create", view))
 
             @staticmethod
@@ -267,13 +267,13 @@ class TestViewResult:
             'CREATE OR REPLACE VIEW reporting.trades_v AS SELECT t0.sym AS "symbol" FROM trades AS t0')
 
     def test_runner_sql_is_the_statements_the_runner_creates_the_view_with(self, runner):
-        """One to a line, as the runner's ``view_ddl`` gives them, and not the generic DDL of ``to_sql``."""
+        """One to a line, as the runner's ``ddl`` gives them, and not the generic DDL of ``to_sql``."""
         assert ViewResult(_view()).runner_sql() == "CREATE SCHEMA reporting\nCREATE VIEW reporting.trades_v AS SELECT 1"
         assert runner == []
 
-    def test_a_runner_with_no_view_ddl_says_so(self):
-        with pytest.raises(NotImplementedError):
-            QueryRunnerBase.view_ddl(_view())
+    def test_a_runner_with_no_dialect_writes_the_generic_ddl(self):
+        assert QueryRunnerBase.ddl(_view())[-1] == (
+            'CREATE OR REPLACE VIEW "reporting"."trades_v" AS SELECT t0.sym AS "symbol" FROM trades AS t0')
 
     def test_to_sql_can_be_transpiled(self):
         assert "`symbol`" in ViewResult(_view()).to_sql(dialect="databricks")
@@ -295,7 +295,7 @@ class TestViewResult:
 
     def test_a_runner_that_does_not_support_views_says_so(self):
         with pytest.raises(NotImplementedError):
-            QueryRunnerBase.create_view(_view())
+            QueryRunnerBase.create_or_modify(_view())
         with pytest.raises(NotImplementedError):
             QueryRunnerBase.select_view(_view())
 

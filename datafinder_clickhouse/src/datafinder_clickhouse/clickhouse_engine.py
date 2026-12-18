@@ -5,7 +5,6 @@ from typing import Any, Sequence
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
-from datafinder.sql_generator import sql_literal, view_column_comments, view_select_to_string
 
 from datafinder_clickhouse.clickhouse_dialect import ClickHouseDialect
 import numpy as np
@@ -78,6 +77,8 @@ def _converted(column: pa.ChunkedArray, kind: str) -> pa.ChunkedArray | pa.Array
 
 class ClickHouseConnect(QueryRunnerBase):
 
+    dialect = ClickHouseDialect
+
     @staticmethod
     def configure(session: Any) -> None:
         """Run the queries in this chDB session (``chdb.session.Session(path)``), whose tables and views the queries read."""
@@ -95,10 +96,6 @@ class ClickHouseConnect(QueryRunnerBase):
                       distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
 
     @staticmethod
-    def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), ClickHouseDialect)
-
-    @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],
                table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = 60_000, business_date_to: datetime.date | None = None, distinct: bool = False,
@@ -109,18 +106,9 @@ class ClickHouseConnect(QueryRunnerBase):
         return ClickHouseOutput(_arrow(query, timeout_ms, column_types(columns)))
 
     @staticmethod
-    def view_ddl(view: View, comments: bool = False) -> list[str]:
-        name = f"{_quoted(view.schema)}.{_quoted(view.name)}"
-        statements = [f"CREATE DATABASE IF NOT EXISTS {_quoted(view.schema)}", f"CREATE OR REPLACE VIEW {name} AS {ClickHouseConnect.view_sql(view)}"]
-        if comments:  # ClickHouse comments a view's column with ALTER, there is no COMMENT ON
-            statements += [f"ALTER TABLE {name} MODIFY COLUMN {_quoted(column)} COMMENT {sql_literal(text)}" for column, text in view_column_comments(view)]
-        return statements
-
-    @staticmethod
-    def create_view(view: View, comments: bool = False) -> None:
-        """Create the view, replacing any of that name (the database is created when it is missing)."""
+    def execute_ddl(statements: list[str]) -> None:
         session = _session()
-        for statement in ClickHouseConnect.view_ddl(view, comments):
+        for statement in statements:
             session.query(statement)
 
     @staticmethod

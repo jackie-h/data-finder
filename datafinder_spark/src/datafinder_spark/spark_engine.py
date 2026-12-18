@@ -3,7 +3,7 @@ import itertools
 import threading
 from typing import Any, Sequence
 
-from datafinder.sql_generator import view_column_comments, view_select_to_string
+from datafinder.view_ddl import ViewDdl
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from model.relational import Condition
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
@@ -18,8 +18,26 @@ from sqlglot.dialects.spark import Spark
 from sqlglot.generators.spark import SparkGenerator
 
 
+class SparkViewDdl(ViewDdl):
+    def literal(self, text):
+        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"  # a backslash escapes in a Spark string, and so does the quote
+
+    def create(self, name, select, columns, comments):
+        # Spark has no COMMENT ON COLUMN for a view: the comments are in the column list of the CREATE, which then names each column
+        listed = ""
+        if comments:
+            listed = " (" + ", ".join(self.quote(column) + (f" COMMENT {self.literal(comments[column])}" if column in comments else "")
+                                      for column in columns) + ")"
+        return [f"CREATE OR REPLACE VIEW {name}{listed} AS {select}"]
+
+    def comments(self, name, comments):
+        return []
+
+
 class SparkDialect(Spark):
     """Spark as sqlglot writes it, changed where Spark 3.5 gives other rows than Postgres, DuckDB and the other engines (``spark_sql``)."""
+
+    VIEW_DDL = SparkViewDdl
 
     class Generator(SparkFixes, SparkGenerator):
         TRANSFORMS = spark_transforms(SparkGenerator.TRANSFORMS)
@@ -81,11 +99,6 @@ def _quoted(identifier: str) -> str:
     return "`" + identifier.replace("`", "``") + "`"
 
 
-def _string_literal(text: str) -> str:
-    """``text`` as a Spark string: a backslash escapes in Spark, so it is doubled, and so is the quote's escape."""
-    return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
-
-
 def _run(session: Any, query: str, timeout_ms: int) -> pa.Table:
     """The rows of ``query``, run as a job group of its own so that a timeout can cancel the jobs Spark is running for it and not only stop waiting."""
     group = f"datafinder-{next(_JOB_GROUPS)}"
@@ -114,6 +127,7 @@ class SparkConnect(QueryRunnerBase):
     QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(SparkConnect)``)."""
 
     _session: Any = None
+    dialect = SparkDialect
 
     @classmethod
     def configure(cls, session: Any) -> None:
@@ -131,27 +145,11 @@ class SparkConnect(QueryRunnerBase):
                       distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
 
     @staticmethod
-    def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), SparkDialect)
-
-    @staticmethod
-    def view_ddl(view: View, comments: bool = False) -> list[str]:
-        name = f"{_quoted(view.schema)}.{_quoted(view.name)}"
-        # Spark has no COMMENT ON COLUMN for a view: the comments are in the column list of the CREATE, which then names each column
-        described = dict(view_column_comments(view)) if comments else {}
-        columns = ""
-        if described:
-            columns = " (" + ", ".join(_quoted(column) + (f" COMMENT {_string_literal(described[column])}" if column in described else "")
-                                       for column in view.column_names()) + ")"
-        return [f"CREATE SCHEMA IF NOT EXISTS {_quoted(view.schema)}", f"CREATE OR REPLACE VIEW {name}{columns} AS {SparkConnect.view_sql(view)}"]
-
-    @staticmethod
-    def create_view(view: View, comments: bool = False) -> None:
-        """Create the view, replacing any of that name (the schema is created when it is missing)."""
+    def execute_ddl(statements: list[str]) -> None:
         session = SparkConnect._session
         if session is None:
             raise RuntimeError("SparkConnect.configure(session) must be called before use")
-        for statement in SparkConnect.view_ddl(view, comments):
+        for statement in statements:
             session.sql(statement)
 
     @staticmethod

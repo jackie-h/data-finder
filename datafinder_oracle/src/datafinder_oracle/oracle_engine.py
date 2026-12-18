@@ -4,7 +4,7 @@ from typing import Any, Callable, Sequence
 
 from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
 from model.relational import Condition
-from datafinder.sql_generator import sql_literal, view_column_comments, view_select_to_string
+from datafinder.view_ddl import ViewDdl
 from model.view import View
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from model.relational import Relation
@@ -74,8 +74,20 @@ def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
     return expression
 
 
+class OracleViewDdl(ViewDdl):
+    identify = True
+
+    def schema(self, schema):
+        # the schema is a user, made when it is missing (ORA-01920: it is there) and allowed to read the tables of the others
+        user = self.quote(schema)
+        return [f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {user} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""",
+                f"GRANT SELECT ANY TABLE TO {user}"]
+
+
 class OracleDialect(Oracle):
     """Oracle as sqlglot writes it, with what Oracle 21c lacks written another way: booleans, LEFT, RIGHT, REPEAT, EXTRACT fields, TRUNC and DATE casts."""
+
+    VIEW_DDL = OracleViewDdl
 
     class Generator(OracleGenerator):
         def preprocess(self, expression: exp.Expr) -> exp.Expr:
@@ -228,6 +240,8 @@ class OracleConnect(QueryRunnerBase):
     """Runs the queries on Oracle, through a connection that ``configure`` is given a function for (``oracledb.connect(...)``). Like the other
     QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(OracleConnect)``)."""
 
+    dialect = OracleDialect
+
     @staticmethod
     def configure(connect: Callable[[], Any]) -> None:
         """Set the function that gives the connection select() runs its queries on."""
@@ -243,10 +257,6 @@ class OracleConnect(QueryRunnerBase):
             processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
         return _to_oracle_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
                       distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-
-    @staticmethod
-    def view_sql(view: View) -> str:
-        return sql_for_dialect(view_select_to_string(view), OracleDialect, identify=True)
 
     @staticmethod
     def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
@@ -266,24 +276,10 @@ class OracleConnect(QueryRunnerBase):
         return _run(connect, query, timeout_ms, types)
 
     @staticmethod
-    def view_ddl(view: View, comments: bool = False) -> list[str]:
-        schema = _quoted(view.schema)
-        # the schema is a user, made when it is missing (ORA-01920: it is there) and allowed to read the tables of the others
-        name = f"{schema}.{_quoted(view.name)}"
-        statements = [f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {schema} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""",
-                f"GRANT SELECT ANY TABLE TO {schema}",
-                f"CREATE OR REPLACE VIEW {name} AS {OracleConnect.view_sql(view)}"]
-        if comments:
-            statements += [f"COMMENT ON COLUMN {name}.{_quoted(column)} IS {sql_literal(text)}" for column, text in view_column_comments(view)]
-        return statements
-
-    @staticmethod
-    def create_view(view: View, comments: bool = False) -> None:
-        """Create the view, replacing any of that name. Its schema is a user, made when it is missing, and allowed to read the tables of the others."""
+    def execute_ddl(statements: list[str]) -> None:
         connect = _CONNECT
         if connect is None:
             raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        statements = OracleConnect.view_ddl(view, comments)
         connection = connect()
         with connection.cursor() as cursor:
             for statement in statements:
