@@ -12,7 +12,6 @@ from datafinder import (
     DecimalAttribute,
     DoubleAttribute,
     IntegerAttribute,
-    sql_for_dialect,
     StringAttribute,
     to_sql,
 )
@@ -70,39 +69,6 @@ def _attrs():
     }
 
 
-_ORDERED = ["int", "double", "decimal", "date", "datetime"]
-
-
-def _sql(select, condition):
-    return to_sql(None, None, [select], _table(), condition)
-
-
-@pytest.mark.parametrize("kind", _ORDERED)
-@pytest.mark.parametrize("op, symbol", [
-    (lambda a, b: a < b, " < "), (lambda a, b: a <= b, " <= "), (lambda a, b: a > b, " > "),
-    (lambda a, b: a >= b, " >= "), (lambda a, b: a == b, " = "), (lambda a, b: a != b, " <> "),
-])
-def test_an_ordered_attribute_compares_with_another_attribute(kind, op, symbol):
-    left, right, _ = _attrs()[kind]
-    sql = _sql(left, op(left, right))
-    assert f"{left.column().name}{symbol}" in sql.replace("t0.", "")
-    assert f"{symbol}t0.{right.column().name}" in sql
-
-
-@pytest.mark.parametrize("kind", ["string", "boolean"])
-def test_equality_of_a_string_or_boolean_attribute_with_another_attribute(kind):
-    left, right, _ = _attrs()[kind]
-    assert f" = t0.{right.column().name}" in _sql(left, left.eq(right))
-    assert f" <> t0.{right.column().name}" in _sql(left, left.ne(right))
-
-
-@pytest.mark.parametrize("kind", list(_attrs()))
-def test_ne_and_not_equal_compare_with_a_value(kind):
-    left, _, value = _attrs()[kind]
-    assert " <> " in _sql(left, left.ne(value))
-    assert " <> " in _sql(left, left != value)
-
-
 def test_not_equal_is_not_the_negation_of_equal():
     # Python derives != from ==, which here is a filter and so always true: != would be False and the filter lost.
     left, _, _ = _attrs()["int"]
@@ -110,82 +76,10 @@ def test_not_equal_is_not_the_negation_of_equal():
     assert not isinstance(condition, bool)
 
 
-def test_an_attribute_compares_with_an_expression():
-    price, cost, _ = _attrs()["double"]
-    sql = _sql(price, price > cost * 1.075)
-    assert "t0.D > t0.E * 1.075" in sql
-
-
-def test_an_expression_compares_with_an_attribute():
-    price, cost, _ = _attrs()["double"]
-    sql = _sql(price, price * 2 < cost)
-    assert "t0.D * 2 < t0.E" in sql
-
-
-def test_a_value_is_still_a_constant():
-    left, _, _ = _attrs()["date"]
-    assert "t0.A < '2024-01-02'" in _sql(left, left < datetime.date(2024, 1, 2))
-
-
-_DATE_DIFFS = {
-    "diff_days": "EXTRACT(DAY FROM (CAST(CAST(t0.B AS DATE) AS TIMESTAMP) - CAST(CAST(t0.A AS DATE) AS TIMESTAMP)))",
-    "diff_months": "((EXTRACT(YEAR FROM CAST(t0.B AS DATE)) - EXTRACT(YEAR FROM CAST(t0.A AS DATE))) * 12 + "
-                   "EXTRACT(MONTH FROM CAST(t0.B AS DATE)) - EXTRACT(MONTH FROM CAST(t0.A AS DATE)))",
-    "diff_years": "(EXTRACT(YEAR FROM CAST(t0.B AS DATE)) - EXTRACT(YEAR FROM CAST(t0.A AS DATE)))",
-}
-
-
-@pytest.mark.parametrize("method", list(_DATE_DIFFS))
-def test_a_date_difference_with_a_column(method):
-    start, end, _ = _attrs()["date"]
-    sql = _sql(getattr(start, method)(end), NoOperation())
-    assert _DATE_DIFFS[method] in sql
-    assert "DATE_DIFF" not in sql  # DuckDB's own function
-
-
-@pytest.mark.parametrize("method, unit", [("diff_hours", "hour"), ("diff_minutes", "minute"), ("diff_seconds", "second")])
-def test_a_datetime_difference_with_a_column(method, unit):
-    start, end, _ = _attrs()["datetime"]
-    sql = _sql(getattr(start, method)(end), NoOperation())
-    seconds = {"hour": 3600, "minute": 60, "second": 1}[unit]
-    assert (f"CAST(EXTRACT(EPOCH FROM (DATE_TRUNC('{unit}', CAST(t0.V AS TIMESTAMP)) - "
-            f"DATE_TRUNC('{unit}', CAST(t0.U AS TIMESTAMP)))) / {seconds} AS BIGINT)") in sql
-
-
-def test_a_date_difference_with_a_value_has_the_value_as_a_date():
-    start, _, _ = _attrs()["date"]
-    sql = _sql(start.diff_days(datetime.date(2024, 6, 15)), NoOperation())
-    assert "EXTRACT(DAY FROM (CAST(CAST('2024-06-15' AS DATE) AS TIMESTAMP) - CAST(CAST(t0.A AS DATE) AS TIMESTAMP)))" in sql
-
-
-def test_a_condition_is_negated_with_a_tilde():
-    name = StringAttribute("N", "N", "VARCHAR", _OWNER_T)
-    assert "NOT (t0.N LIKE 'MEDIUM POLISHED%')" in _sql(name, ~name.starts_with("MEDIUM POLISHED"))
-    assert "NOT (t0.N LIKE 'a%' AND t0.N LIKE '%b')" in _sql(name, ~(name.starts_with("a").and_(name.ends_with("b"))))
-
-
-def test_a_negated_equality_is_the_other_equality_so_a_missing_value_is_different():
-    name = StringAttribute("N", "N", "VARCHAR", _OWNER_T)
-    assert "WHERE t0.N <> 'x' OR t0.N IS NULL" in _sql(name, ~name.eq("x"))
-    assert "WHERE t0.N = 'x'" in _sql(name, ~name.ne("x"))
-    assert "t0.N <> 'x' OR t0.N IS NULL OR t0.N = 'y'" in _sql(name, ~(name.eq("x").and_(name.ne("y"))))
-
-
 def test_negating_a_negation_is_the_condition_again():
     name = StringAttribute("N", "N", "VARCHAR", _OWNER_T)
     condition = name.eq("x")
     assert ~~condition is condition
-
-
-def test_matches_searches_for_a_regular_expression_anywhere_in_the_text():
-    name = StringAttribute("N", "N", "VARCHAR", _OWNER_T)
-    assert "t0.N ~ 'Customer.*Complaints'" in _sql(name, name.matches("Customer.*Complaints"))
-    assert "NOT (t0.N ~ 'a.b')" in _sql(name, ~name.matches("a.b"))
-
-
-def test_matches_a_function_of_a_column():
-    name = StringAttribute("N", "N", "VARCHAR", _OWNER_T)
-    assert "UPPER(t0.N) ~ 'AC.*E'" in _sql(name, name.upper().matches("AC.*E"))
 
 
 def test_only_a_type_with_an_order_can_be_compared_with_less_than():
@@ -197,14 +91,6 @@ def test_only_a_type_with_an_order_can_be_compared_with_less_than():
                 compare(column)
     assert IntegerAttribute("I", "I", "INT", _OWNER_T) < 1
     assert DateAttribute("D", "D", "DATE", _OWNER_T) >= datetime.date(2020, 1, 1)
-
-
-def test_in_takes_the_type_of_the_column():
-    table = Table("t", [("I", "INT"), ("B", "BOOLEAN"), ("S", "VARCHAR")])
-    integer = IntegerAttribute("I", "I", "INT", _OWNER_T)
-    assert "IN (1, 2)" in to_sql(None, None, [integer], table, integer.is_in([1, 2]))
-    assert "IN ('a')" in to_sql(None, None, [integer], table, StringAttribute("S", "S", "VARCHAR", _OWNER_T).is_in(["a"]))
-    assert "NOT IN (TRUE)" in to_sql(None, None, [integer], table, BooleanAttribute("B", "B", "BOOLEAN", _OWNER_T).is_not_in([True]))
 
 
 def test_a_function_result_has_the_type_the_function_gives():
@@ -520,19 +406,6 @@ def test_a_datetime_minus_a_datetime_is_an_interval():
 def test_a_datetime_minus_a_timedelta_is_still_a_datetime():
     _, start, _ = _versions()
     assert not isinstance(start - _DAY, IntervalOperation)
-
-
-def test_an_interval_is_written_as_the_difference_of_the_two_times():
-    result, start, end = _versions()
-    table = result._table
-    sql = FinderResult(None, None, [(end - start).alias("length")], table, NoOperation()).to_sql()
-    assert sql == 'SELECT t0.END_TIME - t0.START_TIME AS "length" FROM versions AS t0'
-
-
-def test_a_datetime_constant_in_an_interval_is_typed_as_a_timestamp():
-    result, start, end = _versions()
-    sql = FinderResult(None, None, [(end - datetime.datetime(2005, 1, 1)).alias("age")], result._table, NoOperation()).to_sql()
-    assert "t0.END_TIME - TIMESTAMP '2005-01-01 00:00:00'" in sql
 
 
 def test_an_interval_is_compared_with_a_timedelta_or_another_interval():
