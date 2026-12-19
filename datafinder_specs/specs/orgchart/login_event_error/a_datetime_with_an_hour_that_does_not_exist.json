@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "A datetime written as text must be a day and a time that exist, but '2024-01-15 24:00:00' is not"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event_error specs"
   }
 }

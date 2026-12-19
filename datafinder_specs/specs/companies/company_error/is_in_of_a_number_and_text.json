@@ -7,5 +7,8 @@
   "error": {
     "kind": "type",
     "message": "A list of values to test against must be of the type tested, but the value is number and one in the list is text"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

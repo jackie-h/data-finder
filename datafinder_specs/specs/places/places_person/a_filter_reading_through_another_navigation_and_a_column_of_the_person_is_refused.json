@@ -8,5 +8,8 @@
   "error": {
     "kind": "unsupported",
     "message": "A filter of a step that reads through another step reads only that step and the steps below it, not id"
+  },
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the places specs"
   }
 }

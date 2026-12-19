@@ -4,5 +4,8 @@
   "mapping": "orgchart_mapping.md",
   "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.id_()], f.reviewed_on().is_not_in([date('2019-12-31')])).order_by(f.id_().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"reviewed_on"},"args":[],"kwargs":{}},"name":"is_not_in"},"args":[{"kind":"list","items":[{"kind":"date","value":"2019-12-31"}]}],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
-  "result": "a_date_column_that_can_be_missing_is_not_in_a_list.csv"
+  "result": "a_date_column_that_can_be_missing_is_not_in_a_list.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the review specs"
+  }
 }

@@ -7,5 +7,8 @@
   "result": "filter_on_an_embedded_property.csv",
   "sql_not_contains": {
     "duckdb": "JOIN"
+  },
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the people_denormalised specs"
   }
 }

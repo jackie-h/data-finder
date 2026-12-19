@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "A date range needs the business date it ends at"
+  },
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the business_range specs"
   }
 }

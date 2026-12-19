@@ -4,5 +4,8 @@
   "mapping": "sql_queries_mapping.md",
   "query_text": "f.find_all([f.legal_name(), count_all().alias(\"n\")]).group_by(f.legal_name()).order_by(f.legal_name().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"count_all"},"args":[],"kwargs":{}},"name":"alias"},"args":["n"],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"legal_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
-  "result": "a_count_of_a_query_by_each_firm_is_one.csv"
+  "result": "a_count_of_a_query_by_each_firm_is_one.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the sql_queries specs"
+  }
 }

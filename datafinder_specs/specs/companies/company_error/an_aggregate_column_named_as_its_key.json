@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "The column 'id' is named twice in this aggregate"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

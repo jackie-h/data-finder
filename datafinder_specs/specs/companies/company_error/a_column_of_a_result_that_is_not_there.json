@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "No column \"nope\" in this result: its columns are \"name\""
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

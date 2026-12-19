@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "A nearest search must be of a distance (cosine, L2 or inner product) between a vector column and a vector"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "A datetime written as text must be YYYY-MM-DD HH:MM:SS, such as 2024-01-15 10:30:00 (or just YYYY-MM-DD), but '2024-01-15 10:30:00.1234567' is not"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event_error specs"
   }
 }

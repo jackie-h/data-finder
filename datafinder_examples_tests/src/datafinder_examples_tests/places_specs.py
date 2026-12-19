@@ -107,6 +107,11 @@ def _the_navigation_a_filter_reads_through_is_read_too(f):
             .order_by(f.name().ascending(), in_the_east.place().ascending())
 
 
+def _a_navigation_of_a_given_number(f):
+    """A value given as a number is a condition of the join: only Ann's New York has been visited 5 times, and the others are there with none."""
+    return f.find_all([f.name(), f.locations(visits=5).place()]).order_by(f.name().ascending())
+
+
 def _a_filter_reading_through_another_navigation_of_given_values(f):
     boston_in_the_east = f.locations(place="Boston").filter(lambda each: each.region().name().eq("East"))
     return f.find_all([f.name(), boston_in_the_east.visits()]).order_by(f.name().ascending())
@@ -190,6 +195,10 @@ PLACES_PERSON_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_filter_reading_through_another_navigation_and_a_column_of_the_person_is_refused",
             query=lambda f: f.find_all([f.name(), f.locations().filter(lambda each: each.region().name().eq("East") & (each.visits() > f.id_())).place()]),
+        ),
+        TestExpectation(
+            name="a_navigation_given_a_number_joins_the_rows_that_have_it",
+            query=_a_navigation_of_a_given_number,
         ),
         TestExpectation(
             name="a_filter_reading_through_another_navigation_of_given_values",
