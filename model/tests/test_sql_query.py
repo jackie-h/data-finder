@@ -104,6 +104,17 @@ def test_star_is_every_column():
     ("SELECT ID FROM personTable INTERSECT SELECT ID FROM firmTable", "not a INTERSECT"),
     ("SELECT ID, ID FROM personTable", "names ['ID'] more than once"),
     ("SELECT SQRT(AGE) AS s FROM personTable", "is not something a view can read yet"),
+    ("SELECT p.ID FROM personTable p JOIN personTable p ON p.ID = p.ID", "is read twice in the FROM: name one of them with AS"),
+    ("DELETE FROM personTable", "a query is a SELECT, not"),
+    ("SELECT 1", "the SELECT reads from no table"),
+    ("SELECT ID FROM (SELECT ID FROM personTable)", "a query in a FROM needs a name: (SELECT ...) AS name"),
+    ("SELECT t.x FROM (VALUES (1)) AS t(x)", "in a FROM is not a table or a query"),
+    ("SELECT x FROM UNNEST(ARRAY[1,2]) AS t(x)", "in a FROM is not a table or a query"),
+    ("SELECT x.* FROM personTable p", "in x.* is not a table of the query"),
+    ("SELECT CASE AGE WHEN 1 THEN 'a' ELSE 'b' END AS c FROM personTable", "CASE <value> WHEN is not read: write CASE WHEN <condition>"),
+    ("SELECT ID FROM personTable WHERE AGE BETWEEN 1 AND 2", "is not a condition a view can read: use comparisons"),
+    ("SELECT ID FROM personTable WHERE AGE IN (1, FIRMID)", "IN reads a list of literals"),
+    ("SELECT ID FROM personTable WHERE AGE IN (SELECT ID FROM firmTable)", "IN reads a list of literals"),
 ])
 def test_what_cannot_be_read_is_refused_and_says_why(sql, message):
     with pytest.raises(SqlQueryError) as error:

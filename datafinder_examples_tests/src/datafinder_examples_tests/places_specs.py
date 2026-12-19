@@ -87,6 +87,31 @@ def _filter_reading_through_another_navigation_or_a_column(f):
     return f.find_all([f.name(), busy_or_in_the_west.place()]).order_by(f.name().ascending())
 
 
+def _count_of_a_filter_reading_through_another_navigation(f):
+    """A condition of the groups on a navigation whose filter reads through another: the count of the locations in the East of each person."""
+    in_the_east = f.locations().filter(lambda each: each.region().name().eq("East"))
+    return f.find_all([f.name(), in_the_east.place().count().alias("in_the_east")]).group_by(f.name()) \
+            .having(in_the_east.place().count() > 0).order_by(f.name().ascending())
+
+
+def _a_filter_reading_through_another_navigation_beside_another_filter(f):
+    in_the_east = f.locations().filter(lambda each: each.region().name().eq("East"))
+    busy = f.locations().filter(lambda each: each.visits() > 3)
+    return f.find_all([f.name(), in_the_east.place().alias("east_place"), busy.place().alias("busy_place")]) \
+            .order_by(f.name().ascending(), in_the_east.place().ascending(), busy.place().ascending())
+
+
+def _the_navigation_a_filter_reads_through_is_read_too(f):
+    in_the_east = f.locations().filter(lambda each: each.region().name().eq("East"))
+    return f.find_all([f.name(), in_the_east.place(), in_the_east.region().name().alias("region")]) \
+            .order_by(f.name().ascending(), in_the_east.place().ascending())
+
+
+def _a_filter_reading_through_another_navigation_of_given_values(f):
+    boston_in_the_east = f.locations(place="Boston").filter(lambda each: each.region().name().eq("East"))
+    return f.find_all([f.name(), boston_in_the_east.visits()]).order_by(f.name().ascending())
+
+
 PLACES_PERSON_FINDER_SPECS = FinderSpec(
     finder_name="PersonFinder",
     mapping_file=PLACES_MAPPING,
@@ -147,6 +172,29 @@ PLACES_PERSON_FINDER_SPECS = FinderSpec(
             name="a_filter_of_a_column_or_a_column_of_another_navigation",
             # in the West (Cy's New York) or visited more than 3 times (Ann's New York, Bob's Boston)
             query=_filter_reading_through_another_navigation_or_a_column,
+        ),
+        TestExpectation(
+            name="the_count_of_a_filter_reading_through_another_navigation_has_a_condition_of_the_groups",
+            # Ann has three locations in the East, Bob one and Cy none, who is left out by the condition
+            query=_count_of_a_filter_reading_through_another_navigation,
+        ),
+        TestExpectation(
+            name="a_filter_reading_through_another_navigation_beside_a_filter_of_its_own",
+            query=_a_filter_reading_through_another_navigation_beside_another_filter,
+        ),
+        TestExpectation(
+            name="the_navigation_that_a_filter_reads_through_can_be_read_too",
+            query=_the_navigation_a_filter_reads_through_is_read_too,
+        ),
+        # the condition is read in a query of its own, in which the person is not: a column of the person in it cannot be read
+        TestExpectation(
+            name="a_filter_reading_through_another_navigation_and_a_column_of_the_person_is_refused",
+            query=lambda f: f.find_all([f.name(), f.locations().filter(lambda each: each.region().name().eq("East") & (each.visits() > f.id_())).place()]),
+        ),
+        TestExpectation(
+            name="a_filter_reading_through_another_navigation_of_given_values",
+            # the Boston of Ann (2 visits) and of Bob (4) are in the East; Cy has been to no Boston
+            query=_a_filter_reading_through_another_navigation_of_given_values,
         ),
     ],
 )

@@ -1,0 +1,12 @@
+{
+  "name": "an_aggregate_of_an_aggregate_of_a_table_with_no_key_is_refused",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_keyless_mapping.md",
+  "query_text": "f.find_all([f.employees().id_().sum().sum()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"employees"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "an_aggregate_of_an_aggregate_of_a_table_with_no_key_is_refused.csv",
+  "error": {
+    "kind": "unsupported",
+    "message": "An aggregate of an aggregate is read for each row of a table with one primary key column"
+  }
+}
