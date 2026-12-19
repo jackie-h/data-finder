@@ -84,6 +84,11 @@ SQL_QUERIES_FIRM_SIZE_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_(), f.headcount(), f.is_large(), f.weight()]).order_by(f.id_().ascending()),
         ),
         TestExpectation(
+            # Firm X has two people who both name it, once: COUNT(col) counts the rows that have a name, COUNT(DISTINCT col) the names
+            name="a_count_of_a_column_and_a_count_of_its_distinct_values",
+            query=lambda f: f.find_all([f.id_(), f.named(), f.distinct_names()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
             name="a_filter_on_a_boolean_that_the_query_computes",
             query=lambda f: f.find_all([f.id_()], f.is_large().is_true()),
         ),
@@ -101,6 +106,11 @@ SQL_QUERIES_TAG_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_property_that_is_an_expression_of_the_querys_columns",
             query=lambda f: f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a negative literal, CONCAT, TRIM, and a CASE of an OR with a NOT IN, under a WHERE of an IN list and a NOT of a test for null
+            name="properties_that_are_a_negative_literal_a_concat_a_trim_and_a_case_of_or_and_not_in",
+            query=lambda f: f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending()),
         ),
         TestExpectation(
             name="a_filter_on_the_expression",
