@@ -4,5 +4,8 @@
   "mapping": "finance_mapping.md",
   "query_text": "f.find_all(\"2023-01-15\", \"2023-12-01 12:00:00\", [f.measure_type(), f.measure_value()])",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2023-01-15","2023-12-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_type"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measure_value"},"args":[],"kwargs":{}}]}],"kwargs":{}},
-  "result": "measure_on_jan15_current.csv"
+  "result": "measure_on_jan15_current.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the financial_measure specs"
+  }
 }

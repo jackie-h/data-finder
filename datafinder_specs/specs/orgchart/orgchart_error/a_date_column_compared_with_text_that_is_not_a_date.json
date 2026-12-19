@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but 'yesterday' is not"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the orgchart_error specs"
   }
 }

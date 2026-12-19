@@ -4,5 +4,8 @@
   "mapping": "table_milestoning_mapping.md",
   "query_text": "f.find_all(\"2024-06-01\", \"2024-06-02\", [f.code(), f.amount()]).order_by(f.code().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2024-06-01","2024-06-02",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"amount"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
-  "result": "a_table_that_names_its_scheme_and_no_more_has_the_scheme_as_it_is.csv"
+  "result": "a_table_that_names_its_scheme_and_no_more_has_the_scheme_as_it_is.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the table_milestoning specs"
+  }
 }

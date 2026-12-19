@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "The results being concatenated need the same columns, but one has \"name\" and the other has \"id\""
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

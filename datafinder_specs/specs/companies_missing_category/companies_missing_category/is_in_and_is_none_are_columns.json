@@ -4,5 +4,8 @@
   "mapping": "companies_mapping.md",
   "query_text": "f.find_all([f.id_(), f.id_().is_in([1, 2]).alias(\"low\"), f.category().is_none().alias(\"no category\")]).order_by(f.id_().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[1,2]}],"kwargs":{}},"name":"alias"},"args":["low"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}},"name":"is_none"},"args":[],"kwargs":{}},"name":"alias"},"args":["no category"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
-  "result": "is_in_and_is_none_are_columns.csv"
+  "result": "is_in_and_is_none_are_columns.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the companies_missing_category specs"
+  }
 }

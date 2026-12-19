@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "View name must be a plain identifier (letters, digits and underscores), but \"v; DROP TABLE x\" was given"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

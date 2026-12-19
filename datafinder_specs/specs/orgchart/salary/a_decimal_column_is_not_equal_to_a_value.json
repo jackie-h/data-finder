@@ -4,5 +4,8 @@
   "mapping": "orgchart_mapping.md",
   "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.id_()], (f.budget() != decimal('50000'))).order_by(f.id_().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"!=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"budget"},"args":[],"kwargs":{}},"right":{"kind":"decimal","value":"50000"}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
-  "result": "a_decimal_column_is_not_equal_to_a_value.csv"
+  "result": "a_decimal_column_is_not_equal_to_a_value.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the salary specs"
+  }
 }

@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "The rows after a limit or an offset are ordered by the columns of the result: ['id'] (result[\"name\"].ascending())"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

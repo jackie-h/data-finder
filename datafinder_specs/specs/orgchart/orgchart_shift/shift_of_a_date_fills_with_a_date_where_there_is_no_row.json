@@ -4,5 +4,8 @@
   "mapping": "orgchart_mapping.md",
   "query_text": "f.find_all([f.id_(), f.start_date().shift(1, fill_value=date('2000-01-01')).alias(\"before\"), f.start_date().shift(-1, fill_value=date('2099-12-31')).alias(\"after\")]).order_by(f.id_().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"start_date"},"args":[],"kwargs":{}},"name":"shift"},"args":[1],"kwargs":{"fill_value":{"kind":"date","value":"2000-01-01"}}},"name":"alias"},"args":["before"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"start_date"},"args":[],"kwargs":{}},"name":"shift"},"args":[-1],"kwargs":{"fill_value":{"kind":"date","value":"2099-12-31"}}},"name":"alias"},"args":["after"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
-  "result": "shift_of_a_date_fills_with_a_date_where_there_is_no_row.csv"
+  "result": "shift_of_a_date_fills_with_a_date_where_there_is_no_row.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the orgchart_shift specs"
+  }
 }

@@ -301,3 +301,53 @@ class TestDuckDbOutputTypes_duckdb_output_types:
         assert df["Quantity"].iloc[1] is pd.NA
         arr = output.to_numpy()
         assert arr[1][1] is pd.NA
+
+
+# --- a view made over the finance tables ---
+
+@pytest.fixture(scope="module")
+def trade_finder():
+    from duckdb_harness import finders_of
+    with finders_of("finance_mapping.md", "finance", ["TradeFinder"]) as found:
+        yield found["TradeFinder"]
+
+
+def test_trade_view_is_created_in_the_database(trade_finder):
+    """The view outlives the call that created it, which is what deploying it relies on."""
+    tf = trade_finder
+    QueryRunnerBase.get_runner().create_or_replace(tf.find_all(None, None, [tf.symbol()]).to_view("trade_symbols", "reporting"))
+    conn = duckdb.connect("test.db")
+    try:
+        assert conn.execute("SELECT symbol FROM reporting.trade_symbols ORDER BY symbol").fetchall() == \
+            [("AAPL",), ("GOOG",), ("MSFT",)]
+    finally:
+        conn.close()
+
+
+def test_trade_view_rows_do_not_change_when_reference_data_changes(trade_finder):
+    """Reference data moves on and a new version of a trade is recorded: the existing rows stay as they were,
+    and only the new trade version sees the new account."""
+    from duckdb_harness import seed
+    tf = trade_finder
+
+    def rows():
+        view = tf.find_all(None, None, [tf.symbol(), tf.account().name()]).to_view("trade_account", "reporting")
+        runner = QueryRunnerBase.get_runner()
+        runner.create_or_replace(view)
+        df = runner.select_view(view, ["symbol", "in_z"]).to_pandas()
+        return [(r.symbol, None if pd.isna(r.account_name) else r.account_name, r.in_z) for r in df.itertuples()]
+
+    before = rows()
+    conn = duckdb.connect("test.db")
+    try:
+        conn.execute("UPDATE ref_data.account_master SET out_z = '2024-02-01' WHERE ACCT_NAME = 'Acme Corp'")
+        conn.execute("INSERT INTO ref_data.account_master VALUES (1, 'Acme Newest', 11, 1, '2024-02-01', '9999-12-31 23:59:59')")
+        conn.execute("UPDATE trading.trades SET out_z = '2024-07-01' WHERE sym = 'MSFT'")
+        conn.execute("INSERT INTO trading.trades VALUES ('MSFT', 310.0, true, 2, '2024-07-01', '9999-12-31 23:59:59')")
+        conn.close()
+        after = rows()
+    finally:
+        seed("finance")
+
+    assert before == [row for row in after if row[2] < datetime.datetime(2024, 7, 1)]
+    assert after[-1][:2] == ("MSFT", "Beta Inc")

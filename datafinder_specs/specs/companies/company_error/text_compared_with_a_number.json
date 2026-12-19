@@ -7,5 +7,8 @@
   "error": {
     "kind": "type",
     "message": "A comparison needs the same type on each side, but one side is text and the other is number"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

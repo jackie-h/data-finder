@@ -33,7 +33,7 @@
 
 ### Where a unit test goes
 
-- A unit test is in the test file of the module it tests, in the `tests` folder of the project that has the module: `attribute.py` is tested in `test_attribute.py`, `model/relational.py` in `model/tests/test_relational.py`. Do not make a test file for a feature that cuts across modules; put each test where its subject is defined. (A file of `test_specs_<suite>.py` runs the shared specs of a suite on an engine, and is not a unit test.)
+- A unit test is in the test file of the module it tests, in the `tests` folder of the project that has the module: `attribute.py` is tested in `test_attribute.py`, `model/relational.py` in `model/tests/test_relational.py`. Do not make a test file for a feature that cuts across modules; put each test where its subject is defined. (`test_<engine>_specs.py` runs every suite of the shared specs on an engine, written from `SUITES`, so that a new spec runs on every engine and is not listed for any; it is not a unit test.)
 
 ### Spec files
 

@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "A date has no time: give a date as YYYY-MM-DD, but '2020-01-01 10:00:00' has one"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the orgchart_error specs"
   }
 }

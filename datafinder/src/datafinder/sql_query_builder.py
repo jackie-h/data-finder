@@ -214,15 +214,6 @@ def _milestoning_filter(table: MilestonedTable | TableAlias, business_date: date
     return build_milestoning_filter_operation(business_date, processing_datetime, table, join_node)
 
 
-def find_column(operation: RelationalOperationElement) -> ColumnWithJoin:
-    if isinstance(operation, UnaryOperation):
-        return find_column(operation.element)
-    elif isinstance(operation, ColumnWithJoin):
-        return operation
-    else:
-        raise TypeError(operation)
-
-
 def _build_join_kwargs_filter(node, filter_kwargs: dict, filter_column_map: dict) -> Condition:
     """Translate raw property-equality kwargs into a relational filter for a join node.
 
@@ -624,12 +615,8 @@ def _aggregate_key(op: RelationalOperationElement) -> tuple:
     """What an aggregate is, to tell the same one from another: its operator and separator, and what it reads, by step and column."""
     if isinstance(op, AggregateOperation):
         return ("aggregate", op.operator, op.separator, tuple(_aggregate_key(each.column) for each in op.order_by), _aggregate_key(op.element))
-    if isinstance(op, Attribute):
-        return ("column", id(op.parent()), op.column().name)
     if isinstance(op, ColumnWithJoin):
         return ("column", id(op.parent), op.column.name)
-    if isinstance(op, Column):
-        return ("column", None, op.name)
     return ("other", id(op))
 
 
@@ -892,16 +879,6 @@ def display_alias(col: RelationalOperationElement) -> str:
         return col.display_name  # a name the query gave it
     if isinstance(col, (ArithmeticOperation, ConcatOperation)) or _is_condition(col) or isinstance(col, CaseOperation):
         return 'Expression'
-    if isinstance(col, AggregateOperation):
-        return col.operator.name + ' ' + find_column(col).column.name
-    if isinstance(col, ScalarFunctionOperation):
-        return col.function.name + ' ' + find_column(col).column.name
-    if isinstance(col, (DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation)):
-        return find_column(col).column.name
-    if isinstance(col, WindowFunctionOperation):
-        if col.function in (WindowFunction.ROW_NUMBER, WindowFunction.RANK, WindowFunction.DENSE_RANK):
-            return col.function.name.replace('_', ' ').title()
-        return col.function.name + ('' if col.element is None else ' ' + find_column(col).column.name)
     return str(col)
 
 
