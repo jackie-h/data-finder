@@ -88,6 +88,7 @@
 | Rating        | rating       | Double  | 1            |     | The rating the employee was given           |
 | Target Rating | targetRating | Double  | 0..1         |     | The rating the employee was set, if they were |
 | Approved      | approved     | Boolean | 0..1         |     | Whether it was approved, once it has been decided |
+| Signed Off    | signedOff    | Boolean | 0..1         |     | Whether the employee signed it off, once they have decided |
 
 ### Association: EmployeeReview
 
