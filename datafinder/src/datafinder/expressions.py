@@ -4,7 +4,7 @@ import decimal
 from typing import overload
 
 from model.relational import (
-    CountAllOperation, CurrentDateOperation, CurrentTimestampOperation, DateTruncOperation, DayOfWeek, RecentDayOfWeekOperation,
+    CountAllOperation, CurrentDateOperation, CurrentTimestampOperation, DateTruncOperation, DayOfWeek, RecentDayOfWeekOperation, constant_of,
     BooleanConstantOperation, ConstantOperation, DateConstantOperation, DateTimeConstantOperation,
     DecimalConstantOperation, DoubleConstantOperation, IntegerConstantOperation, IntervalConstantOperation, StringConstantOperation,
 )
@@ -31,23 +31,10 @@ def constant(value: bool | int | float | decimal.Decimal | str | datetime.date |
     """A fixed value as a column: ``f.find_all([f.name(), constant("EU").alias("Region")])``.
 
     It is named "Constant" unless ``alias`` gives it a name."""
-    if isinstance(value, bool):  # before int: bool is a subclass of int
-        return BooleanConstantOperation(value)
-    if isinstance(value, int):
-        return IntegerConstantOperation(value)
-    if isinstance(value, float):
-        return DoubleConstantOperation(value)
-    if isinstance(value, decimal.Decimal):
-        return DecimalConstantOperation(value)
-    if isinstance(value, str):
-        return StringConstantOperation(value)
-    if isinstance(value, datetime.datetime):  # before date: datetime is a subclass of date
-        return DateTimeConstantOperation(value)
-    if isinstance(value, datetime.date):
-        return DateConstantOperation(value)
-    if isinstance(value, datetime.timedelta):
-        return IntervalConstantOperation(value)
-    raise TypeError("A constant column holds a boolean, number, text, date, datetime or interval")
+    operation = constant_of(value)
+    if operation is None:
+        raise TypeError("A constant column holds a boolean, number, text, date, datetime or interval")
+    return operation
 
 
 def count_all() -> CountAllOperation:
