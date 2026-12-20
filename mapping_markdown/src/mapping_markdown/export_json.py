@@ -195,7 +195,7 @@ def export_mapping(path: str, name: str, dir: str) -> dict[str, Any]:
         content = f.read()
     base_dir = os.path.dirname(os.path.abspath(path))
     # The same steps as markdown_mapping.load, keeping hold of the data store it builds (the Mapping does not expose it).
-    packages = markdown_mapping._load_model_reference(content, base_dir)
+    packages = markdown_mapping.load_model_references(content, base_dir)
     root = markdown_mapping.SyntaxTreeNode(markdown_mapping._md_parser.parse(content))
     nodes = markdown_mapping._expand_schema_includes(root.children, base_dir)
     datastore = markdown_mapping._build_repository_from_content(nodes)
