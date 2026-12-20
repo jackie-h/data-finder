@@ -226,7 +226,7 @@ class Engine(Runner):
 @pytest.fixture
 def fake_scheme(monkeypatch):
     Engine.made = []
-    monkeypatch.setitem(session_module.BACKENDS, "fake", (__name__, "Engine"))
+    monkeypatch.setitem(session_module._REGISTERED, "fake", Engine.from_url)
     return Engine
 
 
@@ -287,3 +287,15 @@ def test_closing_a_session_twice_closes_each_runner_once_and_a_runtime_that_was_
 def test_two_runtimes_of_one_name_in_a_session_are_refused():
     with pytest.raises(ValueError, match="two runtimes of the same name: qa"):
         Session(_runtime("qa", Runner("a")), _runtime("qa", Runner("b")))
+
+
+def test_the_backends_are_those_that_installed_packages_declare_and_the_core_names_none():
+    import inspect
+    assert {"duckdb", "postgresql", "postgres", "oracle", "clickhouse", "spark", "databricks", "graphql"} <= set(session_module.backends())
+    source = inspect.getsource(session_module).lower()
+    assert not any(name in source for name in ("datafinder_duckdb", "datafinder_postgres", "datafinder_oracle", "datafinder_spark", "datafinder_clickhouse"))
+
+
+def test_a_scheme_that_no_package_declares_is_refused_with_the_schemes_there_are():
+    with pytest.raises(ValueError, match=r"^No backend is known for the connection 'nope://x' \(schemes: .*duckdb"):
+        Session(_runtime("qa", "nope://x")).only_runner()

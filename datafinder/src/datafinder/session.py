@@ -18,6 +18,7 @@ from __future__ import annotations
 import atexit
 import contextvars
 import importlib
+import importlib.metadata
 import threading
 import weakref
 from collections.abc import Callable, Iterator, Mapping as MappingOf
@@ -28,17 +29,24 @@ from model.relational import stores_of
 
 T = TypeVar("T")
 
-# a connection that is a URL names its backend by its scheme: the module and class that make a runner of it (``Class.from_url(url)``)
-BACKENDS: dict[str, tuple[str, str]] = {
-    "duckdb": ("datafinder_duckdb.duckdb_engine", "DuckDbEngine"),
-    "postgresql": ("datafinder_postgres.postgres_engine", "PostgresEngine"),
-    "postgres": ("datafinder_postgres.postgres_engine", "PostgresEngine"),
-    "oracle": ("datafinder_oracle.oracle_engine", "OracleEngine"),
-    "clickhouse": ("datafinder_clickhouse.clickhouse_engine", "ClickHouseEngine"),
-    "spark": ("datafinder_spark.spark_engine", "SparkEngine"),
-    "databricks": ("datafinder_databricks.databricks_engine", "DatabricksEngine"),
-    "graphql": ("datafinder_graphql.graphql_engine", "GraphQLEngine"),
-}
+BACKENDS_GROUP = "datafinder.backends"
+_REGISTERED: dict[str, Callable[[str], Any]] = {}
+
+
+def register_backend(scheme: str, make: Callable[[str], Any]) -> None:
+    """Make ``make(url)`` the runner of the connections whose URL has the scheme. A package that has an engine says so in its entry points instead, and the
+    engine is imported when a connection of its scheme is first used (``[project.entry-points."datafinder.backends"]``, ``scheme = "module:Class"``,
+    where ``Class.from_url(url)`` makes the runner): the core does not know which backends there are."""
+    _REGISTERED[scheme.lower()] = make
+
+
+def backends() -> dict[str, Callable[[str], Any]]:
+    """The schemes that have a backend, each with what makes its runner from a URL: those registered, and those that installed packages declare."""
+    found: dict[str, Callable[[str], Any]] = {}
+    for entry in importlib.metadata.entry_points(group=BACKENDS_GROUP):
+        found[entry.name.lower()] = lambda url, entry=entry: entry.load().from_url(url)
+    found.update(_REGISTERED)
+    return found
 
 
 NO_SESSION = "There is no session to run the query on: make one, as Session(MappingRuntime(name, mapping, connection))"
@@ -57,10 +65,10 @@ def runner_from(connection: Any) -> Any:
     (it has ``select``) is its own."""
     if isinstance(connection, str):
         scheme = connection.split(":", 1)[0].lower()
-        if scheme not in BACKENDS:
-            raise ValueError(f"No backend is known for the connection '{connection}' (schemes: {', '.join(sorted(BACKENDS))})")
-        module, name = BACKENDS[scheme]
-        return getattr(importlib.import_module(module), name).from_url(connection)
+        known = backends()
+        if scheme not in known:
+            raise ValueError(f"No backend is known for the connection '{connection}' (schemes: {', '.join(sorted(known)) or 'none: install a package that has an engine'})")
+        return known[scheme](connection)
     if hasattr(connection, "select") and hasattr(connection, "sql"):
         return connection
     raise TypeError(f"A connection is a URL or a query runner, not {connection!r}")
