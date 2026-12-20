@@ -271,25 +271,8 @@ class IntegerAttribute(NumericAttribute[IntegerFunctionOperation, IntegerAggrega
 
 
 class DateAttribute(_MinMax[DateAggregateOperation], DateFunctions, Attribute, Orderable[datetime.date]):
-    """A date attribute (YYYY-MM-DD) supporting extract, arithmetic, and diff operations.
-
-    Extract methods mirror ``datetime.date`` attributes::
-
-        trade_date.year()   # d.year
-        trade_date.month()  # d.month
-        trade_date.day()    # d.day
-        trade_date.week_of_year()   # d.isocalendar().week
-        trade_date.quarter()  # (d.month - 1) // 3 + 1
-
-    Arithmetic methods mirror ``datetime.timedelta`` addition/subtraction::
-
-        trade_date.add_days(n)       # d + timedelta(days=n)
-        trade_date.subtract_days(n)  # d - timedelta(days=n)
-
-    Diff methods return the integer difference between the column value and ``other``::
-
-        trade_date.diff_days(other)   # (other - d).days
-    """
+    """A date attribute (YYYY-MM-DD) supporting extract, arithmetic, and diff operations: ``trade_date.year()``, ``trade_date.add_days(n)``,
+    ``trade_date.diff_days(other)``. They are those of ``DateFunctions`` (``model.relational``), which describes each."""
 
     _value_kind = "date or datetime"
 
