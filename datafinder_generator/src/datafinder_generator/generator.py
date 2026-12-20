@@ -142,14 +142,24 @@ def _query_constant(alias: TableAlias) -> str:
 _MAPPING_NAME: str | None = None  # the mapping being generated: its tables say they come from it
 
 
-def origin_code(table) -> str:
-    """The keyword arguments that say which mapping and data store a generated table comes from (``, mapping='Finance Mapping', store='finance_db'``),
-    so that a query is run on the connection of its store; none for a table that has no data store."""
+def _store_of(table) -> str | None:
     schema = getattr(table, "schema", None)
-    store = schema.datastore.name if schema is not None and schema.datastore is not None else None
-    if store is None or _MAPPING_NAME is None:
-        return ""
-    return f", mapping={_MAPPING_NAME!r}, store={store!r}"
+    return schema.datastore.name if schema is not None and schema.datastore is not None else None
+
+
+def origin_open(table) -> str:
+    """The start of the call that says which mapping and data store a generated table comes from (``from_mapping('Finance Mapping', 'finance_db', ``), so that a
+    query is run on the connection of its store; none for a table that has no data store. ``origin_close`` ends it."""
+    store = _store_of(table)
+    return "" if store is None or _MAPPING_NAME is None else f"from_mapping({_MAPPING_NAME!r}, {store!r}, "
+
+
+def origin_close(table) -> str:
+    return "" if origin_open(table) == "" else ")"
+
+
+def with_origin(table, code: str) -> str:
+    return f"{origin_open(table)}{code}{origin_close(table)}"
 
 
 def owner_code(table) -> str:
@@ -157,7 +167,7 @@ def owner_code(table) -> str:
     does not need to know; or, for a query a class is mapped to, the query, which has to be known to be written."""
     if (query := query_of(table)) is not None:
         return _query_constant(query)
-    return f"Table('{table_qualified_name(table)}', []{origin_code(table)})"
+    return with_origin(table, f"Table('{table_qualified_name(table)}', [])")
 
 
 def column_code(column: Column) -> str:
@@ -211,8 +221,8 @@ def table_code(table: NamedRelation) -> str:
     keys = ", ".join(f"'{c.name}'" for c in table.columns if c.primary_key)
     key = f", primary_key=[{keys}]" if keys else ""
     if table.milestoning_scheme is not None:
-        return f"MilestonedTable('{table_qualified_name(table)}', [{columns}], {_scheme_columns_code(table)}{key}{origin_code(table)})"
-    return f"Table('{table_qualified_name(table)}', [{columns}]{key}{origin_code(table)})"
+        return with_origin(table, f"MilestonedTable('{table_qualified_name(table)}', [{columns}], {_scheme_columns_code(table)}{key})")
+    return with_origin(table, f"Table('{table_qualified_name(table)}', [{columns}]{key})")
 
 
 def _is_self_join(lhs: Column, rhs: Column) -> bool:
@@ -458,7 +468,8 @@ def generate(mapping: Mapping, output_directory):
         query_assignment=query_assignment,
         column_code=column_code,
         owner_code=owner_code,
-        origin_code=origin_code,
+        origin_open=origin_open,
+        origin_close=origin_close,
     )
 
     for rcm in mapping.mappings:

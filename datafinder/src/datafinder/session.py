@@ -25,7 +25,7 @@ from collections.abc import Callable, Iterator, Mapping as MappingOf
 from contextlib import contextmanager
 from typing import Any, TypeVar
 
-from model.relational import stores_of
+from datafinder.origin import stores_of
 
 T = TypeVar("T")
 

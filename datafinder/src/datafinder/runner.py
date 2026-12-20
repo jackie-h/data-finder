@@ -4,6 +4,7 @@ from sqlglot.dialects.dialect import Dialect
 
 from datafinder import Attribute, DataFrame
 from datafinder.sql_generator import query_sql_to_string, view_sql_to_string, view_statements
+from datafinder.origin import mapping_of
 from datafinder.session import NO_SESSION, NoRuntimeError, current_session
 from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
@@ -13,7 +14,7 @@ from model.iso_dates import parse_date, parse_datetime
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
 from model.relational import (
-    mapping_of, quoted, Condition,
+    quoted, Condition,
     Alias, JoinKind, JoinOperation, NoOperation, OrderedQuerySpecification, QueryExpression, QuerySpecification, Relation, RelationExistsOperation,
     RelationalOperationElement, SortOperation, Table, TableAlias, UnionOperation, LogicalOperation, LogicalOperator, ConstantOperation,
     ArithmeticOperation, ScalarFunction, ScalarFunctionOperation, ColumnWithJoin, Column, ComparisonOperation, VECTOR_METRICS,

@@ -10,7 +10,8 @@ from datafinder import session as session_module
 from datafinder.sql_query_builder import stores_read
 from datafinder.typed_attributes import StringAttribute
 from model.milestoning import MilestonedTable, ProcessingTemporalColumns
-from model.relational import Column, JoinKind, JoinOperation, JoinTreeNodeOperation, NoOperation, Table, mapping_of, stores_of
+from datafinder.origin import from_mapping, mapping_of, stores_of
+from model.relational import Column, JoinKind, JoinOperation, JoinTreeNodeOperation, NoOperation, Table
 
 
 class Runner:
@@ -44,7 +45,8 @@ def no_session_is_left_current():
 
 
 def _processing(name, mapping="Finance Mapping", store="finance_db"):
-    return MilestonedTable(name, [], ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP")), mapping=mapping, store=store)
+    table = MilestonedTable(name, [], ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP")))
+    return from_mapping(mapping, store, table)
 
 
 def _trades(store="trading_db", mapping="Finance Mapping"):
@@ -182,7 +184,7 @@ def test_the_stores_and_mapping_of_a_table_are_those_it_was_given_or_its_schema_
 
 def _mapping_with_tables_in(*stores):
     """A stand-in for a Mapping whose tables are in these data stores."""
-    property_mappings = [types.SimpleNamespace(target=types.SimpleNamespace(table=Table(f"t{i}", [], store=store))) for i, store in enumerate(stores)]
+    property_mappings = [types.SimpleNamespace(target=types.SimpleNamespace(table=from_mapping("Finance Mapping", store, Table(f"t{i}", [])))) for i, store in enumerate(stores)]
     return types.SimpleNamespace(name="Finance Mapping", mappings=[types.SimpleNamespace(property_mappings=property_mappings)])
 
 
@@ -299,3 +301,14 @@ def test_the_backends_are_those_that_installed_packages_declare_and_the_core_nam
 def test_a_scheme_that_no_package_declares_is_refused_with_the_schemes_there_are():
     with pytest.raises(ValueError, match=r"^No backend is known for the connection 'nope://x' \(schemes: .*duckdb"):
         Session(_runtime("qa", "nope://x")).only_runner()
+
+
+def test_a_table_that_goes_is_forgotten_by_the_origins():
+    import gc
+    from datafinder import origin
+    table = _trades()
+    key = id(table)
+    assert key in origin._ORIGINS
+    del table
+    gc.collect()
+    assert key not in origin._ORIGINS

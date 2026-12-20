@@ -2199,33 +2199,6 @@ def tables_read_by(relation: 'Relation | None') -> 'list[Table]':
     return found
 
 
-def stores_of(relation: 'Relation | None') -> list[str]:
-    """The names of the data stores a relation reads, in the order they are first met: a table's own, the store of what a table alias is an alias
-    of, and the stores of the tables a query reads. A table that has no store (one made by hand, outside a mapping) names none."""
-    found: list[str] = []
-    candidates: list = []
-    if isinstance(relation, Table):
-        candidates = [relation]
-    elif isinstance(relation, TableAlias):
-        candidates = [relation.relation] if isinstance(relation.relation, Table) else tables_read_by(relation)
-    for table in candidates:
-        name = table.store or (table.schema.datastore.name if table.schema is not None and table.schema.datastore is not None else None)
-        if name is not None and name not in found:
-            found.append(name)
-    return found
-
-
-def mapping_of(relation: 'Relation | None') -> str | None:
-    """The name of the mapping a table, or the first table of a query, was generated from; none for a table made by hand."""
-    if isinstance(relation, Table):
-        return relation.mapping
-    if isinstance(relation, TableAlias):
-        if isinstance(relation.relation, Table):
-            return relation.relation.mapping
-        return next((t.mapping for t in tables_read_by(relation) if t.mapping is not None), None)
-    return None
-
-
 def schema_of(relation: 'Relation | None') -> 'Schema | None':
     """The schema of a table, and of a query the schema of the first table it reads: where its data store is."""
     if isinstance(relation, Table):
@@ -2240,15 +2213,10 @@ class Table(NamedRelation):
     foreign_keys: 'list[ForeignKey]'
 
     def __init__(self, name: str, columns: 'Sequence[Column | tuple[str, str]]' = (), schema: 'Schema | None' = None,
-                 primary_key: 'Sequence[str | Column]' = (), *, mapping: str | None = None, store: str | None = None):
+                 primary_key: 'Sequence[str | Column]' = ()):
         """A table of its columns, each a Column or a ``(name, type)``, and the columns that are its primary key, by name
         or as the Column: ``Table("accounts", [("ID", "INT"), ("NAME", "VARCHAR")], primary_key=["ID"])``. A column that
-        is not nullable is a Column, or is added with ``add_column``.
-
-        ``mapping`` and ``store`` say where the table comes from: the name of the mapping it was generated from and of the data store that holds it. A
-        generated finder gives them, so that a query is run on the connection of its store (a table in a schema has its store in ``schema.datastore``)."""
-        self.mapping = mapping
-        self.store = store
+        is not nullable is a Column, or is added with ``add_column``."""
         self._columns_by_name: dict[str, Column] = {}
         self._own_columns: list[Column] = []
         super().__init__(name, self._own_columns)  # the list is the table's own: add_column adds to it
