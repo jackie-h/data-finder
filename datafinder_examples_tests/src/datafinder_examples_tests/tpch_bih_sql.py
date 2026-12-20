@@ -34,10 +34,10 @@ _TIME = r"(?:TIMESTAMP\s+)?'[^']*'"
 _CLAUSE = (rf"FOR\s+(?:SYSTEM_TIME|BUSINESS_TIME)\s+"
            rf"(?:AS\s+OF\s+{_TIME}|FROM\s+{_TIME}\s+TO\s+{_TIME}|BETWEEN\s+{_TIME}\s+AND\s+{_TIME})")
 _ONE_CLAUSE = re.compile(
-    rf"FOR\s+(?P<dimension>SYSTEM_TIME|BUSINESS_TIME)\s+"
-    rf"(?:AS\s+OF\s+(?:TIMESTAMP\s+)?(?P<at>'[^']*')"
-    rf"|FROM\s+(?:TIMESTAMP\s+)?(?P<from>'[^']*')\s+TO\s+(?:TIMESTAMP\s+)?(?P<to>'[^']*')"
-    rf"|BETWEEN\s+(?:TIMESTAMP\s+)?(?P<low>'[^']*')\s+AND\s+(?:TIMESTAMP\s+)?(?P<high>'[^']*'))", re.I)
+    r"FOR\s+(?P<dimension>SYSTEM_TIME|BUSINESS_TIME)\s+"
+    r"(?:AS\s+OF\s+(?:TIMESTAMP\s+)?(?P<at>'[^']*')"
+    r"|FROM\s+(?:TIMESTAMP\s+)?(?P<from>'[^']*')\s+TO\s+(?:TIMESTAMP\s+)?(?P<to>'[^']*')"
+    r"|BETWEEN\s+(?:TIMESTAMP\s+)?(?P<low>'[^']*')\s+AND\s+(?:TIMESTAMP\s+)?(?P<high>'[^']*'))", re.I)
 _KEYWORDS = r"WHERE|ORDER|GROUP|FOR|LIMIT|HAVING|AND|ON|FETCH|UNION|LEFT|RIGHT|INNER|FULL|OUTER|CROSS|NATURAL|JOIN|USING"
 _TABLE_REFERENCE = re.compile(
     rf"(?P<lead>\bFROM|\bJOIN|,)\s+(?P<table>{_TABLES})\b(?P<clauses>(?:\s+{_CLAUSE})*)"
@@ -117,6 +117,6 @@ def time_travel(sql: str) -> str:
         table = reference["table"].lower()
         clauses = " FOR SYSTEM_TIME AS OF TIMESTAMP '[SYS_TIME]'"
         if table in APPLICATION_TIME:
-            clauses += f" FOR BUSINESS_TIME AS OF '[APP_TIME]'"
+            clauses += " FOR BUSINESS_TIME AS OF '[APP_TIME]'"
         return f"{reference['lead']} {reference['table']}{clauses}" if table in SYSTEM_TIME else reference[0]
     return _TIME_TRAVEL_REFERENCE.sub(add, sql)

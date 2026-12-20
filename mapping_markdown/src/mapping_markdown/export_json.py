@@ -24,7 +24,7 @@ import json
 import os
 from typing import Any
 
-from model.m3 import Association, Class, PrimitiveType, TaggedValue
+from model.m3 import Association, Class, TaggedValue
 from model.mapping import NavigationPropertyMapping, UnionMapping
 from model.relational import Column, MilestoningScheme, Table, TableAlias, query_of
 from model.relational_mapping import Join, RelationalEmbeddedSetMapping

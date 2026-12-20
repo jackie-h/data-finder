@@ -13,7 +13,7 @@ import re
 from collections.abc import Iterable
 from typing import NamedTuple, Protocol
 
-from model.relational import Column, DataStore, Database, Schema, Table
+from model.relational import DataStore, Database, Schema, Table
 
 _log = logging.getLogger(__name__)
 

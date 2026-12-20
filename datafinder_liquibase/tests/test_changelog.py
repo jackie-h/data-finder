@@ -70,7 +70,9 @@ _OPEN = "9999-12-31 23:59:59"
 
 
 def _trade_account_view():
-    milestoning = lambda: ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP"))
+    def milestoning():
+        return ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP"))
+
     trades = MilestonedTable("vt.trades", [], milestoning())
     account = MilestonedTable("vt.account", [], milestoning())
     join = JoinOperation.on_keys("Account", account, Column("account_id", "INT", _OWNER_VT_TRADES),

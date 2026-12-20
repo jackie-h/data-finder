@@ -6,7 +6,7 @@ from typing import Optional
 from markdown_it import MarkdownIt
 from markdown_it.tree import SyntaxTreeNode
 
-from model.m3 import Class, Property, PrimitiveType, Association
+from model.m3 import Class, Property, Association
 from model.mapping import Mapping
 from mapping_markdown.markdown_mapping import load_model_references, reserved_milestoning_property
 from model_markdown.markdown_model import md_table

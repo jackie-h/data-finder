@@ -10,9 +10,7 @@ from model.relational import (
     type_name,
     BooleanAggregateOperation, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, StringAggregateOperation,
     StringFunctionOperation, BooleanConstantOperation, CaseOperation, Condition, ConstantOperation, DateConstantOperation,
-    DateTimeConstantOperation, DecimalConstantOperation, ExistsOperation, DoubleConstantOperation, InOperation,
-    IntegerConstantOperation, IntervalConstantOperation, IsNotNullOperation, IsNullOperation, LogicalOperation, NotExistsOperation,
-    NotInOperation, NotOperation, RelationalOperationElement, StringConstantOperation,
+    DateTimeConstantOperation, DecimalConstantOperation, DoubleConstantOperation, IntegerConstantOperation, IntervalConstantOperation, RelationalOperationElement, StringConstantOperation,
 )
 
 

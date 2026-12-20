@@ -17,8 +17,7 @@ from datafinder.sql_generator import view_sql_to_string
 from datafinder_duckdb.duckdb_dialect import DuckDBDialect
 from datafinder.typed_attributes import StringAttribute, FloatAttribute
 from model.milestoning import MilestonedTable, ProcessingTemporalColumns
-from model.relational import Column, Table, Alias, JoinKind, JoinOperation, JoinTreeNodeOperation, NoOperation, \
-    AggregateOperation, AggregateOperator, WindowFunction, WindowFunctionOperation, WindowSpecification
+from model.relational import Column, Table, Alias, JoinKind, JoinOperation, JoinTreeNodeOperation, NoOperation
 from model.view import View
 from model.relational import Table as _OwnerTable
 _OWNER_VT_ACCOUNT = _OwnerTable('vt.account', [])

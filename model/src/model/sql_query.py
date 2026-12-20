@@ -25,8 +25,8 @@ from model.relational import (
     Column, ComparisonOperation, ComparisonOperator, ConcatOperation, ConstantOperation, CountAllOperation,
     DecimalConstantOperation, DoubleConstantOperation, InOperation, IntegerConstantOperation, IsNotNullOperation,
     IsNullOperation, JoinKind, JoinOperation, LogicalOperation, LogicalOperator, NamedRelation, NoOperation,
-    Condition, NotInOperation, NotOperation, Operation, QueryExpression, QuerySpecification, Relation, RelationalOperationElement,
-    ScalarFunction, ScalarFunctionOperation, StringConstantOperation, Table, TableAlias,
+    Condition, NotInOperation, NotOperation, QueryExpression, QuerySpecification, Relation, RelationalOperationElement,
+    ScalarFunction, ScalarFunctionOperation, StringConstantOperation, TableAlias,
     UntypedArithmeticOperation, negated,
 )
 

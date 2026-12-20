@@ -3,6 +3,7 @@ from __future__ import annotations
 import datetime
 import decimal
 import math
+from abc import ABC, abstractmethod
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Callable, Generic, Iterable, Iterator, Sequence, TypeVar, overload
 
@@ -2040,8 +2041,6 @@ class MilestoningScheme:
         raise ValueError(f"milestoning scheme '{self.name}' has no columns: it is one of processing_only, business_date, "
                          f"business_date_processing, bitemporal, business_date_range or processing_snapshot")
 
-
-from abc import ABC, abstractmethod
 
 
 class DataStore(ABC):

@@ -14,7 +14,7 @@ from model.mapping import ClassMapping, Mapping, ProcessingDateMilestonesPropert
 from mapping_markdown.join_condition import parse_condition
 from model_markdown.markdown_model import md_table, table_rows
 from model.sql_query import output_names, parse_query_reads
-from model.relational import ComparisonOperation, query_of, schema_of, tables_read_by, BinaryOperation, DataStore, Database, DataCatalog, Schema, Table, MilestoningScheme, Column, \
+from model.relational import query_of, schema_of, tables_read_by, BinaryOperation, DataStore, Database, DataCatalog, Schema, Table, MilestoningScheme, Column, \
     ForeignKey, Operation, TableAlias, UnaryOperation
 from model.mapping import NavigationPropertyMapping, UnionMapping
 from model.query_sets import union_of_sets
@@ -483,7 +483,6 @@ def _loads_from_nodes(nodes: list, packages: list, repository: DataStore) -> Map
                         assoc_name, _parse_ast_table(nodes[i], _ASSOCIATION_HEADERS, _ASSOCIATION_OPTIONAL_HEADERS),
                         cols_by_name, tables_by_name)
                     if hops and target_cls is not None:
-                        first_lhs = hops[0][0]
                         last_lhs, last_rhs = hops[-1]
                         via = hops[:-1]
                         if embedded_in is not None:

@@ -49,7 +49,7 @@ import csv
 import datetime
 import random
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 import duckdb
 

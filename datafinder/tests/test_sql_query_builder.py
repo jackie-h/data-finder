@@ -1,13 +1,12 @@
 """The query builder: the predicates it builds for milestoned tables (``sql_query_builder``), shown as the SQL they are written as."""
 import datetime
 
-import pytest
 
-from datafinder import IntegerAttribute, to_sql
+from datafinder import to_sql
 from datafinder.sql_planner import plan_condition
 from datafinder.sql_query_builder import build_milestoning_filter_operation
-from datafinder.sql_strings import needs_parentheses, to_sql_string
-from model.relational import Column, LogicalOperation, LogicalOperator, NoOperation, Table, Table as _OwnerTable
+from datafinder.sql_strings import to_sql_string
+from model.relational import Column, NoOperation, Table as _OwnerTable
 _OWNER_T = _OwnerTable('t', [])
 _OWNER_TRADES = _OwnerTable('trades', [])
 

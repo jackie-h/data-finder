@@ -7,7 +7,7 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
-from datafinder import Attribute, Operation, DataFrame, QueryRunner
+from datafinder import Attribute, DataFrame, QueryRunner
 from model.relational import Condition
 from model.graphql_mapping import (
     parse_field_path,

@@ -1,7 +1,7 @@
 """Tests of mapping.py: class mappings, their property mappings, navigations, unions and the id of a source set."""
 import pytest
 
-from model.m3 import Class, Integer, ONE_TO_ONE, PrimitiveType, Property, String, ZERO_TO_MANY
+from model.m3 import Class, Integer, ONE_TO_ONE, PrimitiveType, Property, ZERO_TO_MANY
 from model.mapping import (
     ClassMapping,
     EmbeddedSetMapping,

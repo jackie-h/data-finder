@@ -4,7 +4,7 @@ import tempfile
 
 import pytest
 
-from model.m3 import Association, Class, Double, Integer, Multiplicity, ONE_TO_ONE, Package, String, TaggedValue, ZERO_TO_MANY, ZERO_TO_ONE
+from model.m3 import Association, Class, Integer, ONE_TO_ONE, String, TaggedValue, ZERO_TO_MANY
 from model_markdown.markdown_model import load, loads, save, to_markdown
 
 

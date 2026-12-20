@@ -1,6 +1,6 @@
 from typing import Any, Callable
 
-from model.relational import Aliasable, Column, Condition, Relation, Operation, RelationalOperationElement, \
+from model.relational import Aliasable, Column, Condition, Relation, RelationalOperationElement, \
     ColumnWithJoin, _nulls_first, ScalarFunction, ScalarFunctionOperation, UntypedFunctionOperation, SortOperation, SortDirection, IntegerAggregateOperation, AggregateOperator, IsNullOperation, IsNotNullOperation, \
     WindowFunction, WindowFunctionOperation, WindowSpecification
 
