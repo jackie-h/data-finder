@@ -4,11 +4,11 @@ import re
 
 from pyspark.sql.functions import col, from_json
 
-from datafinder import QueryRunnerBase
+from datafinder import MappingRuntime, Session
 from datafinder_examples import example_path
-from datafinder_examples_tests.finders import generated_finders
+from datafinder_examples_tests.finders import generated_finders, mapping_name
 from datafinder_examples_tests import engine_ddl, suite_data
-from datafinder_spark.spark_engine import SparkConnect
+from datafinder_spark.spark_engine import SparkEngine
 
 
 _VECTOR = re.compile(r"\b(\w+)\s+VECTOR\(\d+\)", re.IGNORECASE)
@@ -35,9 +35,7 @@ def load_tables(spark, suite: str) -> None:
 @contextlib.contextmanager
 def finders_of(spark, mapping_file: str, suite: str, class_names: list[str]):
     """The finders ``class_names`` that the mapping generates, by name, over Spark with the tables of the suite loaded."""
-    SparkConnect.configure(spark)
-    QueryRunnerBase.clear()
-    QueryRunnerBase.register(SparkConnect)
     with generated_finders(mapping_file, class_names) as found:
         load_tables(spark, suite)
-        yield found
+        with Session(MappingRuntime("spark", mapping_name(mapping_file), SparkEngine(spark))):
+            yield found

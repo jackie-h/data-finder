@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
-from datafinder import Attribute, QueryRunnerBase, StringAttribute
+from datafinder import Attribute, MappingRuntime, Session, StringAttribute
 from datafinder.runner import FinderResult
 from datafinder.typed_attributes import DoubleAttribute, StringAttribute
 from datafinder_graphql.generator import generate as graphql_generate
@@ -28,7 +28,7 @@ from datafinder_graphql.graphql_engine import (
     _project_columns,
     _sort_expanded,
     _sort_frame,
-    GraphQLConnect,
+    GraphQLEngine,
     GraphQLPushdownError,
     GraphQLUnsupportedError,
 )
@@ -78,11 +78,10 @@ def graphql_server():
 
 
 @pytest.fixture(autouse=True)
-def register_runner():
-    QueryRunnerBase.clear()
-    QueryRunnerBase.register(GraphQLConnect)
-    yield
-    QueryRunnerBase.clear()
+def graphql_session():
+    """The queries run on the GraphQL engine, which each table's endpoint tells where to connect."""
+    with Session(MappingRuntime("graphql", "GraphQL", GraphQLEngine())):
+        yield
 
 
 def _endpoint(server) -> GraphQLEndpoint:

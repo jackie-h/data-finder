@@ -2,20 +2,12 @@
 do: ``pytest -m oracle``."""
 import pytest
 
-from datafinder_examples_tests import engine_ddl
-from datafinder_examples_tests.catalog_runner import register
-from datafinder_oracle.oracle_reader import OracleCatalogReader
+from datafinder_examples_tests.catalog_runner import reader_of, register
+from datafinder_oracle.oracle_engine import OracleEngine
 
 
 def _load(oracle, suite):
-    connection = oracle()
-    try:
-        cursor = connection.cursor()
-        for statement in engine_ddl.read("oracle", suite):
-            cursor.execute(statement)
-    finally:
-        connection.close()
-    return OracleCatalogReader(oracle)
+    return reader_of(OracleEngine(oracle), "oracle", suite)
 
 
 register(globals(), "oracle", _load, fixture="oracle", marks=(pytest.mark.oracle,))

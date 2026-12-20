@@ -2,7 +2,8 @@ import datetime
 import decimal
 from typing import Any, Callable, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect, column_types
+from datafinder.pool import ConnectionPool
 from model.relational import Condition
 from datafinder.view_ddl import ViewDdl
 from model.view import View
@@ -248,75 +249,13 @@ def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ())
     return pa.table({name: column(i) for i, name in enumerate(names)})
 
 
-_CONNECT: Callable[[], Any] | None = None
-
-
-class OracleConnect(QueryRunnerBase):
-    """Runs the queries on Oracle, through a connection that ``configure`` is given a function for (``oracledb.connect(...)``). Like the other
-    QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(OracleConnect)``)."""
-
-    dialect = OracleDialect
-
-    @staticmethod
-    def configure(connect: Callable[[], Any]) -> None:
-        """Set the function that gives the connection select() runs its queries on."""
-        global _CONNECT
-        _CONNECT = connect
-
-    @staticmethod
-    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-            columns: Sequence[Attribute], table: Relation, op: Condition,
-            order_by: list | None = None, group_by: list | None = None,
-            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
-            offset: int | None = None, having=None,
-            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-        return _to_oracle_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                      distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Condition,
-               order_by: list | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = 60_000,
-               business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        connect = _CONNECT
-        if connect is None:
-            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        query = _to_oracle_sql(business_date, processing_datetime, columns, table, op,
-                               order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                               processing_datetime_to=processing_datetime_to)
-        types = column_types(columns)
-        return _run(connect, query, timeout_ms, types)
-
-    @staticmethod
-    def execute_ddl(statements: list[str]) -> None:
-        connect = _CONNECT
-        if connect is None:
-            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        connection = connect()
-        with connection.cursor() as cursor:
-            for statement in statements:
-                cursor.execute(statement)
-
-    @staticmethod
-    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
-        connect = _CONNECT
-        if connect is None:
-            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
-        if order_by:
-            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
-        return _run(connect, query, timeout_ms)
-
 
 def _quoted(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
 
 
-def _run(connect: Callable[[], Any], query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
-    connection = connect()
+def _run_on(connection: Any, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
+    """The rows of ``query`` on this connection, which is left open."""
     connection.call_timeout = timeout_ms
     try:
         with connection.cursor() as cursor:
@@ -331,6 +270,70 @@ def _run(connect: Callable[[], Any], query: str, timeout_ms: int, types: Sequenc
         error.add_note(f"SQL: {query}")
         raise
     return OracleOutput(_arrow_table(names, rows, types if len(types) == len(names) else ()))
+
+
+def connect_for(url: str) -> Callable[[], Any]:
+    """The function that connects to ``oracle://user:password@host:port/service`` (the port is 1521 when there is none; the user and password are
+    percent-decoded). Both the engine and the catalog reader are made from a URL by this."""
+    from urllib.parse import unquote, urlparse
+    parts = urlparse(url)
+    user, password = unquote(parts.username or ""), unquote(parts.password or "")
+    dsn = f"{parts.hostname}:{parts.port or 1521}{parts.path}"
+
+    def connect() -> Any:
+        import oracledb
+        return oracledb.connect(user=user, password=password, dsn=dsn)
+    return connect
+
+
+class OracleEngine(QueryRunner):
+    """Runs the queries on one Oracle database, through a pool of connections that opens none until a query runs and closes those nobody has used for
+    ``idle_timeout`` seconds. ``connection`` is a URL (``oracle://user:password@host:port/service``) or a function that gives a connection
+    (``lambda: oracledb.connect(...)``). A ``MappingRuntime`` holds one for each data store it has a connection for."""
+
+    dialect = OracleDialect
+
+    def __init__(self, connection: Callable[[], Any] | str, max_size: int = 4, idle_timeout: float = 60.0):
+        self._url = connection if isinstance(connection, str) else None
+        self._connect = connect_for(connection) if isinstance(connection, str) else connection
+        self.pool = ConnectionPool(self._connect, max_size, idle_timeout)
+
+    @classmethod
+    def from_url(cls, url: str) -> 'OracleEngine':
+        return cls(url)
+
+    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
+            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
+        return _to_oracle_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                              distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+
+    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
+               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
+        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+        with self.pool.connection() as connection:
+            return _run_on(connection, query, timeout_ms, column_types(columns))
+
+    def execute_ddl(self, statements: list[str]) -> None:
+        with self.pool.connection() as connection:
+            with connection.cursor() as cursor:
+                for statement in statements:
+                    cursor.execute(statement)
+
+    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+        query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
+        if order_by:
+            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
+        with self.pool.connection() as connection:
+            return _run_on(connection, query, timeout_ms)
+
+    def catalog_reader(self):
+        """A catalog reader of this database, which makes its own connection for each read, as this engine's pool does."""
+        from datafinder_oracle.oracle_reader import OracleCatalogReader
+        return OracleCatalogReader(self._connect)
+
+    def close(self) -> None:
+        self.pool.close()
 
 
 class OracleOutput(DataFrame):

@@ -4,10 +4,12 @@ from sqlglot.dialects.dialect import Dialect
 
 from datafinder import Attribute, DataFrame
 from datafinder.sql_generator import query_sql_to_string, view_sql_to_string, view_statements
+from datafinder.session import NO_SESSION, NoRuntimeError, current_session
 from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
-    made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses)
+    made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses, stores_read)
 from datafinder.typed_attributes import as_condition, typed_attribute
+from model.mapping import Mapping as DataMapping
 from model.iso_dates import parse_date, parse_datetime
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
@@ -19,29 +21,6 @@ from model.relational import (
     AggregateOperation, CountAllOperation)
 from model.view import MaterializedView, Refresh, View, ViewDefinitionError, contains_aggregate, contains_aggregate_or_window
 
-
-#TODO revisit this, don't want this to be static per class as need to be able to switch them
-class RegistryBase(type):
-    REGISTRY = {}
-
-    def __new__(cls, name, bases, attrs):
-        # instantiate a new type corresponding to the type of class being defined
-        # this is currently RegisterBase but in child classes will be the child class
-        new_cls = type.__new__(cls, name, bases, attrs)
-        cls.REGISTRY[new_cls.__name__] = new_cls
-        return new_cls
-
-    @classmethod
-    def get_registry(cls):
-        return dict(cls.REGISTRY)
-
-    @classmethod
-    def register(cls, clazz):
-        cls.REGISTRY[clazz.__name__] = clazz
-
-    @classmethod
-    def clear(cls):
-        RegistryBase.REGISTRY = {}
 
 def convert_date_time(maybe_datetime) -> datetime.datetime | datetime.date:
     """Convert a processing date input. A date (or "YYYY-MM-DD" string) stays a date, so it is rendered as a date
@@ -204,7 +183,8 @@ class FinderResult(DataFrame):
                  columns: Sequence, table: Relation, op: Condition,
                  business_date_to: datetime.date | None = None,
                  processing_datetime_to: datetime.datetime | datetime.date | None = None,
-                 *, query: OrderedQuerySpecification | None = None):
+                 *, query: OrderedQuerySpecification | None = None, mapping: DataMapping | None = None):
+        self._mapping = mapping
         self._start(query if query is not None else build_query_specification(
             business_date, processing_datetime, columns, table, as_condition(op), business_date_to=business_date_to,
             processing_datetime_to=processing_datetime_to))
@@ -232,6 +212,7 @@ class FinderResult(DataFrame):
     def _then(self, query: OrderedQuerySpecification) -> 'FinderResult':
         """A result of a step written after this one."""
         result = FinderResult.__new__(FinderResult)
+        result._mapping = self._mapping
         # a change to the same select shows the columns of this result, so it is the same relation
         result._start(query, self._timeout_ms, self._alias.name if query.table is self._query.table else None)
         return result
@@ -551,9 +532,20 @@ class FinderResult(DataFrame):
         self._timeout_ms = milliseconds
         return self
 
+    def _runner(self):
+        """What runs this query: with a session, the connection of the data store its tables are in, on the runtime of its mapping; a query that reads
+        tables of more than one data store is refused, whatever runs it. With no session there is nothing to run it on."""
+        stores = stores_read(self._query)
+        if len(stores) > 1:
+            raise NotImplementedError(f"A query that reads tables of more than one data store ({', '.join(stores)}) is not supported yet")
+        session = current_session()
+        if session is None:
+            raise NoRuntimeError(NO_SESSION)
+        return session.runner_for(self._mapping.name if self._mapping is not None else None, stores)
+
     def _execute(self) -> DataFrame:
         q, a = self._query, self._as_of
-        return QueryRunnerBase.get_runner().select(
+        return self._runner().select(
             a.business_date, a.processing_datetime, q.columns, q.table, q.filter, list(q.order_by), list(q.group_by), q.limit,
             self._timeout_ms, business_date_to=a.business_date_to, distinct=q.distinct, offset=q.offset,
             having=q.having, processing_datetime_to=a.processing_datetime_to,
@@ -598,7 +590,7 @@ class FinderResult(DataFrame):
     def runner_sql(self) -> str:
         """The SQL that the registered runner sends to its database for this query: ``to_sql()`` as that backend spells it."""
         q, a = self._query, self._as_of
-        return QueryRunnerBase.get_runner().sql(
+        return self._runner().sql(
             a.business_date, a.processing_datetime, q.columns, q.table, q.filter, list(q.order_by), list(q.group_by), q.limit,
             business_date_to=a.business_date_to, distinct=q.distinct, offset=q.offset, having=q.having,
             processing_datetime_to=a.processing_datetime_to,
@@ -641,18 +633,18 @@ def _check_columns(columns: Sequence[Attribute]) -> None:
 
 def convert_inputs_and_select(business_date: Union[datetime.date, str] | None,
                               processing_datetime: Union[datetime.datetime, datetime.date, str] | None,
-                              columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
+                              columns: Sequence[Attribute], table: Table, op: Condition, *, mapping: DataMapping | None = None) -> FinderResult:
     _check_columns(columns)
     bd = None if business_date is None else convert_date(business_date)
     pdt = None if processing_datetime is None else convert_date_time(processing_datetime)
-    return FinderResult(bd, pdt, columns, table, op)
+    return FinderResult(bd, pdt, columns, table, op, mapping=mapping)
 
 
 def convert_inputs_and_select_for_date_range(
         business_date_from: Union[datetime.date, str],
         business_date_to: Union[datetime.date, str],
         processing_datetime: Union[datetime.datetime, datetime.date, str],
-        columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
+        columns: Sequence[Attribute], table: Table, op: Condition, *, mapping: DataMapping | None = None) -> FinderResult:
     if business_date_from is None:
         raise ValueError("A date range needs the business date it starts at")
     if business_date_to is None:
@@ -664,14 +656,14 @@ def convert_inputs_and_select_for_date_range(
     bd_from = convert_date(business_date_from)
     bd_to = convert_date(business_date_to)
     pdt = None if processing_datetime is None else convert_date_time(processing_datetime)
-    return FinderResult(bd_from, pdt, columns, table, op, business_date_to=bd_to)
+    return FinderResult(bd_from, pdt, columns, table, op, business_date_to=bd_to, mapping=mapping)
 
 
 def convert_inputs_and_select_for_processing_range(
         business_date: Union[datetime.date, str] | None,
         processing_from: Union[datetime.datetime, datetime.date, str],
         processing_to: Union[datetime.datetime, datetime.date, str],
-        columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
+        columns: Sequence[Attribute], table: Table, op: Condition, *, mapping: DataMapping | None = None) -> FinderResult:
     if processing_from is None:
         raise ValueError("processing_from is required for find_for_processing_range")
     if processing_to is None:
@@ -679,13 +671,22 @@ def convert_inputs_and_select_for_processing_range(
     _check_columns(columns)
     bd = None if business_date is None else convert_date(business_date)
     return FinderResult(bd, convert_date_time(processing_from), columns, table, op,
-                        processing_datetime_to=convert_date_time(processing_to))
+                        processing_datetime_to=convert_date_time(processing_to), mapping=mapping)
 
 
-class QueryRunnerBase(metaclass=RegistryBase):
+def _check_view_columns(view: View, order_by: list[str] | None) -> None:
+    unknown = [column for column in order_by or [] if column not in view.column_names()]
+    if unknown:
+        raise ValueError(f"Unknown view columns {unknown} — valid columns are: {view.column_names()}")
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
+
+class QueryRunner:
+    """What runs the queries of one connection to a data store: a ``MappingRuntime`` holds one for each store it has a connection for (``datafinder.session``).
+
+    A subclass gives ``dialect`` and ``select``, ``sql``, ``execute_ddl`` and ``read_view``, and ``close`` if it holds something that must be closed."""
+    dialect: 'str | type[Dialect] | None' = None
+
+    def select(self, business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
                columns: Sequence[Attribute], table: Relation, op: Condition,
                order_by: list[SortOperation] | None = None, group_by: list | None = None,
                limit: int | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS,
@@ -694,8 +695,7 @@ class QueryRunnerBase(metaclass=RegistryBase):
                processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
         raise NotImplementedError()
 
-    @staticmethod
-    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
+    def sql(self, business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
             columns: Sequence[Attribute], table: Relation, op: Condition,
             order_by: list[SortOperation] | None = None, group_by: list | None = None,
             limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
@@ -704,45 +704,26 @@ class QueryRunnerBase(metaclass=RegistryBase):
         """The SQL that ``select`` sends to the backend, which is its own spelling of the query's SQL."""
         raise NotImplementedError()
 
-    # The dialect the backend's SQL is written in (a sqlglot dialect class, which also holds how it writes the DDL of a view), and the one thing a backend does to
-    # make what is written: run a list of statements.
-    dialect: 'str | type[Dialect] | None' = None
-
-    @staticmethod
-    def execute_ddl(statements: list[str]) -> None:
+    def execute_ddl(self, statements: list[str]) -> None:
         """Run the statements, in order, on the backend."""
         raise NotImplementedError()
 
-    @classmethod
-    def ddl(cls, view: View, comments: bool = False) -> list[str]:
-        """The statements, in order and in the backend's spelling, that create the view: what makes its schema, and the view's own CREATE, and with
-        ``comments`` the comment of each column that has a description. ``create_or_replace`` runs these, so what is recorded is what is run."""
-        return view_statements(view, cls.dialect, comments)
-
-    @classmethod
-    def create_or_replace(cls, view: View, comments: bool = False) -> None:
-        """Create the view on the backend, or replace the view of that name (what the old one held is dropped, and it is not altered), with the comments
-        of its columns when ``comments`` is set."""
-        cls.execute_ddl(cls.ddl(view, comments))
-
-    @classmethod
-    def select_view(cls, view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
-        """Return all rows of a view that already exists, ordered by the named view columns. A view has no ORDER BY, so its rows come back in no
-        particular order unless it is asked for here. Nothing is created: the view must be there (``create_or_replace``)."""
-        unknown = [column for column in order_by or [] if column not in view.column_names()]
-        if unknown:
-            raise ValueError(f"Unknown view columns {unknown} — valid columns are: {view.column_names()}")
-        return cls.read_view(view, order_by, timeout_ms)
-
-    @staticmethod
-    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
+    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
         """What a backend does to read the rows of a view (``select_view`` has checked the columns)."""
         raise NotImplementedError()
 
-    @staticmethod
-    def get_runner():
-        for k in RegistryBase.REGISTRY.keys():
-            if k != 'QueryRunnerBase':
-                return RegistryBase.REGISTRY[k]
-        raise Exception("No query runner registered")
+    def close(self) -> None:
+        """Release what the connection holds. The default holds nothing."""
 
+    def ddl(self, view: View, comments: bool = False) -> list[str]:
+        """The statements, in order and in the backend's spelling, that create the view (``view_statements`` in the dialect)."""
+        return view_statements(view, self.dialect, comments)
+
+    def create_or_replace(self, view: View, comments: bool = False) -> None:
+        """Create the view on the backend, or replace the view of that name, with the comments of its columns when ``comments`` is set."""
+        self.execute_ddl(self.ddl(view, comments))
+
+    def select_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
+        """Return all rows of a view that already exists, ordered by the named view columns."""
+        _check_view_columns(view, order_by)
+        return self.read_view(view, order_by, timeout_ms)

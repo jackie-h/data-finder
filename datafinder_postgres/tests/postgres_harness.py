@@ -1,12 +1,12 @@
 """Loads the example data into PostgreSQL and gives the finders of a mapping that reads it, so that the shared specs run against PostgreSQL as they run against DuckDB."""
 import contextlib
 
-from datafinder import QueryRunnerBase
+from datafinder import MappingRuntime, Session
 from datafinder_examples import example_path
 from datafinder_examples_tests import engine_ddl
-from datafinder_examples_tests.finders import generated_finders
+from datafinder_examples_tests.finders import generated_finders, mapping_name
 from datafinder_examples_tests.suite_data import tables
-from datafinder_postgres.postgres_engine import PostgresConnect
+from datafinder_postgres.postgres_engine import PostgresEngine
 
 
 def load_suite(connection, suite: str) -> None:
@@ -27,11 +27,9 @@ def load_suite(connection, suite: str) -> None:
 @contextlib.contextmanager
 def finders_of(connect, mapping_file: str, suite: str, class_names: list[str]):
     """The finders ``class_names`` that the mapping generates, by name, over PostgreSQL with the tables of the suite loaded."""
-    PostgresConnect.configure(connect)
-    QueryRunnerBase.clear()
-    QueryRunnerBase.register(PostgresConnect)
     with generated_finders(mapping_file, class_names) as found:
         connection = connect()
         load_suite(connection, suite)
         connection.close()
-        yield found
+        with Session(MappingRuntime("postgres", mapping_name(mapping_file), PostgresEngine(connect))):
+            yield found

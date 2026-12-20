@@ -18,11 +18,9 @@ class OracleCatalogReader(SqlCatalogReader):
     @classmethod
     def from_url(cls, url: str, name: str | None = None, credentials: dict | None = None) -> 'OracleCatalogReader':
         """``oracle://user:password@host:port/service``."""
-        import oracledb
-        from urllib.parse import unquote, urlparse
-        parts = urlparse(url)
-        return cls(lambda: oracledb.connect(user=unquote(parts.username or ""), password=unquote(parts.password or ""),
-                                            dsn=f"{parts.hostname}:{parts.port or 1521}{parts.path}"), name or parts.path.lstrip("/"))
+        from urllib.parse import urlparse
+        from datafinder_oracle.oracle_engine import connect_for
+        return cls(connect_for(url), name or urlparse(url).path.lstrip("/"))
 
     def _query(self, sql: str) -> list[tuple]:
         connection = self._connect()

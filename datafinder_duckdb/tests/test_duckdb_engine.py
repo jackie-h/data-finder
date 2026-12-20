@@ -7,9 +7,9 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
-from datafinder import BooleanAttribute, DoubleAttribute, IntegerAttribute, QueryRunnerBase, StringAttribute
+from datafinder import BooleanAttribute, DoubleAttribute, IntegerAttribute, MappingRuntime, Session, StringAttribute, only_runner
 from datafinder.typed_attributes import BooleanAttribute, DoubleAttribute, IntegerAttribute, StringAttribute
-from datafinder_duckdb.duckdb_engine import DuckDbConnect
+from datafinder_duckdb.duckdb_engine import DuckDbEngine
 from datafinder_examples_tests.spec import TestExpectation
 from example import queries
 from mappings import generate_mappings
@@ -36,27 +36,16 @@ _BUSINESS_DATE = datetime.date(2024, 1, 1)
 _PROCESSING_DATETIME = datetime.datetime(2024, 1, 1, 0, 0, 0)
 
 
-class TestDuckDbEngine:
-
-    def test_initialization(self):
-        QueryRunnerBase.clear()
-        QueryRunnerBase.register(DuckDbConnect)
-        out = QueryRunnerBase.get_runner()
-        assert out == DuckDbConnect
-
-
 class TestDuckDbTimeout:
-    """DuckDbConnect.select() only builds the (unexecuted) DuckDB relation — the timeout can
+    """DuckDbEngine.select() only builds the (unexecuted) DuckDB relation — the timeout can
     only fire once something actually materializes it, via to_pandas() or to_numpy()."""
 
     def _output(self, monkeypatch):
         import datafinder_duckdb.duckdb_engine as engine_module
 
-        conn = duckdb.connect(':memory:')
-        monkeypatch.setattr(engine_module, '_connect', lambda: conn)
         monkeypatch.setattr(engine_module, 'to_sql',
                             lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
-        return DuckDbConnect.select(
+        return DuckDbEngine(duckdb.connect(':memory:')).select(
             _BUSINESS_DATE, _PROCESSING_DATETIME, [], Table("t", []), NoOperation(), timeout_ms=1)
 
     def test_select_itself_does_not_execute_or_raise(self, monkeypatch):
@@ -76,15 +65,13 @@ class TestDuckDbOutputTypes:
     to_numpy() alone never builds a pandas DataFrame."""
 
     @pytest.fixture
-    def con(self, monkeypatch) -> duckdb.DuckDBPyConnection:
-        import datafinder_duckdb.duckdb_engine as engine_module
+    def con(self) -> DuckDbEngine:
         conn = duckdb.connect(':memory:')
         conn.execute(
             "CREATE TABLE widgets (name VARCHAR, quantity INTEGER, price DOUBLE, active BOOLEAN)"
         )
         conn.execute("INSERT INTO widgets VALUES ('Widget', 10, 4.5, true)")
-        monkeypatch.setattr(engine_module, '_connect', lambda: conn)
-        return conn
+        return DuckDbEngine(conn)
 
     def _columns(self):
         table = Table("widgets", [])
@@ -98,7 +85,7 @@ class TestDuckDbOutputTypes:
 
     def test_pandas_dtypes_are_nullable_and_correct(self, con):
         table, columns = self._columns()
-        df = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
+        df = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
         assert list(df.columns) == ["Name", "Quantity", "Price", "Active"]
         assert str(df["Name"].dtype) == "string[pyarrow]"
         assert str(df["Quantity"].dtype) == "int32[pyarrow]"
@@ -107,7 +94,7 @@ class TestDuckDbOutputTypes:
 
     def test_numpy_cell_types_match_model_types(self, con):
         table, columns = self._columns()
-        row = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_numpy()[0]
+        row = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_numpy()[0]
         name, quantity, price, active = row
         assert isinstance(name, str) and name == "Widget"
         assert isinstance(quantity, (int, np.integer)) and quantity == 10
@@ -116,15 +103,15 @@ class TestDuckDbOutputTypes:
 
     def test_to_numpy_alone_never_builds_a_pandas_dataframe(self, con):
         table, columns = self._columns()
-        output = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
+        output = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
         output.to_numpy()
-        assert output._DuckDbOutput__arrow is not None  # pyright: ignore[reportAttributeAccessIssue]
+        assert output._DuckDbOutput__arrow is not None
 
     def test_null_value_is_pd_na_in_both_pandas_and_numpy(self, con):
         import pandas as pd
-        con.execute("INSERT INTO widgets VALUES (NULL, NULL, NULL, NULL)")
+        con.connection.execute("INSERT INTO widgets VALUES (NULL, NULL, NULL, NULL)")
         table, columns = self._columns()
-        output = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
+        output = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
         df = output.to_pandas()
         assert df["Quantity"].iloc[1] is pd.NA
         arr = output.to_numpy()
@@ -135,10 +122,12 @@ class TestDuckDbSelectView:
     """A view is created on the backend and its rows read back, through the same expectation type as any query."""
 
     @pytest.fixture
-    def view(self, monkeypatch) -> View:
-        import datafinder_duckdb.duckdb_engine as engine_module
-        conn = duckdb.connect(':memory:')
-        monkeypatch.setattr(engine_module, '_connect', lambda: conn)
+    def engine(self) -> DuckDbEngine:
+        return DuckDbEngine(duckdb.connect(':memory:'))
+
+    @pytest.fixture
+    def view(self, engine) -> View:
+        conn = engine.connection
         for statement in [
             "CREATE SCHEMA vt",
             "CREATE TABLE vt.trades (sym VARCHAR, account_id INT, in_z TIMESTAMP, out_z TIMESTAMP)",
@@ -160,40 +149,39 @@ class TestDuckDbSelectView:
                     [Alias(StringAttribute("Symbol", "sym", "VARCHAR", _OWNER_VT_TRADES), "symbol"),
                      Alias(StringAttribute("Account Name", "name", "VARCHAR", _OWNER_VT_ACCOUNT, node), "account_name")])
 
-    def test_select_view_reads_the_rows_of_a_view_that_was_created(self, view):
-        DuckDbConnect.create_or_replace(view)
-        df = DuckDbConnect.select_view(view).to_pandas()
+    def test_select_view_reads_the_rows_of_a_view_that_was_created(self, engine, view):
+        engine.create_or_replace(view)
+        df = engine.select_view(view).to_pandas()
         assert list(df.columns) == ["symbol", "account_name", "in_z", "out_z"]
         assert df[["symbol", "account_name"]].values.tolist() == [["AAPL", "Acme Old"], ["IBM", "Acme New"]]
 
-    def test_select_view_does_not_create_the_view(self, view):
+    def test_select_view_does_not_create_the_view(self, engine, view):
         with pytest.raises(duckdb.CatalogException):
-            DuckDbConnect.select_view(view).to_pandas()
+            engine.select_view(view).to_pandas()
 
-    def test_rows_can_be_ordered_by_view_columns(self, view):
-        DuckDbConnect.create_or_replace(view)
-        df = DuckDbConnect.select_view(view, order_by=["account_name", "symbol"]).to_pandas()
+    def test_rows_can_be_ordered_by_view_columns(self, engine, view):
+        engine.create_or_replace(view)
+        df = engine.select_view(view, order_by=["account_name", "symbol"]).to_pandas()
         assert df["symbol"].tolist() == ["IBM", "AAPL"] and df["account_name"].tolist() == ["Acme New", "Acme Old"]
 
-    def test_creating_the_same_view_twice_replaces_it(self, view):
-        DuckDbConnect.create_or_replace(view)
-        DuckDbConnect.create_or_replace(view)
-        assert len(DuckDbConnect.select_view(view).to_pandas()) == 2
+    def test_creating_the_same_view_twice_replaces_it(self, engine, view):
+        engine.create_or_replace(view)
+        engine.create_or_replace(view)
+        assert len(engine.select_view(view).to_pandas()) == 2
 
-    def test_a_view_works_in_the_existing_test_expectation(self, view):
-        QueryRunnerBase.clear()
-        QueryRunnerBase.register(DuckDbConnect)
-        TestExpectation(
-            name="each_trade_sees_the_account_applicable_at_its_time",
-            query=lambda _: view,
-            expected_columns=["symbol", "account_name", "in_z", "out_z"],
-            expected_result=np.array([
-                ["AAPL", "Acme Old", datetime.datetime(2020, 6, 1), datetime.datetime(9999, 12, 31)],
-                ["IBM", "Acme New", datetime.datetime(2023, 1, 1), datetime.datetime(9999, 12, 31)],
-            ], dtype=object),
-            expected_sql={"duckdb": "t1.in_z <= t0.in_z"},
-            unexpected_sql={"duckdb": "GREATEST"},
-        ).run(None, backend="duckdb")
+    def test_a_view_works_in_the_existing_test_expectation(self, engine, view):
+        with Session(MappingRuntime("local", "Finance Mapping", engine)):
+            TestExpectation(
+                name="each_trade_sees_the_account_applicable_at_its_time",
+                query=lambda _: view,
+                expected_columns=["symbol", "account_name", "in_z", "out_z"],
+                expected_result=np.array([
+                    ["AAPL", "Acme Old", datetime.datetime(2020, 6, 1), datetime.datetime(9999, 12, 31)],
+                    ["IBM", "Acme New", datetime.datetime(2023, 1, 1), datetime.datetime(9999, 12, 31)],
+                ], dtype=object),
+                expected_sql={"duckdb": "t1.in_z <= t0.in_z"},
+                unexpected_sql={"duckdb": "GREATEST"},
+            ).run(None, backend="duckdb")
 
 
 # --- from test_datafinder_duckdb.py
@@ -201,12 +189,13 @@ class TestDuckDbSelectView:
 class TestDataFinderDuckDb:
 
     def setup(self):
-        #Register the duckdb engine
-        QueryRunnerBase.clear()
-        QueryRunnerBase.register(DuckDbConnect)
-        assert QueryRunnerBase.get_runner() == DuckDbConnect
+        # Run the queries on DuckDB, in the file the test data is made in
+        self.session = Session(MappingRuntime("duckdb", "Test Mapping 1", DuckDbEngine("test.db")))
         generate_mappings()
         setup_duckdb()
+
+    def teardown_method(self):
+        self.session.close()
 
     def test_queries(self):
         self.setup()
@@ -250,9 +239,9 @@ def con():
     )
     conn.execute("INSERT INTO type_check.widgets VALUES ('Widget', 10, 4.5, true)")
     conn.close()
-    QueryRunnerBase.clear()
-    QueryRunnerBase.register(DuckDbConnect)
-    yield
+    engine = DuckDbEngine("test.db")
+    yield engine
+    engine.close()
     conn2 = duckdb.connect("test.db")
     conn2.execute("DROP SCHEMA IF EXISTS type_check CASCADE")
     conn2.close()
@@ -271,12 +260,12 @@ class TestDuckDbOutputTypes_duckdb_output_types:
 
     def test_pandas_column_names_match_display_names(self, con):
         table, columns = _columns()
-        df = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
+        df = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
         assert list(df.columns) == ["Name", "Quantity", "Price", "Active"]
 
     def test_pandas_dtypes_are_nullable_and_correct(self, con):
         table, columns = _columns()
-        df = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
+        df = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
         assert str(df["Name"].dtype) == "string[pyarrow]"
         assert str(df["Quantity"].dtype) == "int32[pyarrow]"
         assert str(df["Price"].dtype) == "double[pyarrow]"
@@ -284,7 +273,7 @@ class TestDuckDbOutputTypes_duckdb_output_types:
 
     def test_numpy_cell_types_match_model_types(self, con):
         table, columns = _columns()
-        row = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_numpy()[0]
+        row = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_numpy()[0]
         name, quantity, price, active = row
         assert isinstance(name, str) and name == "Widget"
         assert isinstance(quantity, (int, np.integer)) and quantity == 10
@@ -296,7 +285,7 @@ class TestDuckDbOutputTypes_duckdb_output_types:
         conn.execute("INSERT INTO type_check.widgets VALUES (NULL, NULL, NULL, NULL)")
         conn.close()
         table, columns = _columns()
-        output = DuckDbConnect.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
+        output = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
         df = output.to_pandas()
         assert df["Quantity"].iloc[1] is pd.NA
         arr = output.to_numpy()
@@ -315,7 +304,7 @@ def trade_finder():
 def test_trade_view_is_created_in_the_database(trade_finder):
     """The view outlives the call that created it, which is what deploying it relies on."""
     tf = trade_finder
-    QueryRunnerBase.get_runner().create_or_replace(tf.find_all(None, None, [tf.symbol()]).to_view("trade_symbols", "reporting"))
+    only_runner().create_or_replace(tf.find_all(None, None, [tf.symbol()]).to_view("trade_symbols", "reporting"))
     conn = duckdb.connect("test.db")
     try:
         assert conn.execute("SELECT symbol FROM reporting.trade_symbols ORDER BY symbol").fetchall() == \
@@ -332,7 +321,7 @@ def test_trade_view_rows_do_not_change_when_reference_data_changes(trade_finder)
 
     def rows():
         view = tf.find_all(None, None, [tf.symbol(), tf.account().name()]).to_view("trade_account", "reporting")
-        runner = QueryRunnerBase.get_runner()
+        runner = only_runner()
         runner.create_or_replace(view)
         df = runner.select_view(view, ["symbol", "in_z"]).to_pandas()
         return [(r.symbol, None if pd.isna(r.account_name) else r.account_name, r.in_z) for r in df.itertuples()]
@@ -351,3 +340,28 @@ def test_trade_view_rows_do_not_change_when_reference_data_changes(trade_finder)
 
     assert before == [row for row in after if row[2] < datetime.datetime(2024, 7, 1)]
     assert after[-1][:2] == ("MSFT", "Beta Inc")
+
+
+class TestDuckDbEngineFromUrl:
+    """The engine of a ``duckdb://`` URL, which a ``MappingRuntime`` makes: it opens its database when a query first runs and closes it with the runtime."""
+
+    def test_a_file_url_opens_the_file_when_a_query_first_runs_and_the_tables_stay_in_it(self, tmp_path):
+        from datafinder import MappingRuntime
+        from datafinder_duckdb.duckdb_engine import DuckDbEngine
+        path = tmp_path / "engine.db"
+        runtime = MappingRuntime("local", "Finance Mapping", f"duckdb://{path}")
+        engine = runtime.only_runner()
+        assert isinstance(engine, DuckDbEngine) and not path.exists()
+        engine.execute_ddl(["CREATE SCHEMA s", "CREATE TABLE s.t AS SELECT 7 AS x"])
+        assert path.exists()
+        runtime.close()
+        assert MappingRuntime("again", "Finance Mapping", f"duckdb://{path}").only_runner().connection.execute("SELECT x FROM s.t").fetchall() == [(7,)]
+
+    def test_a_connection_that_was_given_is_not_closed_with_the_engine(self):
+        from datafinder_duckdb.duckdb_engine import DuckDbEngine
+        given = duckdb.connect(":memory:")
+        engine = DuckDbEngine(given)
+        engine.execute_ddl(["CREATE TABLE t AS SELECT 1 AS x"])
+        engine.close()
+        assert given.execute("SELECT x FROM t").fetchall() == [(1,)]
+        given.close()

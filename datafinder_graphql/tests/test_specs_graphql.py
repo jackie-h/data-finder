@@ -18,10 +18,10 @@ from typing import Callable
 
 import pytest
 
-from datafinder import QueryRunnerBase
+from datafinder import MappingRuntime, Session
 from datafinder_examples import example_path
 from datafinder_graphql.generator import generate as graphql_generate
-from datafinder_graphql.graphql_engine import GraphQLConnect
+from datafinder_graphql.graphql_engine import GraphQLEngine
 from mapping_markdown.graphql_mapping_markdown import load as load_graphql_mapping
 from model.graphql_mapping import GraphQLClassMapping, GraphQLEndpoint, GraphQLFilterConvention
 
@@ -223,11 +223,10 @@ def make_finder():
 
 
 @pytest.fixture(autouse=True)
-def register_runner():
-    QueryRunnerBase.clear()
-    QueryRunnerBase.register(GraphQLConnect)
-    yield
-    QueryRunnerBase.clear()
+def graphql_session():
+    """The queries run on the GraphQL engine, which each table's endpoint tells where to connect."""
+    with Session(MappingRuntime("graphql", "GraphQL", GraphQLEngine())):
+        yield
 
 
 @pytest.mark.parametrize("scenario_id, finder_name, expectation", _CASES)

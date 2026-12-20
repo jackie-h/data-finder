@@ -1,8 +1,9 @@
 import datetime
 import decimal
+import threading
 from typing import Any, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect, column_types
 from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 
@@ -13,18 +14,6 @@ import pyarrow as pa
 
 from model.relational import Relation
 from model.view import View
-
-_SESSION: Any = None
-
-
-def _session() -> Any:
-    """The chDB session the queries run in (ClickHouse in the process, as DuckDB is): ``configure`` gives one, or a session of its own with no files is made."""
-    global _SESSION
-    if _SESSION is None:
-        from chdb import session
-        _SESSION = session.Session()
-    return _SESSION
-
 
 def _quoted(identifier: str) -> str:
     return '`' + identifier.replace('`', '\\`') + '`'
@@ -43,8 +32,7 @@ def _to_clickhouse_sql(business_date: datetime.date | None, processing_datetime:
     return sql_for_dialect(generic_sql, ClickHouseDialect)
 
 
-def _arrow(query: str, timeout_ms: int, types: Sequence[str] = ()) -> pa.Table:
-    session = _session()
+def _arrow(session: Any, query: str, timeout_ms: int, types: Sequence[str] = ()) -> pa.Table:
     try:
         session.query("SET session_timezone = 'UTC'")  # a timestamp has no zone in the specs
         # a LEFT JOIN row with no match is NULL in every column, as in SQL; ClickHouse's default fills a column that is not Nullable with 0 or '' instead
@@ -75,48 +63,66 @@ def _converted(column: pa.ChunkedArray, kind: str) -> pa.ChunkedArray | pa.Array
     return pa.array(values) if values is not None else column
 
 
-class ClickHouseConnect(QueryRunnerBase):
+
+class ClickHouseEngine(QueryRunner):
+    """Runs the queries in one chDB session (ClickHouse in the process, as DuckDB is). ``session`` is a ``chdb.session.Session``, which the caller keeps and
+    closes; or it is none, and the engine makes one of its own when the first query runs (``clickhouse://folder`` keeps its tables in that folder, and
+    ``clickhouse://`` has none) and closes it with the engine."""
 
     dialect = ClickHouseDialect
 
-    @staticmethod
-    def configure(session: Any) -> None:
-        """Run the queries in this chDB session (``chdb.session.Session(path)``), whose tables and views the queries read."""
-        global _SESSION
-        _SESSION = session
+    def __init__(self, session: Any = None, path: str | None = None):
+        self._given = session
+        self._path = path
+        self._own: Any = None
+        self._lock = threading.Lock()
 
-    @staticmethod
-    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-            columns: Sequence[Attribute], table: Relation, op: Condition,
-            order_by: list | None = None, group_by: list | None = None,
-            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
-            offset: int | None = None, having=None,
-            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
+    @classmethod
+    def from_url(cls, url: str) -> 'ClickHouseEngine':
+        return cls(path=url.removeprefix("clickhouse://") or None)
+
+    @property
+    def session(self) -> Any:
+        with self._lock:
+            if self._given is not None:
+                return self._given
+            if self._own is None:
+                from chdb import session
+                self._own = session.Session(self._path)
+            return self._own
+
+    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
+            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
         return _to_clickhouse_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                      distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+                                  distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],
-               table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = 60_000, business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        query = _to_clickhouse_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                                   distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-        return ClickHouseOutput(_arrow(query, timeout_ms, column_types(columns)))
+    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
+               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
+        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+        return ClickHouseOutput(_arrow(self.session, query, timeout_ms, column_types(columns)))
 
-    @staticmethod
-    def execute_ddl(statements: list[str]) -> None:
-        session = _session()
+    def execute_ddl(self, statements: list[str]) -> None:
+        session = self.session
         for statement in statements:
             session.query(statement)
 
-    @staticmethod
-    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
         query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
         if order_by:
             query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
-        return ClickHouseOutput(_arrow(query, timeout_ms))
+        return ClickHouseOutput(_arrow(self.session, query, timeout_ms))
+
+    def catalog_reader(self):
+        """A catalog reader that reads the tables of this engine's session."""
+        from datafinder_clickhouse.clickhouse_reader import ClickHouseCatalogReader
+        return ClickHouseCatalogReader(self.session)
+
+    def close(self) -> None:
+        with self._lock:
+            own, self._own = self._own, None
+        if own is not None:
+            own.close()
 
 
 class ClickHouseOutput(DataFrame):

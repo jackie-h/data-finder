@@ -470,7 +470,7 @@ wheels = [
 [[package]]
 name = "data-finder"
 version = "0.1.26"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "jinja2" },
     { name = "numpy" },

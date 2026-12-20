@@ -4,7 +4,7 @@ import threading
 import time
 from typing import Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect
 from datafinder.view_ddl import ViewDdl
 from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
@@ -101,41 +101,34 @@ def _to_databricks_sql(business_date: datetime.date | None, processing_datetime:
     return sql_for_dialect(generic_sql, DatabricksDialect)
 
 
-class DatabricksConnect(QueryRunnerBase):
-    """Like every other QueryRunnerBase implementation, this is used via the class itself
-    (QueryRunnerBase.register(DatabricksConnect)), not an instance — the registry's __new__
-    hook already auto-registers every subclass as a class, and get_runner() returns that
-    class, calling .select() unbound. An instance-based __init__ holding credentials was
-    never actually compatible with that: register(instance) would fail (RegistryBase.register
-    reads clazz.__name__, which an instance doesn't have), and select() would receive
-    business_date positionally in self's slot. Call configure() once before use instead.
-    """
+class DatabricksEngine(QueryRunner):
+    """Runs the queries on one Databricks SQL warehouse, which it connects to for each query. ``server_hostname``, ``http_path`` and ``access_token`` are what
+    ``databricks.sql.connect`` takes; ``databricks://:<access token>@<server hostname>/<http path>`` gives them as a URL (the token percent-decoded)."""
 
     dialect = DatabricksDialect
-    _server_hostname: str | None = None
-    _http_path: str | None = None
-    _access_token: str | None = None
+
+    def __init__(self, server_hostname: str, http_path: str, access_token: str):
+        self._server_hostname = server_hostname
+        self._http_path = http_path
+        self._access_token = access_token
 
     @classmethod
-    def configure(cls, server_hostname: str, http_path: str, access_token: str) -> None:
-        """Set the Databricks connection credentials used by select()."""
-        cls._server_hostname = server_hostname
-        cls._http_path = http_path
-        cls._access_token = access_token
+    def from_url(cls, url: str) -> 'DatabricksEngine':
+        from urllib.parse import unquote, urlparse
+        parts = urlparse(url)
+        if not parts.hostname or not parts.path.strip("/") or not parts.password:
+            raise ValueError("A Databricks connection is databricks://:<access token>@<server hostname>/<http path>")
+        return cls(parts.hostname, parts.path, unquote(parts.password))
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Condition,
-               order_by: list | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = 60_000,
-               business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        if DatabricksConnect._server_hostname is None:
-            raise RuntimeError("DatabricksConnect.configure(...) must be called before use")
-        query = _to_databricks_sql(business_date, processing_datetime, columns, table, op,
-                                   order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                                   processing_datetime_to=processing_datetime_to)
+    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
+            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
+        return _to_databricks_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                                  distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+
+    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
+               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
+        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
         result: list = [None]
         error: list = [None]
         cursor_of_query: list = [None]  # the cursor that runs the query, which a timeout cancels
@@ -144,9 +137,9 @@ class DatabricksConnect(QueryRunnerBase):
             try:
                 from databricks import sql as databricks_sql
                 with databricks_sql.connect(
-                    server_hostname=DatabricksConnect._server_hostname,
-                    http_path=DatabricksConnect._http_path,
-                    access_token=DatabricksConnect._access_token,
+                    server_hostname=self._server_hostname,
+                    http_path=self._http_path,
+                    access_token=self._access_token,
                 ) as conn:
                     with conn.cursor() as cursor:
                         cursor_of_query[0] = cursor

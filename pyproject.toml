@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "data-finder"
 version = "0.1.26"
@@ -64,6 +68,17 @@ postgres = [
     "psycopg[binary]>=3.2.0",
 ]
 
+
+# the backends that a connection's URL scheme names: each engine says its own, and ``datafinder.session`` knows none (``Class.from_url(url)`` makes the runner)
+[project.entry-points."datafinder.backends"]
+duckdb = "datafinder_duckdb.duckdb_engine:DuckDbEngine"
+postgresql = "datafinder_postgres.postgres_engine:PostgresEngine"
+postgres = "datafinder_postgres.postgres_engine:PostgresEngine"
+oracle = "datafinder_oracle.oracle_engine:OracleEngine"
+clickhouse = "datafinder_clickhouse.clickhouse_engine:ClickHouseEngine"
+spark = "datafinder_spark.spark_engine:SparkEngine"
+databricks = "datafinder_databricks.databricks_engine:DatabricksEngine"
+graphql = "datafinder_graphql.graphql_engine:GraphQLEngine"
 
 [tool.setuptools.packages.find]
 where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_clickhouse/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src"]

@@ -14,6 +14,11 @@ from datafinder_generator.generator import generate
 from mapping_markdown.markdown_mapping import load
 
 
+def mapping_name(mapping_file: str) -> str:
+    """The name of the mapping in the mapping file: what a ``MappingRuntime`` says it serves."""
+    return load(str(example_path(mapping_file))).name
+
+
 def _module_of(directory: pathlib.Path, class_name: str) -> str:
     """The dotted name of the generated module that defines the class."""
     found = [path for path in directory.rglob("*.py") if re.search(rf"^class {class_name}\b", path.read_text(), re.MULTILINE)]

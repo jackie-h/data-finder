@@ -10,8 +10,8 @@ class ClickHouseCatalogReader(SqlCatalogReader):
     """A schema is a database. A column can be missing when its type is ``Nullable``; the primary key is the ``ORDER BY`` of a MergeTree table (a Memory table has none)."""
     system_schemas = frozenset({"system", "INFORMATION_SCHEMA", "information_schema"})
 
-    def __init__(self, session: Any = None, name: str | None = None):
-        """``session`` is a chDB session; without one, the session that ``ClickHouseConnect`` runs its queries in."""
+    def __init__(self, session: Any, name: str | None = None):
+        """``session`` is a chDB session (chDB keeps one data path for the whole process, so this is the session the engine runs its queries in)."""
         super().__init__(name or "clickhouse")
         self._session = session
 
@@ -22,11 +22,7 @@ class ClickHouseCatalogReader(SqlCatalogReader):
         return cls(session.Session(url.removeprefix("clickhouse://") or None), name)
 
     def _query(self, sql: str) -> list[tuple]:
-        session = self._session
-        if session is None:
-            from datafinder_clickhouse.clickhouse_engine import _session
-            session = _session()
-        table = session.query(sql, "ArrowTable")
+        table = self._session.query(sql, "ArrowTable")
         return list(zip(*[column.to_pylist() for column in table.columns])) if table.num_rows else []
 
     def columns(self):

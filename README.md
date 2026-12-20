@@ -857,7 +857,7 @@ view = (f.find_all(None, None, [f.account().name(), f.symbol(), f.price()], f.is
 view.to_sql()                       # CREATE OR REPLACE VIEW reporting.trade_enriched AS ...
 view.to_sql(dialect="databricks")   # transpiled with sqlglot
 
-runner = QueryRunnerBase.get_runner()                       # the registered backend
+runner = only_runner()                                      # the connection of the session's one runtime
 runner.ddl(view)                                            # the statements that create it, in its spelling: a list of str
 runner.create_or_replace(view)                               # create it, or replace the view of that name
 runner.select_view(view, order_by=["symbol"]).to_pandas()   # read its rows (the view must be there: this never creates it)
@@ -928,7 +928,7 @@ rollback, so changing a projection redeploys the view without a new id.
 | `datafinder/` | Query engine — `FinderResult`, filter operations, typed attributes |
 | `datafinder_generator/` | Jinja2-based code generator that produces Finder classes |
 | `datafinder_liquibase/` | Liquibase changelog output for milestoned views |
-| `datafinder_duckdb/` | DuckDB engine (`DuckDbConnect`) and schema reader — introspects a live DuckDB database |
+| `datafinder_duckdb/` | DuckDB engine (`DuckDbEngine`) and schema reader — introspects a live DuckDB database |
 | `example/` | End-to-end example with finance model, mapping, and queries |
 
 ---
