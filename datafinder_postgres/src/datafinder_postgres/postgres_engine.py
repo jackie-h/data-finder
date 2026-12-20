@@ -1,31 +1,13 @@
-import datetime
-import decimal
 from typing import Any, Callable, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect, column_types
+from datafinder import DataFrame, QueryRunner
 from datafinder.pool import ConnectionPool
-from model.relational import Condition
 from datafinder_postgres.postgres_dialect import PgVector
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
-from model.relational import Relation
-from model.view import View
 
 import numpy as np
 import pandas as pd
 import pyarrow as pa
-
-
-def _to_postgres_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                     columns: Sequence, table: Relation, op: Condition,
-                     order_by: list | None = None, group_by: list | None = None,
-                     limit: int | None = None, business_date_to: datetime.date | None = None,
-                     distinct: bool = False, offset: int | None = None, having=None,
-                     processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-    generic_sql = to_sql(business_date, processing_datetime, columns, table, op,
-                         order_by, group_by, limit, validate_sqlglot=False,
-                         business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                         processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, PgVector, identify=True)  # PostgreSQL reads an unquoted name as lower case
 
 
 def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ()) -> pa.Table:
@@ -41,7 +23,6 @@ def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ())
 
 def _quoted(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
-
 
 
 def _run_on(connection: Any, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
@@ -66,6 +47,7 @@ class PostgresEngine(QueryRunner):
     (``lambda: psycopg.connect(...)``). A ``MappingRuntime`` holds one for each data store it has a connection for."""
 
     dialect = PgVector
+    identify_names = True  # PostgreSQL reads an unquoted name as lower case
 
     def __init__(self, connection: Callable[[], Any] | str, max_size: int = 4, idle_timeout: float = 60.0):
         if isinstance(connection, str):
@@ -83,17 +65,12 @@ class PostgresEngine(QueryRunner):
     def from_url(cls, url: str) -> 'PostgresEngine':
         return cls(url)
 
-    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
-            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
-        return _to_postgres_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                                distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-
-    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
-               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
-        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+    def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
         with self.pool.connection() as connection:
-            return _run_on(connection, query, timeout_ms, column_types(columns))
+            return _run_on(connection, query, timeout_ms, types)
+
+    def quoted(self, identifier: str) -> str:
+        return _quoted(identifier)
 
     def execute_ddl(self, statements: list[str]) -> None:
         with self.pool.connection() as connection:
@@ -101,13 +78,6 @@ class PostgresEngine(QueryRunner):
                 for statement in statements:
                     cursor.execute(statement)
             connection.commit()
-
-    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
-        query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
-        if order_by:
-            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
-        with self.pool.connection() as connection:
-            return _run_on(connection, query, timeout_ms)
 
     def catalog_reader(self):
         """A catalog reader of this database (it opens its own connection from the URL, or uses the pool's function)."""
