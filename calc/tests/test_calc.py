@@ -4,8 +4,8 @@ import numpy
 from calc.calc_protocol import CalcEngineRegistry
 from numpy.testing import assert_array_almost_equal
 
-from datafinder import QueryRunnerBase
-from datafinder_duckdb.duckdb_engine import DuckDbConnect
+from datafinder import MappingRuntime, Session
+from datafinder_duckdb.duckdb_engine import DuckDbEngine
 from mappings import generate_mappings
 from setup_test_data import setup_duckdb
 
@@ -13,13 +13,14 @@ from setup_test_data import setup_duckdb
 class TestCalc:
 
     def setup(self):
-        #Register the DuckDB engine
-        QueryRunnerBase.clear()
-        QueryRunnerBase.register(DuckDbConnect)
-        assert QueryRunnerBase.get_runner() == DuckDbConnect
+        # Run the queries on DuckDB, in the file the test data is made in
+        self.session = Session(MappingRuntime("duckdb", "Test Mapping 1", DuckDbEngine("test.db")))
 
         generate_mappings()
         setup_duckdb()
+
+    def teardown_method(self):
+        self.session.close()
 
     def test_price(self):
         self.setup()

@@ -16,6 +16,7 @@ from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumn
 from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError
+from model.relational import stores_of
 from model.relational import Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
 
 
@@ -342,6 +343,18 @@ def _joined_nodes(query: QuerySpecification) -> list[JoinTreeNodeOperation]:
         for step in reversed(list(node.ancestors(include_self=True))):
             ordered.setdefault(id(step), step)
     return list(ordered.values())
+
+
+def stores_read(query: QuerySpecification) -> list[str]:
+    """The names of the data stores of the tables a query reads, in the order they are first met: its table, the relations it joins, and those its
+    expressions read through. A table made by hand, outside a mapping, has none."""
+    found: list[str] = []
+    relations = [query.table, *(join.table for join in query.joins), *(node.join.table for node in _joined_nodes(query))]
+    for relation in relations:
+        for store in stores_of(relation):
+            if store not in found:
+                found.append(store)
+    return found
 
 
 def _apply_join_filters(query: QuerySpecification,

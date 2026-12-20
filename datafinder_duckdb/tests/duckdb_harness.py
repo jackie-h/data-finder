@@ -3,9 +3,9 @@ import contextlib
 
 import duckdb
 
-from datafinder import QueryRunnerBase
-from datafinder_duckdb.duckdb_engine import DuckDbConnect
-from datafinder_examples_tests.finders import generated_finders
+from datafinder import MappingRuntime, Session
+from datafinder_duckdb.duckdb_engine import DuckDbEngine
+from datafinder_examples_tests.finders import generated_finders, mapping_name
 from datafinder_examples_tests.suite_data import load_duckdb
 
 
@@ -20,9 +20,9 @@ def seed(suite: str) -> None:
 
 @contextlib.contextmanager
 def finders_of(mapping_file: str, suite: str, class_names: list[str]):
-    """The finders ``class_names`` that the mapping generates, by name, over DuckDB with the tables of the suite loaded."""
-    QueryRunnerBase.clear()
-    QueryRunnerBase.register(DuckDbConnect)
+    """The finders ``class_names`` that the mapping generates, by name, over DuckDB with the tables of the suite loaded: a session whose one runtime serves the
+    mapping on the database file the suite is loaded into runs their queries, and is closed with them."""
     with generated_finders(mapping_file, class_names) as found:
         seed(suite)
-        yield found
+        with Session(MappingRuntime("duckdb", mapping_name(mapping_file), DuckDbEngine("test.db"))):
+            yield found

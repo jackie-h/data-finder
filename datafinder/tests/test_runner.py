@@ -13,7 +13,7 @@ from datafinder import (
     exists,
     FinderResult,
     IntegerAttribute,
-    QueryRunnerBase,
+    QueryRunner,
     StringAttribute,
     ViewDefinition,
     ViewDefinitionError,
@@ -177,21 +177,18 @@ class TestOffset:
 
 
 class TestDuckDbTimeout:
-    """DuckDbConnect.select() only builds the (unexecuted) query plan — the timeout can only
+    """DuckDbEngine.select() only builds the (unexecuted) query plan — the timeout can only
     fire once something actually materializes it, via to_pandas() or to_numpy()."""
 
     def _output(self, monkeypatch):
         import duckdb
-        from datafinder_duckdb.duckdb_engine import DuckDbConnect
+        from datafinder_duckdb.duckdb_engine import DuckDbEngine
         import datafinder_duckdb.duckdb_engine as engine_module
 
-        conn = duckdb.connect()
-
-        monkeypatch.setattr(duckdb, 'connect', lambda *a, **kw: conn)
         monkeypatch.setattr(engine_module, 'to_sql',
                             lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
 
-        return DuckDbConnect.select(
+        return DuckDbEngine(duckdb.connect()).select(
             datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1, 0, 0, 0),
             [], Table("trades", []), NoOperation(), timeout_ms=1)
 
@@ -231,27 +228,23 @@ class TestViewOnARunner:
     def runner(self):
         """A runner that records what it is asked to run, and gives rows for a read."""
         calls = []
-        QueryRunnerBase.clear()
 
-        class RecordingRunner(QueryRunnerBase):
-            @staticmethod
-            def execute_ddl(statements):
+        class RecordingRunner(QueryRunner):
+            def execute_ddl(self, statements):
                 calls.append(("run", statements))
 
-            @staticmethod
-            def read_view(view, order_by=None, timeout_ms=_DEFAULT_TIMEOUT_MS):
+            def read_view(self, view, order_by=None, timeout_ms=_DEFAULT_TIMEOUT_MS):
                 calls.append(("read", view, order_by, timeout_ms))
                 return _Rows()
 
-        yield RecordingRunner, calls
-        QueryRunnerBase.clear()
+        return RecordingRunner(), calls
 
     def test_the_ddl_of_a_view_is_its_own_create_view_and_the_to_sql(self):
         assert ViewDefinition("trades_v", "reporting", Table("trades", []), _view().projection).to_sql() == (
             'CREATE OR REPLACE VIEW reporting.trades_v AS SELECT t0.sym AS "symbol" FROM trades AS t0')
 
     def test_a_runner_with_no_dialect_writes_the_generic_ddl(self):
-        assert QueryRunnerBase.ddl(_view())[-1] == (
+        assert QueryRunner().ddl(_view())[-1] == (
             'CREATE OR REPLACE VIEW "reporting"."trades_v" AS SELECT t0.sym AS "symbol" FROM trades AS t0')
 
     def test_to_sql_can_be_transpiled(self):
@@ -282,9 +275,9 @@ class TestViewOnARunner:
 
     def test_a_runner_that_does_not_support_views_says_so(self):
         with pytest.raises(NotImplementedError):
-            QueryRunnerBase.create_or_replace(_view())
+            QueryRunner().create_or_replace(_view())
         with pytest.raises(NotImplementedError):
-            QueryRunnerBase.select_view(_view())
+            QueryRunner().select_view(_view())
 
 
 def _trades() -> FinderResult:

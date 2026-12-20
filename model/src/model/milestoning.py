@@ -106,8 +106,8 @@ class BiTemporalColumns(BusinessDateRangeColumns, ProcessingTemporalColumns):
 
 class MilestonedTable(Table):
     def __init__(self, name: str, columns: 'Sequence[Column | tuple[str, str]]', milestoning_columns: MilestoningColumns,
-                 primary_key: 'Sequence[str | Column]' = ()):
-        super().__init__(name, columns, primary_key=primary_key)
+                 primary_key: 'Sequence[str | Column]' = (), *, mapping: str | None = None, store: str | None = None):
+        super().__init__(name, columns, primary_key=primary_key, mapping=mapping, store=store)
         self.milestoning_columns = milestoning_columns
         for col in milestoning_columns.columns():
             col.table = self

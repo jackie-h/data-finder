@@ -6,8 +6,8 @@ import pandas as pd
 import pytest
 
 import pyarrow as pa
-from datafinder import QueryRunnerBase, StringAttribute
-from datafinder_databricks.databricks_engine import DatabricksConnect, DatabricksOutput
+from datafinder import MappingRuntime, Session, StringAttribute
+from datafinder_databricks.databricks_engine import DatabricksEngine, DatabricksOutput
 from model.relational import Column, NoOperation, Table, Table as _OwnerTable
 from unittest.mock import MagicMock, patch
 
@@ -15,6 +15,8 @@ from unittest.mock import MagicMock, patch
 # --- from test_databricks_engine.py
 
 _OWNER_ACCOUNTS = _OwnerTable('accounts', [])
+
+_DATE = datetime.date(2024, 1, 1)
 
 
 def _make_table_and_attr():
@@ -24,26 +26,11 @@ def _make_table_and_attr():
     return table, attr
 
 
-class TestDatabricksConnectRegistryIntegration:
-    """DatabricksConnect must work the same way every other QueryRunnerBase implementation
-    does: registered as a class (QueryRunnerBase.register(DatabricksConnect)), with
-    get_runner() calling .select() unbound on that class — proving it's genuinely usable
-    through the registry, not just type-compatible with it."""
-
-    def setup_method(self):
-        DatabricksConnect._server_hostname = None
-        DatabricksConnect._http_path = None
-        DatabricksConnect._access_token = None
-        QueryRunnerBase.clear()
-
-    def test_select_without_configure_raises(self):
-        table, attr = _make_table_and_attr()
-        QueryRunnerBase.register(DatabricksConnect)
-        with pytest.raises(RuntimeError, match="configure"):
-            QueryRunnerBase.get_runner().select(None, None, [attr], table, NoOperation())
+class TestDatabricksEngine:
+    """The engine is made of the credentials, or of a URL by a ``MappingRuntime``, and connects to Databricks only when a query runs."""
 
     @patch("databricks.sql.connect")
-    def test_select_after_configure_returns_output(self, mock_connect):
+    def test_select_connects_with_its_credentials_and_returns_output(self, mock_connect):
         arrow_table = pa.table({"Name": ["Acme"]})
         mock_cursor = MagicMock()
         mock_cursor.fetchall_arrow.return_value = arrow_table
@@ -51,14 +38,26 @@ class TestDatabricksConnectRegistryIntegration:
         mock_conn.cursor.return_value.__enter__.return_value = mock_cursor
         mock_connect.return_value.__enter__.return_value = mock_conn
 
-        DatabricksConnect.configure("host", "path", "token")
-        QueryRunnerBase.register(DatabricksConnect)
-
         table, attr = _make_table_and_attr()
-        output = QueryRunnerBase.get_runner().select(None, None, [attr], table, NoOperation())
+        output = DatabricksEngine("host", "path", "token").select(_DATE, _DATE, [attr], table, NoOperation())
         df = output.to_pandas()
         assert list(df["Name"]) == ["Acme"]
         mock_connect.assert_called_once_with(server_hostname="host", http_path="path", access_token="token")
+
+    @patch("databricks.sql.connect")
+    def test_a_url_gives_the_credentials_and_nothing_connects_before_a_query_runs(self, mock_connect):
+        engine = DatabricksEngine.from_url("databricks://:dapi%2Fsecret@adb-1.azuredatabricks.net/sql/1.0/warehouses/abc")
+        assert (engine._server_hostname, engine._http_path, engine._access_token) == ("adb-1.azuredatabricks.net", "/sql/1.0/warehouses/abc", "dapi/secret")
+        mock_connect.assert_not_called()
+
+    @pytest.mark.parametrize("url", ["databricks://host/sql/1.0/warehouses/abc", "databricks://:token@host", "databricks://:token@host/"])
+    def test_a_url_that_lacks_the_token_or_the_path_is_refused(self, url):
+        with pytest.raises(ValueError, match="^A Databricks connection is databricks://:<access token>@<server hostname>/<http path>$"):
+            DatabricksEngine.from_url(url)
+
+    def test_a_session_makes_the_engine_of_a_databricks_url(self):
+        with Session(MappingRuntime("prod", "Finance Mapping", "databricks://:token@host/sql/1.0/warehouses/abc")) as session:
+            assert isinstance(session.only_runner(), DatabricksEngine)
 
 
 class TestTimeoutCancelsTheQuery:
@@ -68,11 +67,9 @@ class TestTimeoutCancelsTheQuery:
         conn = MagicMock()
         conn.cursor.return_value.__enter__.return_value = cursor
         table, attr = _make_table_and_attr()
-        DatabricksConnect.configure("host", "path", "token")
-        QueryRunnerBase.register(DatabricksConnect)
         with patch("databricks.sql.connect") as connect:
             connect.return_value.__enter__.return_value = conn
-            return QueryRunnerBase.get_runner().select(None, None, [attr], table, NoOperation(), timeout_ms=timeout_ms)
+            return DatabricksEngine("host", "path", "token").select(_DATE, _DATE, [attr], table, NoOperation(), timeout_ms=timeout_ms)
 
     def test_a_query_that_times_out_is_cancelled(self):
         import threading

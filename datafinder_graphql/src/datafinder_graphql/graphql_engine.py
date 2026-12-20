@@ -7,7 +7,7 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
-from datafinder import Attribute, Operation, DataFrame, QueryRunnerBase
+from datafinder import Attribute, Operation, DataFrame, QueryRunner
 from model.relational import Condition
 from model.graphql_mapping import (
     parse_field_path,
@@ -714,10 +714,14 @@ def _fetch_rows(table: GraphQLQuery, fields_str: str,
 # Engine
 # ---------------------------------------------------------------------------
 
-class GraphQLConnect(QueryRunnerBase):
+class GraphQLEngine(QueryRunner):
+    """Runs the queries on the GraphQL servers that its tables (``GraphQLQuery``) name: it holds no connection of its own, as each table has its endpoint."""
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
+    @classmethod
+    def from_url(cls, url: str) -> 'GraphQLEngine':
+        return cls()
+
+    def select(self, business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
                columns: Sequence[Any], table: Relation, op: Condition,
                order_by: list | None = None, group_by: list | None = None, limit: int | None = None,
                timeout_ms: int = 60_000, business_date_to: datetime.date | None = None,

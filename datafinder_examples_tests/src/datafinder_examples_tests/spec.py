@@ -12,7 +12,7 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
-from datafinder import QueryRunnerBase
+from datafinder import only_runner
 from model.view import View
 
 
@@ -47,7 +47,7 @@ def _sql_of(result: Any, comments: bool = False) -> str:
     """The SQL the registered runner sends for the result (that backend's spelling of it), or the generic SQL when the runner has no spelling of its own.
     For a view it is each statement the runner runs to create it, one to a line."""
     if isinstance(result, View):
-        return "\n".join(QueryRunnerBase.get_runner().ddl(result, comments))
+        return "\n".join(only_runner().ddl(result, comments))
     try:
         return result.runner_sql()
     except (NotImplementedError, AttributeError):
@@ -58,7 +58,7 @@ def _rows_of(result: Any, checks: "Checks") -> Any:
     """The rows of the result. A view is created on the registered runner (replacing the view of that name) and then read, ordered as the spec says: a
     query reads nothing it has not made, and a view is made by the runner, and not by reading it."""
     if isinstance(result, View):
-        runner = QueryRunnerBase.get_runner()
+        runner = only_runner()
         runner.create_or_replace(result, checks.comments)
         return runner.select_view(result, checks.order_by)
     return result

@@ -4,7 +4,7 @@ import threading
 from typing import Any, Sequence
 
 from datafinder.view_ddl import ViewDdl
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, column_types
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect, column_types
 from model.relational import Condition
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
@@ -122,62 +122,52 @@ def _run(session: Any, query: str, timeout_ms: int) -> pa.Table:
             context.setLocalProperty(key, None)  # the next query is not in this group
 
 
-class SparkConnect(QueryRunnerBase):
-    """Runs the queries on a Spark session, which ``configure`` is given: a local one for the tests, or the one of a cluster. Like the other
-    QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(SparkConnect)``)."""
 
-    _session: Any = None
+class SparkEngine(QueryRunner):
+    """Runs the queries on a Spark session: the one it is given (``pyspark.sql.SparkSession``, which the caller keeps and stops), or, for ``spark://``,
+    the session ``SparkSession.Builder().getOrCreate()`` gives when the first query runs. It stops no session: Spark's own is shared by the program."""
+
     dialect = SparkDialect
 
+    def __init__(self, session: Any = None):
+        self._given = session
+
     @classmethod
-    def configure(cls, session: Any) -> None:
-        """Set the ``pyspark.sql.SparkSession`` that select() runs its queries on."""
-        cls._session = session
+    def from_url(cls, url: str) -> 'SparkEngine':
+        return cls()
 
-    @staticmethod
-    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-            columns: Sequence[Attribute], table: Relation, op: Condition,
-            order_by: list | None = None, group_by: list | None = None,
-            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
-            offset: int | None = None, having=None,
-            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
+    @property
+    def session(self) -> Any:
+        if self._given is None:
+            from pyspark.sql import SparkSession
+            self._given = SparkSession.Builder().getOrCreate()
+        return self._given
+
+    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
+            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
         return _to_spark_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                      distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+                             distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
 
-    @staticmethod
-    def execute_ddl(statements: list[str]) -> None:
-        session = SparkConnect._session
-        if session is None:
-            raise RuntimeError("SparkConnect.configure(session) must be called before use")
+    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
+               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
+        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+        return SparkOutput(_as_declared(_run(self.session, query, timeout_ms), column_types(columns)))
+
+    def execute_ddl(self, statements: list[str]) -> None:
         for statement in statements:
-            session.sql(statement)
+            self.session.sql(statement)
 
-    @staticmethod
-    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
-        session = SparkConnect._session
-        if session is None:
-            raise RuntimeError("SparkConnect.configure(session) must be called before use")
+    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
         query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
         if order_by:
             query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
-        return SparkOutput(_run(session, query, timeout_ms))
+        return SparkOutput(_run(self.session, query, timeout_ms))
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Condition,
-               order_by: list | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = 60_000,
-               business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        session = SparkConnect._session
-        if session is None:
-            raise RuntimeError("SparkConnect.configure(session) must be called before use")
-        query = _to_spark_sql(business_date, processing_datetime, columns, table, op,
-                              order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                              processing_datetime_to=processing_datetime_to)
-        table_of_rows = _run(session, query, timeout_ms)
-        return SparkOutput(_as_declared(table_of_rows, column_types(columns)))
+    def catalog_reader(self):
+        """A catalog reader of the tables of this engine's session."""
+        from datafinder_spark.spark_reader import SparkCatalogReader
+        return SparkCatalogReader(self.session)
 
 
 class SparkOutput(DataFrame):

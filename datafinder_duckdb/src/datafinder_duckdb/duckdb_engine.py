@@ -1,7 +1,8 @@
 import datetime
+import threading
 from typing import Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect
+from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect
 from model.relational import Condition
 from datafinder_duckdb.duckdb_dialect import DuckDBDialect
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
@@ -15,56 +16,70 @@ from model.relational import Relation
 from model.view import View
 
 
-def _connect() -> duckdb.DuckDBPyConnection:
-    return duckdb.connect('test.db')
-
-
 def _quoted(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
 
 
-class DuckDbConnect(QueryRunnerBase):
 
+class DuckDbEngine(QueryRunner):
+    """Runs queries on one DuckDB database, which it opens when the first query runs and closes with ``close``. A ``MappingRuntime`` holds one for each
+    store it has a connection for (``duckdb://file.db``, ``duckdb:///absolute/file.db`` or ``duckdb://:memory:``).
+
+    ``database`` is the path of the file, or a connection that is open, which the caller keeps and closes. Each query runs on a cursor of the connection, which has
+    its own state and so is safe to use from another thread."""
     dialect = DuckDBDialect
 
-    @staticmethod
-    def sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None, columns: Sequence[Attribute],
-            table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
-            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
-            offset: int | None = None, having=None,
-            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-        query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+    def __init__(self, database: str | duckdb.DuckDBPyConnection = "test.db"):
+        self._database = database
+        self._connection: duckdb.DuckDBPyConnection | None = None
+        self._lock = threading.Lock()
+
+    @classmethod
+    def from_url(cls, url: str) -> 'DuckDbEngine':
+        return cls(url.removeprefix("duckdb://") or ":memory:")
+
+    @property
+    def connection(self) -> duckdb.DuckDBPyConnection:
+        with self._lock:
+            if self._connection is None:
+                self._connection = duckdb.connect(self._database) if isinstance(self._database, str) else self._database
+            return self._connection
+
+    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
+            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
+        query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                       distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
         return sql_for_dialect(query, DuckDBDialect)
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date, columns: Sequence[Attribute],
-               table: Relation, op: Condition, order_by: list | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = 60_000, business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        conn = _connect()
-        query = DuckDbConnect.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                                  distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-        print(query)
-        # conn.sql() only builds the query plan — nothing executes (and no pandas DataFrame
-        # gets built) until DuckDbOutput actually materializes it, driven by which of
-        # to_pandas()/to_numpy() the caller asks for.
-        relation = conn.sql(query)
-        return DuckDbOutput(conn, relation, timeout_ms)
+    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
+               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
+        cursor = self.connection.cursor()
+        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+        return DuckDbOutput(cursor, cursor.sql(query), timeout_ms)
 
-    @staticmethod
-    def execute_ddl(statements: list[str]) -> None:
-        conn = _connect()
+    def execute_ddl(self, statements: list[str]) -> None:
+        cursor = self.connection.cursor()
         for statement in statements:
-            conn.execute(statement)
+            cursor.execute(statement)
 
-    @staticmethod
-    def read_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
-        conn = _connect()
+    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
+        cursor = self.connection.cursor()
         query = f"SELECT * FROM {view.qualified_name}"
         if order_by:
             query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
-        return DuckDbOutput(conn, conn.sql(query), timeout_ms)
+        return DuckDbOutput(cursor, cursor.sql(query), timeout_ms)
+
+    def catalog_reader(self):
+        """A catalog reader that reads this engine's database."""
+        from datafinder_duckdb.duckdb_reader import DuckDBCatalogReader
+        return DuckDBCatalogReader(self.connection)
+
+    def close(self) -> None:
+        with self._lock:
+            connection, self._connection = self._connection, None
+        if connection is not None and isinstance(self._database, str):
+            connection.close()
 
 
 class DuckDbOutput(DataFrame):

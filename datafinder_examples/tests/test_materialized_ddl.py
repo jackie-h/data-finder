@@ -5,15 +5,25 @@ import datetime
 
 import pytest
 
-from datafinder import QueryRunnerBase, Refresh, ViewDefinition
+from datafinder import Refresh, ViewDefinition
 from datafinder.sql_generator import view_statements
-from datafinder_clickhouse.clickhouse_engine import ClickHouseConnect
+from datafinder_clickhouse.clickhouse_engine import ClickHouseEngine
 from datafinder_databricks.databricks_engine import DatabricksDialect
-from datafinder_duckdb.duckdb_engine import DuckDbConnect
-from datafinder_oracle.oracle_engine import OracleConnect
-from datafinder_postgres.postgres_engine import PostgresConnect
-from datafinder_spark.spark_engine import SparkConnect
+from datafinder_duckdb.duckdb_engine import DuckDbEngine
+from datafinder_oracle.oracle_engine import OracleEngine
+from datafinder_postgres.postgres_engine import PostgresEngine
+from datafinder_spark.spark_engine import SparkEngine
 from model.relational import Alias, Column, Table
+
+
+def _postgres() -> PostgresEngine:
+    """An engine that writes SQL and connects to nothing, as the pool opens its first connection when a query runs."""
+    return PostgresEngine.from_url("postgresql://user:password@localhost/db")
+
+
+def _oracle() -> OracleEngine:
+    return OracleEngine.from_url("oracle://user:password@localhost:1521/service")
+
 
 _TRADES = Table("trading.trades", [])
 _TRADES.columns = [Column("sym", "VARCHAR", _TRADES), Column("price", "DOUBLE", _TRADES)]
@@ -25,7 +35,7 @@ def _view(*, comments: bool = False) -> ViewDefinition:
     return ViewDefinition("trade_prices", "reporting", _TRADES, [Alias(symbol, "symbol")])
 
 
-@pytest.mark.parametrize("runner", [DuckDbConnect, ClickHouseConnect, SparkConnect], ids=lambda r: r.__name__)
+@pytest.mark.parametrize("runner", [DuckDbEngine(), ClickHouseEngine(), SparkEngine()], ids=lambda r: type(r).__name__)
 def test_a_backend_with_no_materialized_views_refuses_one(runner):
     with pytest.raises(NotImplementedError, match="^This backend does not support materialized views$"):
         runner.ddl(_view().materialized())
@@ -39,11 +49,11 @@ def test_a_backend_with_no_materialized_views_refuses_one(runner):
 ])
 def test_postgresql_refreshes_only_on_request(refresh, message):
     with pytest.raises(NotImplementedError, match=f"^{message}$"):
-        PostgresConnect.ddl(_view().materialized(refresh))
+        _postgres().ddl(_view().materialized(refresh))
 
 
 def test_postgresql_drops_a_materialized_view_of_the_name_and_makes_it_with_its_data():
-    statements = PostgresConnect.ddl(_view().materialized())
+    statements = _postgres().ddl(_view().materialized())
     assert statements[1] == 'DROP MATERIALIZED VIEW IF EXISTS "reporting"."trade_prices"'
     assert statements[2].startswith('CREATE MATERIALIZED VIEW "reporting"."trade_prices" AS SELECT ') and statements[2].endswith(" WITH DATA")
 
@@ -55,13 +65,13 @@ def test_postgresql_drops_a_materialized_view_of_the_name_and_makes_it_with_its_
     (Refresh.every(weeks=1), "REFRESH COMPLETE START WITH SYSDATE NEXT SYSDATE + 7"),
 ])
 def test_oracle_refreshes_on_request_or_on_a_schedule(refresh, clause):
-    assert f'BUILD IMMEDIATE {clause} AS SELECT ' in OracleConnect.ddl(_view().materialized(refresh))[-1]
+    assert f'BUILD IMMEDIATE {clause} AS SELECT ' in _oracle().ddl(_view().materialized(refresh))[-1]
 
 
 @pytest.mark.parametrize("refresh", [Refresh.on_cron("0 0 3 * * ?", "UTC"), Refresh.on_update(), Refresh.on_commit()])
 def test_oracle_refuses_a_refresh_it_is_not_asked_for_yet(refresh):
     with pytest.raises(NotImplementedError, match="^This backend does not support a materialized view that is refreshed "):
-        OracleConnect.ddl(_view().materialized(refresh))
+        _oracle().ddl(_view().materialized(refresh))
 
 
 @pytest.mark.parametrize("refresh, clause", [
@@ -93,13 +103,13 @@ def test_databricks_comments_the_columns_of_a_materialized_view_after_it_is_crea
 
 
 def test_a_runner_of_databricks_writes_the_ddl_with_no_connection():
-    from datafinder_databricks.databricks_engine import DatabricksConnect
-    assert DatabricksConnect.ddl(_view().materialized(Refresh.every(hours=6)))[1].startswith("CREATE OR REPLACE MATERIALIZED VIEW ")
+    from datafinder_databricks.databricks_engine import DatabricksEngine
+    assert DatabricksEngine('example.cloud.databricks.com', '/sql/1.0/warehouses/w', 'token').ddl(_view().materialized(Refresh.every(hours=6)))[1].startswith("CREATE OR REPLACE MATERIALIZED VIEW ")
 
 
 def test_a_materialized_view_selects_what_the_view_it_is_made_from_selects():
     view = _view()
-    assert PostgresConnect.ddl(view)[-1].split(" AS ", 1)[1] == PostgresConnect.ddl(view.materialized())[-1].split(" AS ", 1)[1].removesuffix(" WITH DATA")
+    assert _postgres().ddl(view)[-1].split(" AS ", 1)[1] == _postgres().ddl(view.materialized())[-1].split(" AS ", 1)[1].removesuffix(" WITH DATA")
 
 
 @pytest.mark.parametrize("args, message", [

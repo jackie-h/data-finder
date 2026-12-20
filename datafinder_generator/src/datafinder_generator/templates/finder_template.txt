@@ -101,9 +101,9 @@ class {{rcm.clazz.name}}RelatedFinder({{rcm.clazz.name}}RelatedFinderBase, Relat
 {% elif has_uni_business_temporal(rcm.milestone_mapping) %}
     __zz_milestoning_columns = SingleBusinessDateColumn(Column('{{rcm.milestone_mapping._date.target.name}}', '{{rcm.milestone_mapping._date.target.type}}'))
 {% endif %}
-    __table = MilestonedTable('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = MilestonedTable('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ origin_code(rcm.property_mappings[0].target.table) }})
 {% else %}
-    __table = Table('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = Table('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ origin_code(rcm.property_mappings[0].target.table) }})
 {% endif %}
 {{query_assignment(rcm)}}
 
@@ -234,9 +234,9 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
 {% elif has_uni_business_temporal(rcm.milestone_mapping) %}
     __zz_milestoning_columns = SingleBusinessDateColumn(Column('{{rcm.milestone_mapping._date.target.name}}', '{{rcm.milestone_mapping._date.target.type}}'))
 {% endif %}
-    __table = MilestonedTable('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = MilestonedTable('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ origin_code(rcm.property_mappings[0].target.table) }})
 {% else %}
-    __table = Table('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = Table('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ origin_code(rcm.property_mappings[0].target.table) }})
 {% endif %}
 {{query_assignment(rcm)}}
 

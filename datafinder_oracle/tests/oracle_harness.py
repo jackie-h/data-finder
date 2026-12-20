@@ -7,12 +7,12 @@ import re
 
 import oracledb
 
-from datafinder import QueryRunnerBase
+from datafinder import MappingRuntime, Session
 from datafinder_examples import example_path
 from datafinder_examples_tests import engine_ddl
-from datafinder_examples_tests.finders import generated_finders
+from datafinder_examples_tests.finders import generated_finders, mapping_name
 from datafinder_examples_tests import suite_data
-from datafinder_oracle.oracle_engine import OracleConnect
+from datafinder_oracle.oracle_engine import OracleEngine
 
 def _split(columns: str) -> list[tuple[str, str]]:
     """The (name, type) of each column of a ``CREATE TABLE`` list, the type without its size (a DECIMAL keeps its precision and scale, as NUMBER(p,s))."""
@@ -66,11 +66,9 @@ def load_tables(connection, suite: str) -> None:
 @contextlib.contextmanager
 def finders_of(connect, mapping_file: str, suite: str, class_names: list[str]):
     """The finders ``class_names`` that the mapping generates, by name, over Oracle with the tables of the suite loaded."""
-    OracleConnect.configure(connect)
-    QueryRunnerBase.clear()
-    QueryRunnerBase.register(OracleConnect)
     with generated_finders(mapping_file, class_names) as found:
         connection = connect()
         load_tables(connection, suite)
         connection.close()
-        yield found
+        with Session(MappingRuntime("oracle", mapping_name(mapping_file), OracleEngine(connect))):
+            yield found

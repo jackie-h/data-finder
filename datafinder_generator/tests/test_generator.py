@@ -135,6 +135,13 @@ class TestGeneratePackageStructure:
         content = open(trade_finder_path).read()
         assert "from finance.reference_data.account_finder import AccountRelatedFinder" in content
 
+    def test_generated_tables_say_which_mapping_and_data_store_they_come_from(self):
+        """So that a query is run on the runtime of its mapping and the connection of its data store (see ``datafinder.session``)."""
+        generate(self.mapping, self.tmp)
+        for path in (("finance", "trade", "trade_finder.py"), ("finance", "reference_data", "account_finder.py")):
+            content = open(os.path.join(self.tmp, *path)).read()
+            assert "mapping='Finance Mapping', store='finance_db'" in content
+
     def test_generated_finder_imports_own_base(self):
         generate(self.mapping, self.tmp)
         trade_finder_path = os.path.join(self.tmp, "finance", "trade", "trade_finder.py")
