@@ -1244,6 +1244,31 @@ REVIEW_FINDER_SPECS = FinderSpec(
             name="a_boolean_column_is_not_equal_to_a_comparison",
             query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() != (f.rating() > 2.0)).order_by(f.id_().ascending()),
         ),
+        # --- Two boolean columns: approved and signed off, each of which can be missing (the reviews 4 and 5) ---
+        TestExpectation(
+            # both are true (1, 7) or both false (6)
+            name="a_boolean_column_is_equal_to_another_boolean_column",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() == f.signed_off()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # they differ (2, 3), and a missing value is different from any value, as it is from a value written in the query (4, 5)
+            name="a_boolean_column_is_not_equal_to_another_boolean_column",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() != f.signed_off()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the comparison read as a value: true or false, never missing; a missing value is different from a value (4, 5)
+            name="two_boolean_columns_compared_are_a_value_of_each_row",
+            query=lambda f: f.find_all(None, _NOW, [f.id_(), (f.approved() == f.signed_off()).alias("same")]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="two_boolean_columns_are_both_true",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() & f.signed_off()).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # either is true: a missing value does not stop the other from being true (4, 5)
+            name="either_of_two_boolean_columns_is_true",
+            query=lambda f: f.find_all(None, _NOW, [f.id_()], f.approved() | f.signed_off()).order_by(f.id_().ascending()),
+        ),
         TestExpectation(
             # a date column against a datetime at noon: a date is midnight, so 2019-12-31 is before it
             name="a_date_column_is_compared_with_a_datetime",

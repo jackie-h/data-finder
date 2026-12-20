@@ -85,6 +85,7 @@
 | rating        | DOUBLE    |     | N        | rating       |
 | target_rating | DOUBLE    |     | Y        | targetRating |
 | approved      | BOOLEAN   |     | Y        | approved     |
+| signed_off    | BOOLEAN   |     | Y        | signedOff    |
 | in_z          | TIMESTAMP |     | Y        | validFrom    |
 | out_z         | TIMESTAMP |     | Y        | validTo      |
 

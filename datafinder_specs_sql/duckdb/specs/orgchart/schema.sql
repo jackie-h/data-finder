@@ -10,4 +10,4 @@ CREATE TABLE hr.levels (id INT, employee_id INT, level INT, band INT, in_z TIMES
 
 CREATE TABLE hr.salaries (id INT, employee_id INT, salary DECIMAL(10,2), budget DECIMAL(10,2), in_z TIMESTAMP, out_z TIMESTAMP)
 
-CREATE TABLE hr.reviews (id INT, employee_id INT, due_date DATE, reviewed_on DATE, rating DOUBLE, target_rating DOUBLE, approved BOOLEAN, in_z TIMESTAMP, out_z TIMESTAMP)
+CREATE TABLE hr.reviews (id INT, employee_id INT, due_date DATE, reviewed_on DATE, rating DOUBLE, target_rating DOUBLE, approved BOOLEAN, signed_off BOOLEAN, in_z TIMESTAMP, out_z TIMESTAMP)
