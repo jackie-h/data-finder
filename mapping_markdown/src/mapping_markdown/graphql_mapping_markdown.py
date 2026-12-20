@@ -9,6 +9,7 @@ from markdown_it.tree import SyntaxTreeNode
 from model.m3 import Class, Property, PrimitiveType, Association
 from model.mapping import Mapping
 from mapping_markdown.markdown_mapping import reserved_milestoning_property
+from model_markdown.markdown_model import md_table
 from model.graphql_mapping import (
     GraphQLEndpoint,
     GraphQLFilterConvention,
@@ -328,7 +329,7 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
                 for pm in cm.property_mappings
                 if isinstance(pm.target, GraphQLField) and not isinstance(pm, GraphQLAssociationMapping)
             ]
-            lines.append(_md_table(["Field", "Property ID"], field_rows))
+            lines.append(md_table(["Field", "Property ID"], field_rows))
             lines.append("")
 
             seen_assocs: dict[str, list[GraphQLAssociationMapping]] = {}
@@ -338,7 +339,7 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
             for assoc_name, pms in seen_assocs.items():
                 lines.append(f"#### Association: {assoc_name}")
                 lines.append("")
-                lines.append(_md_table(["GraphQL Field"], [[pm.target.name] for pm in pms]))
+                lines.append(md_table(["GraphQL Field"], [[pm.target.name] for pm in pms]))
                 lines.append("")
 
     return "\n".join(lines)
@@ -354,14 +355,3 @@ def _milestone_suffix(ms) -> str:
     return ""
 
 
-def _md_table(headers: list[str], rows: list[list[str]]) -> str:
-    col_widths = [len(h) for h in headers]
-    for row in rows:
-        for i, cell in enumerate(row):
-            col_widths[i] = max(col_widths[i], len(str(cell)))
-
-    def fmt_row(cells: list[str]) -> str:
-        return "| " + " | ".join(str(c).ljust(col_widths[i]) for i, c in enumerate(cells)) + " |"
-
-    separator = "| " + " | ".join("-" * w for w in col_widths) + " |"
-    return "\n".join([fmt_row(headers), separator] + [fmt_row(r) for r in rows])
