@@ -1019,6 +1019,28 @@ CONTRACTUAL_POSITION_FINDER_SPECS = FinderSpec(
                 "2023-01-15", "2023-01-15", _AT, [f.quantity()]
             ),
         ),
+        # The rows: the 15th was 90 until 2023-01-15, then 100; the 16th (200) was recorded on 2023-01-16, the 17th (100) on 2023-01-17.
+        TestExpectation(
+            # at noon on the 12th only the 90 had been recorded: the version that was replaced, and not the 16th, which did not exist yet
+            name="range_jan15_jan16_before_update",
+            query=lambda f: f.find_for_date_range(
+                "2023-01-15", "2023-01-16", "2023-01-12 12:00:00", [f.quantity()]
+            ).order_by(f.quantity().ascending()),
+        ),
+        TestExpectation(
+            # at noon on the 15th the 15th is 100 and the 16th and 17th are not yet recorded
+            name="range_jan15_jan17_after_the_update_and_before_the_next_days",
+            query=lambda f: f.find_for_date_range(
+                "2023-01-15", "2023-01-17", "2023-01-15 12:00:00", [f.quantity()]
+            ).order_by(f.quantity().ascending()),
+        ),
+        TestExpectation(
+            # at noon on the 16th the 15th and the 16th are recorded and the 17th is not
+            name="range_jan15_jan17_before_the_last_day",
+            query=lambda f: f.find_for_date_range(
+                "2023-01-15", "2023-01-17", "2023-01-16 12:00:00", [f.quantity()]
+            ).order_by(f.quantity().ascending()),
+        ),
         TestExpectation(
             name="range_before_data",
             query=lambda f: f.find_for_date_range(
