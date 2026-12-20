@@ -4,12 +4,12 @@ import decimal
 import re
 import datetime
 from functools import singledispatch
-from typing import Any, Sequence, cast
+from typing import Sequence, cast
 import sqlglot
 import sqlglot.errors
 from sqlglot.dialects.dialect import Dialect
 from datafinder.source_dialect import GeneratedSql
-from model.relational import _value_operand, Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, IntegerFunctionOperation, DecimalFunctionOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
+from model.relational import _value_operand, Operation, RelationExistsOperation, Table, QueryExpression, UnionOperation, OrderedQuerySpecification, QuerySpecification, JoinOperation, TableAlias, NoOperation, ComparisonOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, CaseOperation, LIKE_ESCAPE, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, IntegerFunctionOperation, DecimalFunctionOperation, AggregateOperation, AggregateOperator, SortOperation, SortDirection, CountAllOperation, ScalarFunction, ScalarFunctionOperation, VectorValue, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, RecentDayOfWeekOperation, CurrentDateOperation, CurrentTimestampOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ArithmeticOperation, ArithmeticOperator, ConcatOperation, IntervalOperation, IntervalConstantOperation, JoinKind
 from datafinder.sql_query_builder import TableAliasColumn, _column_type, _is_condition
 
 

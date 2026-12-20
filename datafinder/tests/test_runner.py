@@ -23,16 +23,13 @@ from datafinder.runner import (
     convert_date_time,
     convert_inputs_and_select,
     convert_inputs_and_select_for_date_range,
-    FinderResult,
 )
 from datafinder.sql_generator import to_sql
 from datafinder.sql_query_builder import build_query_specification
-from datafinder.typed_attributes import FloatAttribute, StringAttribute
 from model.milestoning import MilestonedTable, ProcessingTemporalColumns, SingleBusinessDateColumn
 from model.relational import (
     Alias,
     Column,
-    ColumnWithJoin,
     ComparisonOperation,
     JoinKind,
     JoinOperation,
@@ -46,7 +43,6 @@ from model.relational import (
     QuerySpecification,
     Relation,
     RelationExistsOperation,
-    SortDirection,
     Table,
     Table as _OwnerTable,
     TableAlias,

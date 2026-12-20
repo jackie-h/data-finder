@@ -7,7 +7,7 @@ from markdown_it.tree import SyntaxTreeNode
 
 import model.m3 as m3
 from model.m3 import (
-    Class, Package, Property, Association, Multiplicity, ONE_TO_ONE, ZERO_TO_MANY, parse_multiplicity,
+    Class, Package, Property, Association, Multiplicity, parse_multiplicity,
     String, TaggedValue, Type, PrimitiveType,
 )
 

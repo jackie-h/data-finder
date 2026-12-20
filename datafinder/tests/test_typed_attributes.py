@@ -18,8 +18,6 @@ from datafinder import (
 from datafinder.runner import FinderResult
 from datafinder.typed_attributes import (
     BooleanAttribute,
-    DecimalAttribute,
-    DoubleAttribute,
     IntervalAttribute,
     typed_attribute,
     VectorAttribute,

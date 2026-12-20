@@ -7,7 +7,6 @@ from mapping_markdown.graphql_mapping_markdown import load, loads, save, to_mark
 from model.graphql_mapping import (
     GraphQLAssociationMapping,
     GraphQLBiTemporalMilestone,
-    GraphQLBusinessDateMilestone,
     GraphQLClassMapping,
     GraphQLProcessingMilestone,
 )

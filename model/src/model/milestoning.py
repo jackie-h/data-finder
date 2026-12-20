@@ -1,7 +1,7 @@
 import datetime
 from dataclasses import dataclass
 from typing import Sequence
-from model.relational import Column, Condition, Operation, Relation, Schema, Table, TableAlias
+from model.relational import Column, Condition, Relation, Schema, Table, TableAlias
 
 
 @dataclass(frozen=True)

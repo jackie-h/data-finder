@@ -17,7 +17,7 @@ from numpy.testing import assert_array_equal
 
 from datafinder import Attribute, MappingRuntime, Session, StringAttribute
 from datafinder.runner import FinderResult
-from datafinder.typed_attributes import DoubleAttribute, StringAttribute
+from datafinder.typed_attributes import DoubleAttribute
 from datafinder_graphql.generator import generate as graphql_generate
 from datafinder_graphql.graphql_engine import (
     _build_fields_str,
@@ -48,7 +48,7 @@ from model.graphql_mapping import (
     GraphQLPropertyMapping,
     GraphQLQuery,
 )
-from model.m3 import Class, Float, Integer, ONE_TO_ONE, Package, Property, String, ZERO_TO_ONE
+from model.m3 import Class, Package, Property, String, ZERO_TO_ONE
 from model.relational import (
     ComparisonOperation,
     ComparisonOperator,

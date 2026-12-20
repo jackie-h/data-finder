@@ -8,7 +8,6 @@ import pytest
 from numpy.testing import assert_array_equal
 
 from datafinder import BooleanAttribute, DoubleAttribute, IntegerAttribute, MappingRuntime, Session, StringAttribute, only_runner
-from datafinder.typed_attributes import BooleanAttribute, DoubleAttribute, IntegerAttribute, StringAttribute
 from datafinder_duckdb.duckdb_engine import DuckDbEngine
 from datafinder_examples_tests.spec import TestExpectation
 from example import queries

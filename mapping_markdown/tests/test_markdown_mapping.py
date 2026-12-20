@@ -492,12 +492,11 @@ class TestInfiniteDatetimeMarkdownParsing:
     def test_infinite_datetime_flows_to_milestone_mapping(self):
         from mapping_markdown.markdown_mapping import _md_parser, _build_repository_from_content, _loads_from_nodes
         from markdown_it.tree import SyntaxTreeNode
-        from model.mapping import ProcessingDateMilestonesPropertyMapping
         root = SyntaxTreeNode(_md_parser.parse(self._MAPPING_WITH_INFINITE))
         nodes = root.children
         repo = _build_repository_from_content(nodes)
         assert repo is not None
-        mapping = _loads_from_nodes(nodes, packages=[], repository=repo)
+        _loads_from_nodes(nodes, packages=[], repository=repo)
         schemes = {s.name: s for s in repo.milestoning_schemes}
         assert schemes["processing_only"].processing_infinite_datetime == "9999-12-31 23:59:59"
         assert schemes["open_ended"].processing_infinite_datetime is None
@@ -533,10 +532,10 @@ class TestDuplicateClassMappingValidation:
     def test_duplicate_class_in_markdown_raises(self):
         import pytest
         from model.m3 import Package, Class, Property, Integer, String
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Schema, Table
 
         pkg = Package("test")
-        account_cls = Class("Account", [
+        Class("Account", [
             Property("Id", "id", Integer, ONE_TO_ONE),
             Property("Name", "name", String, ZERO_TO_ONE),
         ], pkg)
@@ -569,7 +568,7 @@ class TestUnknownPropertyValidation:
 
     def test_unknown_property_raises(self):
         from model.m3 import Package, Class, Property, Integer
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Schema, Table
 
         pkg = Package("test")
         Class("Account", [Property("Id", "id", Integer, ONE_TO_ONE)], pkg)
@@ -723,7 +722,7 @@ class TestColumnMappingHeaderValidation:
 
     def _make_repo_and_pkg(self):
         from model.m3 import Package, Class, Property, Integer
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Schema, Table
         pkg = Package("test")
         Class("Account", [Property("Id", "id", Integer, ONE_TO_ONE)], pkg)
         db = Database("test_db", "duckdb://test.db")

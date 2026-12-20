@@ -1,7 +1,7 @@
 import datetime
 
 def find_trades(trade_finder):
-    print(f'Finding trades')
+    print('Finding trades')
 
     trades = trade_finder.find_all(None, datetime.datetime.today(),
                                    [trade_finder.symbol(), trade_finder.price()],

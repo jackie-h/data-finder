@@ -1,7 +1,7 @@
 """Tests of attribute.py: the owner of a column, the order of a window, and where a missing value sorts."""
 import pytest
 
-from datafinder import IntegerAttribute, StringAttribute, to_sql
+from datafinder import IntegerAttribute, StringAttribute
 from datafinder.sql_generator import to_sql
 from model.relational import Column, NoOperation, SortDirection, Table, TableAlias, WindowFunction
 

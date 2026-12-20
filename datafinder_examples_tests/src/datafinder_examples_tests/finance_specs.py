@@ -319,7 +319,7 @@ TRADE_FINDER_SPECS = FinderSpec(
         ),
         TestExpectation(
             name="is_settled_eq_operator",
-            query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled() == True),
+            query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled() == True),  # noqa: E712 (the form itself is what is specced)
         ),
         # --- DateTimeAttribute diff ---
         TestExpectation(

@@ -17,7 +17,7 @@ from model.naming import to_snake_case
 from model.relational import (
     quoted, Condition,
     Alias, JoinKind, JoinOperation, NoOperation, OrderedQuerySpecification, QueryExpression, QuerySpecification, Relation, RelationExistsOperation,
-    RelationalOperationElement, SortOperation, Table, TableAlias, UnionOperation, LogicalOperation, LogicalOperator, ConstantOperation,
+    RelationalOperationElement, SortOperation, Table, TableAlias, UnionOperation, LogicalOperation, ConstantOperation,
     ArithmeticOperation, ScalarFunction, ScalarFunctionOperation, ColumnWithJoin, Column, ComparisonOperation, VECTOR_METRICS,
     AggregateOperation, CountAllOperation)
 from model.view import MaterializedView, Refresh, View, ViewDefinitionError, contains_aggregate, contains_aggregate_or_window

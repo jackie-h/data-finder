@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from typing import Literal, Sequence
 
 from model.milestoning import MilestonedTable
-from model.relational import QuerySpecification, NamedRelation, Alias, Table, Column, Condition, Operation, NoOperation, \
+from model.relational import QuerySpecification, NamedRelation, Alias, Table, Column, Condition, NoOperation, \
     LogicalOperation, ComparisonOperation, UnaryOperation, AggregateOperation, WindowFunctionOperation, \
     CountAllOperation, ArithmeticOperation
 
