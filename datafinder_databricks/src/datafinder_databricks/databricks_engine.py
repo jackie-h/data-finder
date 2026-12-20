@@ -4,17 +4,14 @@ import threading
 import time
 from typing import Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect
+from datafinder import DataFrame, QueryRunner
 from datafinder.view_ddl import ViewDdl
-from model.relational import Condition
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
-from model.relational import Relation
 
 import numpy as np
 import pandas as pd
 import pyarrow as pa
-from sqlglot import exp
 from sqlglot.dialects.databricks import Databricks
 from sqlglot.generators.databricks import DatabricksGenerator
 
@@ -88,19 +85,6 @@ def _cancel_until_stopped(cursor_of_query: list, worker: threading.Thread) -> No
         _log.warning("The timed out Databricks query was still running %s seconds after it was cancelled", _CANCEL_GRACE_SECONDS)
 
 
-def _to_databricks_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                       columns: Sequence, table: Relation, op: Condition,
-                       order_by: list | None = None, group_by: list | None = None,
-                       limit: int | None = None, business_date_to: datetime.date | None = None,
-                       distinct: bool = False, offset: int | None = None, having=None,
-                       processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-    generic_sql = to_sql(business_date, processing_datetime, columns, table, op,
-                         order_by, group_by, limit, validate_sqlglot=False,
-                         business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                         processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, DatabricksDialect)
-
-
 class DatabricksEngine(QueryRunner):
     """Runs the queries on one Databricks SQL warehouse, which it connects to for each query. ``server_hostname``, ``http_path`` and ``access_token`` are what
     ``databricks.sql.connect`` takes; ``databricks://:<access token>@<server hostname>/<http path>`` gives them as a URL (the token percent-decoded)."""
@@ -120,15 +104,7 @@ class DatabricksEngine(QueryRunner):
             raise ValueError("A Databricks connection is databricks://:<access token>@<server hostname>/<http path>")
         return cls(parts.hostname, parts.path, unquote(parts.password))
 
-    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
-            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
-        return _to_databricks_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                                  distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-
-    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
-               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
-        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+    def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
         result: list = [None]
         error: list = [None]
         cursor_of_query: list = [None]  # the cursor that runs the query, which a timeout cancels

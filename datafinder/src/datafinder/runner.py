@@ -3,10 +3,11 @@ from typing import Any, Callable, Literal, Mapping, Sequence, Union, overload
 from sqlglot.dialects.dialect import Dialect
 
 from datafinder import Attribute, DataFrame
-from datafinder.sql_generator import query_sql_to_string, view_sql_to_string, view_statements
+from datafinder.sql_generator import query_sql_to_string, to_sql, view_sql_to_string, view_statements
+from datafinder.sql_strings import sql_for_dialect
 from datafinder.session import NO_SESSION, NoRuntimeError, current_session
 from datafinder.sql_query_builder import (
-    _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
+    _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, column_types, display_alias, dropped, labelled,
     made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses, stores_read)
 from datafinder.typed_attributes import as_condition, typed_attribute
 from model.mapping import Mapping as DataMapping
@@ -683,17 +684,13 @@ def _check_view_columns(view: View, order_by: list[str] | None) -> None:
 class QueryRunner:
     """What runs the queries of one connection to a data store: a ``MappingRuntime`` holds one for each store it has a connection for (``datafinder.session``).
 
-    A subclass gives ``dialect`` and ``select``, ``sql``, ``execute_ddl`` and ``read_view``, and ``close`` if it holds something that must be closed."""
+    A SQL backend gives ``dialect`` and ``run`` (and ``execute_ddl``, ``quoted`` and ``close`` as it needs): ``sql``, ``select`` and ``read_view`` are written
+    here from them. A backend that is not SQL (GraphQL) gives ``select`` and ``sql`` itself."""
     dialect: 'str | type[Dialect] | None' = None
-
-    def select(self, business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Condition,
-               order_by: list[SortOperation] | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS,
-               business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        raise NotImplementedError()
+    # How the SQL of the query is written for the backend: every name quoted, for a backend that reads an unquoted name as upper case (Oracle) or lower case
+    # (PostgreSQL) where the mapping gives it as written; and whether sqlglot checks the SQL of the query first (the dialect rewrites it, so it is not needed).
+    identify_names: bool = False
+    validate_sqlglot: bool = False
 
     def sql(self, business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
             columns: Sequence[Attribute], table: Relation, op: Condition,
@@ -702,15 +699,45 @@ class QueryRunner:
             offset: int | None = None, having=None,
             processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
         """The SQL that ``select`` sends to the backend, which is its own spelling of the query's SQL."""
+        generic_sql = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, validate_sqlglot=self.validate_sqlglot,
+                             business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
+                             processing_datetime_to=processing_datetime_to)
+        assert self.dialect is not None, f"{type(self).__name__} has no dialect"
+        return sql_for_dialect(generic_sql, self.dialect, identify=self.identify_names)
+
+    def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
+        """Run the SQL on the backend and give its rows, as the ``types`` of the query's columns (when it has them), within the time."""
         raise NotImplementedError()
+
+    def select(self, business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
+               columns: Sequence[Attribute], table: Relation, op: Condition,
+               order_by: list[SortOperation] | None = None, group_by: list | None = None,
+               limit: int | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS,
+               business_date_to: datetime.date | None = None, distinct: bool = False,
+               offset: int | None = None, having=None,
+               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
+        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
+                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
+        return self.run(query, timeout_ms, column_types(columns))
 
     def execute_ddl(self, statements: list[str]) -> None:
         """Run the statements, in order, on the backend."""
         raise NotImplementedError()
 
-    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
-        """What a backend does to read the rows of a view (``select_view`` has checked the columns)."""
+    def quoted(self, identifier: str) -> str:
+        """A name of a schema, a view or a column as the backend quotes it."""
         raise NotImplementedError()
+
+    def view_name(self, view: View) -> str:
+        """The name that a query reads a view by."""
+        return f"{self.quoted(view.schema)}.{self.quoted(view.name)}"
+
+    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
+        """The rows of a view, in the order of the columns given (``select_view`` has checked the columns)."""
+        query = f"SELECT * FROM {self.view_name(view)}"
+        if order_by:
+            query += " ORDER BY " + ", ".join(self.quoted(column) for column in order_by)
+        return self.run(query, timeout_ms)
 
     def close(self) -> None:
         """Release what the connection holds. The default holds nothing."""

@@ -41,10 +41,8 @@ class TestDuckDbTimeout:
     only fire once something actually materializes it, via to_pandas() or to_numpy()."""
 
     def _output(self, monkeypatch):
-        import datafinder_duckdb.duckdb_engine as engine_module
 
-        monkeypatch.setattr(engine_module, 'to_sql',
-                            lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
+        monkeypatch.setattr(DuckDbEngine, 'sql', lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
         return DuckDbEngine(duckdb.connect(':memory:')).select(
             _BUSINESS_DATE, _PROCESSING_DATETIME, [], Table("t", []), NoOperation(), timeout_ms=1)
 

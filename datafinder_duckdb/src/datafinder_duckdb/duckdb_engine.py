@@ -1,9 +1,7 @@
-import datetime
 import threading
 from typing import Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunner, sql_for_dialect
-from model.relational import Condition
+from datafinder import DataFrame, QueryRunner
 from datafinder_duckdb.duckdb_dialect import DuckDBDialect
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
 
@@ -12,13 +10,11 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 
-from model.relational import Relation
 from model.view import View
 
 
 def _quoted(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
-
 
 
 class DuckDbEngine(QueryRunner):
@@ -28,6 +24,7 @@ class DuckDbEngine(QueryRunner):
     ``database`` is the path of the file, or a connection that is open, which the caller keeps and closes. Each query runs on a cursor of the connection, which has
     its own state and so is safe to use from another thread."""
     dialect = DuckDBDialect
+    validate_sqlglot = True
 
     def __init__(self, database: str | duckdb.DuckDBPyConnection = "test.db"):
         self._database = database
@@ -45,30 +42,20 @@ class DuckDbEngine(QueryRunner):
                 self._connection = duckdb.connect(self._database) if isinstance(self._database, str) else self._database
             return self._connection
 
-    def sql(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, business_date_to=None,
-            distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> str:
-        query = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                       distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-        return sql_for_dialect(query, DuckDBDialect)
-
-    def select(self, business_date, processing_datetime, columns, table, op, order_by=None, group_by=None, limit=None, timeout_ms: int = 60_000,
-               business_date_to=None, distinct: bool = False, offset=None, having=None, processing_datetime_to=None) -> DataFrame:
+    def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
         cursor = self.connection.cursor()
-        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
         return DuckDbOutput(cursor, cursor.sql(query), timeout_ms)
+
+    def quoted(self, identifier: str) -> str:
+        return _quoted(identifier)
+
+    def view_name(self, view: View) -> str:
+        return view.qualified_name
 
     def execute_ddl(self, statements: list[str]) -> None:
         cursor = self.connection.cursor()
         for statement in statements:
             cursor.execute(statement)
-
-    def read_view(self, view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
-        cursor = self.connection.cursor()
-        query = f"SELECT * FROM {view.qualified_name}"
-        if order_by:
-            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
-        return DuckDbOutput(cursor, cursor.sql(query), timeout_ms)
 
     def catalog_reader(self):
         """A catalog reader that reads this engine's database."""

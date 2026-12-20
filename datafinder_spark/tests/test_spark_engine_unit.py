@@ -4,7 +4,6 @@ import time
 
 import pytest
 
-from datafinder_spark import spark_engine
 from datafinder_spark.spark_engine import SparkEngine, _arrow_table
 from model.relational import NoOperation, Table
 
@@ -13,7 +12,7 @@ _OWNER = Table("t", [])
 
 def test_a_query_that_times_out_is_cancelled_on_spark(spark, monkeypatch):
     # a sleep in the JVM: no Python worker, which PySpark 3.5 cannot start on Python 3.14
-    monkeypatch.setattr(spark_engine, "_to_spark_sql", lambda *args, **kwargs: "SELECT reflect('java.lang.Thread', 'sleep', 30000L) FROM range(2)")
+    monkeypatch.setattr(SparkEngine, "sql", lambda *args, **kwargs: "SELECT reflect('java.lang.Thread', 'sleep', 30000L) FROM range(2)")
     started = time.monotonic()
     with pytest.raises(TimeoutError, match="500ms"):
         SparkEngine(spark).select(datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1), [], _OWNER, NoOperation(), timeout_ms=500)

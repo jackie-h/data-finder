@@ -183,10 +183,8 @@ class TestDuckDbTimeout:
     def _output(self, monkeypatch):
         import duckdb
         from datafinder_duckdb.duckdb_engine import DuckDbEngine
-        import datafinder_duckdb.duckdb_engine as engine_module
 
-        monkeypatch.setattr(engine_module, 'to_sql',
-                            lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
+        monkeypatch.setattr(DuckDbEngine, 'sql', lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
 
         return DuckDbEngine(duckdb.connect()).select(
             datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1, 0, 0, 0),
