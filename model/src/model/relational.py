@@ -1424,8 +1424,8 @@ class LogicalOperation(BinaryOperation, Condition, Membership[bool]):
         self.operator = op
 
 
-def _value_operand(value) -> 'ConstantOperation':
-    """A Python value as the constant it compares with."""
+def constant_of(value) -> 'ConstantOperation | None':
+    """A Python value as the constant that holds it, of the kind its type says, or None for a value that no constant holds."""
     if isinstance(value, bool):  # before int: bool is a subclass of int
         return BooleanConstantOperation(value)
     if isinstance(value, int):
@@ -1442,7 +1442,15 @@ def _value_operand(value) -> 'ConstantOperation':
         return DateConstantOperation(value)
     if isinstance(value, datetime.timedelta):
         return IntervalConstantOperation(value)
-    raise TypeError("A value to compare with must be a boolean, number, text, date, datetime or interval")
+    return None
+
+
+def _value_operand(value) -> 'ConstantOperation':
+    """A Python value as the constant it compares with."""
+    operand = constant_of(value)
+    if operand is None:
+        raise TypeError("A value to compare with must be a boolean, number, text, date, datetime or interval")
+    return operand
 
 
 class ArithmeticOperation(BinaryOperation, Sortable):
