@@ -16,7 +16,7 @@ from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumn
 from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError
-from datafinder.origin import stores_of
+from model.relational import stores_of
 from model.relational import Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, IsNotNullOperation, InOperation, NotInOperation, NotOperation, WindowFunctionOperation, WindowFunction, WindowSpecification, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
 
 

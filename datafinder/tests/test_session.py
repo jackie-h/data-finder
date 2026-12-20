@@ -10,8 +10,8 @@ from datafinder import session as session_module
 from datafinder.sql_query_builder import stores_read
 from datafinder.typed_attributes import StringAttribute
 from model.milestoning import MilestonedTable, ProcessingTemporalColumns
-from datafinder.origin import from_mapping, mapping_of, stores_of
-from model.relational import Column, JoinKind, JoinOperation, JoinTreeNodeOperation, NoOperation, Table
+from model.mapping import Mapping
+from model.relational import Column, Database, JoinKind, JoinOperation, JoinTreeNodeOperation, NoOperation, Schema, Table, stores_of
 
 
 class Runner:
@@ -44,23 +44,24 @@ def no_session_is_left_current():
     _close_current_session()  # and none is left for the next
 
 
-def _processing(name, mapping="Finance Mapping", store="finance_db"):
-    table = MilestonedTable(name, [], ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP")))
-    return from_mapping(mapping, store, table)
+def _processing(qualified_name, store="finance_db"):
+    """A table of that schema and name, in the data store."""
+    schema, name = qualified_name.split(".")
+    return MilestonedTable(name, [], ProcessingTemporalColumns(Column("in_z", "TIMESTAMP"), Column("out_z", "TIMESTAMP")), schema=Schema(schema, Database(store)))
 
 
-def _trades(store="trading_db", mapping="Finance Mapping"):
-    return _processing("trading.trades", mapping, store)
+def _trades(store="trading_db"):
+    return _processing("trading.trades", store)
 
 
-def _query(table=None, joined=None) -> FinderResult:
+def _query(table=None, joined=None, mapping="Finance Mapping") -> FinderResult:
     """What ``find_all`` returns for a trade, with the symbol and, when ``joined`` is a table, the name of its account."""
     table = table or _trades()
     columns = [StringAttribute("Symbol", "sym", "VARCHAR", table)]
     if joined is not None:
         join = JoinOperation.on_keys("Account", joined, Column("account_id", "INT", table), Column("id", "INT", joined), JoinKind.LEFT)
         columns.append(StringAttribute("Account Name", "name", "VARCHAR", joined, JoinTreeNodeOperation(join)))
-    return FinderResult(None, datetime.date(2024, 1, 1), columns, table, NoOperation())
+    return FinderResult(None, datetime.date(2024, 1, 1), columns, table, NoOperation(), mapping=Mapping(mapping, []))
 
 
 def _runtime(name, url_or_runner, mapping="Finance Mapping"):
@@ -106,7 +107,7 @@ def test_a_choice_for_one_mapping_leaves_the_other_mappings_alone():
     session = Session(_runtime("qa", Runner("qa")), _runtime("uat", Runner("uat")), _runtime("hr", Runner("hr"), mapping="Orgchart Mapping"))
     with session.on("uat"):
         assert _query().runner_sql() == "uat"
-        assert _query(_trades(mapping="Orgchart Mapping")).runner_sql() == "hr"
+        assert _query(mapping="Orgchart Mapping").runner_sql() == "hr"
 
 
 def test_a_runtime_that_is_not_in_the_session_cannot_be_chosen():
@@ -175,16 +176,14 @@ def test_a_query_that_joins_tables_of_one_data_store_is_not_refused():
     assert _query(_trades("trading_db"), joined).runner_sql() == "trading"
 
 
-def test_the_stores_and_mapping_of_a_table_are_those_it_was_given_or_its_schema_has():
+def test_the_store_of_a_table_is_that_of_its_schema():
     assert stores_of(_trades("trading_db")) == ["trading_db"]
-    assert mapping_of(_trades()) == "Finance Mapping"
     assert stores_of(Table("by_hand", [])) == []
-    assert mapping_of(Table("by_hand", [])) is None
 
 
 def _mapping_with_tables_in(*stores):
     """A stand-in for a Mapping whose tables are in these data stores."""
-    property_mappings = [types.SimpleNamespace(target=types.SimpleNamespace(table=from_mapping("Finance Mapping", store, Table(f"t{i}", [])))) for i, store in enumerate(stores)]
+    property_mappings = [types.SimpleNamespace(target=types.SimpleNamespace(table=Table(f"t{i}", [], Schema("s", Database(store))))) for i, store in enumerate(stores)]
     return types.SimpleNamespace(name="Finance Mapping", mappings=[types.SimpleNamespace(property_mappings=property_mappings)])
 
 
@@ -301,14 +300,3 @@ def test_the_backends_are_those_that_installed_packages_declare_and_the_core_nam
 def test_a_scheme_that_no_package_declares_is_refused_with_the_schemes_there_are():
     with pytest.raises(ValueError, match=r"^No backend is known for the connection 'nope://x' \(schemes: .*duckdb"):
         Session(_runtime("qa", "nope://x")).only_runner()
-
-
-def test_a_table_that_goes_is_forgotten_by_the_origins():
-    import gc
-    from datafinder import origin
-    table = _trades()
-    key = id(table)
-    assert key in origin._ORIGINS
-    del table
-    gc.collect()
-    assert key not in origin._ORIGINS

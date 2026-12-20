@@ -4,12 +4,12 @@ from sqlglot.dialects.dialect import Dialect
 
 from datafinder import Attribute, DataFrame
 from datafinder.sql_generator import query_sql_to_string, view_sql_to_string, view_statements
-from datafinder.origin import mapping_of
 from datafinder.session import NO_SESSION, NoRuntimeError, current_session
 from datafinder.sql_query_builder import (
     _column_name, _column_of, _column_type, _stage, build_query_specification, check_view_joins, display_alias, dropped, labelled,
     made_distinct, relation_numbers as _relation_numbers, accepts_group_by, sorted_by, taken, _with_clauses, stores_read)
 from datafinder.typed_attributes import as_condition, typed_attribute
+from model.mapping import Mapping as DataMapping
 from model.iso_dates import parse_date, parse_datetime
 from model.milestoning import AsOf, ProcessingTemporalColumns, milestoning_columns_of
 from model.naming import to_snake_case
@@ -183,7 +183,8 @@ class FinderResult(DataFrame):
                  columns: Sequence, table: Relation, op: Condition,
                  business_date_to: datetime.date | None = None,
                  processing_datetime_to: datetime.datetime | datetime.date | None = None,
-                 *, query: OrderedQuerySpecification | None = None):
+                 *, query: OrderedQuerySpecification | None = None, mapping: DataMapping | None = None):
+        self._mapping = mapping
         self._start(query if query is not None else build_query_specification(
             business_date, processing_datetime, columns, table, as_condition(op), business_date_to=business_date_to,
             processing_datetime_to=processing_datetime_to))
@@ -211,6 +212,7 @@ class FinderResult(DataFrame):
     def _then(self, query: OrderedQuerySpecification) -> 'FinderResult':
         """A result of a step written after this one."""
         result = FinderResult.__new__(FinderResult)
+        result._mapping = self._mapping
         # a change to the same select shows the columns of this result, so it is the same relation
         result._start(query, self._timeout_ms, self._alias.name if query.table is self._query.table else None)
         return result
@@ -539,7 +541,7 @@ class FinderResult(DataFrame):
         session = current_session()
         if session is None:
             raise NoRuntimeError(NO_SESSION)
-        return session.runner_for(mapping_of(self._query.table), stores)
+        return session.runner_for(self._mapping.name if self._mapping is not None else None, stores)
 
     def _execute(self) -> DataFrame:
         q, a = self._query, self._as_of
@@ -631,18 +633,18 @@ def _check_columns(columns: Sequence[Attribute]) -> None:
 
 def convert_inputs_and_select(business_date: Union[datetime.date, str] | None,
                               processing_datetime: Union[datetime.datetime, datetime.date, str] | None,
-                              columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
+                              columns: Sequence[Attribute], table: Table, op: Condition, *, mapping: DataMapping | None = None) -> FinderResult:
     _check_columns(columns)
     bd = None if business_date is None else convert_date(business_date)
     pdt = None if processing_datetime is None else convert_date_time(processing_datetime)
-    return FinderResult(bd, pdt, columns, table, op)
+    return FinderResult(bd, pdt, columns, table, op, mapping=mapping)
 
 
 def convert_inputs_and_select_for_date_range(
         business_date_from: Union[datetime.date, str],
         business_date_to: Union[datetime.date, str],
         processing_datetime: Union[datetime.datetime, datetime.date, str],
-        columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
+        columns: Sequence[Attribute], table: Table, op: Condition, *, mapping: DataMapping | None = None) -> FinderResult:
     if business_date_from is None:
         raise ValueError("A date range needs the business date it starts at")
     if business_date_to is None:
@@ -654,14 +656,14 @@ def convert_inputs_and_select_for_date_range(
     bd_from = convert_date(business_date_from)
     bd_to = convert_date(business_date_to)
     pdt = None if processing_datetime is None else convert_date_time(processing_datetime)
-    return FinderResult(bd_from, pdt, columns, table, op, business_date_to=bd_to)
+    return FinderResult(bd_from, pdt, columns, table, op, business_date_to=bd_to, mapping=mapping)
 
 
 def convert_inputs_and_select_for_processing_range(
         business_date: Union[datetime.date, str] | None,
         processing_from: Union[datetime.datetime, datetime.date, str],
         processing_to: Union[datetime.datetime, datetime.date, str],
-        columns: Sequence[Attribute], table: Table, op: Condition) -> FinderResult:
+        columns: Sequence[Attribute], table: Table, op: Condition, *, mapping: DataMapping | None = None) -> FinderResult:
     if processing_from is None:
         raise ValueError("processing_from is required for find_for_processing_range")
     if processing_to is None:
@@ -669,7 +671,7 @@ def convert_inputs_and_select_for_processing_range(
     _check_columns(columns)
     bd = None if business_date is None else convert_date(business_date)
     return FinderResult(bd, convert_date_time(processing_from), columns, table, op,
-                        processing_datetime_to=convert_date_time(processing_to))
+                        processing_datetime_to=convert_date_time(processing_to), mapping=mapping)
 
 
 def _check_view_columns(view: View, order_by: list[str] | None) -> None:

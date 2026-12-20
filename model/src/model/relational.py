@@ -2199,6 +2199,22 @@ def tables_read_by(relation: 'Relation | None') -> 'list[Table]':
     return found
 
 
+def stores_of(relation: 'Relation | None') -> list[str]:
+    """The names of the data stores a relation reads, in the order they are first met: a table's schema's, the store of what a table alias is an alias of, and
+    the stores of the tables a query reads. A table that is in no schema of a data store (one made by hand) names none."""
+    found: list[str] = []
+    candidates: list = []
+    if isinstance(relation, Table):
+        candidates = [relation]
+    elif isinstance(relation, TableAlias):
+        candidates = [relation.relation] if isinstance(relation.relation, Table) else tables_read_by(relation)
+    for table in candidates:
+        name = table.schema.datastore.name if table.schema is not None and table.schema.datastore is not None else None
+        if name is not None and name not in found:
+            found.append(name)
+    return found
+
+
 def schema_of(relation: 'Relation | None') -> 'Schema | None':
     """The schema of a table, and of a query the schema of the first table it reads: where its data store is."""
     if isinstance(relation, Table):
