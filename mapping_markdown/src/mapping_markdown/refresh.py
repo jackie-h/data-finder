@@ -3,6 +3,7 @@ import re
 from typing import Optional
 
 from model.relational import DataStore, Table
+from model_markdown.markdown_model import md_table
 
 _log = logging.getLogger(__name__)
 _TABLE_HEADING_RE = re.compile(r"^####\s+Table:\s+(\S+)\s*→")
@@ -200,7 +201,7 @@ def _update_column_table(table_lines: list[str], new_table: Table) -> str:
                 new_row["Nullable"] = "Y" if col.nullable else "N"
             merged.append(new_row)
 
-    return _md_table(headers, [[r.get(h, "") for h in headers] for r in merged])
+    return md_table(headers, [[r.get(h, "") for h in headers] for r in merged])
 
 
 def _draft_table_lines(table: Table) -> list[str]:
@@ -209,20 +210,8 @@ def _draft_table_lines(table: Table) -> list[str]:
         for col in table.columns
     ]
     lines = [f"#### Table: {table.name} → ?", ""]
-    lines.extend(_md_table(["Column", "Type", "Key", "Nullable", "Property ID"], col_rows).splitlines())
+    lines.extend(md_table(["Column", "Type", "Key", "Nullable", "Property ID"], col_rows).splitlines())
     lines.append("")
     return lines
 
 
-def _md_table(headers: list[str], rows: list[list[str]]) -> str:
-    col_widths = [len(h) for h in headers]
-    for row in rows:
-        for i, cell in enumerate(row):
-            if i < len(col_widths):
-                col_widths[i] = max(col_widths[i], len(cell))
-
-    def fmt_row(cells: list[str]) -> str:
-        return "| " + " | ".join(c.ljust(col_widths[i]) for i, c in enumerate(cells)) + " |"
-
-    separator = "| " + " | ".join("-" * w for w in col_widths) + " |"
-    return "\n".join([fmt_row(headers), separator] + [fmt_row(r) for r in rows])
