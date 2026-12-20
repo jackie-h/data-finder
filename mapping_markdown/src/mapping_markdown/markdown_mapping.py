@@ -12,6 +12,7 @@ from model.mapping import ClassMapping, Mapping, ProcessingDateMilestonesPropert
     BusinessDateAndProcessingMilestonePropertyMapping, BiTemporalMilestonePropertyMapping, \
     BusinessDateRangeMilestonePropertyMapping, SingleProcessingDatetimeMilestonePropertyMapping
 from mapping_markdown.join_condition import parse_condition
+from model_markdown.markdown_model import md_table, table_rows
 from model.sql_query import output_names, parse_query_reads
 from model.relational import ComparisonOperation, query_of, schema_of, tables_read_by, BinaryOperation, DataStore, Database, DataCatalog, Schema, Table, MilestoningScheme, Column, \
     ForeignKey, Operation, TableAlias, UnaryOperation
@@ -901,17 +902,12 @@ def _nullable_cell(col: Column) -> str:
 def _parse_ast_table(node: SyntaxTreeNode, expected_headers: list[str] | None = None,
                      optional_headers: list[str] | None = None) -> list[dict]:
     """The rows of a table. ``expected_headers`` are its columns, and ``optional_headers`` may follow them."""
-    thead, tbody = node.children[0], node.children[1]
-    headers = [c.children[0].content for c in thead.children[0].children]
+    headers, rows = table_rows(node)
     if expected_headers is not None and headers != expected_headers \
             and headers != expected_headers + (optional_headers or []):
         raise ValueError(
             f"Mapping table has unexpected headers {headers!r} — expected {expected_headers!r}"
         )
-    rows = []
-    for tr in tbody.children:
-        cells = [c.children[0].content if c.children else "" for c in tr.children]
-        rows.append({headers[i]: cells[i] if i < len(cells) else "" for i in range(len(headers))})
     return rows
 
 
@@ -1212,7 +1208,7 @@ def _scheme_table(schemes: list) -> str:
         s.business_date or "", s.business_date_from or "", s.business_date_to or "", s.processing_infinite_datetime or ""] + (
         [s.business_infinite_datetime or ""] if per_axis else [])
         for s in schemes]
-    return _md_table(headers, rows)
+    return md_table(headers, rows)
 
 
 def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = None) -> str:
@@ -1323,7 +1319,7 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
                     if ((table.qualified_name, column.name) in condition_columns or query_of(table) is not None) and column.name not in written:
                         col_rows.append([column.name, column.type or "", "PK" if column.primary_key else "",
                                          _nullable_cell(column), ""])
-                lines.append(_md_table(_COLUMN_MAPPING_HEADERS, col_rows))
+                lines.append(md_table(_COLUMN_MAPPING_HEADERS, col_rows))
                 lines.append("")
 
             for link in link_tables.get((repo_name, schema_name), {}).values():
@@ -1332,7 +1328,7 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
                     heading += f" (milestoning: {link.milestoning_scheme.name})"
                 lines.append(heading)
                 lines.append("")
-                lines.append(_md_table(_COLUMN_MAPPING_HEADERS, [
+                lines.append(md_table(_COLUMN_MAPPING_HEADERS, [
                     [c.name, c.type or "", "PK" if c.primary_key else "", _nullable_cell(c), ""] for c in link.columns]))
                 lines.append("")
 
@@ -1350,13 +1346,13 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
                         relation = next((each.main_relation for each in _sets_of(target) if each.id == pm.target_set_id), target.main_relation)
                         named = relation.name if relation is not None else ""
                         lines += [f"#### Association: {assoc_name} ({options})", "",
-                                  _md_table(["Source Column", "Target Table", "Target Column"], [[pm.target.lhs.name, named, pm.target.rhs.name]]), ""]
+                                  md_table(["Source Column", "Target Table", "Target Column"], [[pm.target.lhs.name, named, pm.target.rhs.name]]), ""]
                     elif isinstance(pm.target, Join):
                         assert isinstance(pm.property.type, Class)
                         assoc_name = _find_association_name(rcm.clazz, pm.property.type, pm.property.id)
                         lines.append(f"#### Association: {assoc_name}")
                         lines.append("")
-                        lines.append(_md_table(_association_headers(pm.target), _association_rows(pm.target)))
+                        lines.append(md_table(_association_headers(pm.target), _association_rows(pm.target)))
                         lines.append("")
                     elif isinstance(pm.target, RelationalEmbeddedSetMapping):
                         for holder, prop, join, path in _embedded_joins(pm.target, [pm.property.id]):
@@ -1364,7 +1360,7 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
                             assoc_name = _find_association_name(holder.clazz, prop.type, prop.id)
                             lines.append(f"#### Association: {assoc_name} (embedded in {rcm.clazz.name}.{'.'.join(path)})")
                             lines.append("")
-                            lines.append(_md_table(_association_headers(join), _association_rows(join)))
+                            lines.append(md_table(_association_headers(join), _association_rows(join)))
                             lines.append("")
 
     return "\n".join(lines)
@@ -1396,7 +1392,7 @@ def draft_from_repository(title: str, repo: DataStore) -> str:
                 [col.name, col.type or "", "PK" if col.primary_key else "", _nullable_cell(col), ""]
                 for col in table.columns
             ]
-            lines.append(_md_table(_COLUMN_MAPPING_HEADERS, col_rows))
+            lines.append(md_table(_COLUMN_MAPPING_HEADERS, col_rows))
             lines.append("")
 
     return "\n".join(lines)
@@ -1411,14 +1407,3 @@ def _primary_table(rcm: RelationalClassMapping) -> Optional[Table | TableAlias]:
     return rcm.main_relation
 
 
-def _md_table(headers: list[str], rows: list[list[str]]) -> str:
-    col_widths = [len(h) for h in headers]
-    for row in rows:
-        for i, cell in enumerate(row):
-            col_widths[i] = max(col_widths[i], len(cell))
-
-    def fmt_row(cells: list[str]) -> str:
-        return "| " + " | ".join(c.ljust(col_widths[i]) for i, c in enumerate(cells)) + " |"
-
-    separator = "| " + " | ".join("-" * w for w in col_widths) + " |"
-    return "\n".join([fmt_row(headers), separator] + [fmt_row(r) for r in rows])
