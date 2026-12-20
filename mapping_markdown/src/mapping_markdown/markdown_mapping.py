@@ -65,7 +65,7 @@ def load(path: str, datastore: DataStore | None = None) -> Mapping:
     with open(path, encoding="utf-8") as f:
         content = f.read()
     base_dir = os.path.dirname(os.path.abspath(path))
-    packages = _load_model_reference(content, base_dir)
+    packages = load_model_references(content, base_dir)
     root = SyntaxTreeNode(_md_parser.parse(content))
     nodes = _expand_schema_includes(root.children, base_dir)
     if datastore is None:
@@ -93,7 +93,9 @@ def _expand_schema_includes(nodes: list, base_dir: str) -> list:
     return expanded
 
 
-def _load_model_reference(content: str, base_dir: str) -> list:
+def load_model_references(content: str, base_dir: str) -> list:
+    """The packages of the models a mapping names, in its ``## Model: <file>`` headings (each file is relative to ``base_dir``). A model can use the classes of the
+    ones before it."""
     from model_markdown.markdown_model import load as load_model
     root = SyntaxTreeNode(_md_parser.parse(content))
     packages = []
