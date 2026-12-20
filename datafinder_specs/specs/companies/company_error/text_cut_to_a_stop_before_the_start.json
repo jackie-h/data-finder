@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "Text cannot be cut from 3 to 1: a range needs a start of 0 or more with a stop after it, a start with no stop, a stop of 0 or more with no start, or a negative start with no stop"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

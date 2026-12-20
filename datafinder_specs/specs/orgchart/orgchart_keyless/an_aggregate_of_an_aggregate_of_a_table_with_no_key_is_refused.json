@@ -8,5 +8,8 @@
   "error": {
     "kind": "unsupported",
     "message": "An aggregate of an aggregate is read for each row of a table with one primary key column"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the orgchart_keyless specs"
   }
 }

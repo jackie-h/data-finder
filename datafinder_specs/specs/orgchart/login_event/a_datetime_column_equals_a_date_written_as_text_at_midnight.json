@@ -4,5 +4,8 @@
   "mapping": "orgchart_mapping.md",
   "query_text": "f.find_all([f.id_()], f.logged_in_at().eq(\"2025-01-01\"))",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"name":"eq"},"args":["2025-01-01"],"kwargs":{}}],"kwargs":{}},
-  "result": "a_datetime_column_equals_a_date_written_as_text_at_midnight.csv"
+  "result": "a_datetime_column_equals_a_date_written_as_text_at_midnight.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event specs"
+  }
 }

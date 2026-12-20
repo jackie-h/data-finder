@@ -2,6 +2,7 @@
 import datetime
 import decimal
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -164,3 +165,11 @@ def test_the_schema_of_each_engine_is_the_schema_of_the_suite_in_its_spelling():
     for engine in spec_files.ENGINES:
         root = sql_specs_root(engine) / "specs"
         assert {p.relative_to(root).parts[0] for p in root.glob("*/schema.sql")} == {suite.name for suite in spec_files.SUITES}
+
+
+@pytest.mark.parametrize("engine", spec_files.ENGINES)
+def test_each_engine_runs_every_suite_of_the_specs(engine):
+    """An engine's tests are not a list of the specs it runs, which a new spec could be left out of: they are written from ``SUITES``, as every other engine's are."""
+    tests = Path(__file__).resolve().parents[2] / f"datafinder_{engine}" / "tests"
+    assert any("spec_files.SUITES" in path.read_text(encoding="utf-8") for path in tests.glob("test_*.py")), \
+        f"no test of {engine} reads spec_files.SUITES: it would run only the specs somebody listed for it"

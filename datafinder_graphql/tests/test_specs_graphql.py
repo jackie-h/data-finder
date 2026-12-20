@@ -233,3 +233,12 @@ def register_runner():
 @pytest.mark.parametrize("scenario_id, finder_name, expectation", _CASES)
 def test_spec(scenario_id, finder_name, expectation, make_finder):
     expectation.run(make_finder(scenario_id, finder_name), backend=BACKEND)
+
+
+def test_every_spec_is_run_by_graphql_or_says_why_it_is_not():
+    """The suites are run by every engine, GraphQL included: a spec the scenarios above do not run has a ``graphql`` reason in the ``skip`` of its JSON."""
+    from datafinder_examples_tests import spec_files
+    run = {id(spec) for scenario in _SCENARIOS for _, spec in scenario.specs}
+    missing = [f"{suite.name}/{group}/{each.name}" for suite in spec_files.SUITES for group, spec in spec_files.groups(suite).items()
+               if id(spec) not in run for each in spec.expectations if "graphql" not in each.checks().skip]
+    assert missing == []

@@ -7,5 +7,8 @@
   "error": {
     "kind": "value",
     "message": "A join is one of ['inner', 'left', 'right', 'full'], not 'cross'"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
   }
 }

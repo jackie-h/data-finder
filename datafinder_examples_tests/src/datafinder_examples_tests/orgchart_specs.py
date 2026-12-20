@@ -465,6 +465,11 @@ ORGCHART_AGGREGATE_FINDER_SPECS = FinderSpec(
             name="aggregate_of_an_aggregate_alone_covers_every_employee",
             query=lambda f: f.find_all([f.employees().id_().sum().sum()]),
         ),
+        # the inner aggregate reads an expression and not a column: the sums of twice the reports' ids are 10 (Alice) and 8 (Bob)
+        TestExpectation(
+            name="aggregate_of_an_aggregate_of_an_expression_covers_every_employee",
+            query=lambda f: f.find_all([(f.employees().id_() * 2).sum().sum().alias("total")]),
+        ),
         # A percentile of an aggregate: the sums of the reports' ids are 5 (Alice) and 4 (Bob), and Carol's and Dave's are missing, so the
         # percentile is of 4 and 5: the 25th is 4.25 between them, and the discrete 75th is the 5 that is there.
         TestExpectation(

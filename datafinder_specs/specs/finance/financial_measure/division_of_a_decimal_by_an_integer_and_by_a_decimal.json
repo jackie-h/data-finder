@@ -8,6 +8,7 @@
   "approximate": true,
   "skip": {
     "spark": "Spark divides a Decimal by a Decimal into a Decimal of at most 6 places after the point when the precision is full, so -2.50 / 0.3 is -8.333333",
-    "clickhouse": "ClickHouse divides a Decimal into a Decimal of the scale of the dividend, so -2.50 / 4 is -0.62; the SQL does not say whether an operand is a Decimal, so a division cannot be written as a double without changing the integer divisions"
+    "clickhouse": "ClickHouse divides a Decimal into a Decimal of the scale of the dividend, so -2.50 / 4 is -0.62; the SQL does not say whether an operand is a Decimal, so a division cannot be written as a double without changing the integer divisions",
+    "graphql": "The GraphQL scenarios do not run the financial_measure specs"
   }
 }
