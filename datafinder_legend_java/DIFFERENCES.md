@@ -2,8 +2,8 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 206
-- different: 206
+- passed: 214
+- different: 208
 - not translated (ignored): 42
 
 ## Legend sorts by a column of the result only: the query sorts by a column that it does not give (47)
@@ -938,7 +938,7 @@ Legend: Error: the spec expects the value error "Text cannot be cut from 3 to 3:
 
 Legend: Error: the spec expects the type error "A branch of a conditional must be a column, an expression or a value, not a list" but Legend runs the query and gives 5 rows
 
-## Legend refuses a function of a property that can be missing, which the finder accepts (22)
+## Legend refuses a function of a property that can be missing, which the finder accepts (24)
 
 ### `companies_scalar/companies_string_scalar/a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is`
 
@@ -976,6 +976,12 @@ Legend: Can't find a match for function 'length(String[0..1])'.
 
 Legend: Can't find a match for function 'length(String[0..1])'.
 
+### `people_denormalised/person_denormalised/filter_on_a_nested_embedded_property`
+
+    f.find_all([f.first_name()], f.firm().address().name().ends_with("west"))
+
+Legend: Can't find a match for function 'endsWith(String[*],String[1])'.
+
 ### `companies/company/filter_on_joined_text`
 
     f.find_all([f.id_()], (((f.name() + "/") + f.category()) == "Beta Corp/Technology"))
@@ -993,6 +999,12 @@ Legend: Can't find a match for function 'length(String[0..1])'.
     f.find_all([f.id_()], (f.category().length() >= 7)).order_by(f.id_().ascending())
 
 Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `people_denormalised/person_denormalised/group_by_an_embedded_property`
+
+    f.find_all([f.firm().legal_name(), when(f.address().name().starts_with("1")).then(1).otherwise(0).sum()]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending())
+
+Legend: Can't find a match for function 'startsWith(String[*],String[1])'.
 
 ### `companies/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails`
 

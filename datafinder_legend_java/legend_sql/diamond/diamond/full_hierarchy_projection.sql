@@ -1,0 +1,1 @@
+select "root".item_id as "Id", "root".created_at as "Created At", "root".updated_at as "Updated At", "root".version as "Version", "root".record_name as "Record Name" from records.items as "root" where "root".record_name = Text'Alpha'
