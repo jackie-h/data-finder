@@ -30,21 +30,21 @@ from model.relational import stores_of
 T = TypeVar("T")
 
 BACKENDS_GROUP = "datafinder.backends"
-_REGISTERED: dict[str, Callable[[str], Any]] = {}
+_REGISTERED: dict[str, Callable[..., Any]] = {}
 
 
-def register_backend(scheme: str, make: Callable[[str], Any]) -> None:
+def register_backend(scheme: str, make: Callable[..., Any]) -> None:
     """Make ``make(url)`` the runner of the connections whose URL has the scheme. A package that has an engine says so in its entry points instead, and the
     engine is imported when a connection of its scheme is first used (``[project.entry-points."datafinder.backends"]``, ``scheme = "module:Class"``,
     where ``Class.from_url(url)`` makes the runner): the core does not know which backends there are."""
     _REGISTERED[scheme.lower()] = make
 
 
-def backends() -> dict[str, Callable[[str], Any]]:
+def backends() -> dict[str, Callable[..., Any]]:
     """The schemes that have a backend, each with what makes its runner from a URL: those registered, and those that installed packages declare."""
-    found: dict[str, Callable[[str], Any]] = {}
+    found: dict[str, Callable[..., Any]] = {}
     for entry in importlib.metadata.entry_points(group=BACKENDS_GROUP):
-        found[entry.name.lower()] = lambda url, entry=entry: entry.load().from_url(url)
+        found[entry.name.lower()] = lambda url, entry=entry, **options: entry.load().from_url(url, **options)
     found.update(_REGISTERED)
     return found
 
@@ -60,15 +60,16 @@ class AmbiguousRuntimeError(RuntimeError):
     """A query was run when several runtimes serve its mapping, and none was chosen."""
 
 
-def runner_from(connection: Any) -> Any:
+def runner_from(connection: Any, **options: Any) -> Any:
     """The runner of a connection: a URL (``duckdb:///file.db``) is made into one by the backend its scheme names, and an object that is a runner already
-    (it has ``select``) is its own."""
+    (it has ``select``) is its own. ``options`` (``authentication=``, and what the backend takes, such as ``config_dir=``) go to the backend that makes a
+    runner of a URL; a backend that does not take one refuses it, and a runner that is made already has had its own."""
     if isinstance(connection, str):
         scheme = connection.split(":", 1)[0].lower()
         known = backends()
         if scheme not in known:
             raise ValueError(f"No backend is known for the connection '{connection}' (schemes: {', '.join(sorted(known)) or 'none: install a package that has an engine'})")
-        return known[scheme](connection)
+        return known[scheme](connection, **options)
     if hasattr(connection, "select") and hasattr(connection, "sql"):
         return connection
     raise TypeError(f"A connection is a URL or a query runner, not {connection!r}")
@@ -91,11 +92,13 @@ class MappingRuntime:
 
     ``mapping`` is the name of the mapping (the title of its markdown), or the Mapping itself, whose data stores then say what ``connections`` must have.
     ``connections`` is a dict from the name of each data store to its connection, a URL or a runner (``duckdb:///file.db``); a mapping that has one data
-    store may be given its connection alone. Nothing is connected until a query runs.
+    store may be given its connection alone. ``authentication`` (``"kerberos"``, ``KerberosAuthentication()`` or ``BasicAuthentication(user, password)``) and
+    the options of a backend (``config_dir=`` for Oracle) are given to each connection that is a URL. Nothing is connected until a query runs.
     """
 
-    def __init__(self, name: str, mapping: Any, connections: Any):
+    def __init__(self, name: str, mapping: Any, connections: Any, **options: Any):
         self.name = name
+        self._options = options  # how each URL is connected to: ``authentication=`` and what the backend takes (``config_dir=``)
         self.mapping = mapping if isinstance(mapping, str) else mapping.name
         self._runners: dict[str | None, Any] = {}
         self._closed = False
@@ -129,7 +132,7 @@ class MappingRuntime:
                                  f"(it has {', '.join(sorted(map(str, self._connections)))})")
         with self._lock:
             if key not in self._runners:
-                self._runners[key] = runner_from(self._connections[key])
+                self._runners[key] = runner_from(self._connections[key], **self._options)
             return self._runners[key]
 
     def only_runner(self) -> Any:

@@ -3,6 +3,7 @@ import decimal
 from typing import Any, Callable, Sequence
 
 from datafinder import DataFrame, QueryRunner
+from datafinder.authentication import Authentication, BasicAuthentication, KerberosAuthentication, authentication_of
 from datafinder.pool import ConnectionPool
 from datafinder.view_ddl import ViewDdl
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
@@ -253,17 +254,34 @@ def _run_on(connection: Any, query: str, timeout_ms: int, types: Sequence[str] =
     return OracleOutput(_arrow_table(names, rows, types if len(types) == len(names) else ()))
 
 
-def connect_for(url: str) -> Callable[[], Any]:
+def connect_for(url: str, authentication: Authentication | str | None = None, config_dir: str | None = None) -> Callable[[], Any]:
     """The function that connects to ``oracle://user:password@host:port/service`` (the port is 1521 when there is none; the user and password are
-    percent-decoded). Both the engine and the catalog reader are made from a URL by this."""
+    percent-decoded). Both the engine and the catalog reader are made from a URL by this.
+
+    ``authentication`` is a ``BasicAuthentication`` (its user and password take the place of the URL's), or ``"kerberos"`` or ``KerberosAuthentication()``,
+    which connects with the Kerberos ticket of the process (from ``kinit``) and no user or password. Kerberos needs the Oracle thick client: the client
+    libraries (Instant Client) are loaded once, as the first connection is made, and ``config_dir`` is the folder of the ``sqlnet.ora`` that has
+    ``SQLNET.AUTHENTICATION_SERVICES=(KERBEROS5)`` and the Kerberos settings (the client's default folder when there is none).
+
+    ``config_dir`` is allowed with any authentication: it is the folder of the client's configuration files (``sqlnet.ora``, ``tnsnames.ora``)."""
     from urllib.parse import unquote, urlparse
+    kind = authentication_of(authentication)
     parts = urlparse(url)
     user, password = unquote(parts.username or ""), unquote(parts.password or "")
+    if isinstance(kind, BasicAuthentication):
+        user, password = kind.user, kind.password
+    elif kind is not None and not isinstance(kind, KerberosAuthentication):
+        raise TypeError(f"Oracle does not use {kind!r} authentication: it takes BasicAuthentication or KerberosAuthentication")
     dsn = f"{parts.hostname}:{parts.port or 1521}{parts.path}"
+    folder = {} if config_dir is None else {"config_dir": config_dir}
 
     def connect() -> Any:
         import oracledb
-        return oracledb.connect(user=user, password=password, dsn=dsn)
+        if isinstance(kind, KerberosAuthentication):
+            if oracledb.is_thin_mode():  # the thin mode has no Kerberos: load the client libraries, once for the process
+                oracledb.init_oracle_client(config_dir=config_dir)
+            return oracledb.connect(dsn=dsn, externalauth=True, **folder)
+        return oracledb.connect(user=user, password=password, dsn=dsn, **folder)
     return connect
 
 
@@ -275,14 +293,18 @@ class OracleEngine(QueryRunner):
     dialect = OracleDialect
     identify_names = True  # Oracle reads an unquoted name as upper case
 
-    def __init__(self, connection: Callable[[], Any] | str, max_size: int = 4, idle_timeout: float = 60.0):
+    def __init__(self, connection: Callable[[], Any] | str, max_size: int = 4, idle_timeout: float = 60.0,
+                 authentication: Authentication | str | None = None, config_dir: str | None = None):
+        """``authentication`` and ``config_dir`` are for a URL, as ``connect_for`` takes them; a function that gives a connection has its own."""
+        if not isinstance(connection, str) and (authentication is not None or config_dir is not None):
+            raise ValueError("authentication and config_dir are for a URL: a function that gives a connection does its own")
         self._url = connection if isinstance(connection, str) else None
-        self._connect = connect_for(connection) if isinstance(connection, str) else connection
+        self._connect = connect_for(connection, authentication, config_dir) if isinstance(connection, str) else connection
         self.pool = ConnectionPool(self._connect, max_size, idle_timeout)
 
     @classmethod
-    def from_url(cls, url: str) -> 'OracleEngine':
-        return cls(url)
+    def from_url(cls, url: str, authentication: Authentication | str | None = None, config_dir: str | None = None) -> 'OracleEngine':
+        return cls(url, authentication=authentication, config_dir=config_dir)
 
     def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
         with self.pool.connection() as connection:

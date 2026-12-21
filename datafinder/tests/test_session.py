@@ -300,3 +300,19 @@ def test_the_backends_are_those_that_installed_packages_declare_and_the_core_nam
 def test_a_scheme_that_no_package_declares_is_refused_with_the_schemes_there_are():
     with pytest.raises(ValueError, match=r"^No backend is known for the connection 'nope://x' \(schemes: .*duckdb"):
         Session(_runtime("qa", "nope://x")).only_runner()
+
+
+def test_the_options_of_a_runtime_go_to_the_backend_that_makes_a_runner_of_a_url(monkeypatch):
+    given = {}
+
+    def make(url, **options):
+        given.update(url=url, **options)
+        return object()
+    monkeypatch.setitem(session_module._REGISTERED, "fake", make)
+    session_module.runner_from("fake:///x", authentication="kerberos", config_dir="/etc")
+    assert given == {"url": "fake:///x", "authentication": "kerberos", "config_dir": "/etc"}
+
+
+def test_a_backend_that_takes_no_options_refuses_them(fake_scheme):
+    with pytest.raises(TypeError):
+        session_module.runner_from("fake:///x", authentication="kerberos")

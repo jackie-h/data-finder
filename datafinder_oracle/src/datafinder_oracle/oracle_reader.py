@@ -16,11 +16,12 @@ class OracleCatalogReader(SqlCatalogReader):
         self._connect = connect
 
     @classmethod
-    def from_url(cls, url: str, name: str | None = None, credentials: dict | None = None) -> 'OracleCatalogReader':
-        """``oracle://user:password@host:port/service``."""
+    def from_url(cls, url: str, name: str | None = None, credentials: dict | None = None, authentication: Any = None,
+                 config_dir: str | None = None) -> 'OracleCatalogReader':
+        """``oracle://user:password@host:port/service``, with the ``authentication`` and ``config_dir`` that ``connect_for`` takes."""
         from urllib.parse import urlparse
         from datafinder_oracle.oracle_engine import connect_for
-        return cls(connect_for(url), name or urlparse(url).path.lstrip("/"))
+        return cls(connect_for(url, authentication, config_dir), name or urlparse(url).path.lstrip("/"))
 
     def _query(self, sql: str) -> list[tuple]:
         connection = self._connect()
