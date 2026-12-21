@@ -1,0 +1,1 @@
+select round((0.5)::numeric, 0) as "half", round((1.5)::numeric, 0) as "one_and_a_half", round((2.5)::numeric, 0) as "two_and_a_half", round((-2.5)::numeric, 0) as "negative_two_and_a_half", round((2.4)::numeric, 0) as "below_half", round((2.6)::numeric, 0) as "above_half" from main.companies as "root" where "root".id = 1

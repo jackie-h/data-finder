@@ -1,0 +1,1 @@
+select upper(trim(Text' Hello ')) as "two", char_length(to_jsonb(upper(Text'Hello')) #>> '{}') as "then_length", substring(reverse(Text'Hello'), 0, 2) as "three" from main.companies as "root" where "root".id = 1

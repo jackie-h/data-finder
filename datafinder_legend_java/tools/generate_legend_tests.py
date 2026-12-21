@@ -193,7 +193,7 @@ class Param:
 @dataclass
 class Lam:
     params: list[str]
-    body: dict
+    body: object  # the node of the body, or a plain value
 
 
 @dataclass
@@ -262,13 +262,14 @@ _ARITHMETIC = {"+": "+", "-": "-", "*": "*", "/": "/"}
 _STRING_FUNCTIONS = {"upper": "toUpper", "lower": "toLower", "length": "length", "trim": "trim"}
 _AGGREGATES = {"count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
 _JOINS = {"inner": "INNER", "left": "LEFT", "right": "RIGHT", "outer": "FULL", "full": "FULL"}
-_FINDER_AGGREGATES = {"count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
+_STATISTICS = {"std": "stdDev", "var": "variance"}
+_FINDER_AGGREGATES = {"count_distinct": "distinct()->count", "count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
 # column functions that are a call of a Pure function: name -> (Pure function, number of arguments, kind of the result)
-_CALLS = {"abs": ("abs", 0, "value"), "ceil": ("ceiling", 0, "value"), "floor": ("floor", 0, "value"), "round": ("round", 1, "value"), "sin": ("sin", 0, "value"),
+_CALLS = {"abs": ("abs", 0, "value"), "sqrt": ("sqrt", 0, "value"), "quarter": ("quarter", 0, "value"), "reverse": ("reverseString", 0, "value"), "ceil": ("ceiling", 0, "value"), "floor": ("floor", 0, "value"), "round": ("round", 1, "value"), "sin": ("sin", 0, "value"),
           "power": ("pow", 1, "value"), "strip": ("trim", 0, "value"), "replace": ("replace", 2, "value"), "matches": ("matches", 1, "condition"),
           "year": ("year", 0, "value"), "month": ("month", 0, "value"), "day": ("dayOfMonth", 0, "value"), "mod": ("mod", 1, "value"), "first_day_of_week": ("firstDayOfWeek", 0, "value")}
 _DURATIONS = {"diff_years": "YEARS", "diff_months": "MONTHS", "diff_days": "DAYS", "diff_weeks": "WEEKS", "diff_hours": "HOURS", "diff_minutes": "MINUTES", "diff_seconds": "SECONDS"}
-_ADDS = {"add_days": "DAYS", "add_hours": "HOURS", "add_months": "MONTHS", "add_years": "YEARS", "add_minutes": "MINUTES", "add_seconds": "SECONDS"}
+_ADDS = {"subtract_days": "DAYS", "subtract_hours": "HOURS", "add_days": "DAYS", "add_hours": "HOURS", "add_months": "MONTHS", "add_years": "YEARS", "add_minutes": "MINUTES", "add_seconds": "SECONDS"}
 _STRING_TESTS = {"starts_with": "startsWith", "ends_with": "endsWith", "contains": "contains"}
 
 
@@ -297,8 +298,14 @@ class Translator:
             if isinstance(on, Param):
                 return Col(node["name"], f"${on.name}.{node['name']}")
             raise Unsupported(f"the attribute {node['name']} of a {type(on).__name__}")
+        if kind == "slice":
+            return ("slice", node["start"], node["stop"])
         if kind == "index":
             on, key = self.value(node["on"]), self.value(node["key"])
+            if isinstance(on, Rel) and isinstance(key, tuple) and key[0] == "slice" and key[1] is not None and key[2] is not None:
+                return Rel(f"{on.pure}->slice({key[1]}, {key[2]})", on.columns, on.ordered, on.props, on.grouped, on.sources)
+            if isinstance(on, Col) and isinstance(key, tuple) and key[0] == "slice" and key[1] is not None and key[2] is not None:
+                return Col(f"Substring {on.label or on.name}", f"{on.expr}->substring({key[1]}, {key[2]})")
             if isinstance(on, Rel) and isinstance(key, str):
                 return Col(key, key)  # a column of the result, by name
             raise Unsupported("an index of something that is not a result")
@@ -360,10 +367,10 @@ class Translator:
             return self.finder_call(name, args)
         if isinstance(on, (Rel, Grouped)):
             return self.relation_call(on, name, args, kwargs)
+        if isinstance(on, Col):
+            return self.column_call(on, name, args, kwargs)
         if kwargs:
             raise Unsupported(f"the keywords of {name}")
-        if isinstance(on, Col):
-            return self.column_call(on, name, args)
         raise Unsupported(f"{name} on {type(on).__name__}")
 
     def global_call(self, name: str, args, kwargs):
@@ -421,7 +428,7 @@ class Translator:
             if any(c.agg for c in cols):
                 # a column that reduces the rows of a group: the plain columns are the keys, and the project gives each its values
                 keys = [i for i, c in zip(inner, cols) if not c.agg]
-                aggs = ", ".join(f"{_quote(n)}: x|$x.{_quote(i)} : y|$y->{c.agg}()" for n, i, c in zip(names, inner, cols) if c.agg)
+                aggs = ", ".join(f"{_quote(n)}: x|$x.{_quote(i)} : y|$y->{_reduce(c.agg)}" for n, i, c in zip(names, inner, cols) if c.agg)
                 if keys:
                     pure = f"{base}->groupBy(~[{', '.join(_quote(k) for k in keys)}], ~[{aggs}])"
                 else:
@@ -433,7 +440,19 @@ class Translator:
             raise Unsupported(f"the finder method {name}")
         return Col(prop.display, f"$x.{prop.id}", prop=prop.id)
 
-    def column_call(self, col: Col, name: str, args):
+    def column_call(self, col: Col, name: str, args, kwargs=None):
+        kwargs = kwargs or {}
+        if name in _STATISTICS and col.expr.startswith("$x.") and set(kwargs) <= {"ddof"} and not args:
+            sample = kwargs.get("ddof", 1) == 1
+            fn = _STATISTICS[name] + ("Sample" if sample else "Population")
+            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", col.expr, agg=fn)
+        if name in ("quantile", "percentile") and col.expr.startswith("$x.") and len(args) == 1:
+            continuous = kwargs.get("method", "linear") == "linear" if name == "quantile" else kwargs.get("continuous", True)
+            ascending = True if name == "quantile" else kwargs.get("ascending", True)
+            return Col(f"{name.title()} {col.label or col.name}", col.expr,
+                       agg=f"percentile({self.arg(args[0])}, {_literal(ascending)}, {_literal(continuous)}")
+        if kwargs:
+            raise Unsupported(f"the keywords of {name}")
         if name == "alias":
             return Col(args[0], col.expr, col.kind, col.prop)
         if name in ("eq", "ne"):
@@ -446,6 +465,8 @@ class Translator:
             return Col("Expression", f"{col.expr}->{_STRING_TESTS[name]}({self.arg(args[0])})", "condition")
         if name in _FINDER_AGGREGATES and not args and col.expr.startswith("$x."):
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", col.expr, agg=_FINDER_AGGREGATES[name])
+        if name == "round" and not args:
+            return Col(f"Round {col.label or col.name}", f"{col.expr}->round()")
         if name in _CALLS and (len(args) == _CALLS[name][1]):
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}",
                        f"{col.expr}->{_CALLS[name][0]}({', '.join(self.arg(a) for a in args)})", _CALLS[name][2])
@@ -459,7 +480,8 @@ class Translator:
             unit = _DURATIONS[name]
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"dateDiff({col.expr}, {self.arg(args[0])}, DurationUnit.{unit})")
         if name in _ADDS and len(args) == 1:
-            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->adjust({self.arg(args[0])}, DurationUnit.{_ADDS[name]})")
+            amount = f"-{self.arg(args[0])}" if name.startswith("subtract") else self.arg(args[0])
+            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->adjust({amount}, DurationUnit.{_ADDS[name]})")
         if name in _AGGREGATES and not args and col.expr.startswith("$") and not col.expr.startswith("$x."):
             var = re.match(r"\$(\w+)\.", col.expr)
             return Agg(var.group(1) if var else "r", col.expr, _AGGREGATES[name])
@@ -490,7 +512,9 @@ class Translator:
 
     def body(self, lam: Lam):
         """The value of the body of a lambda, over its parameters."""
-        return self.value(lam.body)
+        if isinstance(lam.body, dict) and lam.body.get("kind") == "literal":
+            return lam.body["value"]
+        return self.value(lam.body)  # a plain value (``lambda a, b: 5``) is itself
 
     def relation_call(self, rel, name: str, args, kwargs=None):
         kwargs = kwargs or {}
@@ -502,11 +526,11 @@ class Translator:
             lam = args[0]
             condition = self.body(lam)
             return Rel(f"{rel.pure}->filter({lam.params[0]}|{self.arg(condition)})", rel.columns, rel.ordered, rel.props)
-        if name == "join" and len(args) == 2 and isinstance(args[0], Rel) and isinstance(args[1], Lam):
+        if name == "join" and len(args) == 2 and isinstance(args[0], Rel):
             kind = _JOINS.get(str(kwargs.get("how", "inner")))
             if kind is None:
                 raise Unsupported(f"a join of the kind {kwargs.get('how')}")
-            lam = args[1]
+            lam = args[1] if isinstance(args[1], Lam) else Lam(["a", "b"], {"kind": "literal", "value": args[1]})
             return Rel(f"{rel.pure}->join({args[0].pure}, JoinKind.{kind}, {{{', '.join(lam.params)}|{self.arg(self.body(lam))}}})",
                        rel.columns + args[0].columns, False, [])
         if name == "group_by" and not kwargs and rel.grouped and all(isinstance(a, Col) for a in args):
@@ -552,6 +576,11 @@ class Translator:
         if name in ("limit", "offset"):
             return Rel(f"{rel.pure}->{'limit' if name == 'limit' else 'drop'}({args[0]})", rel.columns, rel.ordered, rel.props, rel.grouped, rel.sources)
         raise Unsupported(f"the query function {name}")
+
+
+def _reduce(agg: str) -> str:
+    """The call that reduces the values of a group: ``count()``, or a call that has its arguments already (``percentile(0.5, true, true``, closed here)."""
+    return agg + ("()" if "(" not in agg else ")")
 
 
 def _quote(name: str) -> str:

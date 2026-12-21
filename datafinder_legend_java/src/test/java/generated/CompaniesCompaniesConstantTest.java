@@ -80,7 +80,7 @@ public class CompaniesCompaniesConstantTest {
     public void t_date_constant_first_day_of_a_period() {}
 
     @Test
-    @Ignore("the column function subtract_days")
+    @Ignore("the column function subtract_months")
     public void t_date_constant_moved() {}
 
     @Test
@@ -89,7 +89,7 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function quarter")
+    @Ignore("the column function week_of_year")
     public void t_date_constant_parts() {}
 
     @Test
@@ -143,7 +143,7 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function subtract_hours")
+    @Ignore("the column function subtract_minutes")
     public void t_datetime_constant_moved() {}
 
     @Test
@@ -181,16 +181,18 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function sqrt")
-    public void t_float_constant_functions() {}
+    public void t_float_constant_functions() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/float_constant_functions.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[ceil: x|1.2->ceiling(), floor: x|1.8->floor(), sqrt: x|2.25->sqrt(), abs: x|(-1.5)->abs()])\n}\n", "companies/companies_constant/float_constant_functions"), false);
+    }
 
     @Test
     @Ignore("the column function cos")
     public void t_float_constant_trigonometry() {}
 
     @Test
-    @Ignore("the column function reverse")
-    public void t_functions_of_a_text_constant_chain() {}
+    public void t_functions_of_a_text_constant_chain() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/functions_of_a_text_constant_chain.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[two: x|' Hello '->trim()->toUpper(), then_length: x|'Hello'->toUpper()->length(), three: x|'Hello'->reverseString()->substring(0, 2)])\n}\n", "companies/companies_constant/functions_of_a_text_constant_chain"), false);
+    }
 
     @Test
     public void t_integer_constant_function_is_an_integer_in_arithmetic() throws Exception {
@@ -198,7 +200,7 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function round")
+    @Ignore("the column function exp")
     public void t_integer_constant_functions() {}
 
     @Test
@@ -207,12 +209,14 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function round")
-    public void t_round_of_a_decimal_halfway_rounds_to_the_even_number() {}
+    public void t_round_of_a_decimal_halfway_rounds_to_the_even_number() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/round_of_a_decimal_halfway_rounds_to_the_even_number.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[half: x|0.5D->round(), two_and_a_half: x|2.5D->round(), negative_two_and_a_half: x|(-2.5D)->round(), to_a_place: x|1.25D->round(1), to_a_place_up: x|1.35D->round(1)])\n}\n", "companies/companies_constant/round_of_a_decimal_halfway_rounds_to_the_even_number"), false);
+    }
 
     @Test
-    @Ignore("the column function round")
-    public void t_round_of_a_value_halfway_rounds_to_the_even_number() {}
+    public void t_round_of_a_value_halfway_rounds_to_the_even_number() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/round_of_a_value_halfway_rounds_to_the_even_number.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[half: x|0.5->round(), one_and_a_half: x|1.5->round(), two_and_a_half: x|2.5->round(), negative_two_and_a_half: x|(-2.5)->round(), below_half: x|2.4->round(), above_half: x|2.6->round()])\n}\n", "companies/companies_constant/round_of_a_value_halfway_rounds_to_the_even_number"), false);
+    }
 
     @Test
     @Ignore("the column function lstrip")
