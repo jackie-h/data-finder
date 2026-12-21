@@ -1,0 +1,4 @@
+Manager Name,Join Expression
+String[0..1],String
+,Bob*Carol
+Alice,Dave

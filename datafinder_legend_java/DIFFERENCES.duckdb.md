@@ -3,10 +3,10 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 606
-- different: 524
-- not translated (ignored): 102
+- different: 525
+- not translated (ignored): 101
 
-## Legend gives other rows (101)
+## Legend gives other rows (102)
 
 ### `tpch_bih/tpch_bih_customer/Q13`
 
@@ -373,6 +373,12 @@ Legend: Rows: expected [[1, 2025-01-01T00:59:59.500000, 2024-12-31T22:59:59.5000
     (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").filter(lambda r: (r.total_account != "Gamma Fund")).select("total_account").join(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).filter(lambda r: (r.price > 350.0)).extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym"), lambda a, t: (a.total_account == t.dear_account), how="full").select("total_account", "dear_sym")).order_by(v1["total_account"].ascending(), v1["dear_sym"].ascending())
 
 Legend: Rows: expected [[, GS], [Alpha Fund, ], [Beta Fund, TSLA]] but Legend gave [[Alpha Fund, ], [Beta Fund, TSLA], [, GS]]
+
+### `orgchart/orgchart_aggregate/join_of_the_joined_names_of_the_reports`
+
+    f.find_all([f.manager().name(), f.employees().name().join("*", order_by=[f.employees().name().ascending()]).join("-")], f.employees().exists()).group_by(f.manager().name()).order_by(f.manager().name().ascending())
+
+Legend: Rows: expected [[, Bob*Carol], [Alice, Dave]] but Legend gave [[Alice, Dave], [, Bob*Carol]]
 
 ### `companies_scalar/companies_string_scalar/left_four`
 
@@ -776,7 +782,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@4dcad266 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@4f4c4de4 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -830,7 +836,7 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@4dcad266 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@4f4c4de4 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -1118,7 +1124,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@4dcad266 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@4f4c4de4 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -3248,8 +3254,8 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 24: Legend has no equivalent of to_view: it has no views to create and read back
 - 16: the finder method embedding
 - 6: Pure's lag and lead have no fill value for the rows that have no row to read
-- 5: an aggregate inside an expression that no reduce can say
 - 5: Pure's sort has no placement of the missing values (nulls first or last)
+- 4: an aggregate inside an expression that no reduce can say
 - 3: a range with no start or no end: Pure's allVersionsInRange takes both dates
 - 2: a cut of text with a step: Pure's substring has none
 - 2: a window over an aggregate that the result does not give

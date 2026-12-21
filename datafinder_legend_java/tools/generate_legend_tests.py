@@ -1622,6 +1622,10 @@ class Translator:
             # an aggregate of the rows that a to-many navigation reaches is a value of each row, and when a group_by follows it is the aggregate of the group
             grouped = self.column_call(dataclasses.replace(col, many=False), name, args, kwargs)
             return Col(f"{name.title()} {col.name}", f"{col.expr}->{_AGGREGATES[name]}()", many=False, alt=grouped if isinstance(grouped, Col) else None)
+        if col.many and name == "join" and len(args) == 1 and set(kwargs) <= {"order_by"}:
+            # the join of the values of a to-many navigation, of each row. Pure's joinStrings takes no order: the order_by of the finder is not written
+            # (the values are joined in the order Legend reads them, and the result shows it when that differs)
+            return Col("Expression", f"{col.expr}->joinStrings({self.arg(args[0])})", many=False)
         if name in _STATISTICS and self.row_expression(col) and set(kwargs) <= {"ddof"} and not args:
             sample = kwargs.get("ddof", 1) == 1
             fn = _STATISTICS[name] + ("Sample" if sample else "Population")
