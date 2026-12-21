@@ -1,0 +1,67 @@
+s_suppkey,s_name,s_address,s_nationkey,s_phone,s_acctbal,s_comment,sys_time_begin,sys_time_end
+1,Supplier#000000001,"sdrGnXCDRcfriBvY0KL,ipCanOTyK t NN1",17,27-918-335-1736,5755.94, instructions. slyly unusual,2000-01-01 00:00:00,2000-06-16 23:48:28
+1,Supplier#000000001,"sdrGnXCDRcfriBvY0KL,ipCanOTyK t NN1",17,27-918-335-1736,5809.1, instructions. slyly unusual,2000-06-16 23:48:28,2000-06-24 07:06:14
+1,Supplier#000000001,"sdrGnXCDRcfriBvY0KL,ipCanOTyK t NN1",17,27-918-335-1736,5811.98, instructions. slyly unusual,2000-06-24 07:06:14,2002-08-03 20:49:55
+1,Supplier#000000001,"sdrGnXCDRcfriBvY0KL,ipCanOTyK t NN1",17,27-918-335-1736,5829.24, instructions. slyly unusual,2002-08-03 20:49:55,2007-06-21 01:03:21
+1,Supplier#000000001,"sdrGnXCDRcfriBvY0KL,ipCanOTyK t NN1",17,27-918-335-1736,5904.19, instructions. slyly unusual,2007-06-21 01:03:21,9999-12-31 23:59:59
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,4032.68, the pending packages. furiously expres,2000-01-01 00:00:00,2000-04-08 14:29:45
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,4058.92, the pending packages. furiously expres,2000-04-08 14:29:45,2002-05-11 20:55:40
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,4034.32, the pending packages. furiously expres,2002-05-11 20:55:40,2003-06-28 13:09:07
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,3963.43, the pending packages. furiously expres,2003-06-28 13:09:07,2003-09-05 22:27:50
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,3959.68, the pending packages. furiously expres,2003-09-05 22:27:50,2005-11-06 10:04:48
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,3898.36, the pending packages. furiously expres,2005-11-06 10:04:48,2008-01-15 04:59:31
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,3900.02, the pending packages. furiously expres,2008-01-15 04:59:31,2009-04-23 00:17:16
+2,Supplier#000000002,TRMhVHz3XiFuhapxucPo1,5,15-679-861-2259,3880.74, the pending packages. furiously expres,2009-04-23 00:17:16,9999-12-31 23:59:59
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4192.4,ong the fluffily idle packages: bold foxes mold silent package,2000-01-01 00:00:00,2003-09-27 20:21:07
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4240.12,ong the fluffily idle packages: bold foxes mold silent package,2003-09-27 20:21:07,2004-09-01 11:36:57
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4294.33,ong the fluffily idle packages: bold foxes mold silent package,2004-09-01 11:36:57,2004-09-19 17:51:21
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4360.19,ong the fluffily idle packages: bold foxes mold silent package,2004-09-19 17:51:21,2005-06-24 07:06:14
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4439.33,ong the fluffily idle packages: bold foxes mold silent package,2005-06-24 07:06:14,2007-06-17 09:24:28
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4527.2,ong the fluffily idle packages: bold foxes mold silent package,2007-06-17 09:24:28,2007-12-09 16:30:43
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4610.09,ong the fluffily idle packages: bold foxes mold silent package,2007-12-09 16:30:43,2008-11-27 22:22:04
+3,Supplier#000000003,BZ0kXcHUcHjx62L7CjZSql7gbWQ6RPn5X,1,11-383-516-1199,4682.17,ong the fluffily idle packages: bold foxes mold silent package,2008-11-27 22:22:04,9999-12-31 23:59:59
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4641.08,al braids affix through the regular,2000-01-01 00:00:00,2000-07-19 20:38:24
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4670.5,al braids affix through the regular,2000-07-19 20:38:24,2002-10-30 12:23:02
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4648.12,al braids affix through the regular,2002-10-30 12:23:02,2002-12-02 09:12:57
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4703.07,al braids affix through the regular,2002-12-02 09:12:57,2004-01-08 02:29:45
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4751.63,al braids affix through the regular,2004-01-08 02:29:45,2004-11-13 12:34:33
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4778.06,al braids affix through the regular,2004-11-13 12:34:33,2006-11-02 23:13:55
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4744.08,al braids affix through the regular,2006-11-02 23:13:55,2008-07-23 02:41:16
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4743.68,al braids affix through the regular,2008-07-23 02:41:16,2009-05-03 23:13:55
+4,Supplier#000000004,qGTQJXogS83a7MBnEweGHKevK,15,25-843-787-7479,4680.24,al braids affix through the regular,2009-05-03 23:13:55,9999-12-31 23:59:59
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,-283.84,accounts. instructions ha,2000-01-01 00:00:00,2000-03-24 23:54:14
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,359.76,accounts. instructions ha,2000-03-24 23:54:14,2002-11-03 04:01:55
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,355.4,accounts. instructions ha,2002-11-03 04:01:55,2002-11-28 17:34:04
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,401.52,accounts. instructions ha,2002-11-28 17:34:04,2003-06-10 06:54:43
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,365.77,accounts. instructions ha,2003-06-10 06:54:43,2005-09-08 23:42:43
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,367.11,accounts. instructions ha,2005-09-08 23:42:43,2007-06-06 10:27:50
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,402.23,accounts. instructions ha,2007-06-06 10:27:50,2009-01-03 10:50:52
+5,Supplier#000000005,lONEYAh9sFWAF75tO,11,21-151-690-3663,397.45,accounts. instructions ha,2009-01-03 10:50:52,9999-12-31 23:59:59
+6,Supplier#000000006,zaux5FTzToEg,14,24-696-997-4969,1365.79, sleep fluffily against the blithely special dugouts. furiously express th,2000-01-01 00:00:00,2001-08-14 14:58:33
+6,Supplier#000000006,zaux5FTzToEg,14,24-696-997-4969,1284.68, sleep fluffily against the blithely special dugouts. furiously express th,2001-08-14 14:58:33,2005-04-23 05:05:16
+6,Supplier#000000006,zaux5FTzToEg,14,24-696-997-4969,1264.06, sleep fluffily against the blithely special dugouts. furiously express th,2005-04-23 05:05:16,2006-07-27 08:44:09
+6,Supplier#000000006,zaux5FTzToEg,14,24-696-997-4969,1331.34, sleep fluffily against the blithely special dugouts. furiously express th,2006-07-27 08:44:09,2008-12-12 12:57:36
+6,Supplier#000000006,zaux5FTzToEg,14,24-696-997-4969,1235.87, sleep fluffily against the blithely special dugouts. furiously express th,2008-12-12 12:57:36,2009-08-06 22:04:48
+6,Supplier#000000006,zaux5FTzToEg,14,24-696-997-4969,1304.82, sleep fluffily against the blithely special dugouts. furiously express th,2009-08-06 22:04:48,9999-12-31 23:59:59
+7,Supplier#000000007, 0W7IPdkpWycUbQ9Adp6B,23,33-990-965-2201,6820.35,ke across the slyly ironic packages. carefully special pinto beans wake blithely. even deposits los,2000-01-01 00:00:00,2001-12-13 03:21:36
+7,Supplier#000000007, 0W7IPdkpWycUbQ9Adp6B,23,33-990-965-2201,6785.27,ke across the slyly ironic packages. carefully special pinto beans wake blithely. even deposits los,2001-12-13 03:21:36,9999-12-31 23:59:59
+8,Supplier#000000008,S8AWPqjYlanEQlcDO2WV 97uCVtxCk,17,27-498-742-3860,7627.85,iously about the bold packages. ,2000-01-01 00:00:00,2000-08-29 00:46:04
+8,Supplier#000000008,S8AWPqjYlanEQlcDO2WV 97uCVtxCk,17,27-498-742-3860,7640.86,iously about the bold packages. ,2000-08-29 00:46:04,2002-11-25 01:55:12
+8,Supplier#000000008,S8AWPqjYlanEQlcDO2WV 97uCVtxCk,17,27-498-742-3860,7721.23,iously about the bold packages. ,2002-11-25 01:55:12,2003-07-20 11:02:24
+8,Supplier#000000008,S8AWPqjYlanEQlcDO2WV 97uCVtxCk,17,27-498-742-3860,7698.12,iously about the bold packages. ,2003-07-20 11:02:24,2006-04-01 12:00:00
+8,Supplier#000000008,S8AWPqjYlanEQlcDO2WV 97uCVtxCk,17,27-498-742-3860,7734.72,iously about the bold packages. ,2006-04-01 12:00:00,9999-12-31 23:59:59
+9,Supplier#000000009,",gJ6K2MKveYxQTN 2EMG3pzg",10,20-403-398-8662,5302.37,asymptotes cajole along the furiously bold deposits. iron,2000-01-01 00:00:00,2004-02-13 14:58:33
+9,Supplier#000000009,",gJ6K2MKveYxQTN 2EMG3pzg",10,20-403-398-8662,5347.39,asymptotes cajole along the furiously bold deposits. iron,2004-02-13 14:58:33,2005-01-29 05:11:02
+9,Supplier#000000009,",gJ6K2MKveYxQTN 2EMG3pzg",10,20-403-398-8662,5437.79,asymptotes cajole along the furiously bold deposits. iron,2005-01-29 05:11:02,2006-08-29 05:34:04
+9,Supplier#000000009,",gJ6K2MKveYxQTN 2EMG3pzg",10,20-403-398-8662,5447.94,asymptotes cajole along the furiously bold deposits. iron,2006-08-29 05:34:04,9999-12-31 23:59:59
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,3891.91,ronic pinto beans. slyly even i,2000-01-01 00:00:00,2000-09-23 14:18:14
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,3890.84,ronic pinto beans. slyly even i,2000-09-23 14:18:14,2001-03-28 20:21:07
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,3966.32,ronic pinto beans. slyly even i,2001-03-28 20:21:07,2001-12-16 19:00:28
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,4030.36,ronic pinto beans. slyly even i,2001-12-16 19:00:28,2002-11-14 02:58:33
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,4106.83,ronic pinto beans. slyly even i,2002-11-14 02:58:33,2003-03-14 15:21:36
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,4025.14,ronic pinto beans. slyly even i,2003-03-14 15:21:36,2003-05-26 16:19:12
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,4040.93,ronic pinto beans. slyly even i,2003-05-26 16:19:12,2005-08-07 02:52:48
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,4060.08,ronic pinto beans. slyly even i,2005-08-07 02:52:48,2007-03-10 18:54:43
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,4056.38,ronic pinto beans. slyly even i,2007-03-10 18:54:43,2007-10-23 05:05:16
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,3986.95,ronic pinto beans. slyly even i,2007-10-23 05:05:16,2008-11-09 16:07:40
+10,Supplier#000000010,9QtKQKXK24fBTYIsb2,24,34-852-489-8585,3920.15,ronic pinto beans. slyly even i,2008-11-09 16:07:40,9999-12-31 23:59:59

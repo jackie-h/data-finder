@@ -1,0 +1,4 @@
+supp_nation,cust_nation,l_year,revenue
+String,String,Integer,Double
+ARGENTINA,PERU,1995,33733.0636
+PERU,ARGENTINA,1995,27506.16
