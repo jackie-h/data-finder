@@ -179,11 +179,33 @@ COMPANY_FINDER_SPECS = FinderSpec(
         ),
         TestExpectation(
             name="matches_a_regular_expression_anywhere_in_the_text",
-            query=lambda f: f.find_all([f.name()], f.name().matches("^(Acme|Beta) .*p$")).order_by(f.name().ascending()),
+            query=lambda f: f.find_all([f.name()], f.name().regex_search("^(Acme|Beta) .*p$")).order_by(f.name().ascending()),
         ),
         TestExpectation(
             name="negate_a_regular_expression_match",
-            query=lambda f: f.find_all([f.name()], ~f.name().matches("Corp|Ltd")).order_by(f.name().ascending()),
+            query=lambda f: f.find_all([f.name()], ~f.name().regex_search("Corp|Ltd")).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            # a full match is of the whole text: "Acme" is a part of two names and is none of them (a search for it would leave three)
+            name="a_part_of_the_text_is_not_a_full_match",
+            query=lambda f: f.find_all([f.name()], ~f.name().regex_fullmatch("Acme")).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            name="a_full_match_of_the_whole_text",
+            query=lambda f: f.find_all([f.name()], f.name().regex_fullmatch("Acme .*")).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            # each side of the | is the whole text: read as ^Acme|Acme Corp$ it would let in Acme Industries, which starts with Acme
+            name="a_full_match_of_an_alternation_holds_each_side_to_the_whole_text",
+            query=lambda f: f.find_all([f.name()], f.name().regex_fullmatch("Acme|Acme Corp")).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            name="a_full_match_of_a_pattern_that_has_its_own_anchors",
+            query=lambda f: f.find_all([f.name()], f.name().regex_fullmatch("^Beta Corp$")).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            name="negate_a_full_match",
+            query=lambda f: f.find_all([f.name()], ~f.name().regex_fullmatch("Acme .*")).order_by(f.name().ascending()),
         ),
         # --- Aggregates of an expression ---
         TestExpectation(

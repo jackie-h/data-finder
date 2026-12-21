@@ -1,0 +1,11 @@
+{
+  "name": "a_full_match_is_of_the_whole_text_and_not_of_a_part",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()], ~constant(\"Customer X Complaints\").regex_fullmatch(\"X.*Compl\").and_(constant(\"Customer X Complaints\").regex_fullmatch(\".*X.*Compl.*\")).and_(f.id_().eq(1)))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"unary","op":"~","operand":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["Customer X Complaints"],"kwargs":{}},"name":"regex_fullmatch"},"args":["X.*Compl"],"kwargs":{}}},"name":"and_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["Customer X Complaints"],"kwargs":{}},"name":"regex_fullmatch"},"args":[".*X.*Compl.*"],"kwargs":{}}],"kwargs":{}},"name":"and_"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}}],"kwargs":{}},
+  "result": "a_full_match_is_of_the_whole_text_and_not_of_a_part.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no scalar functions"
+  }
+}

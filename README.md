@@ -576,8 +576,9 @@ An aggregate compares as a column does (`< <= > >= == !=`), and `contains`, `sta
 an expression that holds text, such as `CompanyFinder.name().upper().starts_with("AC")` or a joined text.
 
 `~` negates a condition, as in pandas and polars (Python's `not` cannot be overloaded): `~CompanyFinder.name().starts_with("Acme")`.
-`matches(pattern)` is a regular expression searched anywhere in the text, as `re.search`:
-`CompanyFinder.name().matches("^(Acme|Beta) .*p$")`.
+`regex_search(pattern)` is a regular expression searched anywhere in the text, as `re.search`:
+`CompanyFinder.name().regex_search("^(Acme|Beta) .*p$")`. `regex_fullmatch(pattern)` needs the whole text to match, as `re.fullmatch`:
+`CompanyFinder.name().regex_fullmatch("Acme (Corp|Industries)")`.
 
 `count_distinct()` counts the different values in a group, as `COUNT(DISTINCT column)`.
 

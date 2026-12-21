@@ -160,7 +160,7 @@ def _parts_supplier_relationship(ps, p):
          supplier.supplier_key().count_distinct().alias("supplier_cnt")],
         part.brand().ne("Brand#45").and_(~part.type_().starts_with("MEDIUM POLISHED"))
         .and_(part.size().is_in([49, 14, 23, 45, 19, 3, 36, 9]))
-        .and_(~supplier.comment().matches("Customer.*Complaints")),
+        .and_(~supplier.comment().regex_search("Customer.*Complaints")),
     ).group_by(part.brand(), part.type_(), part.size()).order_by(
         supplier.supplier_key().count_distinct().descending(), part.brand().ascending(), part.type_().ascending(),
         part.size().ascending())
@@ -213,7 +213,7 @@ def _customer_distribution(q, p):
     orders counted for each customer, and the customers counted for each count: the orders are the customer's navigation, filtered, and counted
     for each customer as a sub-aggregation; the second grouping is of that result."""
     customers = q.customer
-    orders = customers.orders().filter(lambda o: ~o.comment().matches("special.*requests"))
+    orders = customers.orders().filter(lambda o: ~o.comment().regex_search("special.*requests"))
     per_customer = customers.find_all(
         p.APP_TIME, p.SYS_TIME, [customers.customer_key().alias("c_custkey"), orders.order_key().count().alias("c_count")],
     ).group_by(customers.customer_key())

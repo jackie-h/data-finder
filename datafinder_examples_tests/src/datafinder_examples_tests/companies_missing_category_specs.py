@@ -203,12 +203,22 @@ COMPANIES_MISSING_CATEGORY_SPECS = FinderSpec(
         ),
         TestExpectation(
             name="a_pattern_of_the_upper_case_of_a_name_does_not_match_a_missing_name",
-            query=lambda f: f.find_all([f.id_()], f.name().upper().matches("AC.*E")).order_by(f.id_().ascending()),
+            query=lambda f: f.find_all([f.id_()], f.name().upper().regex_search("AC.*E")).order_by(f.id_().ascending()),
         ),
         TestExpectation(
             name="not_over_a_pattern_does_not_match_a_missing_name",
             # Gamma LLC (3) and Delta Ltd (4) do not match Corp, and id 5 with no name is left out
-            query=lambda f: f.find_all([f.id_()], ~f.name().matches("Corp")).order_by(f.id_().ascending()),
+            query=lambda f: f.find_all([f.id_()], ~f.name().regex_search("Corp")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a pattern that any text matches (the empty text too) does not match a missing name: id 5 is left out
+            name="a_full_match_does_not_match_a_missing_name",
+            query=lambda f: f.find_all([f.id_()], f.name().regex_fullmatch(".*")).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="not_over_a_full_match_does_not_match_a_missing_name",
+            # Gamma LLC (3) and Delta Ltd (4) are not a full match of ".*Corp", and id 5 with no name is left out
+            query=lambda f: f.find_all([f.id_()], ~f.name().regex_fullmatch(".*Corp")).order_by(f.id_().ascending()),
         ),
         TestExpectation(
             name="equal_does_not_match_a_missing_value",

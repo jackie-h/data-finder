@@ -41,7 +41,7 @@ COMPARISON_OPERATOR_STR = {
     ComparisonOperator.NOT_EQUAL: ' <> ',
     ComparisonOperator.LIKE: ' LIKE ',
     ComparisonOperator.NOT_LIKE: ' NOT LIKE ',
-    ComparisonOperator.MATCHES: ' MATCHES ',
+    ComparisonOperator.REGEX_SEARCH: ' REGEX_SEARCH ',
 }
 
 
@@ -308,7 +308,7 @@ def _side(node: RelationalOperationElement) -> str:
 
 @to_sql_string.register(ComparisonOperation)
 def _comparison(node: ComparisonOperation, as_operand: bool = False) -> str:
-    if node.operator == ComparisonOperator.MATCHES:
+    if node.operator == ComparisonOperator.REGEX_SEARCH:
         return _operand(node.left) + ' ~ ' + _operand(node.right)
     sql = _side(node.left) + COMPARISON_OPERATOR_STR[node.operator] + _side(node.right)
     if node.operator in (ComparisonOperator.LIKE, ComparisonOperator.NOT_LIKE) \
