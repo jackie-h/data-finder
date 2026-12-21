@@ -1,0 +1,1 @@
+select sum("employees_1".aggCol) as "total" from hr.employees as "root" left outer join (select "employees_2".id as id, sum(("employees_3".id * 2)) as aggCol from hr.employees as "employees_2" left outer join hr.employees as "employees_3" on ("employees_2".id = "employees_3".manager_id) group by "employees_2".id) as "employees_1" on ("root".id = "employees_1".id)

@@ -1,0 +1,1 @@
+select "root".id as "Id", date_part('doy', "root".logged_in_at) as "day_of_year", date_part('dow', "root".logged_in_at) as "day_of_week", cast(to_char("root".logged_in_at, 'FMDay') as varchar) as "name_of_the_day" from hr.login_events as "root" order by "Id"

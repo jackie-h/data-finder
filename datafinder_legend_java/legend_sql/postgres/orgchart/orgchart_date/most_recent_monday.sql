@@ -1,0 +1,1 @@
+select cast("root".start_date as date) + cast(case when 1 - date_part('dow', "root".start_date) > 0 then 1 - date_part('dow', "root".start_date) - 7 else 1 - date_part('dow', "root".start_date) end as integer) as "Most Recent Day Of Week Start Date" from hr.employees as "root" where "root".id = 2

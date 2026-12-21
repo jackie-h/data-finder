@@ -1,0 +1,1 @@
+select "root".id as "Id" from hr.employees as "root" where (("root".start_date < date_trunc('month', CURRENT_DATE) and "root".start_date < date_trunc('quarter', CURRENT_DATE)) and "root".start_date < date_trunc('year', CURRENT_DATE)) order by "Id"

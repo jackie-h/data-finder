@@ -1,0 +1,1 @@
+select count(1) as "count" from tpch.orders as "root" where ("root".receivable_time_begin <= Date'1996-06-01' and "root".receivable_time_end >= Date'1996-06-01') and "root".sys_time_begin <= Timestamp'2005-06-01 00:00:00' and "root".sys_time_end > Timestamp'2005-06-01 00:00:00' and "root".active_time_begin <= Date'1996-06-01' and "root".active_time_end > Date'1996-06-01'

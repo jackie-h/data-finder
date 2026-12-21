@@ -1,0 +1,1 @@
+select cast("root".start_date as date) + cast(case when 5 - date_part('dow', "root".start_date) >= 0 then 5 - date_part('dow', "root".start_date) - 7 else 5 - date_part('dow', "root".start_date) end as integer) as "Previous Day Of Week Start Date" from hr.employees as "root" where "root".id = 4

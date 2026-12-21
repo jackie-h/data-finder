@@ -1,1 +1,1 @@
-select "root".id as "Id", "staff_1".name as "Reports Name" from org.staff as "root" left outer join org.staff as "staff_1" on ("root".manager_id = "staff_1".id and "root".active = 1 and "staff_1".active = 1) order by "Id","Reports Name"
+select "root".id as "Id", "staff_1".name as "Reports Name" from org.staff as "root" left outer join org.staff as "staff_1" on ("root".id = "staff_1".manager_id and "root".active = 1 and "staff_1".active = 1) order by "Id","Reports Name"
