@@ -370,6 +370,15 @@ def _q(name: str) -> str:
     return name if name == name.lower() or name == "DATE" or name in _PLAIN else f'"{name}"'
 
 
+def _quote_tables(mapping: Mapping, text: str) -> str:
+    """The tables that have capitals in their names are quoted, as the DDL of the suites quotes them: a name that is not quoted is folded to lower case
+    by a database that folds (PostgreSQL), and the table is not found."""
+    for name in {t.name for t in mapping.tables if t.name != t.name.lower() and re.fullmatch(r"\w+", t.name)}:
+        text = re.sub(rf'(?<![\w"])(\w+)\.{name}\b', rf'\1."{name}"', text)  # a schema's table
+        text = re.sub(rf'(?m)^(\s*Table ){name}$', rf'\1"{name}"', text)  # its declaration
+    return text
+
+
 def _ms(name: str) -> str:
     """A column name in a milestoning: Pure takes the name there as it is, and finds the column of that name."""
     return name
@@ -535,7 +544,7 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             "      c1: #{", "        RelationalDatabaseConnection", "        {", "          ${CONNECTION}",
             "        }", "      }#", "    ]", "  ];", "}", ""]
     classes = {c: {p.id: p for p in [*scalar[c], *navigations[c].values()]} for c in needed}
-    return "\n".join(out), classes[root], root, classes, temporal.get(root, ("", ""))[1]
+    return _quote_tables(mapping, "\n".join(out)), classes[root], root, classes, temporal.get(root, ("", ""))[1]
 
 
 def _self_joined(mapping: Mapping, name: str) -> bool:

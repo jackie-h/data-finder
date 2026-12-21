@@ -2,11 +2,11 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 637
-- different: 494
+- passed: 638
+- different: 493
 - not translated (ignored): 109
 
-## Another error from Legend (148)
+## Another error from Legend (147)
 
 ### `tpch_bih/tpch_bih_partsupp/B5_1`
 
@@ -264,7 +264,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@29b0f62 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@70ba1851 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text`
 
@@ -282,25 +282,25 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: times
 
     f.find_all([f.id_(), f.product(business_date="2015-08-26").name()]).order_by(f.id_().ascending())
 
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `milestoned_union/milestoned_union_order/a_milestoned_step_reached_through_another_is_two_joins_when_it_is_filtered_and_read`
 
     f.find_all([(v1 := f.product(business_date="2015-08-26")).classification().type_()], v1.classification().description().eq("STOCK DESC-V2"))
 
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `milestoned_union/milestoned_union_order/a_milestoned_step_that_is_only_filtered_is_one_join`
 
     f.find_all([f.id_()], f.product(business_date="2015-08-26").classification().description().eq("STOCK DESC-V2"))
 
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `milestoned_union/milestoned_union_order/a_milestoned_step_that_is_only_read_is_one_join`
 
     f.find_all([f.id_(), f.product(business_date="2015-08-26").classification().type_()]).order_by(f.id_().ascending())
 
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -354,7 +354,7 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@29b0f62 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@70ba1851 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -426,7 +426,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.p
 
     f.find_all([f.product(business_date="2015-08-26").id_()], f.product(business_date="2015-08-26").name().eq("ProductName1"))
 
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `finance/account_position_exists/a_step_with_a_business_date_with_no_position_is_no_row`
 
@@ -463,12 +463,6 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
 Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `milestoned_union/milestoned_union_order/a_union_finds_each_row_for_each_of_its_sets`
-
-    f.find_all([f.id_()]).order_by(f.id_().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
 
 ### `finance/financial_measure/a_value_with_16_digits_is_exact`
 
@@ -594,7 +588,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does 
 
     f.find_all([(v1 := f.product(business_date="2015-08-26")).classification().type_(), v1.classification().description()], v1.classification().description().eq("STOCK DESC-V2"))
 
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `processing_snapshot/processing_snapshot_quote/every_row_taken_in_a_range_of_times`
 
@@ -792,7 +786,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exis
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@29b0f62 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@70ba1851 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -834,7 +828,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: times
 
     f.find_all([(v1 := f.product(business_date="2015-08-26")).id_()], v1.name().eq("ProductName1"))
 
-Legend: org.postgresql.util.PSQLException: ERROR: relation "main.ordertable" does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `finance/financial_measure/the_measure_of_each_account`
 
