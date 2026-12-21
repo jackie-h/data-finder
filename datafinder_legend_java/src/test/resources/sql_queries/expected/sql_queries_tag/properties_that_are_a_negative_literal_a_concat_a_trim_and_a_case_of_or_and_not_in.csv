@@ -1,0 +1,6 @@
+Id,AgeLessFive,Pair,Trimmed,Band
+Integer,Integer,String,String,String
+1,25,Peter/Firm X,Peter,middle
+2,20,Mary/Firm X,Mary,edge
+3,35,John/Beta,John,middle
+4,30,Ann/Gamma,Ann,edge

@@ -7,12 +7,6 @@ Class <<temporal.processingtemporal>> spec::Quote
   takenAt: DateTime[0..1];
 }
 
-Class spec::Position
-{
-  id: Integer[1];
-  quotes: spec::Quote[*];
-}
-
 ###Relational
 Database spec::DB
 (
@@ -44,11 +38,6 @@ Mapping spec::Mapping
     symbol: [spec::DB]mkt.quotes.symbol,
     price: [spec::DB]mkt.quotes.price,
     takenAt: [spec::DB]mkt.quotes.taken_at
-  }
-  spec::Position: Relational
-  {
-    id: [spec::DB]mkt.positions.id,
-    quotes: [spec::DB]@PositionQuotes_1
   }
 )
 

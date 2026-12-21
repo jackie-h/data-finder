@@ -1,0 +1,1 @@
+select "root".name as "Name", "units_1".name as "Children Name" from org.units as "root" left outer join org.units as "units_1" on ("root".unit_id = "units_1".parent_id and ("units_1".active = 1)) where ("root".active = 1) and "root".name = 'Sales'

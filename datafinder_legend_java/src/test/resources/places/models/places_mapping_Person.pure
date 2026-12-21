@@ -5,17 +5,17 @@ Class spec::Person
   name: String[1];
 }
 
-Class spec::Region
-{
-  id: Integer[1];
-  name: String[1];
-}
-
 Class spec::Location
 {
   id: Integer[1];
   place: String[1];
   visits: Integer[1];
+}
+
+Class spec::Region
+{
+  id: Integer[1];
+  name: String[1];
 }
 
 Association spec::PersonLocation

@@ -147,6 +147,8 @@ class Table:
     scheme: dict[str, str] = field(default_factory=dict)  # the columns of the milestoning scheme of the table, by what they are (``processing_start``...)
     set_id: str | None = None  # a set of a class that is the union of several: the query that makes it reads this table, and the set has this id
     unsupported: str | None = None  # why the query of a set is more than a table's columns
+    relation: "Relation | None" = None  # a class mapped to a query: what the query gives
+    query: str | None = None  # the name of that query
 
 
 @dataclass
@@ -161,6 +163,7 @@ class Join:
     target_column: str
     condition: str = ""
     set_id: str | None = None  # the set of the class that the association starts from
+    raw: str = ""  # the whole condition of a join that a query writes
 
     @property
     def join_name(self) -> str:
@@ -176,6 +179,7 @@ class Mapping:
     joins: list[Join]
     queries: bool = False  # a class mapped to a query that is not one of the sets of a union
     embedded_joins: bool = False  # an association of a property that is embedded in a class
+    filters: list[tuple[str, str]] = field(default_factory=list)  # the filters of the database (name, condition)
     sets: list[Table] = field(default_factory=list)  # the sets of the classes that are the union of several queries
 
 
@@ -183,6 +187,8 @@ def read_mapping(path: Path) -> Mapping:
     lines, models, tables, joins, schema = path.read_text(encoding="utf-8").splitlines(), [], [], [], "main"
     sets: list[Table] = []
     set_aliases: dict[str, dict[str, str]] = {}
+    plans: dict[str, Relation] = {}
+    current = [""]  # the table that the next association starts from
     schemes: dict[str, dict[str, str]] = {}
     name = lines[0].lstrip("# ").strip()
     i = 0
@@ -201,10 +207,32 @@ def read_mapping(path: Path) -> Mapping:
         elif line.startswith("### Schema:"):
             schema = line.split(":", 1)[1].strip()
         elif line.startswith("#### Query:"):
-            head = re.match(r"#### Query:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\(set:\s*(\w+)\))?", line)
-            if head is None or head.group(3) is None:
-                i += 1
-                continue  # a query that is not one of the sets of a union
+            head = re.match(r"#### Query:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\(set:\s*(\w+)\))?\s*(?:\(milestoning:\s*(\w+)\))?", line)
+            assert head, line
+            if head.group(3) is None:
+                sql, j = "", i + 1
+                end = i + 3
+                while not lines[end].startswith("```"):
+                    end += 1
+                sql = " ".join(x.strip() for x in lines[i + 3:end])
+                j = end
+                while not lines[j].startswith("|"):
+                    j += 1
+                rows, i = _rows(lines, j)
+                by_name = {t.name: t for t in tables}
+                relation, reason = None, None
+                try:
+                    relation = _relation(_SqlParser(sql).select(), plans, by_name)
+                except Unsupported as why:
+                    reason = str(why)
+                columns = [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows]
+                one = Table(schema, relation.base if relation else head.group(1), head.group(2), columns, head.group(4), schemes.get(head.group(4) or "", {}),
+                            None, reason, relation, head.group(1))
+                sets.append(one)
+                if relation:
+                    plans[head.group(1)] = relation
+                    current[0] = relation.base
+                continue
             sql, j = "", i + 1
             if lines[i + 2].startswith("```"):
                 end = i + 3
@@ -244,7 +272,10 @@ def read_mapping(path: Path) -> Mapping:
             assert named, line
             set_id = named.group(2)
             chosen = next((t for t in sets if t.set_id == set_id), None) if set_id else None
-            source = chosen.name if chosen else tables[-1].name
+            source = chosen.name if chosen else current[0] or tables[-1].name
+            if not chosen and rows and not any(c.name == rows[0][0] for t in tables if t.name == source for c in t.columns):
+                # the association starts from the nearest table before it that has the column (a query's table may be another than the class's)
+                source = next((t.name for t in reversed(tables) if any(c.name == rows[0][0] for c in t.columns)), source)
             for hop, r in enumerate(rows, 1):  # each row is a hop, from the table the one before reached
                 first = set_aliases.get(set_id or "", {}).get(r[0], r[0]) if hop == 1 else r[0]
                 joins.append(Join(named.group(1) if set_id else line.split(":", 1)[1].strip(), hop, schema, source, first, r[1], r[2], r[3] if len(r) > 3 else "", set_id))
@@ -258,9 +289,31 @@ def read_mapping(path: Path) -> Mapping:
                 j += 1
             rows, i = _rows(lines, j)
             tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3), schemes.get(head.group(3) or "", {})))
+            current[0] = head.group(1)
             continue
         i += 1
-    return Mapping(name, models, tables, joins, any(line.startswith("#### Query:") and "(set:" not in line for line in lines),
+    for one in sets:
+        if one.relation is None:
+            continue
+        rel = one.relation
+        base = next(t for t in tables if t.name == rel.base)
+        if one.milestoning:  # the table of the query is milestoned as the query says, and keyed by the key the query gives
+            base.milestoning, base.scheme = one.milestoning, one.scheme
+            for c in one.columns:
+                d = rel.defs.get(c.name)
+                if c.key and d and d[0] == "col":
+                    for b in base.columns:
+                        if b.name == d[3]:
+                            b.key = True
+        for n, (joined, (condition, schema_of_joined)) in enumerate(rel.joined.items(), 1):
+            joins.append(Join(f"{one.query}", n, schema_of_joined, rel.base, "", joined, "", "", None, _db_text(condition)))
+    for j in joins:
+        if j.target_table in plans:  # a join to a query reads the table it reads
+            target = plans[j.target_table]
+            found = target.defs.get(j.target_column)
+            if found and found[0] == "col":
+                j.target_table, j.target_column = target.base, found[3]
+    return Mapping(name, models, tables, joins, False,
                    any(line.startswith("#### Association:") and "(embedded in" in line for line in lines), sets=sets)
 
 
@@ -300,15 +353,6 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
     a target), its Pure name, and the properties of each class."""
     if mapping.embedded_joins:
         raise Unsupported("the mapping joins the tables of a property that is embedded in a class")
-    if mapping.queries:
-        raise Unsupported("the mapping reads a class from a query that is not one of the sets of a union")
-    for one in mapping.sets:
-        if one.unsupported:
-            raise Unsupported(one.unsupported)
-    known = {t.name for t in mapping.tables}
-    for j in mapping.joins:
-        if j.target_table not in known:
-            raise Unsupported(f"the mapping joins to the set of a query ({j.target_table}), not to a table")
     model = Model()
     for path in mapping.models:
         model.merge(read_model(path))
@@ -320,9 +364,40 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             if c not in needed:
                 needed.append(c)
 
-    mapped_tables = [t for t in mapping.tables if t.class_name] + mapping.sets
-    for t in mapped_tables:
-        need(t.class_name)
+    mapped_all = [t for t in mapping.tables if t.class_name] + mapping.sets
+    # the model has the class of the query, the classes that it reaches by an association, the classes that extend it, and what they reach in turn
+    need(root)
+    while True:
+        before = len(needed)
+        for c in list(needed):
+            for a in model.associations:
+                if a.source == c:
+                    need(a.target)
+                if a.target == c and a.target_prop is not None:
+                    need(a.source)
+            for other in model.classes:
+                if c in model.ancestors(other):
+                    need(other)
+        for t in mapped_all:  # an embedded property reads the classes that its path goes through
+            if t.class_name in needed:
+                for column in t.columns:
+                    klass = t.class_name
+                    for step in column.prop.split(".")[:-1]:
+                        nav = {p.id: p for p in model.navigations(klass)}.get(step)
+                        if nav is None:
+                            break
+                        klass = nav.target
+                        need(klass)
+        if len(needed) == before:
+            break
+    mapped_tables = [t for t in mapped_all if t.class_name in needed]
+    for one in mapped_tables:
+        if one.unsupported:
+            raise Unsupported(one.unsupported)
+    known = {t.name for t in mapping.tables}
+    for j in mapping.joins:
+        if j.target_table not in known:
+            raise Unsupported(f"the mapping joins to the set of a query ({j.target_table}), not to a table")
     navigations = {c: {p.id: p for p in model.navigations(c)} for c in model.classes}
     for t in mapped_tables:
         for column in t.columns:
@@ -375,19 +450,37 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
         out += ["  )"]
     for j in mapping.joins:
         out.append(f"  Join {j.join_name}({_join_text(mapping, j)})")
+    for a in associations:  # a table joined to itself is read in the other direction by a join of its own
+        if a not in one_way and a.target_prop is not None and _self_joined(mapping, a.name):
+            for j in reversed([j for j in mapping.joins if j.name == a.name]):
+                out.append(f"  Join {j.join_name}_back({_join_text(mapping, j, reverse=True)})")
+    for t in mapped_tables:
+        if t.relation and t.relation.where:
+            for f in _filters(mapping, t):
+                out.append(f"  Filter {f[0]}({f[2]})")
     out += [")", "", "###Mapping", "Mapping spec::Mapping", "("]
     for t in mapped_tables:
         by_prop = {c.prop: c for c in t.columns}
         mapped = [p for p in scalar[t.class_name] if p.id in by_prop]
         embedded = [c for c in t.columns if "." in c.prop]
         out += [f"  spec::{t.class_name}{'[' + t.set_id + ']' if t.set_id else ''}: Relational", "  {"]
-        lines = [f"    {p.id}: {by_prop[p.id].literal or f'[spec::DB]{t.schema}.{t.name}.{_q(by_prop[p.id].name)}'}" for p in mapped]
+        header = []
+        key = f"{t.schema}.{t.name}"
+        if t.relation:
+            rel = t.relation
+            for name, join, text in _filters(mapping, t):
+                header.append(f"    ~filter {'[spec::DB]@' + join + ' | ' if join else ''}[spec::DB]{name}")
+            if rel.distinct:
+                header.append("    ~distinct")
+            if rel.group:
+                header.append(f"    ~groupBy({', '.join(_dyna(g, key) for g in rel.group)})")
+        lines = [f"    {p.id}: {_dyna(t.relation.defs[by_prop[p.id].name], key) if t.relation else by_prop[p.id].literal or f'[spec::DB]{t.schema}.{t.name}.{_q(by_prop[p.id].name)}'}" for p in mapped]
         lines += [f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name, t.set_id)}" for a in one_way if a.source in model.ancestors(t.class_name) and _hops(mapping, a.name, t.set_id)]
         for first in dict.fromkeys(c.prop.split(".")[0] for c in embedded):
             lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    "))
-        out += [",\n".join(lines), "  }"]
-    for klass in dict.fromkeys(t.class_name for t in mapping.sets):
-        ids = ", ".join(t.set_id for t in mapping.sets if t.class_name == klass)
+        out += [*header, ",\n".join(lines), "  }"]
+    for klass in dict.fromkeys(t.class_name for t in mapped_tables if t.set_id):
+        ids = ", ".join(t.set_id for t in mapped_tables if t.class_name == klass and t.set_id)
         out += [f"  *spec::{klass}: Operation", "  {", f"    meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_({ids})", "  }"]
     for a in associations:
         if a in one_way:
@@ -395,8 +488,9 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
         names = [a.source_prop.id] + ([a.target_prop.id] if a.target_prop is not None else [])
         if not any(j.name == a.name for j in mapping.joins):
             continue  # nothing joins the tables: the properties are read from the row (embedded)
+        back = " > ".join(f"@{j.join_name}_back" for j in reversed([j for j in mapping.joins if j.name == a.name]))
         out += [f"  spec::{a.name}: Relational", "  {", "    AssociationMapping", "    (",
-                ",\n".join(f"      {n}: [spec::DB]{_hops(mapping, a.name)}" for n in names), "    )", "  }"]
+                ",\n".join(f"      {n}: [spec::DB]{back if i and _self_joined(mapping, a.name) else _hops(mapping, a.name)}" for i, n in enumerate(names)), "    )", "  }"]
     out += [")", "", "###Runtime", "Runtime spec::Runtime", "{", "  mappings: [ spec::Mapping ];", "  connections:", "  [", "    spec::DB:", "    [",
             "      c1: #{", "        RelationalDatabaseConnection", "        {", "          ${CONNECTION}",
             "        }", "      }#", "    ]", "  ];", "}", ""]
@@ -404,11 +498,18 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
     return "\n".join(out), classes[root], root, classes, temporal.get(root, ("", ""))[1]
 
 
-def _join_text(mapping: Mapping, j: Join) -> str:
+def _self_joined(mapping: Mapping, name: str) -> bool:
+    found = [j for j in mapping.joins if j.name == name and not j.raw]
+    return bool(found) and all(j.source_table == j.target_table for j in found)
+
+
+def _join_text(mapping: Mapping, j: Join, reverse: bool = False) -> str:
     """The Pure of a join: its equal columns, and its condition (SQL's ``AND``, ``OR`` and ``IS NULL`` are written as Pure writes them, and a column of a
     table is named with its schema)."""
     target = "{target}" if j.target_table == j.source_table else f"{_schema_of(mapping, j.target_table)}.{j.target_table}"  # a table joined to itself
-    text = f"{j.schema}.{j.source_table}.{_q(j.source_column)} = {target}.{_q(j.target_column)}"
+    if j.raw:
+        return j.raw
+    text = f"{j.schema}.{j.source_table}.{_q(j.target_column if reverse else j.source_column)} = {target}.{_q(j.source_column if reverse else j.target_column)}"
     if j.condition:
         tables = {t.name: t.schema for t in mapping.tables}
         condition = re.sub(r"\b(\w+)\.(\w+)\b", lambda m: f"{tables[m.group(1)]}.{m.group(1)}.{_q(m.group(2))}" if m.group(1) in tables else f"{m.group(1)}.{_q(m.group(2))}", j.condition)
@@ -418,6 +519,29 @@ def _join_text(mapping: Mapping, j: Join) -> str:
         condition = re.sub(r"\bOR\b", "or", condition)
         text += f" and {condition}"
     return text
+
+
+def _filters(mapping: Mapping, t: Table) -> list[tuple[str, str | None, str]]:
+    """The filters of a query's WHERE: (the name, the join it is reached by when it reads a joined table, the condition). Pure's mapping has one filter."""
+    rel = t.relation
+    assert rel is not None
+    if not rel.where:
+        return []
+    tables_read = [{n[2] for n in _columns_of(w)} for w in rel.where]
+    joined = [x for x in tables_read if x - {rel.base}]
+    if joined:
+        only = {tb for x in joined for tb in x - {rel.base}}
+        if len(only) != 1 or len(joined) != len(tables_read):
+            raise Unsupported("a WHERE that reads a joined table and other tables")
+        join = next(j for j in mapping.joins if j.name == t.query and j.target_table in only)
+        return [(f"{t.query}_filter", join.join_name, " and ".join(_db_text(w) for w in rel.where))]
+    return [(f"{t.query}_filter", None, " and ".join(_db_text(w) for w in rel.where))]
+
+
+def _columns_of(node) -> list[tuple]:
+    found: list[tuple] = []
+    _walk(node, lambda n: found.append(n) or n if isinstance(n, tuple) and n and n[0] == "col" else n)
+    return found
 
 
 def _hops(mapping: Mapping, name: str, set_id: str | None = None) -> str:
@@ -465,6 +589,348 @@ def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent
     for nxt in dict.fromkeys(c.prop.split(".")[depth + 1] for c in columns if len(c.prop.split(".")) > depth + 2):
         inner.append(_embedded(nxt, [c for c in columns if len(c.prop.split(".")) > depth + 2 and c.prop.split(".")[depth + 1] == nxt], depth + 1, table, indent + "  "))
     return f"{indent}{prop}\n{indent}(\n" + ",\n".join(inner) + f"\n{indent})"
+
+
+
+# --- the SQL of a query, as Pure's mapping says it -------------------------------------------------------------------------------------------
+# A class mapped to a query is mapped as Pure maps a class to a table: ``~distinct``, ``~groupBy``, ``~filter`` (through a join, when the WHERE reads a
+# joined table), and for each property a function of the columns (``concat``, ``case``, ``sum``...). A query that reads another query or a subquery is
+# written into it, as the SQL would give its columns.
+
+_SQL_TOKEN = re.compile(r"\s*(?:('(?:[^']|'')*')|(\d+\.\d+|\d+)|(\|\||<>|>=|<=|[=<>+\-*/(),.])|([A-Za-z_]\w*))")
+
+
+def _sql_tokens(text: str) -> list[str]:
+    tokens, at = [], 0
+    while at < len(text.rstrip()):
+        m = _SQL_TOKEN.match(text, at)
+        if m is None:
+            raise Unsupported(f"the SQL {text[at:at + 20]!r}")
+        tokens.append(m.group(0).strip())
+        at = m.end()
+    return tokens
+
+
+class _SqlParser:
+    """A recursive-descent parser of the SELECTs that the queries of a mapping are: an expression is a tuple whose first item says what it is."""
+
+    def __init__(self, text: str) -> None:
+        self.t, self.i = _sql_tokens(text), 0
+
+    def peek(self, n: int = 0) -> str:
+        return self.t[self.i + n].upper() if self.i + n < len(self.t) else ""
+
+    def take(self, expected: str | None = None) -> str:
+        token = self.t[self.i]
+        if expected is not None and token.upper() != expected:
+            raise Unsupported(f"the SQL expects {expected} and has {token}")
+        self.i += 1
+        return token
+
+    def accept(self, *words: str) -> bool:
+        if self.peek() in words:
+            self.i += 1
+            return True
+        return False
+
+    def select(self) -> dict:
+        self.take("SELECT")
+        distinct = self.accept("DISTINCT")
+        items = []
+        while True:
+            e = self.expression()
+            alias = self.take() if self.accept("AS") else None
+            items.append((e, alias))
+            if not self.accept(","):
+                break
+        self.take("FROM")
+        source = self.source()
+        joins = []
+        while self.peek() in ("INNER", "JOIN"):
+            self.accept("INNER")
+            self.take("JOIN")
+            other = self.source()
+            self.take("ON")
+            joins.append((other, self.expression()))
+        where = self.expression() if self.accept("WHERE") else None
+        group = []
+        if self.accept("GROUP"):
+            self.take("BY")
+            group.append(self.expression())
+            while self.accept(","):
+                group.append(self.expression())
+        return {"distinct": distinct, "items": items, "source": source, "joins": joins, "where": where, "group": group}
+
+    def source(self) -> tuple:
+        if self.accept("("):
+            inner = self.select()
+            self.take(")")
+            self.accept("AS")
+            return ("sub", inner, self.take())
+        name = self.take()
+        alias = name
+        if self.peek() not in ("", "INNER", "JOIN", "ON", "WHERE", "GROUP", ")") and self.peek() != ",":
+            self.accept("AS")
+            alias = self.take()
+        return ("name", name, alias)
+
+    def expression(self):
+        return self.disjunction()
+
+    def disjunction(self):
+        left = self.conjunction()
+        while self.accept("OR"):
+            left = ("or", left, self.conjunction())
+        return left
+
+    def conjunction(self):
+        left = self.negation()
+        while self.accept("AND"):
+            left = ("and", left, self.negation())
+        return left
+
+    def negation(self):
+        return ("not", self.negation()) if self.accept("NOT") else self.comparison()
+
+    def comparison(self):
+        left = self.concatenation()
+        if self.accept("IS"):
+            negated = self.accept("NOT")
+            self.take("NULL")
+            return ("isnull", left, negated)
+        negated = self.peek() == "NOT" and self.peek(1) == "IN"
+        if negated:
+            self.i += 1
+        if self.accept("IN"):
+            self.take("(")
+            values = [self.expression()]
+            while self.accept(","):
+                values.append(self.expression())
+            self.take(")")
+            return ("not", ("in", left, values)) if negated else ("in", left, values)
+        if self.peek() in ("=", "<>", "<", ">", "<=", ">="):
+            return ("cmp", self.take(), left, self.concatenation())
+        return left
+
+    def concatenation(self):
+        left = self.additive()
+        while self.accept("||"):
+            left = ("fn", "concat", [left, self.additive()])
+        return left
+
+    def additive(self):
+        left = self.multiplicative()
+        while self.peek() in ("+", "-"):
+            left = ("arith", self.take(), left, self.multiplicative())
+        return left
+
+    def multiplicative(self):
+        left = self.unary()
+        while self.peek() in ("*", "/"):
+            left = ("arith", self.take(), left, self.unary())
+        return left
+
+    def unary(self):
+        if self.accept("-"):
+            inner = self.unary()
+            return ("lit", "-" + inner[1]) if inner[0] == "lit" else ("arith", "-", ("lit", "0"), inner)
+        return self.primary()
+
+    def primary(self):
+        token = self.take()
+        upper = token.upper()
+        if token.startswith("'") or re.fullmatch(r"\d+(\.\d+)?", token):
+            return ("lit", token)
+        if upper in ("TRUE", "FALSE"):
+            return ("lit", upper.lower())
+        if upper == "CASE":
+            whens = []
+            while self.accept("WHEN"):
+                condition = self.expression()
+                self.take("THEN")
+                whens.append((condition, self.expression()))
+            other = self.expression() if self.accept("ELSE") else None
+            self.take("END")
+            return ("case", whens, other)
+        if token == "(":
+            inner = self.expression()
+            self.take(")")
+            return inner
+        if self.peek() == "(":
+            self.take("(")
+            if self.accept("*"):
+                self.take(")")
+                return ("fn", upper.lower(), [("star",)])
+            distinct = self.accept("DISTINCT")
+            args = [] if self.peek() == ")" else [self.expression()]
+            while self.accept(","):
+                args.append(self.expression())
+            self.take(")")
+            return ("fn", upper.lower(), args, distinct) if distinct else ("fn", upper.lower(), args)
+        if self.peek() == ".":
+            self.take(".")
+            return ("ref", token, self.take())
+        return ("ref", None, token)
+
+
+@dataclass
+class Relation:
+    """What a query gives: each output column as an expression of the columns of the tables, and what the rows are cut and grouped by."""
+    base: str
+    schema: str
+    defs: dict[str, tuple] = field(default_factory=dict)
+    distinct: bool = False
+    group: list = field(default_factory=list)
+    where: list = field(default_factory=list)  # conditions (each over one table)
+    joined: dict[str, tuple] = field(default_factory=dict)  # a table joined in: its name -> (the condition of the join, the schema)
+
+
+def _walk(node, change):
+    """The expression with ``change`` applied to each of its parts, from the leaves up."""
+    if not isinstance(node, tuple):
+        return node
+    if node and node[0] == "case":
+        return change(("case", [(_walk(c, change), _walk(v, change)) for c, v in node[1]], _walk(node[2], change) if node[2] is not None else None))
+    if node and node[0] == "in":
+        return change(("in", _walk(node[1], change), [_walk(v, change) for v in node[2]]))
+    if node and node[0] == "fn":
+        return change(("fn", node[1], [_walk(a, change) for a in node[2]], *node[3:]))
+    if node and node[0] in ("and", "or"):
+        return change((node[0], _walk(node[1], change), _walk(node[2], change)))
+    if node and node[0] in ("cmp", "arith"):
+        return change((node[0], node[1], _walk(node[2], change), _walk(node[3], change)))
+    if node and node[0] == "not":
+        return change(("not", _walk(node[1], change)))
+    if node and node[0] == "isnull":
+        return change(("isnull", _walk(node[1], change), node[2]))
+    return change(node)
+
+
+def _conjuncts(node) -> list:
+    return _conjuncts(node[1]) + _conjuncts(node[2]) if node is not None and node[0] == "and" else [] if node is None else [node]
+
+
+def _relation(select: dict, others: dict[str, Relation], tables: dict[str, Table]) -> Relation:
+    """The relation that a SELECT gives, over the tables and the queries (by name) that it reads."""
+    sources: dict[str, tuple] = {}
+
+    def add(source: tuple) -> None:
+        if source[0] == "sub":
+            sources[source[2]] = ("rel", _relation(source[1], others, tables))
+        elif source[1] in others:
+            sources[source[2]] = ("rel", others[source[1]])
+        elif source[1] in tables:
+            sources[source[2]] = ("table", tables[source[1]])
+        else:
+            raise Unsupported(f"the SQL reads {source[1]}, which is not a table or a query")
+
+    add(select["source"])
+    for other, _ in select["joins"]:
+        add(other)
+
+    def resolve(node):
+        if node[0] == "star":  # COUNT(*): the key of the table that the rows are of, which is never missing
+            kind, what = next(iter(sources.values()))
+            if kind == "table":
+                column = next((c for c in what.columns if c.key), what.columns[0])
+                return ("col", what.schema, what.name, column.name)
+            return ("col", what.schema, what.base, next(iter(what.defs.values()))[3])
+        if node[0] != "ref":
+            return node
+        _, alias, name = node
+        for key, (kind, what) in sources.items():
+            if alias not in (None, key):
+                continue
+            if kind == "table" and any(c.name == name for c in what.columns):
+                return ("col", what.schema, what.name, name)
+            if kind == "rel" and name in what.defs:
+                return what.defs[name]
+        raise Unsupported(f"the SQL reads the column {name}, which no table or query it reads has")
+
+    first_kind, first = sources[select["source"][2] if select["source"][0] == "sub" else select["source"][2]]
+    base = first.base if first_kind == "rel" else first.name
+    schema = first.schema
+    rel = Relation(base, schema, distinct=select["distinct"] or (first_kind == "rel" and first.distinct),
+                   group=list(first.group) if first_kind == "rel" else [], where=list(first.where) if first_kind == "rel" else [],
+                   joined=dict(first.joined) if first_kind == "rel" else {})
+    for other, condition in select["joins"]:
+        kind, what = sources[other[2]]
+        if kind != "table":
+            raise Unsupported("a join of a query")
+        rel.joined[what.name] = (_walk(condition, resolve), what.schema)
+    if select["where"] is not None:
+        rel.where += [_walk(c, resolve) for c in _conjuncts(select["where"])]
+    if select["group"]:
+        rel.group = [_walk(g, resolve) for g in select["group"]]
+    for expr, alias in select["items"]:
+        resolved = _walk(expr, resolve)
+        name = alias or (expr[2] if expr[0] == "ref" else None)
+        if name is None:
+            raise Unsupported("a column of a query with no name")
+        rel.defs[name] = resolved
+    return rel
+
+
+_DYNA_COMPARE = {"=": "equal", "<>": "notEqual", "<": "lessThan", ">": "greaterThan", "<=": "lessThanEqual", ">=": "greaterThanEqual"}
+_DYNA_ARITH = {"+": "plus", "-": "minus", "*": "times", "/": "divide"}
+_DYNA_FN = {"upper": "toUpper", "lower": "toLower", "trim": "trim", "concat": "concat", "count": "count", "sum": "sum", "min": "min", "max": "max", "avg": "average"}
+
+
+def _dyna(node, key: str | None) -> str:
+    """The expression as a property of a class mapping says it: Pure's functions of the columns (``[spec::DB]schema.table.column``)."""
+    kind = node[0]
+    if kind == "col":
+        return f"[spec::DB]{node[1]}.{node[2]}.{_q(node[3])}"
+    if kind == "lit":
+        return node[1]
+    if kind == "star":
+        return f"[spec::DB]{key}"
+    if kind == "fn":
+        name, args = node[1], [_dyna(a, key) for a in node[2]]
+        if name not in _DYNA_FN:
+            raise Unsupported(f"the SQL function {name}")
+        if len(node) > 3 and node[3]:
+            return f"{_DYNA_FN[name]}(distinct({', '.join(args)}))"
+        return f"{_DYNA_FN[name]}({', '.join(args)})"
+    if kind == "arith":
+        return f"{_DYNA_ARITH[node[1]]}({_dyna(node[2], key)}, {_dyna(node[3], key)})"
+    if kind == "cmp":
+        return f"{_DYNA_COMPARE[node[1]]}({_dyna(node[2], key)}, {_dyna(node[3], key)})"
+    if kind in ("and", "or"):
+        return f"{kind}({_dyna(node[1], key)}, {_dyna(node[2], key)})"
+    if kind == "not":
+        return f"not({_dyna(node[1], key)})"
+    if kind == "in":
+        return f"in({_dyna(node[1], key)}, [{', '.join(_dyna(v, key) for v in node[2])}])"
+    if kind == "isnull":
+        return f"{'isNotNull' if node[2] else 'isNull'}({_dyna(node[1], key)})"
+    if kind == "case":
+        whens, other = node[1], node[2]
+        text = _dyna(other, key) if other is not None else "[]"
+        for condition, value in reversed(whens):
+            text = f"case({_dyna(condition, key)}, {_dyna(value, key)}, {text})"
+        return text
+    raise Unsupported(f"the SQL {kind}")
+
+
+def _db_text(node) -> str:
+    """The expression as a filter or a join of the database says it: ``org.people.age > 30 and org.people.firm_id is not null``."""
+    kind = node[0]
+    if kind == "col":
+        return f"{node[1]}.{node[2]}.{_q(node[3])}"
+    if kind == "lit":
+        return node[1]
+    if kind == "cmp":
+        return f"({_db_text(node[2])} {'<>' if node[1] == '<>' else node[1]} {_db_text(node[3])})"
+    if kind in ("and", "or"):
+        return f"({_db_text(node[1])} {kind} {_db_text(node[2])})"
+    if kind == "not":
+        return f"not({_db_text(node[1])})"
+    if kind == "in":
+        return f"in({_db_text(node[1])}, [{', '.join(_db_text(v) for v in node[2])}])"
+    if kind == "isnull":
+        return f"{_db_text(node[1])} is {'not ' if node[2] else ''}null"
+    raise Unsupported(f"the SQL {kind} in a filter")
 
 
 # --- a query, from its JSON to Pure ---------------------------------------------------------------------------------------------------------
@@ -954,6 +1420,9 @@ class Translator:
         if prop is None:
             raise Unsupported(f"the property {name} of {nav.cls}")
         expr = f"{nav.expr}.{prop.id}"
+        dates = [self.pure_date(kwargs.pop(k)) for k in ("processing_date", "business_date") if k in kwargs]
+        if prop.target and dates:  # a milestoned property is given the date of the step
+            expr += f"({', '.join(dates)})"
         step = prop.id.capitalize() if prop.target else prop.display  # a step of a navigation is named from its id, a column from its display name
         path, ids = [*nav.path, step], f"{nav.ids}.{prop.id}" if nav.ids else prop.id
         many = nav.many or prop.multiplicity not in ("1", "0..1")

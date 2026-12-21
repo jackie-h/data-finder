@@ -13,18 +13,22 @@ public class SqlQueriesSqlQueriesUnitTest {
     }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_a_filter_on_the_parent() {}
+    public void t_a_filter_on_the_parent() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_unit/a_filter_on_the_parent.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Unit.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Unit.all()->filter(x|($x.parent.name == 'Root'))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "sql_queries/sql_queries_unit/a_filter_on_the_parent"), true);
+    }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_a_query_is_joined_to_a_second_copy_of_itself_through_its_parent() {}
+    public void t_a_query_is_joined_to_a_second_copy_of_itself_through_its_parent() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_unit/a_query_is_joined_to_a_second_copy_of_itself_through_its_parent.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Unit.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Unit.all()->project(~[Name: x|$x.name, 'Parent Name': x|$x.parent.name])->sort([ascending(~Id)])\n}\n", "sql_queries/sql_queries_unit/a_query_is_joined_to_a_second_copy_of_itself_through_its_parent"), true);
+    }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_the_children_of_a_unit() {}
+    public void t_the_children_of_a_unit() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_unit/the_children_of_a_unit.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Unit.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Unit.all()->filter(x|($x.name == 'Sales'))->project(~[Name: x|$x.name, 'Children Name': x|$x.children.name])\n}\n", "sql_queries/sql_queries_unit/the_children_of_a_unit"), false);
+    }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_the_parent_of_a_parent() {}
+    public void t_the_parent_of_a_parent() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_unit/the_parent_of_a_parent.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Unit.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Unit.all()->filter(x|($x.name == 'EMEA Sales'))->project(~[Name: x|$x.name, 'Parent Parent Name': x|$x.parent.parent.name])\n}\n", "sql_queries/sql_queries_unit/the_parent_of_a_parent"), false);
+    }
 }

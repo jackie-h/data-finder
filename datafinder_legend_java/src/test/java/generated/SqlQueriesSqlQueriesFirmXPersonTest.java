@@ -13,6 +13,7 @@ public class SqlQueriesSqlQueriesFirmXPersonTest {
     }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_a_query_restricted_by_an_inner_join_and_a_filter() {}
+    public void t_a_query_restricted_by_an_inner_join_and_a_filter() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_firm_x_person/a_query_restricted_by_an_inner_join_and_a_filter.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_FirmXPerson.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FirmXPerson.all()->project(~[Id: x|$x.id, FirstName: x|$x.firstName])->sort([ascending(~Id)])\n}\n", "sql_queries/sql_queries_firm_x_person/a_query_restricted_by_an_inner_join_and_a_filter"), true);
+    }
 }
