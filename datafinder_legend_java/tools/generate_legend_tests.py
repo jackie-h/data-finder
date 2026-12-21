@@ -1275,6 +1275,13 @@ class Translator:
         if op in ("+", "-") and isinstance(rhs, Interval):
             amount = rhs.microseconds if op == "+" else -rhs.microseconds
             return Col("Expression", f"{left}->adjust({_literal(amount)}, DurationUnit.MICROSECONDS)")
+        if op in _ARITHMETIC and isinstance(lhs, Col) != isinstance(rhs, Col):
+            many, other = (lhs, rhs) if isinstance(lhs, Col) and lhs.many else (rhs, lhs)
+            if isinstance(many, Col) and many.many and not (isinstance(other, Col) and (other.agg or other.window)):
+                # a value of each row that a to-many navigation reaches: the operator is applied to each of them
+                o = self.operand_text(other)
+                body = f"$v {_ARITHMETIC[op]} {o}" if many is lhs else f"{o} {_ARITHMETIC[op]} $v"
+                return Col("Expression", f"{many.expr}->map(v|{body})", many=True)
         if op in _ARITHMETIC:
             both = isinstance(lhs, Col) and isinstance(rhs, Col)
             return Col("Expression", f"({left} {_ARITHMETIC[op]} {right})", diff=(left, right) if op == "-" and both else None)
