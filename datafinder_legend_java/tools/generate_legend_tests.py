@@ -226,6 +226,17 @@ def _db_type(text: str) -> str:
     raise Unsupported(f"the column type {text}")
 
 
+def _q(name: str) -> str:
+    """A column name as the schema spells it: quoted when it has capitals, as the DDL of the suites quotes it. (``DATE`` is a word of Pure's grammar that
+    a quoted name cannot be looked up by in a milestoning, so it is written as it is.)"""
+    return name if name == name.lower() or name == "DATE" else f'"{name}"'
+
+
+def _ms(name: str) -> str:
+    """A column name in a milestoning: Pure takes the name there as it is, and finds the column of that name."""
+    return name
+
+
 def _mult(multiplicity: str) -> str:
     return "[1]" if multiplicity == "1" else f"[{multiplicity}]"
 
@@ -287,7 +298,7 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             keyed = {c.name for c in columns if c.key} or ({c.name for c in columns if c.prop and c.prop not in ("validFrom", "validTo")} if t.milestoning else set())
             if t.milestoning:
                 out.append(f"      {_milestoning_text(t)}")
-            out.append(",\n".join(f"      {c.name} {_db_type(c.type)}{' PRIMARY KEY' if c.name in keyed else ''}" for c in columns))
+            out.append(",\n".join(f"      {_q(c.name)} {_db_type(c.type)}{' PRIMARY KEY' if c.name in keyed else ''}" for c in columns))
             out += ["    )"]
         out += ["  )"]
     for j in mapping.joins:
@@ -298,8 +309,8 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
         mapped = [p for p in scalar[t.class_name] if p.id in by_prop]
         embedded = [c for c in t.columns if "." in c.prop]
         out += [f"  spec::{t.class_name}: Relational", "  {"]
-        lines = [f"    {p.id}: [spec::DB]{t.schema}.{t.name}.{by_prop[p.id].name}" for p in mapped]
-        lines += [f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name)}" for a in one_way if a.source in model.ancestors(t.class_name)]
+        lines = [f"    {p.id}: [spec::DB]{t.schema}.{t.name}.{_q(by_prop[p.id].name)}" for p in mapped]
+        lines += [f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name)}" for a in one_way if a.source in model.ancestors(t.class_name) and _hops(mapping, a.name)]
         for first in dict.fromkeys(c.prop.split(".")[0] for c in embedded):
             lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    "))
         out += [",\n".join(lines), "  }"]
@@ -322,10 +333,10 @@ def _join_text(mapping: Mapping, j: Join) -> str:
     """The Pure of a join: its equal columns, and its condition (SQL's ``AND``, ``OR`` and ``IS NULL`` are written as Pure writes them, and a column of a
     table is named with its schema)."""
     target = "{target}" if j.target_table == j.source_table else f"{_schema_of(mapping, j.target_table)}.{j.target_table}"  # a table joined to itself
-    text = f"{j.schema}.{j.source_table}.{j.source_column} = {target}.{j.target_column}"
+    text = f"{j.schema}.{j.source_table}.{_q(j.source_column)} = {target}.{_q(j.target_column)}"
     if j.condition:
         tables = {t.name: t.schema for t in mapping.tables}
-        condition = re.sub(r"\b(\w+)\.(\w+)\b", lambda m: f"{tables[m.group(1)]}.{m.group(1)}.{m.group(2)}" if m.group(1) in tables else m.group(0), j.condition)
+        condition = re.sub(r"\b(\w+)\.(\w+)\b", lambda m: f"{tables[m.group(1)]}.{m.group(1)}.{_q(m.group(2))}" if m.group(1) in tables else f"{m.group(1)}.{_q(m.group(2))}", j.condition)
         condition = re.sub(r"\bIS NOT NULL\b", "is not null", condition, flags=re.I)
         condition = re.sub(r"\bIS NULL\b", "is null", condition, flags=re.I)
         condition = re.sub(r"\bAND\b", "and", condition)
@@ -353,15 +364,15 @@ def _infinity(text: str | None, default: str) -> str:
 def _milestoning_text(t: Table) -> str:
     s, parts = t.scheme, []
     if s.get("processing_start"):
-        parts.append(f"processing(PROCESSING_IN={s['processing_start']}, PROCESSING_OUT={s['processing_end']}, OUT_IS_INCLUSIVE=false, "
+        parts.append(f"processing(PROCESSING_IN={_ms(s['processing_start'])}, PROCESSING_OUT={_ms(s['processing_end'])}, OUT_IS_INCLUSIVE=false, "
                      f"INFINITY_DATE={_infinity(s.get('processing_infinite_datetime') or s.get('infinite_datetime'), '9999-12-31T23:59:59')})")
     elif s.get("processing_datetime"):
-        parts.append(f"processing(PROCESSING_SNAPSHOT_DATE={s['processing_datetime']})")
+        parts.append(f"processing(PROCESSING_SNAPSHOT_DATE={_ms(s['processing_datetime'])})")
     if s.get("business_date_from"):
-        parts.append(f"business(BUS_FROM={s['business_date_from']}, BUS_THRU={s['business_date_to']}, THRU_IS_INCLUSIVE=false, "
+        parts.append(f"business(BUS_FROM={_ms(s['business_date_from'])}, BUS_THRU={_ms(s['business_date_to'])}, THRU_IS_INCLUSIVE=false, "
                      f"INFINITY_DATE={_infinity(s.get('business_infinite_datetime') or s.get('infinite_datetime'), '9999-12-31')})")
     elif s.get("business_date"):
-        parts.append(f"business(BUS_SNAPSHOT_DATE={s['business_date']})")
+        parts.append(f"business(BUS_SNAPSHOT_DATE={_ms(s['business_date'])})")
     return f"milestoning({', '.join(parts)})"
 
 
@@ -373,7 +384,7 @@ def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent
     """The mapping of a property that has no table of its own: ``firm ( legalName: [DB]t.c, address ( name: [DB]t.c ) )``."""
     inner = []
     for leaf in [c for c in columns if len(c.prop.split(".")) == depth + 2]:
-        inner.append(f"{indent}  {leaf.prop.split('.')[-1]}: [spec::DB]{table.schema}.{table.name}.{leaf.name}")
+        inner.append(f"{indent}  {leaf.prop.split('.')[-1]}: [spec::DB]{table.schema}.{table.name}.{_q(leaf.name)}")
     for nxt in dict.fromkeys(c.prop.split(".")[depth + 1] for c in columns if len(c.prop.split(".")) > depth + 2):
         inner.append(_embedded(nxt, [c for c in columns if len(c.prop.split(".")) > depth + 2 and c.prop.split(".")[depth + 1] == nxt], depth + 1, table, indent + "  "))
     return f"{indent}{prop}\n{indent}(\n" + ",\n".join(inner) + f"\n{indent})"

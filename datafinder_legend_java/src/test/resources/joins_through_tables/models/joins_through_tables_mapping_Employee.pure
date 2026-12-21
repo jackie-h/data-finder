@@ -59,7 +59,6 @@ Mapping spec::Mapping
   {
     id: [spec::DB]hr.employees.id,
     name: [spec::DB]hr.employees.name,
-    home: [spec::DB],
     citizenship: [spec::DB]@EmployeeCitizenship_1 > @EmployeeCitizenship_2,
     home
     (

@@ -1,0 +1,1 @@
+select "root".sym as "Symbol" from trading.trades as "root" where "root".acct_name = Text'Acme Corp' and "root".in_z <= Timestamp'2021-06-01 12:00:00' and "root".out_z > Timestamp'2021-06-01 12:00:00' order by "Symbol"

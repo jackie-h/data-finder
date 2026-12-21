@@ -2,11 +2,11 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 376
-- different: 512
+- passed: 437
+- different: 451
 - not translated (ignored): 282
 
-## Another error from Legend (174)
+## Another error from Legend (107)
 
 ### `orgchart/review/a_boolean_column_is_equal_to_a_comparison`
 
@@ -18,37 +18,25 @@ Legend: org.postgresql.util.PSQLException: ERROR: syntax error at or near ">"
 
     f.find_all("2024-06-02", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_fee/a_business_date_takes_the_place_of_a_business_range`
 
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_rate/a_business_infinity_of_the_table_ends_the_range_in_that_date`
 
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition
-
-### `finance/trade_navigation_date/a_call_with_a_time_does_not_change_the_plain_accessor`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().name()]).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/a_column_beside_an_aggregate_of_aggregates_is_grouped`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), (f.price().sum() / f.price().count())]).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `joins_through_tables/joins_through_tables_employee/a_date_before_any_row_of_the_table_on_the_way_finds_no_country`
 
     f.find_all([f.name(), f.citizenship(business_date="1990-01-01").name()]).order_by(f.name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `orgchart/orgchart_date/a_date_column_equals_a_date_written_as_text`
 
@@ -78,13 +66,13 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: date 
 
     f.find_all([f.name(), f.home().country(business_date="2005-01-01").name()]).order_by(f.name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `joins_through_tables/joins_through_tables_employee/a_date_given_to_the_property_reaches_the_table_on_the_way`
 
     f.find_all([f.name(), f.citizenship(business_date="2005-01-01").name()]).order_by(f.name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `orgchart/orgchart_date/a_date_plus_a_day_equals_a_date_written_as_text`
 
@@ -146,29 +134,17 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: times
 
 Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: timestamp without time zone = text
 
-### `finance/trade_multi_hop/a_filter_on_a_milestoned_navigation_applies_at_the_query_time`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().filter(lambda each: each.name().eq("Acme Ltd")).branch().city()], f.symbol().eq("AAPL"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_multi_hop/a_filter_on_a_milestoned_navigation_that_no_live_version_holds_leaves_nothing_below_it`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol(), f.account().filter(lambda each: each.name().eq("Acme Ltd")).branch().city()], f.symbol().eq("AAPL"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
 ### `joins_through_tables/joins_through_tables_employee/a_filter_on_a_property_mapped_through_another_table`
 
     f.find_all([f.name()], f.citizenship(business_date="2024-01-01").name().eq("United Kingdom")).order_by(f.name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `joins_through_tables/joins_through_tables_employee/a_filter_on_a_property_of_the_embedded_address_that_reaches_another_table`
 
     f.find_all([f.name()], f.home().country(business_date="2024-01-01").name().eq("United States"))
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text`
 
@@ -187,18 +163,6 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: times
     f.find_all([f.id_(), f.quotes(processing_time=datetime('2024-01-02T09:00:00')).price()]).order_by(f.id_().ascending())
 
 Legend: Can't find property 'processing_time' in class 'spec::Quote'
-
-### `finance/account/a_navigation_is_filtered_by_a_boolean_false`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.name(), f.trades(isSettled=False).symbol().alias("unsettled")])
-
-Legend: org.postgresql.util.PSQLException: ERROR: column root.id does not exist
-
-### `finance/account/a_navigation_is_filtered_by_a_boolean_true`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.name(), f.trades(isSettled=True).symbol().alias("settled")])
-
-Legend: org.postgresql.util.PSQLException: ERROR: column root.id does not exist
 
 ### `finance/account/a_navigation_is_filtered_by_a_decimal`
 
@@ -230,59 +194,53 @@ Legend: Can't find property 'processing_time' in class 'spec::Quote'
 
 Legend: org.postgresql.util.PSQLException: ERROR: syntax error at end of input
 
-### `finance/trade_multi_hop/a_pattern_through_an_optional_navigation_of_a_milestoned_join_is_guarded_in_the_where_and_not_in_the_dates`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().branch().city()], f.account().branch().city().starts_with("Lon")).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
 ### `schema_milestoning/schema_milestoning_quote/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version`
 
     f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version`
 
     f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `joins_through_tables/joins_through_tables_employee/a_property_mapped_through_another_table`
 
     f.find_all([f.name(), f.citizenship(business_date="2024-01-01").name()]).order_by(f.name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `joins_through_tables/joins_through_tables_employee/a_property_of_an_embedded_address_that_reaches_another_table`
 
     f.find_all([f.name(), f.home().street(), f.home().country(business_date="2024-01-01").name()]).order_by(f.name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `table_milestoning/table_milestoning_rate/a_rate_is_there_before_its_range_ends`
 
     f.find_all("2024-04-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_quote/a_row_that_is_not_yet_ended_or_replaced_is_there_at_an_earlier_date`
 
     f.find_all("2024-04-01", "2024-02-01", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_quote/a_row_whose_business_range_has_ended_is_left_out`
 
     f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out`
 
     f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `finance/account_position_exists/a_step_given_a_value_filters_inside_the_sub_select`
 
@@ -336,43 +294,25 @@ Legend: Can't find property 'processing_time' in class 'spec::ContractualPositio
 
     f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores`
 
     f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_quote/a_table_that_names_its_scheme_and_no_more_has_the_scheme_as_it_is`
 
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `finance/financial_measure/a_value_with_16_digits_is_exact`
 
     f.find_all("2023-01-17", "2023-12-01 12:00:00", [f.measure_value()], (f.measure_value() > 1000000))
 
-Legend: org.postgresql.util.PSQLException: ERROR: column root.measure_value does not exist
-
-### `finance/trade/aapl_with_account`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.account().name(), f.symbol(), f.price()], f.symbol().eq("AAPL"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/account/account_by_id`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.id_(), f.name()], f.id_().eq(1))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column root.id does not exist
-
-### `finance/trade_multi_hop/account_name_in_2021`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().name()]).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exist
 
 ### `companies_missing_category/companies_missing_category/all_and_any_leave_out_a_missing_value`
 
@@ -428,78 +368,6 @@ Legend: Unexpected token
 
 Legend: Unexpected token
 
-### `finance/trade_multi_hop/ancestor_join_filter_kwargs_apply_at_the_query_time`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol(), f.account(name="Acme Ltd").branch().city()], f.symbol().eq("AAPL"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_multi_hop/ancestor_join_follows_the_query_time`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().branch().city()]).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_multi_hop/ancestor_join_is_milestoned`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol(), f.account().branch().city()], f.symbol().eq("AAPL"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_multi_hop/ancestor_join_keeps_its_filter_kwargs`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(name="Acme Ltd").branch().city()], f.symbol().eq("AAPL"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/average_price_per_account`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().average()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/average_price_per_account_grouped_by_the_plain_columns`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().average()]).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/chain_filter_on_a_column`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).filter(lambda r: (r.price > 250.0))).order_by(v1["price"].ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/chain_filter_the_groups`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).filter(lambda r: (r.total > 400.0))).order_by(v1["total"].descending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/chain_filter_the_groups_on_a_grouping_column`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).filter(lambda r: (r.account != "Gamma Fund"))).order_by(v1["account"].ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/chain_filter_the_groups_on_a_grouping_column_and_a_total`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).filter(lambda r: (r.account != "Gamma Fund")).filter(lambda r: (r.total > 400.0))).order_by(v1["account"].ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/chain_group_by_a_column_and_aggregate`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum(), trades=lambda r: r.price.count())).order_by(v1["account"].ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by_expression_aggregate/count_of_an_expression`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), (f.price() * 2).count()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
 ### `companies/companies_constant/date_constant_parts`
 
     f.find_all([constant(date('2024-01-31')).year().alias("year"), constant(date('2024-01-31')).month().alias("month"), constant(date('2024-01-31')).day().alias("day"), constant(date('2024-01-31')).quarter().alias("quarter"), constant(date('2024-01-31')).week_of_year().alias("week"), constant(date('2024-01-31')).day_of_week().alias("day_of_week")], f.id_().eq(1))
@@ -542,59 +410,11 @@ Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does 
 
 Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
 
-### `finance_group_by/trade_group_by/discrete_percentile_price_is_a_value_that_is_there`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().percentile(0.5, continuous=False)]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
 ### `finance/branch_exists/exists_and_not_exists_on_one_step_cover_every_row_once`
 
     f.find_all([f.city()], (v1 := f.accounts(processing_time="2024-09-01 12:00:00")).exists().or_(v1.not_exists())).order_by(f.city().ascending())
 
 Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/trade_exists/exists_combined_with_a_filter`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().exists().and_(f.symbol().eq("AAPL")))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_exists/exists_excludes_trade_whose_account_is_not_yet_live`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().exists())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_exists/exists_once_the_account_is_live`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().exists()).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_or/exists_or_a_filter`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().exists().or_(f.symbol().eq("MSFT"))).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_exists/exists_returns_each_trade_once`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], f.account().exists())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_exists/exists_returns_each_trade_once_in_2021`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], f.account().exists()).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_exists/exists_through_a_milestoned_ancestor`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().branch().exists())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
 
 ### `finance/account_position_exists/exists_to_many_counts_a_row_once`
 
@@ -638,125 +458,35 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
 Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
-### `embedded/embedded_trade/filter_by_embedded_account_name_elides_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], f.account().name().eq("Acme Corp")).order_by(f.symbol().ascending())
-
-Legend: no viable alternative at input '[spec::DB],'
-
 ### `embedded/embedded_trade/filter_mixed_with_account_id_display_forces_real_join`
 
     f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().id_()], f.account().name().eq("Acme Corp")).order_by(f.symbol().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
 
 ### `embedded/embedded_trade/filter_on_account_id_with_the_embedded_name_shown_forces_real_join`
 
     f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.symbol()], f.account().id_().eq(1)).order_by(f.symbol().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
-
-### `embedded/embedded_trade/group_by_embedded_account_name_elides_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.count()]).group_by(f.account().name())
-
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
 
 ### `embedded/embedded_trade/group_by_mixed_with_account_id_forces_real_join`
 
     f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.account().id_(), f.count()]).group_by(f.account().name(), f.account().id_())
 
-Legend: no viable alternative at input '[spec::DB],'
-
-### `finance_group_by/trade_group_by/group_count_per_account`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.count()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/having_a_pattern_on_an_optional_property_is_not_guarded`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().branch().city(), f.price().sum().alias("total")]).group_by(f.account().branch().city()).having(f.account().branch().city().starts_with("Lon"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_none_combined_with_a_filter`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().name().is_none().and_(f.symbol().eq("MSFT")))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_none_finds_trade_whose_account_is_not_yet_live`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().name().is_none())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_none_is_empty_once_the_account_is_live`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().name().is_none())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_none_through_a_milestoned_ancestor`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().branch().city().is_none())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_not_none_excludes_trade_whose_account_is_not_yet_live`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().name().is_not_none())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_not_none_once_the_account_is_live`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().name().is_not_none()).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_not_none_returns_each_trade_once`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], f.account().name().is_not_none())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_is_none/is_not_none_through_a_milestoned_ancestor`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().branch().city().is_not_none())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
 
 ### `finance/financial_measure/measure_on_jan15_before_update`
 
     f.find_all("2023-01-15", "2023-01-12 12:00:00", [f.measure_value()])
 
-Legend: org.postgresql.util.PSQLException: ERROR: column root.measure_value does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exist
 
 ### `finance/financial_measure/measure_on_jan15_current`
 
     f.find_all("2023-01-15", "2023-12-01 12:00:00", [f.measure_type(), f.measure_value()])
 
-Legend: org.postgresql.util.PSQLException: ERROR: column root.measure_type does not exist
-
-### `finance_group_by/trade_group_by/median_price_per_account`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().percentile(0.5)]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by_expression_aggregate/min_of_an_expression`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), (f.price() + 1).min()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().min()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exist
 
 ### `finance/trade_navigation_date/navigation_given_its_own_processing_time_uses_it`
 
@@ -770,12 +500,6 @@ Legend: Can't find property 'processing_time' in class 'spec::Account'
 
 Legend: Can't find property 'processing_time' in class 'spec::Account'
 
-### `finance/trade_navigation_date/navigation_without_a_time_of_its_own_uses_the_querys`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().name()]).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
 ### `finance/branch/non_milestoned_root_reads_a_milestoned_navigation_at_the_time_it_is_given`
 
     f.find_all([f.city(), f.accounts(processing_time="2023-12-01 12:00:00").name()]).order_by(f.city().ascending())
@@ -787,24 +511,6 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
     f.find_all([f.city(), f.accounts(processing_time="2021-06-01 12:00:00").name()]).order_by(f.city().ascending())
 
 Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/trade_exists/not_exists_finds_trade_whose_account_is_not_yet_live`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().not_exists())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_exists/not_exists_is_empty_once_the_account_is_live`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().not_exists())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_or/not_exists_or_a_filter`
-
-    f.find_all(None, "2024-03-01 12:00:00", [f.symbol()], f.account().not_exists().or_(f.symbol().eq("NOSUCH")))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
 
 ### `finance/account_position_exists/not_exists_to_many_is_a_row_with_no_match`
 
@@ -830,125 +536,29 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
 Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
-### `finance_numeric/trade_arithmetic/one_column_times_another`
-
-    f.find_all(None, "2030-01-01 00:00:00", [(f.price() * f.account().id_())], f.symbol().eq("GOOG"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `embedded/embedded_trade/one_hop_embedded_only_elides_join`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.account().name(), f.symbol()], f.symbol().eq("AAPL"))
-
-Legend: no viable alternative at input '[spec::DB],'
-
 ### `embedded/embedded_trade/one_hop_mixed_selection_forces_real_join`
 
     f.find_all(None, "2023-12-01 12:00:00", [f.account().name(), f.account().id_(), f.symbol()], f.symbol().eq("AAPL"))
 
-Legend: no viable alternative at input '[spec::DB],'
-
-### `finance/trade_one_way_association/one_way_association_can_be_filtered_on`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], (f.instrument().price() > 1000.0))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column price_0.sym does not exist
-
-### `finance/trade_one_way_association/one_way_association_is_read_with_the_association`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.instrument().price(), f.account().name()]).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column price_0.sym does not exist
-
-### `finance/trade_one_way_association/one_way_association_join_is_anchored_to_the_query_time`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol(), f.instrument().price()])
-
-Legend: org.postgresql.util.PSQLException: ERROR: column price_0.sym does not exist
-
-### `finance/trade_one_way_association/one_way_association_reads_through_to_the_instrument`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.instrument().price()]).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column price_0.sym does not exist
-
-### `finance/trade_or/or_across_a_property_and_a_related_property`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().name().eq("Beta Inc").or_(f.symbol().eq("AAPL"))).order_by(f.symbol().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance/trade_or/or_where_only_the_related_property_matches`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().name().eq("Beta Inc").or_(f.symbol().eq("NOSUCH")))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `embedded/embedded_trade/order_by_embedded_account_name_elides_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()]).order_by(f.symbol().ascending()).order_by(f.account().name().ascending())
-
-Legend: no viable alternative at input '[spec::DB],'
-
-### `embedded/embedded_trade/partition_by_embedded_account_name_elides_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.price(), f.price().rank(method="min", partition_by=[f.account().name()], order_by=[f.price().ascending()])]).order_by(f.price().ascending())
-
-Legend: no viable alternative at input '[spec::DB],'
-
-### `embedded/embedded_trade/partition_by_mixed_with_account_id_forces_real_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().id_(), f.price().rank(method="min", partition_by=[f.account().name()], order_by=[f.price().ascending()])]).order_by(f.price().ascending())
-
-Legend: no viable alternative at input '[spec::DB],'
-
-### `embedded/embedded_trade/partition_by_two_hop_embedded_branch_city_elides_both_joins`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.price(), f.price().rank(method="min", partition_by=[f.account().branch().city()], order_by=[f.price().ascending()])]).order_by(f.price().ascending())
-
-Legend: no viable alternative at input '[spec::DB],'
-
-### `finance_group_by/trade_group_by/percentile_price_from_the_largest_value`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().percentile(0.25, ascending=False)]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/percentile_price_interpolates_between_the_values`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().percentile(0.25)]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
 
 ### `finance/contractual_position/position_jan15_before_update`
 
     f.find_all("2023-01-15", "2023-01-12 12:00:00", [f.quantity()])
 
-Legend: org.postgresql.util.PSQLException: ERROR: column root.quantity does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exist
 
 ### `finance/contractual_position/position_jan15_current`
 
     f.find_all("2023-01-15", "2023-12-01 12:00:00", [f.quantity(), f.npv()])
 
-Legend: org.postgresql.util.PSQLException: ERROR: column root.quantity does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exist
 
 ### `finance/contractual_position/position_jan16_current`
 
     f.find_all("2023-01-16", "2023-12-01 12:00:00", [f.quantity(), f.npv()])
 
-Legend: org.postgresql.util.PSQLException: ERROR: column root.quantity does not exist
-
-### `finance_group_by/trade_group_by/quantile_price_by_inverted_cdf_is_a_value_that_is_there`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().quantile(0.9, method="inverted_cdf")]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
-### `finance_group_by/trade_group_by/quantile_price_is_the_percentile_as_numpy_names_it`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.price().quantile(0.9)]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exist
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -974,17 +584,11 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
 Legend: Can't find property 'processing_time' in class 'spec::Account'
 
-### `finance_group_by/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().std()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: org.postgresql.util.PSQLException: ERROR: column account_master_0.id does not exist
-
 ### `joins_through_tables/joins_through_tables_employee/the_country_of_the_home_and_of_citizenship_are_read_through_the_same_tables_separately`
 
     f.find_all([f.name(), f.home().country(business_date="2024-01-01").name(), f.citizenship(business_date="2024-01-01").name()]).order_by(f.name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `orgchart/login_event/the_difference_between_a_datetime_column_and_a_datetime`
 
@@ -1002,7 +606,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: times
 
     f.find_all("2023-01-16", "2023-12-01 12:00:00", [f.account().name(), f.measure_value()], (f.measure_value() < 0))
 
-Legend: org.postgresql.util.PSQLException: ERROR: column root.account_id does not exist
+Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exist
 
 ### `orgchart/login_event/the_microsecond_of_a_datetime_column`
 
@@ -1028,17 +632,11 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
 Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
-### `embedded/embedded_trade/two_hop_embedded_only_elides_both_joins`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.account().branch().city(), f.symbol()], f.symbol().eq("AAPL"))
-
-Legend: no viable alternative at input '[spec::DB],'
-
 ### `embedded/embedded_trade/two_hop_mixed_selection_forces_both_real_joins`
 
     f.find_all(None, "2023-12-01 12:00:00", [f.account().branch().city(), f.account().branch().id_(), f.symbol()], f.symbol().eq("AAPL"))
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Branch in the mapping spec::Mapping (source: line:106 col:1)"
 
 ### `finance/account_position_exists/two_to_many_steps_do_not_multiply_each_other`
 
@@ -1050,7 +648,525 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.p
 
     f.find_all([f.name(), f.citizenship().name()], f.name().eq("Linus")).order_by(f.citizenship().name().ascending())
 
-Legend: no viable alternative at input '[spec::DB],'
+Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
+
+## Legend sorts by a column of the result only: the query sorts by a column that it does not give (86)
+
+### `companies/company/a_comparison_as_a_column`
+
+    f.find_all([f.name(), f.category().eq("Technology")]).order_by(f.id_().ascending()).limit(3)
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
+
+### `orgchart/orgchart/a_comparison_with_a_missing_value_is_false`
+
+    f.find_all([f.name(), f.manager().name().eq("Alice")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
+
+### `companies/company/a_condition_as_a_column_next_to_a_filter`
+
+    f.find_all([f.name(), (f.id_() > 3)], f.category().eq("Finance")).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
+
+### `companies_missing_category/companies_missing_category/a_condition_is_a_column`
+
+    f.find_all([(f.id_() > 3).alias("big")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (big:Boolean[1])
+
+### `orgchart/orgchart/a_condition_on_a_related_column_as_a_column`
+
+    f.find_all([f.name(), f.manager().name().is_none()]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
+
+### `orgchart/orgchart_date/a_date_is_in_a_list_of_dates`
+
+    f.find_all([f.name()], f.start_date().is_in([date('2019-12-31'), date('2020-02-29')])).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart_date/a_date_is_not_in_a_list_of_dates`
+
+    f.find_all([f.name()], f.start_date().is_not_in([date('2019-12-31'), date('2020-02-29')])).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `places/places_person/a_filter_reading_through_another_navigation_beside_a_filter_of_its_own`
+
+    f.find_all([f.name(), (v1 := f.locations().filter(lambda each: each.region().name().eq("East"))).place().alias("east_place"), (v2 := f.locations().filter(lambda each: (each.visits() > 3))).place().alias("busy_place")]).order_by(f.name().ascending(), v1.place().ascending(), v2.place().ascending())
+
+Legend: The column 'Locations Place' can't be found in the relation (Name:String[1], east_place:String, busy_place:String)
+
+### `companies/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken`
+
+    (v1 := f.find_all([f.category()]).order_by(f.category().ascending()).limit(3).distinct()).order_by(v1["category"].ascending())
+
+Legend: The column 'category' can't be found in the relation (Category:String)
+
+### `companies/company/a_membership_test_as_a_column`
+
+    f.find_all([f.id_().is_in([1, 3])]).order_by(f.id_().ascending()).limit(3)
+
+Legend: The column 'Id' can't be found in the relation (Expression:Boolean[1])
+
+### `companies_missing_category/companies_missing_category/a_missing_value_sorts_first_when_ascending`
+
+    f.find_all([f.id_()]).order_by(f.category().ascending(), f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies_missing_category/companies_missing_category/a_missing_value_sorts_last_when_descending`
+
+    f.find_all([f.id_()]).order_by(f.category().descending(), f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `orgchart/employee_login/a_navigation_is_filtered_by_a_date`
+
+    f.find_all([f.name(), f.manager(startDate=date('2019-12-31')).name().alias("manager")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], manager:String)
+
+### `orgchart/employee_login/a_navigation_is_filtered_by_a_datetime`
+
+    f.find_all([f.name(), f.logins(loggedInAt=datetime('2024-02-29T10:00:00')).id_().alias("login")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], login:Integer)
+
+### `companies/company/a_null_check_as_a_column`
+
+    f.find_all([f.name().is_none()]).order_by(f.id_().ascending()).limit(2)
+
+Legend: The column 'Id' can't be found in the relation (Expression:Boolean[1])
+
+### `finance_group_by/trade_group_by_window/a_running_average_minimum_maximum_and_count_in_each_account`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().average().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("average"), f.price().min().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("smallest"), f.price().max().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("largest"), f.price().count().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("trades")]).order_by(f.price().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
+
+### `companies_missing_category/companies_missing_category_window/a_running_count_does_not_count_a_missing_value`
+
+    f.find_all([f.id_(), f.name().count().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("named")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies_missing_category/companies_missing_category_window/a_running_maximum_and_minimum_of_a_string_in_a_partition`
+
+    f.find_all([f.id_(), f.name().max().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("latest"), f.name().min().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("earliest")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `finance_group_by/trade_group_by_window/a_running_sum_in_each_account_ordered_by_price`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().sum().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("running")]).order_by(f.price().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
+
+### `finance_group_by/trade_group_by_window/a_running_sum_in_each_account_ordered_by_price_descending`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().sum().over(partition_by=[f.account().name()], order_by=[f.price().descending()]).alias("running")]).order_by(f.price().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
+
+### `companies/company/a_text_function_of_a_text_function`
+
+    f.find_all([f.name().upper().replace("ACME", "X")]).order_by(f.name().ascending()).limit(1)
+
+Legend: The column 'Name' can't be found in the relation (Replace Upper Name:String[1])
+
+### `companies_missing_category/companies_missing_category_window/a_window_function_is_given_its_window_with_over`
+
+    f.find_all([f.id_(), f.id_().rank().over(partition_by=[f.category()], order_by=[f.id_().descending()]).alias("rank_in_category"), f.id_().shift(1).over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("before_in_category")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/aggregate_over_a_window_keeps_every_row`
+
+    f.find_all([f.id_(), f.id_().max().over(partition_by=[f.category()])]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/alias_names_a_function_of_a_column`
+
+    f.find_all([f.name().upper().alias("Loud")]).order_by(f.name().ascending()).limit(1)
+
+Legend: The column 'Name' can't be found in the relation (Loud:String[1])
+
+### `orgchart/employee_login/an_employee_with_no_login_has_none_of_its_values`
+
+    f.find_all([f.name(), f.logins().logged_in_at()]).order_by(f.id_().ascending(), f.logins().logged_in_at().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Logins Logged In At:DateTime)
+
+### `orgchart/orgchart_date/an_integer_is_not_in_a_list_of_integers`
+
+    f.find_all([f.name()], f.id_().is_not_in([1, 2])).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `companies/company/an_offset_then_distinct_removes_repeats_from_the_rows_left`
+
+    (v1 := f.find_all([f.category()]).order_by(f.category().ascending()).offset(1).distinct()).order_by(v1["category"].ascending())
+
+Legend: The column 'category' can't be found in the relation (Category:String)
+
+### `orgchart/orgchart/an_ordering_of_an_optional_navigation_does_not_match_a_missing_value`
+
+    f.find_all([f.name()], (f.manager().id_() > 1)).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart/chained_order_by_a_column_and_the_same_column_of_a_joined_table_are_two_sorts`
+
+    f.find_all([f.name()]).order_by(f.name().descending()).order_by(f.manager().name().ascending())
+
+Legend: The column 'Manager Name' can't be found in the relation (Name:String[1])
+
+### `companies/company/concat_text_before_a_column`
+
+    f.find_all([("Company: " + f.name())]).order_by(f.name().ascending()).limit(1)
+
+Legend: The column 'Name' can't be found in the relation (Expression:String[1])
+
+### `companies/company/concatenate_a_result_with_its_own_order_and_limit`
+
+    (v1 := f.find_all([f.id_()]).order_by(f.id_().descending()).limit(2).concatenate(f.find_all([f.id_()], f.id_().eq(1)), all=True)).order_by(v1["id"].ascending())
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/concatenate_all_keeps_the_duplicate_rows`
+
+    (v1 := f.find_all([f.category()], (f.id_() < 3)).concatenate(f.find_all([f.category()], (f.id_() > 2)), all=True)).order_by(v1["category"].ascending())
+
+Legend: The column 'category' can't be found in the relation (Category:String)
+
+### `companies/company/concatenate_all_then_concatenate_removes_the_repeats_of_both`
+
+    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], ((f.id_() > 1) & (f.id_() < 4))), all=True).concatenate(f.find_all([f.id_()], f.id_().eq(3)))).order_by(v1["id"].ascending())
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/concatenate_more_than_two_results`
+
+    (v1 := f.find_all([f.id_()], f.id_().eq(1)).concatenate(f.find_all([f.id_()], f.id_().eq(2)), all=True).concatenate(f.find_all([f.id_()], f.id_().eq(3)), all=True)).order_by(v1["id"].descending())
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/concatenate_removes_the_duplicate_rows`
+
+    (v1 := f.find_all([f.category()], (f.id_() < 3)).concatenate(f.find_all([f.category()], (f.id_() > 2)))).order_by(v1["category"].ascending())
+
+Legend: The column 'category' can't be found in the relation (Category:String)
+
+### `companies/company/concatenate_then_drop_then_take_and_drop_again`
+
+    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).offset(1).limit(3).offset(1)
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/concatenate_then_offset_and_limit`
+
+    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).offset(1).limit(3)
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/concatenate_then_take_then_drop`
+
+    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).limit(4).offset(1)
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/concatenate_then_take_then_slice`
+
+    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).limit(4).slice(1, 3)
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/concatenate_then_take_then_sort`
+
+    (v1 := (v2 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v2["id"].descending()).limit(3)).order_by(v1["id"].ascending())
+
+Legend: The column 'id' can't be found in the relation (Id:Integer[1])
+
+### `orgchart/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee`
+
+    f.find_all([f.employees().id_().count()]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Count Employees Id:Integer[1])
+
+### `orgchart/orgchart_exists/exists_and_not_exists_on_one_step_cover_every_row_once`
+
+    f.find_all([f.name()], f.employees().exists().or_(f.employees().not_exists())).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart_exists/exists_or_a_comparison_under_an_and`
+
+    f.find_all([f.name()], ((f.manager().exists() | (f.id_() == 1)) & (f.id_() < 4))).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart_exists/exists_to_many_is_one_row_however_many_rows_match`
+
+    f.find_all([f.name()], f.employees().exists()).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart_exists/exists_to_many_through_a_to_one_step_is_one_row`
+
+    f.find_all([f.name()], f.manager().employees().exists()).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart_exists/exists_to_one_is_a_row_with_a_manager`
+
+    f.find_all([f.name()], f.manager().exists()).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart/fill_null_replaces_a_missing_manager`
+
+    f.find_all([f.name(), f.manager().name().fill_null("nobody")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Fill Null Manager Name:String)
+
+### `companies_missing_category/companies_missing_category_window/first_and_last_with_no_order_go_by_the_column`
+
+    f.find_all([f.id_(), f.id_().first().alias("id_first"), f.id_().last().alias("id_last"), f.name().first().alias("name_first"), f.name().last().alias("name_last")]).order_by(f.id_().ascending())
+
+Legend: The column 'Name' can't be found in the relation (Id:Integer[1], id_first:Integer, id_last:Integer)
+
+### `companies_missing_category/companies_missing_category_window/first_and_last_with_no_order_in_a_partition`
+
+    f.find_all([f.id_(), f.name().first(partition_by=[f.category()]).alias("name_first"), f.name().last(partition_by=[f.category()]).alias("name_last")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/if_as_a_filter_keeps_the_rows_where_it_is_true`
+
+    f.find_all([f.name()], when(f.category().eq("Technology")).then(True).otherwise(False)).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `companies/company/if_as_a_filter_on_a_condition_over_a_column_of_the_row`
+
+    f.find_all([f.name()], when(f.name().starts_with("Acme")).then((f.id_() > 1)).otherwise((f.id_() > 3))).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart/if_as_a_filter_on_a_related_column_keeps_the_rows_with_no_related_row_out`
+
+    f.find_all([f.name()], when(f.manager().name().eq("Alice")).then(True).otherwise(False)).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart/if_as_a_filter_on_a_related_column_with_a_missing_row_taking_otherwise`
+
+    f.find_all([f.name()], when(f.manager().name().eq("Alice")).then(False).otherwise(True)).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `companies/company/if_as_a_filter_with_the_values_the_other_way_round`
+
+    f.find_all([f.name()], when(f.category().eq("Technology")).then(False).otherwise(True)).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `companies/company/if_chooses_between_two_values`
+
+    f.find_all([f.name(), when(f.category().eq("Technology")).then("tech").otherwise("other")]).order_by(f.id_().ascending()).limit(3)
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:String[1])
+
+### `companies/company/if_nests_for_several_cases`
+
+    f.find_all([when((f.id_() < 2)).then("low").when((f.id_() < 4)).then("mid").otherwise("high")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Expression:String[1])
+
+### `orgchart/orgchart/if_on_a_related_column_with_a_fallback`
+
+    f.find_all([f.name(), when(f.manager().name().is_none()).then("top").otherwise(f.manager().name())]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:String)
+
+### `orgchart/orgchart/if_whose_condition_is_missing_takes_otherwise`
+
+    f.find_all([f.name(), when(f.manager().name().eq("Alice")).then("alice").otherwise("other")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:String[1])
+
+### `companies/company/if_with_a_combined_condition`
+
+    f.find_all([when(f.category().eq("Technology").or_(f.id_().eq(5))).then("yes").otherwise("no")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Expression:String[1])
+
+### `companies/company/if_with_columns_as_the_values`
+
+    f.find_all([when((f.id_() > 3)).then(f.name()).otherwise(f.category())]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Expression:String)
+
+### `companies/company/if_with_numbers_as_the_values`
+
+    f.find_all([when(f.name().starts_with("Acme")).then(1).otherwise(0)]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Expression:Integer[1])
+
+### `companies/company/if_without_otherwise_is_missing_where_the_condition_fails`
+
+    f.find_all([when(f.category().eq("Finance")).then("F")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Expression:String)
+
+### `orgchart/orgchart_exists/not_exists_or_a_comparison`
+
+    f.find_all([f.name()], (f.manager().not_exists() | (f.id_() == 4))).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart_exists/not_exists_to_many_is_a_row_with_no_match`
+
+    f.find_all([f.name()], f.employees().not_exists()).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart_exists/not_exists_to_one_includes_a_missing_key`
+
+    f.find_all([f.name()], f.manager().not_exists()).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/orgchart/not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value`
+
+    f.find_all([f.name()], ~(f.manager().id_() > 1)).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `embedded/embedded_trade/order_by_embedded_account_name_elides_join`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()]).order_by(f.symbol().ascending()).order_by(f.account().name().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
+
+### `embedded/embedded_trade/partition_by_embedded_account_name_elides_join`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.price(), f.price().rank(method="min", partition_by=[f.account().name()], order_by=[f.price().ascending()])]).order_by(f.price().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1], Price:Float[1])
+
+### `embedded/embedded_trade/partition_by_mixed_with_account_id_forces_real_join`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().id_(), f.price().rank(method="min", partition_by=[f.account().name()], order_by=[f.price().ascending()])]).order_by(f.price().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1], Account Id:Integer[1])
+
+### `embedded/embedded_trade/partition_by_two_hop_embedded_branch_city_elides_both_joins`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.price(), f.price().rank(method="min", partition_by=[f.account().branch().city()], order_by=[f.price().ascending()])]).order_by(f.price().ascending())
+
+Legend: The column 'Account Branch City' can't be found in the relation (Symbol:String[1], Price:Float[1])
+
+### `companies_missing_category/companies_missing_category_window/qcut_two_buckets_in_each_partition`
+
+    f.find_all([f.id_(), f.id_().qcut(2, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("half")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies_missing_category/companies_missing_category_window/qcut_with_more_buckets_than_rows_gives_each_row_its_own_bucket`
+
+    f.find_all([f.id_(), f.id_().qcut(4, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("quarter")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/rank_dense_with_partition_by_category`
+
+    f.find_all([f.id_(), f.id_().rank(method="dense", partition_by=[f.category()], order_by=[f.id_().ascending()])]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies_missing_category/companies_missing_category_window/rank_with_no_order_ranks_by_the_column_and_ascending_false_ranks_from_the_largest`
+
+    f.find_all([f.id_(), f.id_().rank().alias("id_up"), f.id_().rank(ascending=False).alias("id_down"), f.category().rank().alias("category_up"), f.category().rank(ascending=False).alias("category_down")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1], id_up:Integer[1], id_down:Integer[1])
+
+### `orgchart/orgchart_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match`
+
+    f.find_all([f.name(), f.employees().name()], f.employees().exists()).order_by(f.id_().ascending(), f.employees().name().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], Employees Name:String)
+
+### `finance_group_by/trade_group_by_window/rows_that_tie_in_the_ordering_have_the_same_running_sum`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().sum().over(order_by=[f.account().name().ascending()]).alias("running")]).order_by(f.price().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
+
+### `companies_missing_category/companies_missing_category_window/shift_by_nothing_is_the_row_itself`
+
+    f.find_all([f.id_(), f.name().shift(0, order_by=[f.id_().ascending()]).alias("same")]).order_by(f.id_().ascending())
+
+Legend: The column 'Name' can't be found in the relation (Id:Integer[1])
+
+### `companies_missing_category/companies_missing_category_window/shift_takes_the_previous_row_of_the_partition_and_is_missing_at_its_start`
+
+    f.find_all([f.id_(), f.id_().shift(1, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("before")]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/slice_the_result_of_a_function`
+
+    f.find_all([f.name().lower()[:4]]).order_by(f.name().ascending()).limit(1)
+
+Legend: The column 'Name' can't be found in the relation (Substring Lower Name:String[1])
+
+### `companies/company/sort_by_a_concat_descending`
+
+    f.find_all([f.id_()]).order_by(((f.name() + "/") + f.category()).descending())
+
+Legend: The column 'Expression' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/sort_by_a_function_of_a_column_descending`
+
+    f.find_all([f.id_()]).order_by(f.name().upper().descending())
+
+Legend: The column 'Upper Name' can't be found in the relation (Id:Integer[1])
+
+### `orgchart/level/sorted_by_an_arithmetic_expression`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()]).order_by((f.band() - f.level()).ascending(), f.id_().ascending())
+
+Legend: The column 'Expression' can't be found in the relation (Id:Integer[1])
+
+### `orgchart/login_event/sorted_by_an_interval`
+
+    f.find_all([f.id_()]).order_by((f.logged_out_at() - f.logged_in_at()).ascending(), f.id_().ascending())
+
+Legend: The column 'Expression' can't be found in the relation (Id:Integer[1])
+
+### `companies/company/text_functions_chain`
+
+    f.find_all([f.name().upper().length()]).order_by(f.name().ascending()).limit(2)
+
+Legend: The column 'Name' can't be found in the relation (Length Upper Name:Integer[1])
+
+### `orgchart/employee_login/the_employees_who_have_logged_in`
+
+    f.find_all([f.name()], f.logins().exists()).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
+
+### `orgchart/employee_login/the_employees_who_have_never_logged_in`
+
+    f.find_all([f.name()], f.logins().not_exists()).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1])
 
 ## Legend gives other rows (85)
 
@@ -1563,500 +1679,6 @@ Legend: Rows: expected [[1, false, false, true, true, false, true], [2, true, tr
     f.find_all([f.id_(), f.logged_in_at().add_weeks(1).alias("next_week"), f.logged_in_at().subtract_weeks(2).alias("two_weeks_before")]).order_by(f.id_().ascending())
 
 Legend: Rows: expected [[1, 2025-01-07T23:59:59.500000, 2024-12-17T23:59:59.500000], [2, 2025-01-08T00:00:00, 2024-12-18T00:00:00], [3, 2024-03-17T08:55:30.250000, 2024-02-25T08:55:30.250000], [4, 2024-03-07T10:00:00, 2024-02-15T10:00:00], [5, 2025-01-07T23:59:59, 2024-12-17T23:59:59], [6, 2024-06-17T10:30:15, 2024-05-27T10:30:15]] but Legend gave [[1, 2025-01-07 23:59:59.5, 2024-12-17 23:59:59.5], [2, 20
-
-## Legend sorts by a column of the result only: the query sorts by a column that it does not give (82)
-
-### `companies/company/a_comparison_as_a_column`
-
-    f.find_all([f.name(), f.category().eq("Technology")]).order_by(f.id_().ascending()).limit(3)
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
-
-### `orgchart/orgchart/a_comparison_with_a_missing_value_is_false`
-
-    f.find_all([f.name(), f.manager().name().eq("Alice")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
-
-### `companies/company/a_condition_as_a_column_next_to_a_filter`
-
-    f.find_all([f.name(), (f.id_() > 3)], f.category().eq("Finance")).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
-
-### `companies_missing_category/companies_missing_category/a_condition_is_a_column`
-
-    f.find_all([(f.id_() > 3).alias("big")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (big:Boolean[1])
-
-### `orgchart/orgchart/a_condition_on_a_related_column_as_a_column`
-
-    f.find_all([f.name(), f.manager().name().is_none()]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:Boolean[1])
-
-### `orgchart/orgchart_date/a_date_is_in_a_list_of_dates`
-
-    f.find_all([f.name()], f.start_date().is_in([date('2019-12-31'), date('2020-02-29')])).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart_date/a_date_is_not_in_a_list_of_dates`
-
-    f.find_all([f.name()], f.start_date().is_not_in([date('2019-12-31'), date('2020-02-29')])).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `places/places_person/a_filter_reading_through_another_navigation_beside_a_filter_of_its_own`
-
-    f.find_all([f.name(), (v1 := f.locations().filter(lambda each: each.region().name().eq("East"))).place().alias("east_place"), (v2 := f.locations().filter(lambda each: (each.visits() > 3))).place().alias("busy_place")]).order_by(f.name().ascending(), v1.place().ascending(), v2.place().ascending())
-
-Legend: The column 'Locations Place' can't be found in the relation (Name:String[1], east_place:String, busy_place:String)
-
-### `companies/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken`
-
-    (v1 := f.find_all([f.category()]).order_by(f.category().ascending()).limit(3).distinct()).order_by(v1["category"].ascending())
-
-Legend: The column 'category' can't be found in the relation (Category:String)
-
-### `companies/company/a_membership_test_as_a_column`
-
-    f.find_all([f.id_().is_in([1, 3])]).order_by(f.id_().ascending()).limit(3)
-
-Legend: The column 'Id' can't be found in the relation (Expression:Boolean[1])
-
-### `companies_missing_category/companies_missing_category/a_missing_value_sorts_first_when_ascending`
-
-    f.find_all([f.id_()]).order_by(f.category().ascending(), f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies_missing_category/companies_missing_category/a_missing_value_sorts_last_when_descending`
-
-    f.find_all([f.id_()]).order_by(f.category().descending(), f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `orgchart/employee_login/a_navigation_is_filtered_by_a_date`
-
-    f.find_all([f.name(), f.manager(startDate=date('2019-12-31')).name().alias("manager")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], manager:String)
-
-### `orgchart/employee_login/a_navigation_is_filtered_by_a_datetime`
-
-    f.find_all([f.name(), f.logins(loggedInAt=datetime('2024-02-29T10:00:00')).id_().alias("login")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], login:Integer)
-
-### `companies/company/a_null_check_as_a_column`
-
-    f.find_all([f.name().is_none()]).order_by(f.id_().ascending()).limit(2)
-
-Legend: The column 'Id' can't be found in the relation (Expression:Boolean[1])
-
-### `finance_group_by/trade_group_by_window/a_running_average_minimum_maximum_and_count_in_each_account`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().average().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("average"), f.price().min().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("smallest"), f.price().max().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("largest"), f.price().count().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("trades")]).order_by(f.price().ascending())
-
-Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
-
-### `companies_missing_category/companies_missing_category_window/a_running_count_does_not_count_a_missing_value`
-
-    f.find_all([f.id_(), f.name().count().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("named")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies_missing_category/companies_missing_category_window/a_running_maximum_and_minimum_of_a_string_in_a_partition`
-
-    f.find_all([f.id_(), f.name().max().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("latest"), f.name().min().over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("earliest")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `finance_group_by/trade_group_by_window/a_running_sum_in_each_account_ordered_by_price`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().sum().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("running")]).order_by(f.price().ascending())
-
-Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
-
-### `finance_group_by/trade_group_by_window/a_running_sum_in_each_account_ordered_by_price_descending`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().sum().over(partition_by=[f.account().name()], order_by=[f.price().descending()]).alias("running")]).order_by(f.price().ascending())
-
-Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
-
-### `companies/company/a_text_function_of_a_text_function`
-
-    f.find_all([f.name().upper().replace("ACME", "X")]).order_by(f.name().ascending()).limit(1)
-
-Legend: The column 'Name' can't be found in the relation (Replace Upper Name:String[1])
-
-### `companies_missing_category/companies_missing_category_window/a_window_function_is_given_its_window_with_over`
-
-    f.find_all([f.id_(), f.id_().rank().over(partition_by=[f.category()], order_by=[f.id_().descending()]).alias("rank_in_category"), f.id_().shift(1).over(partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("before_in_category")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/aggregate_over_a_window_keeps_every_row`
-
-    f.find_all([f.id_(), f.id_().max().over(partition_by=[f.category()])]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/alias_names_a_function_of_a_column`
-
-    f.find_all([f.name().upper().alias("Loud")]).order_by(f.name().ascending()).limit(1)
-
-Legend: The column 'Name' can't be found in the relation (Loud:String[1])
-
-### `orgchart/employee_login/an_employee_with_no_login_has_none_of_its_values`
-
-    f.find_all([f.name(), f.logins().logged_in_at()]).order_by(f.id_().ascending(), f.logins().logged_in_at().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Logins Logged In At:DateTime)
-
-### `orgchart/orgchart_date/an_integer_is_not_in_a_list_of_integers`
-
-    f.find_all([f.name()], f.id_().is_not_in([1, 2])).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `companies/company/an_offset_then_distinct_removes_repeats_from_the_rows_left`
-
-    (v1 := f.find_all([f.category()]).order_by(f.category().ascending()).offset(1).distinct()).order_by(v1["category"].ascending())
-
-Legend: The column 'category' can't be found in the relation (Category:String)
-
-### `orgchart/orgchart/an_ordering_of_an_optional_navigation_does_not_match_a_missing_value`
-
-    f.find_all([f.name()], (f.manager().id_() > 1)).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart/chained_order_by_a_column_and_the_same_column_of_a_joined_table_are_two_sorts`
-
-    f.find_all([f.name()]).order_by(f.name().descending()).order_by(f.manager().name().ascending())
-
-Legend: The column 'Manager Name' can't be found in the relation (Name:String[1])
-
-### `companies/company/concat_text_before_a_column`
-
-    f.find_all([("Company: " + f.name())]).order_by(f.name().ascending()).limit(1)
-
-Legend: The column 'Name' can't be found in the relation (Expression:String[1])
-
-### `companies/company/concatenate_a_result_with_its_own_order_and_limit`
-
-    (v1 := f.find_all([f.id_()]).order_by(f.id_().descending()).limit(2).concatenate(f.find_all([f.id_()], f.id_().eq(1)), all=True)).order_by(v1["id"].ascending())
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/concatenate_all_keeps_the_duplicate_rows`
-
-    (v1 := f.find_all([f.category()], (f.id_() < 3)).concatenate(f.find_all([f.category()], (f.id_() > 2)), all=True)).order_by(v1["category"].ascending())
-
-Legend: The column 'category' can't be found in the relation (Category:String)
-
-### `companies/company/concatenate_all_then_concatenate_removes_the_repeats_of_both`
-
-    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], ((f.id_() > 1) & (f.id_() < 4))), all=True).concatenate(f.find_all([f.id_()], f.id_().eq(3)))).order_by(v1["id"].ascending())
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/concatenate_more_than_two_results`
-
-    (v1 := f.find_all([f.id_()], f.id_().eq(1)).concatenate(f.find_all([f.id_()], f.id_().eq(2)), all=True).concatenate(f.find_all([f.id_()], f.id_().eq(3)), all=True)).order_by(v1["id"].descending())
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/concatenate_removes_the_duplicate_rows`
-
-    (v1 := f.find_all([f.category()], (f.id_() < 3)).concatenate(f.find_all([f.category()], (f.id_() > 2)))).order_by(v1["category"].ascending())
-
-Legend: The column 'category' can't be found in the relation (Category:String)
-
-### `companies/company/concatenate_then_drop_then_take_and_drop_again`
-
-    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).offset(1).limit(3).offset(1)
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/concatenate_then_offset_and_limit`
-
-    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).offset(1).limit(3)
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/concatenate_then_take_then_drop`
-
-    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).limit(4).offset(1)
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/concatenate_then_take_then_slice`
-
-    (v1 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v1["id"].ascending()).limit(4).slice(1, 3)
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/concatenate_then_take_then_sort`
-
-    (v1 := (v2 := f.find_all([f.id_()], (f.id_() < 3)).concatenate(f.find_all([f.id_()], (f.id_() >= 3)))).order_by(v2["id"].descending()).limit(3)).order_by(v1["id"].ascending())
-
-Legend: The column 'id' can't be found in the relation (Id:Integer[1])
-
-### `orgchart/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee`
-
-    f.find_all([f.employees().id_().count()]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Count Employees Id:Integer[1])
-
-### `orgchart/orgchart_exists/exists_and_not_exists_on_one_step_cover_every_row_once`
-
-    f.find_all([f.name()], f.employees().exists().or_(f.employees().not_exists())).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart_exists/exists_or_a_comparison_under_an_and`
-
-    f.find_all([f.name()], ((f.manager().exists() | (f.id_() == 1)) & (f.id_() < 4))).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart_exists/exists_to_many_is_one_row_however_many_rows_match`
-
-    f.find_all([f.name()], f.employees().exists()).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart_exists/exists_to_many_through_a_to_one_step_is_one_row`
-
-    f.find_all([f.name()], f.manager().employees().exists()).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart_exists/exists_to_one_is_a_row_with_a_manager`
-
-    f.find_all([f.name()], f.manager().exists()).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart/fill_null_replaces_a_missing_manager`
-
-    f.find_all([f.name(), f.manager().name().fill_null("nobody")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Fill Null Manager Name:String)
-
-### `companies_missing_category/companies_missing_category_window/first_and_last_with_no_order_go_by_the_column`
-
-    f.find_all([f.id_(), f.id_().first().alias("id_first"), f.id_().last().alias("id_last"), f.name().first().alias("name_first"), f.name().last().alias("name_last")]).order_by(f.id_().ascending())
-
-Legend: The column 'Name' can't be found in the relation (Id:Integer[1], id_first:Integer, id_last:Integer)
-
-### `companies_missing_category/companies_missing_category_window/first_and_last_with_no_order_in_a_partition`
-
-    f.find_all([f.id_(), f.name().first(partition_by=[f.category()]).alias("name_first"), f.name().last(partition_by=[f.category()]).alias("name_last")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/if_as_a_filter_keeps_the_rows_where_it_is_true`
-
-    f.find_all([f.name()], when(f.category().eq("Technology")).then(True).otherwise(False)).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `companies/company/if_as_a_filter_on_a_condition_over_a_column_of_the_row`
-
-    f.find_all([f.name()], when(f.name().starts_with("Acme")).then((f.id_() > 1)).otherwise((f.id_() > 3))).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart/if_as_a_filter_on_a_related_column_keeps_the_rows_with_no_related_row_out`
-
-    f.find_all([f.name()], when(f.manager().name().eq("Alice")).then(True).otherwise(False)).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart/if_as_a_filter_on_a_related_column_with_a_missing_row_taking_otherwise`
-
-    f.find_all([f.name()], when(f.manager().name().eq("Alice")).then(False).otherwise(True)).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `companies/company/if_as_a_filter_with_the_values_the_other_way_round`
-
-    f.find_all([f.name()], when(f.category().eq("Technology")).then(False).otherwise(True)).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `companies/company/if_chooses_between_two_values`
-
-    f.find_all([f.name(), when(f.category().eq("Technology")).then("tech").otherwise("other")]).order_by(f.id_().ascending()).limit(3)
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:String[1])
-
-### `companies/company/if_nests_for_several_cases`
-
-    f.find_all([when((f.id_() < 2)).then("low").when((f.id_() < 4)).then("mid").otherwise("high")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Expression:String[1])
-
-### `orgchart/orgchart/if_on_a_related_column_with_a_fallback`
-
-    f.find_all([f.name(), when(f.manager().name().is_none()).then("top").otherwise(f.manager().name())]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:String)
-
-### `orgchart/orgchart/if_whose_condition_is_missing_takes_otherwise`
-
-    f.find_all([f.name(), when(f.manager().name().eq("Alice")).then("alice").otherwise("other")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Expression:String[1])
-
-### `companies/company/if_with_a_combined_condition`
-
-    f.find_all([when(f.category().eq("Technology").or_(f.id_().eq(5))).then("yes").otherwise("no")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Expression:String[1])
-
-### `companies/company/if_with_columns_as_the_values`
-
-    f.find_all([when((f.id_() > 3)).then(f.name()).otherwise(f.category())]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Expression:String)
-
-### `companies/company/if_with_numbers_as_the_values`
-
-    f.find_all([when(f.name().starts_with("Acme")).then(1).otherwise(0)]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Expression:Integer[1])
-
-### `companies/company/if_without_otherwise_is_missing_where_the_condition_fails`
-
-    f.find_all([when(f.category().eq("Finance")).then("F")]).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Expression:String)
-
-### `orgchart/orgchart_exists/not_exists_or_a_comparison`
-
-    f.find_all([f.name()], (f.manager().not_exists() | (f.id_() == 4))).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart_exists/not_exists_to_many_is_a_row_with_no_match`
-
-    f.find_all([f.name()], f.employees().not_exists()).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart_exists/not_exists_to_one_includes_a_missing_key`
-
-    f.find_all([f.name()], f.manager().not_exists()).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/orgchart/not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value`
-
-    f.find_all([f.name()], ~(f.manager().id_() > 1)).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `companies_missing_category/companies_missing_category_window/qcut_two_buckets_in_each_partition`
-
-    f.find_all([f.id_(), f.id_().qcut(2, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("half")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies_missing_category/companies_missing_category_window/qcut_with_more_buckets_than_rows_gives_each_row_its_own_bucket`
-
-    f.find_all([f.id_(), f.id_().qcut(4, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("quarter")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/rank_dense_with_partition_by_category`
-
-    f.find_all([f.id_(), f.id_().rank(method="dense", partition_by=[f.category()], order_by=[f.id_().ascending()])]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies_missing_category/companies_missing_category_window/rank_with_no_order_ranks_by_the_column_and_ascending_false_ranks_from_the_largest`
-
-    f.find_all([f.id_(), f.id_().rank().alias("id_up"), f.id_().rank(ascending=False).alias("id_down"), f.category().rank().alias("category_up"), f.category().rank(ascending=False).alias("category_down")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1], id_up:Integer[1], id_down:Integer[1])
-
-### `orgchart/orgchart_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match`
-
-    f.find_all([f.name(), f.employees().name()], f.employees().exists()).order_by(f.id_().ascending(), f.employees().name().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1], Employees Name:String)
-
-### `finance_group_by/trade_group_by_window/rows_that_tie_in_the_ordering_have_the_same_running_sum`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().sum().over(order_by=[f.account().name().ascending()]).alias("running")]).order_by(f.price().ascending())
-
-Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
-
-### `companies_missing_category/companies_missing_category_window/shift_by_nothing_is_the_row_itself`
-
-    f.find_all([f.id_(), f.name().shift(0, order_by=[f.id_().ascending()]).alias("same")]).order_by(f.id_().ascending())
-
-Legend: The column 'Name' can't be found in the relation (Id:Integer[1])
-
-### `companies_missing_category/companies_missing_category_window/shift_takes_the_previous_row_of_the_partition_and_is_missing_at_its_start`
-
-    f.find_all([f.id_(), f.id_().shift(1, partition_by=[f.category()], order_by=[f.id_().ascending()]).alias("before")]).order_by(f.id_().ascending())
-
-Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/slice_the_result_of_a_function`
-
-    f.find_all([f.name().lower()[:4]]).order_by(f.name().ascending()).limit(1)
-
-Legend: The column 'Name' can't be found in the relation (Substring Lower Name:String[1])
-
-### `companies/company/sort_by_a_concat_descending`
-
-    f.find_all([f.id_()]).order_by(((f.name() + "/") + f.category()).descending())
-
-Legend: The column 'Expression' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/sort_by_a_function_of_a_column_descending`
-
-    f.find_all([f.id_()]).order_by(f.name().upper().descending())
-
-Legend: The column 'Upper Name' can't be found in the relation (Id:Integer[1])
-
-### `orgchart/level/sorted_by_an_arithmetic_expression`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()]).order_by((f.band() - f.level()).ascending(), f.id_().ascending())
-
-Legend: The column 'Expression' can't be found in the relation (Id:Integer[1])
-
-### `orgchart/login_event/sorted_by_an_interval`
-
-    f.find_all([f.id_()]).order_by((f.logged_out_at() - f.logged_in_at()).ascending(), f.id_().ascending())
-
-Legend: The column 'Expression' can't be found in the relation (Id:Integer[1])
-
-### `companies/company/text_functions_chain`
-
-    f.find_all([f.name().upper().length()]).order_by(f.name().ascending()).limit(2)
-
-Legend: The column 'Name' can't be found in the relation (Length Upper Name:Integer[1])
-
-### `orgchart/employee_login/the_employees_who_have_logged_in`
-
-    f.find_all([f.name()], f.logins().exists()).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
-
-### `orgchart/employee_login/the_employees_who_have_never_logged_in`
-
-    f.find_all([f.name()], f.logins().not_exists()).order_by(f.id_().ascending())
-
-Legend: The column 'Id' can't be found in the relation (Name:String[1])
 
 ## The spec expects an error: Legend refuses the query in other words (66)
 
@@ -2764,7 +2386,7 @@ Legend: Can't find a match for function 'and(Boolean[0..1],Boolean[0..1])'.
 
 Legend: Can't find a match for function 'toUpper(String[0..1])'.
 
-## The result has other column names (and its rows, where they can be, are compared too) (28)
+## The result has other column names (and its rows, where they can be, are compared too) (30)
 
 ### `companies/company/a_limit_then_an_offset_drops_from_the_rows_taken`
 
@@ -2910,6 +2532,14 @@ Legend: Columns: expected Manager Name,Id Count but Legend gave Manager Name,Cou
 
 Legend: Rows: expected [[, 1], [Alice, 2], [Bob, 1]] but Legend gave [[Alice, 2], [Bob, 1], [, 1]]
 
+### `finance_group_by/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().min()]).group_by(f.account().name()).order_by(f.account().name().ascending())
+
+Legend: Columns: expected Account Name,Min Expression but Legend gave Account Name,Min Length Symbol
+
+Legend: the rows are the rows of the spec (compared by position)
+
 ### `finance_numeric/trade_numeric/pow_operator`
 
     f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), (f.price() ** 2)], f.symbol().eq("TSLA"))
@@ -2955,6 +2585,14 @@ Legend: the rows are the rows of the spec (compared by position)
     f.find_all([f.category(), f.id_().count()]).group_by(f.category()).order_by(f.id_().count().descending(), f.category().ascending())
 
 Legend: Columns: expected Category,Id Count but Legend gave Category,Count Id
+
+Legend: the rows are the rows of the spec (compared by position)
+
+### `finance_group_by/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().std()]).group_by(f.account().name()).order_by(f.account().name().ascending())
+
+Legend: Columns: expected Account Name,Std Expression but Legend gave Account Name,Std Length Symbol
 
 Legend: the rows are the rows of the spec (compared by position)
 
