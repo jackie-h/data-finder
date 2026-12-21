@@ -13,18 +13,18 @@ public class SqlQueriesSqlQueriesUnitTest {
     }
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_filter_on_the_parent() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_query_is_joined_to_a_second_copy_of_itself_through_its_parent() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_the_children_of_a_unit() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_the_parent_of_a_parent() {}
 }

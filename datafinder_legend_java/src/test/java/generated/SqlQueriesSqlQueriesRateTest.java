@@ -13,14 +13,14 @@ public class SqlQueriesSqlQueriesRateTest {
     }
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_date_after_every_range_ended_finds_only_the_open_one() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_query_with_the_columns_of_a_business_date_range_is_given_the_business_date() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_an_earlier_business_date_gets_the_earlier_rate_and_a_later_one_the_end_of_the_range() {}
 }
