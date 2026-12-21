@@ -1,0 +1,3 @@
+Id,strip,lstrip,rstrip,strip_the_empty_string,right_of_the_empty_string,repeat_the_empty_string
+Integer,String,String,String,String,String,String
+1,"","","","","",""

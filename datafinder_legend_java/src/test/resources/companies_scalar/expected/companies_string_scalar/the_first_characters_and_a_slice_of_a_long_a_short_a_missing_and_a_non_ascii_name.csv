@@ -1,0 +1,7 @@
+Id,left,from_one,one_to_four
+Integer,String[0..1],String[0..1],String[0..1]
+2,beta,eta corp,eta
+3,Hell,ello World,ell
+5,,,
+6,ab,b,b
+7,au c,u café,u c

@@ -1,0 +1,4 @@
+Id,lower_then_left,substring_then_upper
+Integer,String,String
+2,beta,ETA
+3,hell,ELL

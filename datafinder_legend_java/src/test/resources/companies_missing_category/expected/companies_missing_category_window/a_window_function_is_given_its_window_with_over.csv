@@ -1,0 +1,7 @@
+Id,rank_in_category,before_in_category
+Integer,Integer,Integer[0..1]
+1,1,
+2,3,
+3,1,
+4,2,2
+5,1,4

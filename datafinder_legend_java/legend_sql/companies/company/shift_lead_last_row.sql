@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Lead Id" as "Lead Id" from (select "root".id as "Id", lead("root".id, 1) OVER (Order By "root".id asc) as "Lead Id" from main.companies as "root") as "subselect" order by "Id"
