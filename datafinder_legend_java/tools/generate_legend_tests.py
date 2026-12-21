@@ -169,6 +169,7 @@ class Col:
     order: list = field(default_factory=list)  # what the values of an aggregate are put in the order of (the joined text)
     of: "Rel | None" = None  # the result that a column is read from by name
     agg: str | None = None  # the Pure function that reduces the values of the column, when it is an aggregate of the rows of a group
+    reducer: str | None = None  # the whole reduce of an aggregate that has a function or a comparison of aggregates in it: ``$y->count() == $y->count()``
     label: str | None = None  # what a function of it is named after, when that is not its name (a constant's text)
 
 
@@ -490,6 +491,7 @@ class Translator:
             if len(args) > 2:
                 raise Unsupported("find_all with more than a list of columns and a filter")
             cols = [self.conditional(c.branches, None) if isinstance(c, When) and c.pending is None else c for c in args[0]]
+            cols = [self.reduced(c) if isinstance(c, Col) else c for c in cols]
             if not all(isinstance(c, Col) for c in cols):
                 raise Unsupported("a column that is not a column")
             names, seen = [], {}
@@ -514,40 +516,20 @@ class Translator:
             specs = ", ".join(f"{_quote(i)}: x|{c.expr}" for i, c in zip(inner, cols))
             base = f"spec::{self.class_name}.all({date}){where}->project(~[{specs}])"
             sources = [(c.expr, c.agg) for c in cols]
-            derived = [c for c in cols if not c.agg and "«" in c.expr]
-            if any(c.agg for c in cols) or derived:
-                # a column that reduces the rows of a group: the plain columns are the keys, and the project gives each its values. A column that
-                # is a function of aggregates reduces what it reads in hidden columns of its own, and is worked out from them after the groupBy
-                hidden: list[tuple[str, str, str]] = []  # (name, operand, aggregate)
-                texts = {}
-                for n, c in zip(names, cols):
-                    if c in derived:
-                        text = c.expr
-                        for agg, expr in dict.fromkeys(re.findall(r"«([^|»]*)\|([^»]*)»", text)):
-                            found = next((h for h in hidden if (h[1], h[2]) == (expr, agg)), None)
-                            if found is None:
-                                hidden.append(found := (f"_h{len(hidden)}", expr, agg))
-                            text = text.replace(f"«{agg}|{expr}»", f"$x.{found[0]}")
-                        texts[n] = text
-                inner = [i for i, c in zip(inner, cols) if c not in derived]
-                keys = [i for i, c in zip(inner, [c for c in cols if c not in derived]) if not c.agg]
-                plain = [(n, c) for n, c in zip(names, cols) if c not in derived]
-                orders = [o for c in cols for o in c.order] + [o for h in hidden for o in self.mark_orders.get((h[2], h[1]), [])]
-                specs = ", ".join([f"{_quote(i)}: x|{c.expr}" for i, (_, c) in zip(inner, plain)] + [f"{h}: x|{e}" for h, e, _ in hidden]
-                                  + [f"_o{k}: x|{o.expr.expr}" for k, o in enumerate(orders)])
+            if any(c.agg for c in cols):
+                # a column that reduces the rows of a group: the plain columns are the keys, and the project gives each its values
+                orders = [o for c in cols for o in c.order]
+                keys = [i for i, c in zip(inner, cols) if not c.agg]
+                specs = ", ".join([f"{_quote(i)}: x|{c.expr}" for i, c in zip(inner, cols)] + [f"_o{k}: x|{o.expr.expr}" for k, o in enumerate(orders)])
                 base = f"spec::{self.class_name}.all({date}){where}->project(~[{specs}])"
                 if orders:  # the values of a group reach the aggregate in this order
                     base += f"->sort([{', '.join(('descending' if o.descending else 'ascending') + f'(~_o{k})' for k, o in enumerate(orders))}])"
-                aggs = ", ".join([f"{_quote(n)}: x|$x.{_quote(i)} : y|$y->{_reduce(c.agg)}" for (n, c), i in zip(plain, inner) if c.agg]
-                                 + [f"{h}: x|$x.{h} : y|$y->{_reduce(a)}" for h, _, a in hidden])
+                aggs = ", ".join(f"{_quote(n)}: x|$x.{_quote(i)} : y|{c.reducer or '$y->' + _reduce(c.agg)}" for n, i, c in zip(names, inner, cols) if c.agg)
                 if keys:
                     pure = f"{base}->groupBy(~[{', '.join(_quote(k) for k in keys)}], ~[{aggs}])"
                 else:
                     pure = f"{base}->aggregate(~[{aggs}])"
-                if derived:
-                    pure += "".join(f"->extend(~{_quote(n)}: x|{t})" for n, t in texts.items())
-                    pure += f"->select(~[{', '.join(_quote(n) for n in names)}])"
-                return Rel(pure, names, props=[None if c.agg or c in derived else c.prop for c in cols], grouped=True, sources=sources)
+                return Rel(pure, names, props=[None if c.agg else c.prop for c in cols], grouped=True, sources=sources)
             return Rel(base, names, props=[c.prop for c in cols], sources=sources)
         if name == "count" and not args:
             return Col("Count", "1", agg="count")
@@ -555,6 +537,18 @@ class Translator:
         if prop is None:
             raise Unsupported(f"the finder method {name}")
         return Col(prop.display, f"$x.{prop.id}", prop=prop.id)
+
+    @staticmethod
+    def reduced(col: Col) -> Col:
+        """A column that is a function of aggregates of one column, or a comparison of them, is one reduce of the values of that column: the
+        function or the comparison is written in the reduce, as ``$y->joinStrings(',')->toUpper()`` or ``$y->distinct()->count() == $y->count()``."""
+        marks = re.findall(r"«([^|»]*)\|([^»]*)»", col.expr)
+        if col.agg or not marks or len({expr for _, expr in marks}) != 1:
+            return col
+        text = re.sub(r"«([^|»]*)\|([^»]*)»", lambda m: "$y->" + _reduce(m.group(1)), col.expr)
+        return dataclasses.replace(col, expr=marks[0][1], agg=marks[0][0], reducer=text, order=col.order or Translator.mark_orders_of.get(marks[0], []))
+
+    mark_orders_of: dict = {}
 
     def cols(self, values) -> list[Col]:
         if values is None:
@@ -603,8 +597,8 @@ class Translator:
     def column_call(self, col: Col, name: str, args, kwargs=None):
         kwargs = kwargs or {}
         if col.agg and name not in ("alias", "ascending", "descending", "over") and not kwargs:
-            # a function of an aggregate: the aggregate is a mark in the expression, reduced in a hidden column of its own and worked out after
-            self.mark_orders[(col.agg, col.expr)] = col.order
+            # a function of an aggregate: the aggregate is a mark in the expression, not a column of the result (a having reads the one that the result gives)
+            self.mark_orders[(col.agg, col.expr)] = Translator.mark_orders_of[(col.agg, col.expr)] = col.order
             col = Col(col.name, f"«{col.agg}|{col.expr}»", label=col.label or col.name)
         if name in _STATISTICS and col.expr.startswith("$x.") and set(kwargs) <= {"ddof"} and not args:
             sample = kwargs.get("ddof", 1) == 1
@@ -831,7 +825,7 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
                 if not isinstance(rel, Rel):
                     raise Unsupported("a query that is not a relation")
                 if "«" in rel.pure:
-                    raise Unsupported("an aggregate inside an expression")
+                    raise Unsupported("an aggregate inside an expression that no reduce can say")
                 ordered = rel.ordered
                 pure = model_pure + f"\n###Pure\nfunction spec::query(): Any[*]\n{{\n  {rel.pure}\n}}\n"
             except Unsupported as why:

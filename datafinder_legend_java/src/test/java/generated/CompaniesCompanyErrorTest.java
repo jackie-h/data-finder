@@ -28,7 +28,7 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("an aggregate inside an expression")
+    @Ignore("an aggregate inside an expression that no reduce can say")
     public void t_a_count_in_a_filter() {}
 
     @Test
@@ -302,7 +302,7 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("an aggregate inside an expression")
+    @Ignore("an aggregate inside an expression that no reduce can say")
     public void t_an_aggregate_in_a_filter() {}
 
     @Test
