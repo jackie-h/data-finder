@@ -13,27 +13,27 @@ public class FinanceFinancialMeasureTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_decimal_is_equal_to_a_decimal() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_decimal_is_in_a_list_of_decimals() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_decimal_is_in_a_list_with_a_missing_value_in_the_data() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_decimal_is_not_in_a_list_and_matches_a_missing_value() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_missing_decimal_is_filled_and_a_function_of_it_is_missing() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_sum_of_decimals_has_no_rounding_error() {}
 
     @Test
@@ -42,19 +42,19 @@ public class FinanceFinancialMeasureTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_abs_ceil_and_floor_of_a_decimal() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_arithmetic_of_a_decimal_with_a_decimal_and_an_integer_is_exact() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_average_of_every_measure() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_division_of_a_decimal_by_an_integer_and_by_a_decimal() {}
 
     @Test
@@ -68,35 +68,35 @@ public class FinanceFinancialMeasureTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_measures_largest_first() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_mod_of_a_decimal_is_never_negative() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_power_square_root_exponential_and_logarithm_of_a_positive_decimal() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_quantiles_of_decimals_interpolated_and_nearest() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_round_of_a_decimal_to_places_that_include_ties_and_tens() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_smallest_and_largest_measure() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_standard_deviation_and_variance_of_decimals() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_sum_of_every_measure() {}
 
     @Test

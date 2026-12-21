@@ -1426,7 +1426,7 @@ class Translator:
             raise Unsupported(f"{name} with {len(dates)} dates")
         first, last, other = dates
         if self.temporal == "bi" or other is not None:
-            raise Unsupported(f"{name} with the date of the other axis: Pure's allVersionsInRange is of one axis")
+            raise Unsupported("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
         if first is None or last is None:
             raise Unsupported("a range with no start or no end: Pure's allVersionsInRange takes both dates")
         return f"allVersionsInRange({self.pure_date(first)}, {self.pure_date(last)})"
