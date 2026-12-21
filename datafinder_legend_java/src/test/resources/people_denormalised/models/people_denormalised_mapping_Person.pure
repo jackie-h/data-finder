@@ -1,0 +1,90 @@
+###Pure
+Class spec::Person
+{
+  personId: Integer[1];
+  firstName: String[1];
+}
+
+Class spec::Address
+{
+  name: String[0..1];
+}
+
+Class spec::Firm
+{
+  legalName: String[1];
+}
+
+Association spec::PersonFirm
+{
+  firm: spec::Firm[*];
+  employees: spec::Person[1..*];
+}
+
+Association spec::PersonAddress
+{
+  address: spec::Address[*];
+  residents: spec::Person[*];
+}
+
+Association spec::FirmAddress
+{
+  address: spec::Address[*];
+  firms: spec::Firm[0..1];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema main
+  (
+    Table people
+    (
+      id INTEGER PRIMARY KEY,
+      first_name VARCHAR(200),
+      home VARCHAR(200),
+      firm_name VARCHAR(200),
+      firm_address VARCHAR(200)
+    )
+  )
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Person: Relational
+  {
+    personId: [spec::DB]main.people.id,
+    firstName: [spec::DB]main.people.first_name,
+    address
+    (
+      name: [spec::DB]main.people.home
+    ),
+    firm
+    (
+      legalName: [spec::DB]main.people.firm_name,
+      address
+      (
+        name: [spec::DB]main.people.firm_address
+      )
+    )
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

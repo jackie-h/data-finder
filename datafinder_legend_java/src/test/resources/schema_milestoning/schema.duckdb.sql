@@ -1,0 +1,11 @@
+DROP SCHEMA IF EXISTS mkt CASCADE
+
+DROP SCHEMA IF EXISTS ref CASCADE
+
+CREATE SCHEMA IF NOT EXISTS mkt
+
+CREATE SCHEMA IF NOT EXISTS ref
+
+CREATE TABLE mkt.quotes (code VARCHAR, amount DOUBLE, recorded_from TIMESTAMP, recorded_to TIMESTAMP, valid_from DATE, valid_to DATE)
+
+CREATE TABLE ref.rates (code VARCHAR, rate DOUBLE, in_z TIMESTAMP, out_z TIMESTAMP, from_z DATE, thru_z DATE)

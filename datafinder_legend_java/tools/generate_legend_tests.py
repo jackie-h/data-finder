@@ -21,9 +21,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SPECS = ROOT / "datafinder_specs" / "specs"
 POSTGRES_SQL = ROOT / "datafinder_specs_sql" / "postgres" / "specs"
+DUCKDB_SQL = ROOT / "datafinder_specs_sql" / "duckdb" / "specs"
 OUT = ROOT / "datafinder_legend_java" / "src" / "test"
 MODELS = SPECS / "models"
-SUITES = ["companies", "companies_missing_category", "companies_scalar", "diamond", "people_denormalised", "join_conditions", "orgchart_inheritance", "places", "sql_query_sets"]  # the suites translated so far
+SUITES = ["companies", "companies_missing_category", "companies_scalar", "diamond", "people_denormalised", "join_conditions", "orgchart_inheritance", "places", "sql_query_sets",
+          "finance", "finance_group_by", "finance_numeric", "orgchart", "embedded", "bitemporal_dates", "bitemporal_infinity", "business_range", "business_range_infinity",
+          "null_end_milestoning", "processing_snapshot", "schema_milestoning", "table_milestoning", "joins_through_tables", "milestoned_union", "sql_queries"]  # the suites translated so far
 
 
 class Unsupported(Exception):
@@ -138,6 +141,7 @@ class Table:
     class_name: str | None  # None for a table that only joins others
     columns: list[Column]
     milestoning: str | None
+    scheme: dict[str, str] = field(default_factory=dict)  # the columns of the milestoning scheme of the table, by what they are (``processing_start``...)
 
 
 @dataclass
@@ -154,7 +158,8 @@ class Join:
 
     @property
     def join_name(self) -> str:
-        return f"{self.name}_{self.hop}"
+        clean = re.sub(r"\W+", "_", self.name).strip("_")
+        return f"{clean}_{self.hop}"
 
 
 @dataclass
@@ -168,12 +173,21 @@ class Mapping:
 
 def read_mapping(path: Path) -> Mapping:
     lines, models, tables, joins, schema = path.read_text(encoding="utf-8").splitlines(), [], [], [], "main"
+    schemes: dict[str, dict[str, str]] = {}
     name = lines[0].lstrip("# ").strip()
     i = 0
     while i < len(lines):
         line = lines[i]
         if line.startswith("## Model:"):
             models.append((path.parent / line.split(":", 1)[1].strip()).resolve())
+        elif line.startswith("## DataStore:"):
+            schemes = {}
+        elif line.startswith("| Scheme"):
+            header = [c.strip() for c in line.strip().strip("|").split("|")]
+            rows, i = _rows(lines, i)
+            for r in rows:
+                schemes[r[0]] = {h: v for h, v in zip(header[1:], r[1:]) if v}
+            continue
         elif line.startswith("### Schema:"):
             schema = line.split(":", 1)[1].strip()
         elif line.startswith("#### Association:"):
@@ -193,7 +207,7 @@ def read_mapping(path: Path) -> Mapping:
             while not lines[j].startswith("|"):
                 j += 1
             rows, i = _rows(lines, j)
-            tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3)))
+            tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3), schemes.get(head.group(3) or "", {})))
             continue
         i += 1
     return Mapping(name, models, tables, joins, any(line.startswith("#### Query:") for line in lines))
@@ -221,8 +235,6 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
     a target), its Pure name, and the properties of each class."""
     if mapping.queries:
         raise Unsupported("the mapping puts the queries of a class together as sets of a union")
-    if any(t.milestoning for t in mapping.tables):
-        raise Unsupported("the mapping has milestoning")
     model = Model()
     for path in mapping.models:
         model.merge(read_model(path))
@@ -247,11 +259,13 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
     associations = [a for a in model.associations if a.source in needed and a.target in needed]
     scalar = {c: [p for p in model.own(c) if p.type in _PURE_TYPES] for c in needed}  # a Vector has no Pure type: it is left out
     out = ["###Pure"]
-    one_way = [a for a in associations if a.target_prop is None and any(j.name == a.name for j in mapping.joins)]  # a property of its class, not an association
+    temporal = {t.class_name: _temporal_kind(t) for t in mapped_tables if t.milestoning}
+    one_way = [a for a in associations if a.target_prop is None]  # a property of its class, not an association: Pure's association has two properties
     for c in needed:
         extends = f" extends {', '.join('spec::' + p for p in model.classes[c].extends)}" if model.classes[c].extends else ""
         own = [p for p in model.classes[c].props if p.type in _PURE_TYPES]
-        out += [f"Class spec::{c}{extends}", "{", *(f"  {p.id}: {_PURE_TYPES[p.type]}{_mult(p.multiplicity)};" for p in own),
+        stereotype = f"<<temporal.{temporal[c][1]}temporal>> " if c in temporal else ""
+        out += [f"Class {stereotype}spec::{c}{extends}", "{", *(f"  {p.id}: {_PURE_TYPES[p.type]}{_mult(p.multiplicity)};" for p in own),
                 *(f"  {a.source_prop.id}: spec::{a.target}{_mult(a.source_prop.multiplicity)};" for a in one_way if a.source == c), "}", ""]
     for a in associations:
         if a in one_way:
@@ -269,7 +283,11 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
         for t in tables:
             out += [f"    Table {t.name}", "    ("]
             columns = [c for c in t.columns if not c.type.startswith("VECTOR")]
-            out += [f"      {c.name} {_db_type(c.type)}{' PRIMARY KEY' if c.key else ''}{',' if c is not columns[-1] else ''}" for c in columns]
+            # Pure wants a primary key on a milestoned table: a table with none in its mapping takes the columns that its properties read as one
+            keyed = {c.name for c in columns if c.key} or ({c.name for c in columns if c.prop and c.prop not in ("validFrom", "validTo")} if t.milestoning else set())
+            if t.milestoning:
+                out.append(f"      {_milestoning_text(t)}")
+            out.append(",\n".join(f"      {c.name} {_db_type(c.type)}{' PRIMARY KEY' if c.name in keyed else ''}" for c in columns))
             out += ["    )"]
         out += ["  )"]
     for j in mapping.joins:
@@ -294,12 +312,10 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
         out += [f"  spec::{a.name}: Relational", "  {", "    AssociationMapping", "    (",
                 ",\n".join(f"      {n}: [spec::DB]{_hops(mapping, a.name)}" for n in names), "    )", "  }"]
     out += [")", "", "###Runtime", "Runtime spec::Runtime", "{", "  mappings: [ spec::Mapping ];", "  connections:", "  [", "    spec::DB:", "    [",
-            "      c1: #{", "        RelationalDatabaseConnection", "        {", "          type: Postgres;",
-            "          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };",
-            "          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };",
+            "      c1: #{", "        RelationalDatabaseConnection", "        {", "          ${CONNECTION}",
             "        }", "      }#", "    ]", "  ];", "}", ""]
     classes = {c: {p.id: p for p in [*scalar[c], *navigations[c].values()]} for c in needed}
-    return "\n".join(out), classes[root], root, classes
+    return "\n".join(out), classes[root], root, classes, temporal.get(root, ("", ""))[1]
 
 
 def _join_text(mapping: Mapping, j: Join) -> str:
@@ -320,6 +336,33 @@ def _join_text(mapping: Mapping, j: Join) -> str:
 
 def _hops(mapping: Mapping, name: str) -> str:
     return " > ".join(f"@{j.join_name}" for j in mapping.joins if j.name == name)
+
+
+def _temporal_kind(t: Table) -> tuple[str, str]:
+    """Which axes the table is milestoned on: ``processing``, ``business`` or ``bitemporal`` (the stereotype of its class)."""
+    s = t.scheme
+    processing = bool(s.get("processing_start") or s.get("processing_datetime"))
+    business = bool(s.get("business_date") or s.get("business_date_from"))
+    return t.milestoning or "", "bi" if processing and business else "processing" if processing else "business"
+
+
+def _infinity(text: str | None, default: str) -> str:
+    return "%" + (text or default).strip().replace(" ", "T")
+
+
+def _milestoning_text(t: Table) -> str:
+    s, parts = t.scheme, []
+    if s.get("processing_start"):
+        parts.append(f"processing(PROCESSING_IN={s['processing_start']}, PROCESSING_OUT={s['processing_end']}, OUT_IS_INCLUSIVE=false, "
+                     f"INFINITY_DATE={_infinity(s.get('processing_infinite_datetime') or s.get('infinite_datetime'), '9999-12-31T23:59:59')})")
+    elif s.get("processing_datetime"):
+        parts.append(f"processing(PROCESSING_SNAPSHOT_DATE={s['processing_datetime']})")
+    if s.get("business_date_from"):
+        parts.append(f"business(BUS_FROM={s['business_date_from']}, BUS_THRU={s['business_date_to']}, THRU_IS_INCLUSIVE=false, "
+                     f"INFINITY_DATE={_infinity(s.get('business_infinite_datetime') or s.get('infinite_datetime'), '9999-12-31')})")
+    elif s.get("business_date"):
+        parts.append(f"business(BUS_SNAPSHOT_DATE={s['business_date']})")
+    return f"milestoning({', '.join(parts)})"
 
 
 def _schema_of(mapping: Mapping, table: str) -> str:
@@ -501,8 +544,10 @@ _STRING_TESTS = {"starts_with": "startsWith", "ends_with": "endsWith", "contains
 
 
 class Translator:
-    def __init__(self, props: dict[str, Prop], class_name: str, classes: dict[str, dict[str, Prop]]):
+    def __init__(self, props: dict[str, Prop], class_name: str, classes: dict[str, dict[str, Prop]], temporal: str = ""):
         self.root = class_name
+        self.date = ""
+        self.temporal = temporal  # the axes that the class of the finder is milestoned on: "processing", "business", "bi", or ""
         self.props = {_canonical(p.id): p for p in props.values()}
         self.classes = {c: {_canonical(p.id): p for p in ps.values()} for c, ps in classes.items()}
         self.class_name = class_name
@@ -661,7 +706,7 @@ class Translator:
             return projected.get(col.prop, col.name) if col.prop else col.name
 
         specs = ", ".join(f"{_quote(n)}: x|{c.expr}" for n, c in plain)
-        pure = f"spec::{self.class_name}.all(){where}->project(~[{specs}])"
+        pure = f"spec::{self.class_name}.all({self.date}){where}->project(~[{specs}])"
         for n, c in zip(names, cols):
             if not c.window:
                 continue
@@ -680,9 +725,11 @@ class Translator:
 
     def finder_call(self, name: str, args, kwargs=None):
         if name == "find_all":
-            date = ""
-            if args and isinstance(args[0], str):
-                date, args = f"%{args[0]}", args[1:]  # the date of a milestoned class: Pure gives it to all()
+            dates = []
+            while args and not isinstance(args[0], list):
+                dates.append(args[0])  # the dates of a milestoned class: Pure gives them to all()
+                args = args[1:]
+            date = self.date = self.all_dates(dates)
             if not args or not isinstance(args[0], list):
                 raise Unsupported("find_all without a list of columns")
             if len(args) > 2:
@@ -736,6 +783,20 @@ class Translator:
         if prop.target:
             return self.nav_call(Nav(self.root, [], "$x"), name, args, kwargs)
         return Col(prop.display, f"$x.{prop.id}", prop=prop.id)
+
+    def all_dates(self, dates: list) -> str:
+        """The dates that ``all()`` is given: the finder gives the business date and then the processing date, and Pure gives the processing date first."""
+        def pure(value) -> str:
+            if isinstance(value, Literal):
+                return value.pure()
+            return "%" + str(value).replace(" ", "T")
+
+        if len(dates) == 2:
+            business, processing = dates
+            given = {"processing": [processing], "business": [business], "bi": [processing, business]}.get(self.temporal, [business or processing])
+        else:
+            given = dates
+        return ", ".join(pure(d) for d in given if d is not None)
 
     def nav_call(self, nav: "Nav", name: str, args, kwargs=None):
         """A property of the class that a navigation reaches: another navigation, or a column named by the whole path. ``filter`` keeps the related rows that a
@@ -1033,7 +1094,9 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
     (resources / "data").mkdir(parents=True)
     (resources / "expected").mkdir()
     # the suite's tables, as PostgreSQL spells them
-    shutil.copy(POSTGRES_SQL / suite / "schema.sql", resources / "schema.sql")
+    shutil.copy(POSTGRES_SQL / suite / "schema.sql", resources / "schema.postgres.sql")
+    shutil.copy(DUCKDB_SQL / suite / "schema.sql", resources / "schema.duckdb.sql")
+    (resources / "models").mkdir()
     tables = []
     for entry in _postgres_table_files(suite):
         table, csv = entry.split("=")
@@ -1041,7 +1104,7 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
         tables.append(table)
     (resources / "tables.txt").write_text("\n".join(tables) + "\n", encoding="utf-8")
 
-    pure_by_mapping: dict[tuple[str, str], tuple[str, dict[str, Prop], str, dict[str, dict[str, Prop]]]] = {}
+    pure_by_mapping: dict[tuple[str, str], tuple[str, dict[str, Prop], str, dict[str, dict[str, Prop]], str]] = {}
     java_dir = OUT / "java" / "generated"
     java_dir.mkdir(parents=True, exist_ok=True)
     for stale in java_dir.glob(f"{_class_name(suite, '')[:-4]}*"):
@@ -1062,8 +1125,8 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
                 if (mapping_file, root) not in pure_by_mapping:
                     mapping = read_mapping(MODELS.parent / "mappings" / mapping_file)
                     pure_by_mapping[mapping_file, root] = pure_text(mapping, root)
-                model_pure, props, class_name, classes = pure_by_mapping[mapping_file, root]
-                rel = Translator(props, class_name, classes).value(spec["query"])
+                model_pure, props, class_name, classes, temporal = pure_by_mapping[mapping_file, root]
+                rel = Translator(props, class_name, classes, temporal).value(spec["query"])
                 if isinstance(rel, Grouped):
                     rel = Rel(f"{rel.rel.pure}->groupBy(~[{', '.join(_quote(k) for k in rel.keys)}], ~[])", rel.keys, False, [None] * len(rel.keys))
                 if isinstance(rel, Col) and rel.of is not None:
@@ -1073,7 +1136,9 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
                 if "«" in rel.pure:
                     raise Unsupported("an aggregate inside an expression that no reduce can say")
                 ordered = rel.ordered
-                pure = model_pure + f"\n###Pure\nfunction spec::query(): Any[*]\n{{\n  {rel.pure}\n}}\n"
+                pure = f"###Pure\nfunction spec::query(): Any[*]\n{{\n  {rel.pure}\n}}\n"
+                model_resource = f"{suite}/models/{Path(mapping_file).stem}_{root}.pure"  # the model, compiled once for all the queries that read it
+                (OUT / "resources" / model_resource).write_text(model_pure, encoding="utf-8")
             except Unsupported as why:
                 reason = str(why)
             except KeyError as why:
@@ -1087,13 +1152,13 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
             if "error" in spec:
                 error = spec["error"]
                 tests.append(f"    @Test\n    public void {method}() throws Exception {{\n"
-                             f"        LegendHarness.assertError({_java_string(pure)}, {_java_string(error['kind'])}, {_java_string(error['message'])});\n    }}\n")
+                             f"        LegendHarness.assertError({_java_string(model_resource)}, {_java_string(pure)}, {_java_string(error['kind'])}, {_java_string(error['message'])});\n    }}\n")
                 continue
             expected = f"{suite}/expected/{group_dir.name}/{spec['name']}.csv"
             (resources / "expected" / group_dir.name).mkdir(exist_ok=True)
             shutil.copy(group_dir / spec["result"], resources / "expected" / group_dir.name / f"{spec['name']}.csv")
             tests.append(f"    @Test\n    public void {method}() throws Exception {{\n"
-                         f"        LegendHarness.assertRows({_java_string(expected)}, LegendHarness.run({_java_string(pure)}, {_java_string(sql_name)}), {str(ordered).lower()});\n    }}\n")
+                         f"        LegendHarness.assertRows({_java_string(expected)}, LegendHarness.run({_java_string(model_resource)}, {_java_string(pure)}, {_java_string(sql_name)}), {str(ordered).lower()});\n    }}\n")
         cls = _class_name(suite, group_dir.name)
         (java_dir / f"{cls}.java").write_text(
             "package generated;\n\nimport datafinder.LegendHarness;\nimport org.junit.BeforeClass;\nimport org.junit.Ignore;\nimport org.junit.Test;\n\n"

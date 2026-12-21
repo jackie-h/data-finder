@@ -1,0 +1,1 @@
+select ((DATE_PART('year', Date'2020-05-29') - DATE_PART('year', "root".start_date)) * 12 + (DATE_PART('month', Date'2020-05-29') - DATE_PART('month', "root".start_date))) as "Diff Months Start Date" from hr.employees as "root" where "root".id = 2

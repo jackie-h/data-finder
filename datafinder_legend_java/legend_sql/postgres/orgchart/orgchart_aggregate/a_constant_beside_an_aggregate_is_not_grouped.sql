@@ -1,0 +1,1 @@
+select "employees_1".name as "Manager Name", 7 as "seven", count("root".id) as "employees" from hr.employees as "root" left outer join hr.employees as "employees_1" on ("root".manager_id = "employees_1".id) group by 1,2 order by "Manager Name"

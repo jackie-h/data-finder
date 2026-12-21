@@ -1,0 +1,7 @@
+ref_data.account_master
+ref_data.branch
+ref_data.desk
+ref_data.price
+trading.trades
+trading.contractualposition
+trading.financialmeasure

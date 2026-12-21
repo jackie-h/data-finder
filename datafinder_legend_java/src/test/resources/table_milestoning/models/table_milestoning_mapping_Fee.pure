@@ -1,0 +1,92 @@
+###Pure
+Class <<temporal.bitemporal>> spec::Quote
+{
+  code: String[1];
+  amount: Float[1];
+}
+
+Class spec::Rate
+{
+  code: String[1];
+  rate: Float[1];
+}
+
+Class <<temporal.bitemporal>> spec::Fee
+{
+  code: String[1];
+  amount: Float[1];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema mkt
+  (
+    Table quotes
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      code VARCHAR(200) PRIMARY KEY,
+      amount DOUBLE,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP,
+      from_z DATE,
+      thru_z DATE
+    )
+    Table rates
+    (
+      code VARCHAR(200) PRIMARY KEY,
+      rate DOUBLE,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP,
+      valid_from DATE,
+      valid_to DATE
+    )
+    Table fees
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      code VARCHAR(200) PRIMARY KEY,
+      amount DOUBLE,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP,
+      fee_date DATE
+    )
+  )
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Quote: Relational
+  {
+    code: [spec::DB]mkt.quotes.code,
+    amount: [spec::DB]mkt.quotes.amount
+  }
+  spec::Rate: Relational
+  {
+    code: [spec::DB]mkt.rates.code,
+    rate: [spec::DB]mkt.rates.rate
+  }
+  spec::Fee: Relational
+  {
+    code: [spec::DB]mkt.fees.code,
+    amount: [spec::DB]mkt.fees.amount
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

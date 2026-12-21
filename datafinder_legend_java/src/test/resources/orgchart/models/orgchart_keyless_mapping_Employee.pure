@@ -1,0 +1,101 @@
+###Pure
+Class spec::Employee
+{
+  id: Integer[1];
+  name: String[1];
+  startDate: StrictDate[1];
+}
+
+Class spec::LoginEvent
+{
+  id: Integer[1];
+  loggedInAt: DateTime[1];
+  loggedOutAt: DateTime[0..1];
+}
+
+Association spec::EmployeeManager
+{
+  manager: spec::Employee[0..1];
+  employees: spec::Employee[*];
+}
+
+Association spec::EmployeeLogin
+{
+  employee: spec::Employee[1];
+  logins: spec::LoginEvent[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema hr
+  (
+    Table employees
+    (
+      id INTEGER,
+      name VARCHAR(200),
+      start_date DATE,
+      manager_id INTEGER
+    )
+    Table login_events
+    (
+      id INTEGER PRIMARY KEY,
+      employee_id INTEGER,
+      logged_in_at TIMESTAMP,
+      logged_out_at TIMESTAMP
+    )
+  )
+  Join EmployeeManager_1(hr.employees.manager_id = {target}.id)
+  Join EmployeeLogin_1(hr.login_events.employee_id = hr.employees.id)
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Employee: Relational
+  {
+    id: [spec::DB]hr.employees.id,
+    name: [spec::DB]hr.employees.name,
+    startDate: [spec::DB]hr.employees.start_date
+  }
+  spec::LoginEvent: Relational
+  {
+    id: [spec::DB]hr.login_events.id,
+    loggedInAt: [spec::DB]hr.login_events.logged_in_at,
+    loggedOutAt: [spec::DB]hr.login_events.logged_out_at
+  }
+  spec::EmployeeManager: Relational
+  {
+    AssociationMapping
+    (
+      manager: [spec::DB]@EmployeeManager_1,
+      employees: [spec::DB]@EmployeeManager_1
+    )
+  }
+  spec::EmployeeLogin: Relational
+  {
+    AssociationMapping
+    (
+      employee: [spec::DB]@EmployeeLogin_1,
+      logins: [spec::DB]@EmployeeLogin_1
+    )
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

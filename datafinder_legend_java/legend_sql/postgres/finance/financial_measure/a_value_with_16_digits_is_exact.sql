@@ -1,0 +1,1 @@
+select "root".MEASURE_VALUE as "Measure Value" from trading.financialmeasure as "root" where "root".MEASURE_VALUE > 1000000 and "root".in_z <= Timestamp'2023-12-01 12:00:00' and "root".out_z > Timestamp'2023-12-01 12:00:00' and "root".DATE = Date'2023-01-17'

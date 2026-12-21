@@ -1,0 +1,69 @@
+###Pure
+Class <<temporal.processingtemporal>> spec::Quote
+{
+  id: Integer[1];
+  symbol: String[1];
+  price: Float[1];
+}
+
+Class spec::Position
+{
+  id: Integer[1];
+  quotes: spec::Quote[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema mkt
+  (
+    Table quotes
+    (
+      milestoning(processing(PROCESSING_SNAPSHOT_DATE=taken_at))
+      id INTEGER PRIMARY KEY,
+      symbol VARCHAR(200),
+      price DOUBLE,
+      taken_at TIMESTAMP
+    )
+    Table positions
+    (
+      id INTEGER PRIMARY KEY,
+      symbol VARCHAR(200)
+    )
+  )
+  Join PositionQuotes_1(mkt.positions.symbol = mkt.quotes.symbol)
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Quote: Relational
+  {
+    id: [spec::DB]mkt.quotes.id,
+    symbol: [spec::DB]mkt.quotes.symbol,
+    price: [spec::DB]mkt.quotes.price
+  }
+  spec::Position: Relational
+  {
+    id: [spec::DB]mkt.positions.id,
+    quotes: [spec::DB]@PositionQuotes_1
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

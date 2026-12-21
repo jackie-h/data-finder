@@ -1,0 +1,50 @@
+###Pure
+Class <<temporal.businesstemporal>> spec::Rate
+{
+  code: String[1];
+  amount: Float[1];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema ranged
+  (
+    Table rates
+    (
+      milestoning(business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      code VARCHAR(200) PRIMARY KEY,
+      amount DOUBLE,
+      from_z DATE,
+      thru_z DATE
+    )
+  )
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Rate: Relational
+  {
+    code: [spec::DB]ranged.rates.code,
+    amount: [spec::DB]ranged.rates.amount
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

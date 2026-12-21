@@ -1,0 +1,1 @@
+select "root".QUANTITY as "Quantity" from trading.contractualposition as "root" where "root".in_z <= Timestamp'2023-01-12 12:00:00' and "root".out_z > Timestamp'2023-01-12 12:00:00' and "root".DATE = Date'2023-01-15'

@@ -1,0 +1,5 @@
+hr.employees
+hr.login_events
+hr.levels
+hr.salaries
+hr.reviews

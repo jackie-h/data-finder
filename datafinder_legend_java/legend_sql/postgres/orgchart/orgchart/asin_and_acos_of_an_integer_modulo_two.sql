@@ -1,0 +1,1 @@
+select "root".id as "Id", mod(mod("root".id, 2) + 2, 2) as "odd", asin(mod(mod("root".id, 2) + 2, 2)) as "asin", acos(mod(mod("root".id, 2) + 2, 2)) as "acos" from hr.employees as "root" order by "Id"
