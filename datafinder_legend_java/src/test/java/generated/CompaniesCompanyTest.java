@@ -202,20 +202,24 @@ public class CompaniesCompanyTest {
     public void t_concatenate_then_take_then_sort() {}
 
     @Test
-    @Ignore("a call of a global")
-    public void t_constant_column_is_named_constant_by_default() {}
+    public void t_constant_column_is_named_constant_by_default() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/constant_column_is_named_constant_by_default.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, Constant: x|1])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/constant_column_is_named_constant_by_default"), true);
+    }
 
     @Test
-    @Ignore("a call of a global")
-    public void t_constant_column_with_a_filter_and_no_matches() {}
+    public void t_constant_column_with_a_filter_and_no_matches() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/constant_column_with_a_filter_and_no_matches.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.name == 'Nobody'))->project(~[Name: x|$x.name, X: x|'x'])\n}\n", "companies/company/constant_column_with_a_filter_and_no_matches"), false);
+    }
 
     @Test
-    @Ignore("a call of a global")
-    public void t_constant_number_and_boolean_columns() {}
+    public void t_constant_number_and_boolean_columns() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/constant_number_and_boolean_columns.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, Seven: x|7, Ratio: x|1.5, Flag: x|true])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/constant_number_and_boolean_columns"), true);
+    }
 
     @Test
-    @Ignore("a call of a global")
-    public void t_constant_string_column() {}
+    public void t_constant_string_column() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/constant_string_column.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, Greeting: x|'Hello'])->sort([ascending(~Name)])->limit(2)\n}\n", "companies/company/constant_string_column"), true);
+    }
 
     @Test
     @Ignore("the finder method embedding")
@@ -226,7 +230,7 @@ public class CompaniesCompanyTest {
     public void t_count_all() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function count_all")
     public void t_count_all_counts_rows_per_group() {}
 
     @Test
@@ -330,7 +334,7 @@ public class CompaniesCompanyTest {
     public void t_group_by_category_count() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function count_all")
     public void t_having_a_count() {}
 
     @Test
@@ -362,43 +366,43 @@ public class CompaniesCompanyTest {
     public void t_having_on_the_upper_case_of_joined_text() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_as_a_filter_keeps_the_rows_where_it_is_true() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_as_a_filter_on_a_condition_over_a_column_of_the_row() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_as_a_filter_with_the_values_the_other_way_round() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_chooses_between_two_values() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_nests_for_several_cases() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_with_a_combined_condition() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_with_columns_as_the_values() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_with_numbers_as_the_values() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_if_without_otherwise_is_missing_where_the_condition_fails() {}
 
     @Test
@@ -693,11 +697,11 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the function when")
     public void t_sum_of_a_conditional_per_group() {}
 
     @Test
-    @Ignore("a call of a global")
+    @Ignore("the column function sum")
     public void t_sum_of_a_constant_counts_the_rows() {}
 
     @Test
