@@ -1,5 +1,6 @@
 """A PostgreSQL database with pgvector for the specs: a container started with testcontainers (``pgvector/pgvector:pg16``), or the database that
 ``DATAFINDER_POSTGRES_DSN`` (a libpq connection string) names, for one that is already running. Without either, the tests are skipped."""
+import contextlib
 import os
 import time
 
@@ -23,7 +24,11 @@ def postgres_dsn():
                  .waiting_for(LogMessageWaitStrategy("database system is ready to accept connections", times=2).with_startup_timeout(120)))
     try:
         container.start()  # waits for the message
-    except Exception as error:  # no Docker, or no way to pull the image
+    except Exception as error:  # no Docker, or no way to pull the image, or the database was not ready in time
+        # start() has made the container before it waits, and a container nobody stops outlives the run: the exit hook of testcontainers stops its
+        # reaper (Ryuk) before the reaper acts
+        with contextlib.suppress(Exception):
+            container.stop()
         pytest.skip(f"Postgres needs a container, and Docker could not start one: {error}")
     try:
         dsn = f"host={container.get_container_host_ip()} port={container.get_exposed_port(5432)} dbname=specs user=postgres password=testPassword"
