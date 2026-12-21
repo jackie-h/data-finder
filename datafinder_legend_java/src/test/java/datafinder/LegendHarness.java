@@ -1,0 +1,217 @@
+package datafinder;
+
+import org.apache.commons.csv.CSVFormat;
+import org.apache.commons.csv.CSVParser;
+import org.apache.commons.csv.CSVRecord;
+import org.eclipse.collections.api.factory.Maps;
+import org.finos.legend.engine.language.pure.compiler.Compiler;
+import org.finos.legend.engine.language.pure.compiler.toPureGraph.CompileContext;
+import org.finos.legend.engine.language.pure.compiler.toPureGraph.HelperValueSpecificationBuilder;
+import org.finos.legend.engine.language.pure.compiler.toPureGraph.PureModel;
+import org.finos.legend.engine.language.pure.grammar.from.PureGrammarParser;
+import org.finos.legend.engine.plan.execution.PlanExecutor;
+import org.finos.legend.engine.plan.execution.result.Result;
+import org.finos.legend.engine.plan.execution.result.StreamingResult;
+import org.finos.legend.engine.plan.execution.result.serialization.SerializationFormat;
+import org.finos.legend.engine.plan.execution.stores.relational.plugin.Relational;
+import org.finos.legend.engine.plan.generation.PlanGenerator;
+import org.finos.legend.engine.plan.generation.transformers.LegendPlanTransformers;
+import org.finos.legend.engine.plan.platform.PlanPlatform;
+import org.finos.legend.engine.protocol.pure.m3.function.Function;
+import org.finos.legend.engine.protocol.pure.v1.model.context.PureModelContextData;
+import org.finos.legend.engine.protocol.pure.v1.model.executionPlan.SingleExecutionPlan;
+import org.finos.legend.engine.shared.core.identity.Identity;
+import org.finos.legend.engine.shared.core.vault.PropertiesVaultImplementation;
+import org.finos.legend.engine.shared.core.vault.Vault;
+import org.postgresql.PGConnection;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.StringReader;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Properties;
+
+import static org.finos.legend.pure.generated.core_relational_java_platform_binding_legendJavaPlatformBinding_relationalLegendJavaPlatformBindingExtension.Root_meta_relational_executionPlan_platformBinding_legendJava_relationalExtensionsWithLegendJavaPlatformBinding__Extension_MANY_;
+
+/**
+ * Runs a Legend query on PostgreSQL in a container, the way Legend's own relational tests run: the suite's tables are made from the schema the
+ * Python side writes (the PostgreSQL spelling of the suite's schema.sql), loaded from its CSVs, and a Pure function is compiled with the model, the
+ * mapping and a runtime on that database, planned for Java, and executed.
+ */
+public final class LegendHarness
+{
+    private static final DockerImageName IMAGE = DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres");
+    private static PostgreSQLContainer<?> container;
+    private static String loadedSuite;
+    private static PlanExecutor executor;
+
+    private LegendHarness()
+    {
+    }
+
+    private static synchronized PostgreSQLContainer<?> database()
+    {
+        if (container == null)
+        {
+            container = new PostgreSQLContainer<>(IMAGE).withDatabaseName("specs").withUsername("test").withPassword("test").withStartupAttempts(3);
+            container.start();
+            Properties properties = new Properties();
+            properties.put("postgresql.user", "test");
+            properties.put("postgresql.password", "test");
+            Vault.INSTANCE.registerImplementation(new PropertiesVaultImplementation(properties));
+            executor = PlanExecutor.newPlanExecutor(Relational.build());
+            Runtime.getRuntime().addShutdownHook(new Thread(() -> container.stop()));
+        }
+        return container;
+    }
+
+    private static String resource(String path)
+    {
+        try (InputStream in = LegendHarness.class.getResourceAsStream("/" + path))
+        {
+            if (in == null)
+            {
+                throw new IllegalStateException("No resource " + path);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+        catch (IOException e)
+        {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Make the tables of the suite afresh and load them: ``<suite>/schema.sql`` (statements apart by a blank line) and ``<suite>/data/<schema>.<table>.csv``. */
+    public static synchronized void loadSuite(String suite) throws Exception
+    {
+        PostgreSQLContainer<?> db = database();
+        if (suite.equals(loadedSuite))
+        {
+            return;
+        }
+        try (Connection connection = DriverManager.getConnection(db.getJdbcUrl(), db.getUsername(), db.getPassword()))
+        {
+            for (String statement : resource(suite + "/schema.sql").split("\\n\\s*\\n"))
+            {
+                if (!statement.isBlank())
+                {
+                    try (Statement s = connection.createStatement())
+                    {
+                        s.execute(statement.trim());
+                    }
+                }
+            }
+            for (String table : resource(suite + "/tables.txt").split("\\R"))
+            {
+                if (table.isBlank())
+                {
+                    continue;
+                }
+                String csv = resource(suite + "/data/" + table + ".csv");
+                connection.unwrap(PGConnection.class).getCopyAPI().copyIn("COPY " + table + " FROM STDIN WITH (FORMAT csv, HEADER true)", new StringReader(csv));
+            }
+        }
+        loadedSuite = suite;
+    }
+
+    /** The CSV that the query gives (its header, then its rows), as Legend writes it. */
+    public static String run(String pure) throws Exception
+    {
+        PostgreSQLContainer<?> db = database();
+        String text = pure.replace("${HOST}", db.getHost()).replace("${PORT}", String.valueOf(db.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)));
+        PureModelContextData data = PureGrammarParser.newInstance().parseModel(text);
+        PureModel model = Compiler.compile(data, null, Identity.getAnonymousIdentity().getName());
+        Function function = data.getElementsOfType(Function.class).get(0);
+        SingleExecutionPlan plan = PlanGenerator.generateExecutionPlan(
+                HelperValueSpecificationBuilder.buildLambda(function.body, Collections.emptyList(), new CompileContext.Builder(model).build()),
+                model.getMapping("spec::Mapping"), model.getRuntime("spec::Runtime"), null, model, "vX_X_X", PlanPlatform.JAVA, null,
+                Root_meta_relational_executionPlan_platformBinding_legendJava_relationalExtensionsWithLegendJavaPlatformBinding__Extension_MANY_(model.getExecutionSupport()),
+                LegendPlanTransformers.transformers);
+        Result result = executor.execute(plan, Maps.mutable.empty(), null, Identity.getAnonymousIdentity());
+        StreamingResult streaming = (StreamingResult) result;
+        return streaming.flush(streaming.getSerializer(SerializationFormat.CSV));
+    }
+
+    /** Assert that the CSV Legend gave is the expected rows of the spec (its file: names, types, rows), in order when the spec orders them. */
+    public static void assertRows(String expectedResource, String actualCsv, boolean ordered) throws IOException
+    {
+        List<List<String>> expected = rows(resource(expectedResource), 2);
+        List<List<String>> actual = rows(actualCsv, 1);
+        String expectedHeader = String.join(",", expected.get(0));
+        String actualHeader = String.join(",", actual.get(0));
+        if (!expectedHeader.equals(actualHeader))
+        {
+            throw new AssertionError("Columns: expected " + expectedHeader + " but Legend gave " + actualHeader);
+        }
+        List<List<String>> want = new ArrayList<>(expected.subList(1, expected.size()));
+        List<List<String>> got = new ArrayList<>(actual.subList(1, actual.size()));
+        if (!ordered)
+        {
+            want.sort((a, b) -> a.toString().compareTo(b.toString()));
+            got.sort((a, b) -> a.toString().compareTo(b.toString()));
+        }
+        if (want.size() != got.size())
+        {
+            throw new AssertionError("Rows: expected " + want + " but Legend gave " + got);
+        }
+        for (int i = 0; i < want.size(); i++)
+        {
+            for (int j = 0; j < want.get(i).size(); j++)
+            {
+                if (!same(want.get(i).get(j), got.get(i).get(j)))
+                {
+                    throw new AssertionError("Row " + i + ": expected " + want.get(i) + " but Legend gave " + got.get(i));
+                }
+            }
+        }
+    }
+
+    private static boolean same(String expected, String actual)
+    {
+        if (expected.equals(actual))
+        {
+            return true;
+        }
+        try
+        {
+            return new BigDecimal(expected).compareTo(new BigDecimal(actual)) == 0;
+        }
+        catch (NumberFormatException e)
+        {
+            return expected.equalsIgnoreCase(actual) && (expected.equalsIgnoreCase("true") || expected.equalsIgnoreCase("false"));
+        }
+    }
+
+    /** The rows of a CSV, whose first ``header`` lines are the header (the names, and for a spec the types). The names come first in the result. */
+    private static List<List<String>> rows(String csv, int header) throws IOException
+    {
+        List<List<String>> rows = new ArrayList<>();
+        try (CSVParser parser = CSVFormat.DEFAULT.parse(new StringReader(csv)))
+        {
+            int line = 0;
+            for (CSVRecord record : parser)
+            {
+                line++;
+                if (line > 1 && line <= header)
+                {
+                    continue;  // the types of an expected file
+                }
+                List<String> cells = new ArrayList<>();
+                record.forEach(cells::add);
+                rows.add(cells);
+            }
+        }
+        return rows;
+    }
+}
