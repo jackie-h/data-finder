@@ -166,6 +166,8 @@ class Col:
     kind: str = "value"  # "value", or "condition" for what is true or false
     prop: str | None = None  # the id of the property, when the column is a plain property
     window: "Window | None" = None
+    order: list = field(default_factory=list)  # what the values of an aggregate are put in the order of (the joined text)
+    of: "Rel | None" = None  # the result that a column is read from by name
     agg: str | None = None  # the Pure function that reduces the values of the column, when it is an aggregate of the rows of a group
     label: str | None = None  # what a function of it is named after, when that is not its name (a constant's text)
 
@@ -190,6 +192,12 @@ class Literal:
         if self.kind == "decimal":
             return f"({self.value}D)" if self.value.startswith("-") else f"{self.value}D"
         return f"%{self.value}"
+
+
+@dataclass
+class Interval:
+    """A number of microseconds, added to or taken from a date and time."""
+    microseconds: int
 
 
 @dataclass
@@ -264,6 +272,8 @@ def _canonical(name: str) -> str:
 def _literal(value) -> str:
     if isinstance(value, Literal):
         return value.pure()
+    if value is None:
+        return "[]"  # a missing value is an empty collection in Pure
     if isinstance(value, list):
         return "[" + ", ".join(_literal(v) for v in value) + "]"
     if isinstance(value, bool):
@@ -280,16 +290,22 @@ _COMPARE = {">": ">", ">=": ">=", "<": "<", "<=": "<=", "==": "==", "!=": "!="}
 _ARITHMETIC = {"+": "+", "-": "-", "*": "*", "/": "/"}
 _STRING_FUNCTIONS = {"upper": "toUpper", "lower": "toLower", "length": "length", "trim": "trim"}
 _AGGREGATES = {"count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
-_JOINS = {"inner": "INNER", "left": "LEFT", "right": "RIGHT", "outer": "FULL", "full": "FULL"}
+_JOINS = {"inner": "INNER", "left": "LEFT", "right": "RIGHT", "outer": "FULL", "full": "FULL", "cross": "CROSS"}
 _WINDOWS = {"rank", "first", "last", "shift", "qcut"}
 _STATISTICS = {"std": "stdDev", "var": "variance"}
-_FINDER_AGGREGATES = {"count_distinct": "distinct()->count", "count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
+_FINDER_AGGREGATES = {"count_distinct": "distinct()->count()", "count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
 # column functions that are a call of a Pure function: name -> (Pure function, number of arguments, kind of the result)
 _CALLS = {"abs": ("abs", 0, "value"), "sqrt": ("sqrt", 0, "value"), "quarter": ("quarter", 0, "value"), "reverse": ("reverseString", 0, "value"), "ceil": ("ceiling", 0, "value"), "floor": ("floor", 0, "value"), "round": ("round", 1, "value"), "sin": ("sin", 0, "value"),
           "power": ("pow", 1, "value"), "strip": ("trim", 0, "value"), "replace": ("replace", 2, "value"), "matches": ("matches", 1, "condition"),
-          "year": ("year", 0, "value"), "month": ("month", 0, "value"), "day": ("dayOfMonth", 0, "value"), "mod": ("mod", 1, "value"), "first_day_of_week": ("firstDayOfWeek", 0, "value")}
+          "year": ("year", 0, "value"), "month": ("month", 0, "value"), "day": ("dayOfMonth", 0, "value"), "mod": ("mod", 1, "value"), "first_day_of_week": ("firstDayOfWeek", 0, "value"),
+          "cos": ("cos", 0, "value"), "tan": ("tan", 0, "value"), "asin": ("asin", 0, "value"), "acos": ("acos", 0, "value"), "atan": ("atan", 0, "value"), "exp": ("exp", 0, "value"),
+          "hour": ("hour", 0, "value"), "minute": ("minute", 0, "value"), "second": ("second", 0, "value"), "microsecond": ("microsecond", 0, "value"),
+          "week_of_year": ("weekOfYear", 0, "value"), "day_of_year": ("dayOfYear", 0, "value"), "first_day_of_month": ("firstDayOfMonth", 0, "value"),
+          "first_day_of_quarter": ("firstDayOfQuarter", 0, "value"), "first_day_of_year": ("firstDayOfYear", 0, "value"),
+          "day_of_week": ("dayOfWeekNumber", 0, "value"), "log": ("log", 0, "value"), "substring": ("substring", 2, "value"), "lstrip": ("ltrim", 0, "value"), "rstrip": ("rtrim", 0, "value"), "repeat": ("repeatString", 1, "value")}
 _DURATIONS = {"diff_years": "YEARS", "diff_months": "MONTHS", "diff_days": "DAYS", "diff_weeks": "WEEKS", "diff_hours": "HOURS", "diff_minutes": "MINUTES", "diff_seconds": "SECONDS"}
-_ADDS = {"subtract_days": "DAYS", "subtract_hours": "HOURS", "add_days": "DAYS", "add_hours": "HOURS", "add_months": "MONTHS", "add_years": "YEARS", "add_minutes": "MINUTES", "add_seconds": "SECONDS"}
+_UNITS = {"days": "DAYS", "hours": "HOURS", "months": "MONTHS", "years": "YEARS", "minutes": "MINUTES", "seconds": "SECONDS", "weeks": "WEEKS"}
+_ADDS = {f"{sign}_{unit}": pure for unit, pure in _UNITS.items() for sign in ("add", "subtract")}
 _STRING_TESTS = {"starts_with": "startsWith", "ends_with": "endsWith", "contains": "contains"}
 
 
@@ -297,6 +313,7 @@ class Translator:
     def __init__(self, props: dict[str, Prop], class_name: str):
         self.props = {_canonical(p.id): p for p in props.values()}
         self.class_name = class_name
+        self.mark_orders: dict[tuple[str, str], list] = {}  # the order that the values of a marked aggregate are reduced in
         self.env: dict[str, object] = {}  # the values of the ``let`` nodes: a ``ref`` is the same expression, inlined
 
     # a value of the query: a Finder, a Col, a Rel, a Sorted, or a literal
@@ -318,16 +335,27 @@ class Translator:
             if isinstance(on, Param):
                 return Col(node["name"], f"${on.name}.{node['name']}")
             raise Unsupported(f"the attribute {node['name']} of a {type(on).__name__}")
+        if kind == "interval":
+            return Interval(node["value"])
         if kind == "slice":
-            return ("slice", node["start"], node["stop"])
+            return ("slice", node["start"], node["stop"], node.get("step"))
         if kind == "index":
             on, key = self.value(node["on"]), self.value(node["key"])
             if isinstance(on, Rel) and isinstance(key, tuple) and key[0] == "slice" and key[1] is not None and key[2] is not None:
                 return Rel(f"{on.pure}->slice({key[1]}, {key[2]})", on.columns, on.ordered, on.props, on.grouped, on.sources)
-            if isinstance(on, Col) and isinstance(key, tuple) and key[0] == "slice" and key[1] is not None and key[2] is not None:
-                return Col(f"Substring {on.label or on.name}", f"{on.expr}->substring({key[1]}, {key[2]})")
+            if isinstance(on, Col) and isinstance(key, tuple) and key[0] == "slice":
+                _, start, stop, step = key
+                label = f"Substring {on.label or on.name}"
+                if step == -1 and start is None and stop is None:
+                    return Col(label, f"{on.expr}->reverseString()")
+                if step not in (None, 1):
+                    raise Unsupported("a cut of text with a step: Pure's substring has none")
+                end = f"{on.expr}->length()" if stop is None else str(stop)
+                return Col(label, f"{on.expr}->substring({0 if start is None else start}, {end})")
+            if isinstance(on, Col) and isinstance(key, int) and not isinstance(key, bool):
+                return Col(f"Substring {on.label or on.name}", f"{on.expr}->substring({key}, {key + 1})")
             if isinstance(on, Rel) and isinstance(key, str):
-                return Col(key, key)  # a column of the result, by name
+                return Col(key, key, of=on)  # a column of the result, by name
             raise Unsupported("an index of something that is not a result")
         if kind == "lambda":
             return Lam([p if isinstance(p, str) else p["name"] for p in node["params"]], node["body"])
@@ -361,11 +389,14 @@ class Translator:
         op = node["op"]
         lhs, rhs = self.value(node["left"]), self.value(node["right"])
         left = self.operand_text(lhs)
-        right = self.operand_text(rhs)
+        right = "" if isinstance(rhs, Interval) else self.operand_text(rhs)
         if op in _COMPARE:
             return Col("Expression", f"({left} {_COMPARE[op]} {right})", "condition")
         if op in ("&", "|"):
             return Col("Expression", f"({left} {'&&' if op == '&' else '||'} {right})", "condition")
+        if op in ("+", "-") and isinstance(rhs, Interval):
+            amount = rhs.microseconds if op == "+" else -rhs.microseconds
+            return Col("Expression", f"{left}->adjust({_literal(amount)}, DurationUnit.MICROSECONDS)")
         if op in _ARITHMETIC:
             return Col("Expression", f"({left} {_ARITHMETIC[op]} {right})")
         if op == "**":
@@ -398,6 +429,8 @@ class Translator:
             return Col("Constant", self.arg(args[0]), "condition" if isinstance(args[0], bool) else "value", label=str(args[0]))
         if name == "count_all" and not args and not kwargs:
             return Col("Count", "1", agg="count")
+        if name == "exists" and len(args) == 2 and not kwargs and isinstance(args[0], Rel):
+            return Col("Expression", f"{args[0].pure}->exists({args[1].params[0] + '|' + self.arg(self.body(args[1])) if isinstance(args[1], Lam) else self.arg(args[1])})", "condition")
         if name == "when" and len(args) == 1 and not kwargs and isinstance(args[0], Col):
             return When(pending=args[0].expr)
         raise Unsupported(f"the function {name}")
@@ -449,11 +482,14 @@ class Translator:
 
     def finder_call(self, name: str, args):
         if name == "find_all":
+            date = ""
+            if args and isinstance(args[0], str):
+                date, args = f"%{args[0]}", args[1:]  # the date of a milestoned class: Pure gives it to all()
             if not args or not isinstance(args[0], list):
                 raise Unsupported("find_all without a list of columns")
             if len(args) > 2:
-                raise Unsupported("find_all with dates")
-            cols = args[0]
+                raise Unsupported("find_all with more than a list of columns and a filter")
+            cols = [self.conditional(c.branches, None) if isinstance(c, When) and c.pending is None else c for c in args[0]]
             if not all(isinstance(c, Col) for c in cols):
                 raise Unsupported("a column that is not a column")
             names, seen = [], {}
@@ -464,6 +500,8 @@ class Translator:
                 raise Unsupported("the same column name twice")
             where = ""
             if len(args) == 2:
+                if isinstance(args[1], When) and args[1].pending is None:
+                    args[1] = self.conditional(args[1].branches, None)
                 if not isinstance(args[1], Col):
                     raise Unsupported("a filter that is not a condition")
                 where = f"->filter(x|{args[1].expr})"
@@ -474,18 +512,45 @@ class Translator:
                     raise Unsupported("windows beside aggregates")
                 return self.windowed(cols, names, where)
             specs = ", ".join(f"{_quote(i)}: x|{c.expr}" for i, c in zip(inner, cols))
-            base = f"spec::{self.class_name}.all(){where}->project(~[{specs}])"
+            base = f"spec::{self.class_name}.all({date}){where}->project(~[{specs}])"
             sources = [(c.expr, c.agg) for c in cols]
-            if any(c.agg for c in cols):
-                # a column that reduces the rows of a group: the plain columns are the keys, and the project gives each its values
-                keys = [i for i, c in zip(inner, cols) if not c.agg]
-                aggs = ", ".join(f"{_quote(n)}: x|$x.{_quote(i)} : y|$y->{_reduce(c.agg)}" for n, i, c in zip(names, inner, cols) if c.agg)
+            derived = [c for c in cols if not c.agg and "«" in c.expr]
+            if any(c.agg for c in cols) or derived:
+                # a column that reduces the rows of a group: the plain columns are the keys, and the project gives each its values. A column that
+                # is a function of aggregates reduces what it reads in hidden columns of its own, and is worked out from them after the groupBy
+                hidden: list[tuple[str, str, str]] = []  # (name, operand, aggregate)
+                texts = {}
+                for n, c in zip(names, cols):
+                    if c in derived:
+                        text = c.expr
+                        for agg, expr in dict.fromkeys(re.findall(r"«([^|»]*)\|([^»]*)»", text)):
+                            found = next((h for h in hidden if (h[1], h[2]) == (expr, agg)), None)
+                            if found is None:
+                                hidden.append(found := (f"_h{len(hidden)}", expr, agg))
+                            text = text.replace(f"«{agg}|{expr}»", f"$x.{found[0]}")
+                        texts[n] = text
+                inner = [i for i, c in zip(inner, cols) if c not in derived]
+                keys = [i for i, c in zip(inner, [c for c in cols if c not in derived]) if not c.agg]
+                plain = [(n, c) for n, c in zip(names, cols) if c not in derived]
+                orders = [o for c in cols for o in c.order] + [o for h in hidden for o in self.mark_orders.get((h[2], h[1]), [])]
+                specs = ", ".join([f"{_quote(i)}: x|{c.expr}" for i, (_, c) in zip(inner, plain)] + [f"{h}: x|{e}" for h, e, _ in hidden]
+                                  + [f"_o{k}: x|{o.expr.expr}" for k, o in enumerate(orders)])
+                base = f"spec::{self.class_name}.all({date}){where}->project(~[{specs}])"
+                if orders:  # the values of a group reach the aggregate in this order
+                    base += f"->sort([{', '.join(('descending' if o.descending else 'ascending') + f'(~_o{k})' for k, o in enumerate(orders))}])"
+                aggs = ", ".join([f"{_quote(n)}: x|$x.{_quote(i)} : y|$y->{_reduce(c.agg)}" for (n, c), i in zip(plain, inner) if c.agg]
+                                 + [f"{h}: x|$x.{h} : y|$y->{_reduce(a)}" for h, _, a in hidden])
                 if keys:
                     pure = f"{base}->groupBy(~[{', '.join(_quote(k) for k in keys)}], ~[{aggs}])"
                 else:
                     pure = f"{base}->aggregate(~[{aggs}])"
-                return Rel(pure, names, props=[None] * len(names), grouped=True, sources=sources)
+                if derived:
+                    pure += "".join(f"->extend(~{_quote(n)}: x|{t})" for n, t in texts.items())
+                    pure += f"->select(~[{', '.join(_quote(n) for n in names)}])"
+                return Rel(pure, names, props=[None if c.agg or c in derived else c.prop for c in cols], grouped=True, sources=sources)
             return Rel(base, names, props=[c.prop for c in cols], sources=sources)
+        if name == "count" and not args:
+            return Col("Count", "1", agg="count")
         prop = self.props.get(_canonical(name))
         if prop is None:
             raise Unsupported(f"the finder method {name}")
@@ -530,8 +595,17 @@ class Translator:
             return Col("Quantile", "", window=Window(f"$p->ntile($r, {self.arg(args[0])})", col, **window))
         raise Unsupported(f"the window function {name} with these arguments")
 
+    @staticmethod
+    def row_expression(col: Col) -> bool:
+        """Whether a column reads the row of the query (``$x...``, or a constant), not the variable of a lambda: what an aggregate of the query reduces."""
+        return not col.agg and col.window is None and col.expr != "" and (col.expr.startswith("$x.") or not col.expr.startswith("$"))
+
     def column_call(self, col: Col, name: str, args, kwargs=None):
         kwargs = kwargs or {}
+        if col.agg and name not in ("alias", "ascending", "descending", "over") and not kwargs:
+            # a function of an aggregate: the aggregate is a mark in the expression, reduced in a hidden column of its own and worked out after
+            self.mark_orders[(col.agg, col.expr)] = col.order
+            col = Col(col.name, f"«{col.agg}|{col.expr}»", label=col.label or col.name)
         if name in _STATISTICS and col.expr.startswith("$x.") and set(kwargs) <= {"ddof"} and not args:
             sample = kwargs.get("ddof", 1) == 1
             fn = _STATISTICS[name] + ("Sample" if sample else "Population")
@@ -541,6 +615,8 @@ class Translator:
             ascending = True if name == "quantile" else kwargs.get("ascending", True)
             return Col(f"{name.title()} {col.label or col.name}", col.expr,
                        agg=f"percentile({self.arg(args[0])}, {_literal(ascending)}, {_literal(continuous)}")
+        if name == "join" and len(args) == 1 and self.row_expression(col):
+            return Col(f"Join {col.label or col.name}", col.expr, agg=f"joinStrings({self.arg(args[0])}", order=self.sorts(kwargs.get("order_by")))
         if name == "over" and col.agg and not args and set(kwargs) <= {"partition_by", "order_by"}:
             return dataclasses.replace(col, agg=None, window=Window("", col, col.agg, self.cols(kwargs.get("partition_by")), self.sorts(kwargs.get("order_by"))))
         if name in _WINDOWS and set(kwargs) <= {"partition_by", "order_by", "method", "pct", "ascending"}:
@@ -557,7 +633,9 @@ class Translator:
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->{_STRING_FUNCTIONS[name]}()")
         if name in _STRING_TESTS:
             return Col("Expression", f"{col.expr}->{_STRING_TESTS[name]}({self.arg(args[0])})", "condition")
-        if name in _FINDER_AGGREGATES and not args and col.expr.startswith("$x."):
+        if name in ("all", "any") and not args and self.row_expression(col):
+            return Col(f"{name.title()} {col.label or col.name}", col.expr, agg="forAll(v|$v" if name == "all" else "exists(v|$v")
+        if name in _FINDER_AGGREGATES and not args and self.row_expression(col):
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", col.expr, agg=_FINDER_AGGREGATES[name])
         if name == "round" and not args:
             return Col(f"Round {col.label or col.name}", f"{col.expr}->round()")
@@ -568,6 +646,12 @@ class Translator:
             return Col("Expression", f"{col.expr}->isEmpty()", "condition")
         if name == "is_not_in" and len(args) == 1 and isinstance(args[0], list):
             return Col("Expression", f"!({col.expr}->in([{', '.join(self.arg(a) for a in args[0])}]))", "condition")
+        if name == "atan2" and len(args) == 1:
+            return Col(f"Atan2 {col.label or col.name}", f"atan2({col.expr}, {self.arg(args[0])})")
+        if name == "fill_null" and len(args) == 1:
+            return Col(f"Fill Null {col.label or col.name}", f"if({col.expr}->isEmpty(), |{self.arg(args[0])}, |{col.expr})")
+        if name == "right" and len(args) == 1:
+            return Col(f"Right {col.label or col.name}", f"{col.expr}->substring({col.expr}->length() - {self.arg(args[0])})")
         if name == "left" and len(args) == 1:
             return Col(f"Left {col.label or col.name}", f"{col.expr}->substring(0, {self.arg(args[0])})")
         if name in _DURATIONS and len(args) == 1:
@@ -644,15 +728,20 @@ class Translator:
             union = f"{rel.pure}->concatenate({args[0].pure})"
             return Rel(union if kwargs.get("all") is True else f"{union}->distinct()", rel.columns, False, rel.props)
         if name == "distinct" and not args and not kwargs:
-            return Rel(f"{rel.pure}->distinct()", rel.columns, rel.ordered, rel.props)
-        if name == "having" and len(args) == 1 and isinstance(args[0], Col) and rel.grouped:
-            condition = args[0].expr
-            for agg, expr in set(re.findall(r"«(\w+)\|([^»]*)»", condition)):
+            return Rel(f"{rel.pure}->distinct()", rel.columns, rel.ordered, rel.props, rel.grouped, rel.sources)
+        if name == "having" and args and all(isinstance(a, Col) for a in args) and rel.grouped:
+            condition = args[0].expr if len(args) == 1 else " && ".join(a.expr for a in args)
+            for column, prop in zip(rel.columns, rel.props):
+                if prop:
+                    condition = condition.replace(f"$x.{prop}", f"$x.{_quote(column)}")
+            for agg, expr in set(re.findall(r"«([^|»]*)\|([^»]*)»", condition)):
                 found = next((n for n, (e, a) in zip(rel.columns, rel.sources) if (e, a) == (expr, agg)), None)
                 if found is None:
                     raise Unsupported("a having on an aggregate that the result does not give")
                 condition = condition.replace(f"«{agg}|{expr}»", f"$x.{_quote(found)}")
             return Rel(f"{rel.pure}->filter(x|{condition})", rel.columns, rel.ordered, rel.props, rel.grouped, rel.sources)
+        if name == "select" and args and all(isinstance(a, str) for a in args) and not kwargs:
+            return Rel(f"{rel.pure}->select(~[{', '.join(_quote(a) for a in args)}])", list(args), rel.ordered, [None] * len(args))
         if name == "to_view":
             raise Unsupported("Legend has no equivalent of to_view: it has no views to create and read back")
         if name == "slice" and len(args) == 2:
@@ -674,7 +763,9 @@ class Translator:
 
 def _reduce(agg: str) -> str:
     """The call that reduces the values of a group: ``count()``, or a call that has its arguments already (``percentile(0.5, true, true``, closed here)."""
-    return agg + ("()" if "(" not in agg else ")")
+    if "(" not in agg:
+        return agg + "()"
+    return agg + ")" * (agg.count("(") - agg.count(")"))
 
 
 def _quote(name: str) -> str:
@@ -733,6 +824,10 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
                     pure_by_mapping[mapping_file] = pure_text(mapping)
                 model_pure, props, class_name = pure_by_mapping[mapping_file]
                 rel = Translator(props, class_name).value(spec["query"])
+                if isinstance(rel, Grouped):
+                    rel = Rel(f"{rel.rel.pure}->groupBy(~[{', '.join(_quote(k) for k in rel.keys)}], ~[])", rel.keys, False, [None] * len(rel.keys))
+                if isinstance(rel, Col) and rel.of is not None:
+                    rel = Rel(f"{rel.of.pure}->select(~[{_quote(rel.name)}])", [rel.name], rel.of.ordered, [None])
                 if not isinstance(rel, Rel):
                     raise Unsupported("a query that is not a relation")
                 if "«" in rel.pure:

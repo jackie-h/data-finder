@@ -1,0 +1,1 @@
+select "subselect"."Category" as "Category", upper("subselect"."_h0") as "names" from (select "companies_1"."Category" as "Category", string_agg("companies_1"."_h0", Text',') as "_h0" from (select "root".category as "Category", "root".name as "_h0", "root".name as "_o0" from main.companies as "root" order by "_o0") as "companies_1" group by 1) as "subselect" order by "Category"

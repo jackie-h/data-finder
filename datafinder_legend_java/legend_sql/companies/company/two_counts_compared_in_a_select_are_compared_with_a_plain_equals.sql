@@ -1,0 +1,1 @@
+select "subselect"."Category" as "Category", "subselect"."_h0" = "subselect"."_h1" as "all distinct" from (select "root".category as "Category", count(distinct("root".name)) as "_h0", count("root".name) as "_h1" from main.companies as "root" group by 1) as "subselect" order by "Category"

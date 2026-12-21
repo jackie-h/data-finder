@@ -1,0 +1,1 @@
+select "companies_0"."Category" as "Category", string_agg("companies_0"."_1", Text'%') as "Join Name" from (select "root".category as "Category", "root".name as "_1", "root".name as "_o0" from main.companies as "root" order by "_o0") as "companies_0" group by 1 having string_agg("companies_0"."_1", Text'%') like '%td\%Gamma LLC'
