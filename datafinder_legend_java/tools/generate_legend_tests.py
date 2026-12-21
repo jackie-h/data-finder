@@ -169,6 +169,7 @@ class Mapping:
     tables: list[Table]
     joins: list[Join]
     queries: bool = False  # a class mapped to the sets of several queries
+    embedded_joins: bool = False  # an association of a property that is embedded in a class
 
 
 def read_mapping(path: Path) -> Mapping:
@@ -210,7 +211,8 @@ def read_mapping(path: Path) -> Mapping:
             tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3), schemes.get(head.group(3) or "", {})))
             continue
         i += 1
-    return Mapping(name, models, tables, joins, any(line.startswith("#### Query:") for line in lines))
+    return Mapping(name, models, tables, joins, any(line.startswith("#### Query:") for line in lines),
+                   any(line.startswith("#### Association:") and "(embedded in" in line for line in lines))
 
 
 _PURE_TYPES = {"Integer": "Integer", "String": "String", "Double": "Float", "Float": "Float", "Decimal": "Decimal", "Boolean": "Boolean",
@@ -244,6 +246,8 @@ def _mult(multiplicity: str) -> str:
 def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, dict[str, dict[str, Prop]]]:
     """The Pure of the suite's model, database, mapping and runtime, the properties of the class that a finder reads (a navigation is a property with
     a target), its Pure name, and the properties of each class."""
+    if mapping.embedded_joins:
+        raise Unsupported("the mapping joins the tables of a property that is embedded in a class")
     if mapping.queries:
         raise Unsupported("the mapping puts the queries of a class together as sets of a union")
     model = Model()
