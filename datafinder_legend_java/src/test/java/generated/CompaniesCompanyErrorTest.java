@@ -13,7 +13,7 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a query that is not a relation")
     public void t_a_column_of_a_result_that_is_not_there() {}
 
     @Test
@@ -47,11 +47,11 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("a lambda node")
+    @Ignore("a group_by key that is not a column of the result")
     public void t_a_group_by_key_that_is_an_expression_with_no_name() {}
 
     @Test
-    @Ignore("a lambda node")
+    @Ignore("a query that is not a relation")
     public void t_a_group_by_of_functions_and_attributes() {}
 
     @Test
@@ -71,19 +71,21 @@ public class CompaniesCompanyErrorTest {
     public void t_a_having_after_distinct() {}
 
     @Test
-    @Ignore("a lambda node")
-    public void t_a_join_condition_that_is_not_a_comparison() {}
+    public void t_a_join_condition_that_is_not_a_comparison() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->join(spec::Company.all()->project(~[other: x|$x.id]), JoinKind.INNER, {a, b|5})\n}\n", "type", "A join condition gives a comparison, such as a.key == b.key (combine comparisons with & and |, each in brackets)");
+    }
 
     @Test
-    @Ignore("the keywords of join")
+    @Ignore("the query function join")
     public void t_a_join_condition_that_is_not_a_function() {}
 
     @Test
-    @Ignore("a lambda node")
-    public void t_a_join_of_results_with_a_column_of_the_same_name() {}
+    public void t_a_join_of_results_with_a_column_of_the_same_name() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, Name: x|$x.name])->join(spec::Company.all()->project(~[Id: x|$x.id, Category: x|$x.category]), JoinKind.INNER, {a, b|($a.id == $b.id)})\n}\n", "value", "A join needs the columns of its two sides named differently, but ['id'] are on both: name them with alias(), or extend() then select()");
+    }
 
     @Test
-    @Ignore("a lambda node")
+    @Ignore("a join of the kind cross")
     public void t_a_join_that_is_not_one_of_the_kinds() {}
 
     @Test
@@ -260,12 +262,14 @@ public class CompaniesCompanyErrorTest {
     public void t_a_view_with_an_order() {}
 
     @Test
-    @Ignore("a lambda node")
-    public void t_an_aggregate_column_named_as_its_key() {}
+    public void t_an_aggregate_column_named_as_its_key() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, Name: x|$x.name])->groupBy(~[id], ~[id: r|$r.name : y|$y->count()])\n}\n", "value", "The column 'id' is named twice in this aggregate");
+    }
 
     @Test
-    @Ignore("the keywords of aggregate")
-    public void t_an_aggregate_column_that_is_not_an_aggregate() {}
+    public void t_an_aggregate_column_that_is_not_an_aggregate() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->aggregate(~[total: r|$r.id : y|$y])\n}\n", "type", "The column 'total' is not an aggregate of the rows of a group (sum, count, average, min, max, ...), so it has no one value for the group");
+    }
 
     @Test
     @Ignore("the column function sum")
@@ -276,15 +280,16 @@ public class CompaniesCompanyErrorTest {
     public void t_an_aggregate_in_a_group_by() {}
 
     @Test
-    @Ignore("the query function aggregate")
-    public void t_an_aggregate_of_no_columns() {}
+    public void t_an_aggregate_of_no_columns() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->aggregate(~[])\n}\n", "value", "An aggregate needs at least one column, each an aggregate of the rows of a group (sum, count, average, min, max, ...)");
+    }
 
     @Test
-    @Ignore("a lambda node")
+    @Ignore("the function exists")
     public void t_an_exists_of_a_condition_that_is_not_a_comparison() {}
 
     @Test
-    @Ignore("a lambda node")
+    @Ignore("the function exists")
     public void t_an_exists_of_a_condition_that_is_not_a_function() {}
 
     @Test
@@ -344,31 +349,31 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("a index node")
+    @Ignore("an index of something that is not a result")
     public void t_text_cut_at_a_single_position() {}
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a slice node")
     public void t_text_cut_from_a_negative_start_to_a_stop() {}
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a slice node")
     public void t_text_cut_to_a_negative_stop() {}
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a slice node")
     public void t_text_cut_to_a_stop_before_the_start() {}
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a slice node")
     public void t_text_cut_to_the_position_it_starts_at() {}
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a slice node")
     public void t_text_cut_with_a_step_of_2() {}
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a slice node")
     public void t_text_cut_with_a_step_of_minus_2() {}
 
     @Test

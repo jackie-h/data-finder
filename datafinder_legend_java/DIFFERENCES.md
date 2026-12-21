@@ -3,16 +3,28 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 59
-- different: 46
-- not translated (ignored): 210
+- different: 51
+- not translated (ignored): 205
 
-## The spec expects an error: Legend refuses the query in other words (18)
+## The spec expects an error: Legend refuses the query in other words (23)
 
 ### `companies/company_error/a_function_of_text_joined_with_a_number`
 
     f.find_all([(f.name().upper() + 1)])
 
 Legend: Error message: the spec expects the type error "Joining needs text on each side, but one side is of type whole number" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
+
+### `companies/company_error/a_join_condition_that_is_not_a_comparison`
+
+    f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), lambda a, b: 5, how="inner")
+
+Legend: Error message: the spec expects the type error "A join condition gives a comparison, such as a.key == b.key (combine comparisons with & and |, each in brackets)" but Legend refuses the query with "Execution error at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery_deprecated.pure line:646 column:44), "Cast exception: Integer cannot be cast to Boolean""
+
+### `companies/company_error/a_join_of_results_with_a_column_of_the_same_name`
+
+    f.find_all([f.id_(), f.name()]).join(f.find_all([f.id_(), f.category()]), lambda a, b: (a.id == b.id), how="inner")
+
+Legend: Error message: the spec expects the value error "A join needs the columns of its two sides named differently, but ['id'] are on both: name them with alias(), or extend() then select()" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1], Name:String[1])"
 
 ### `companies/company_error/a_negative_limit`
 
@@ -67,6 +79,24 @@ Legend: Error message: the spec expects the value error "A query must select at 
     f.find_all([f.id_()], f.name().upper().eq([1]))
 
 Legend: Error message: the spec expects the type error "A value to compare with must be a boolean, number, text, date, datetime or interval" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: operator does not exist: text = integer
+
+### `companies/company_error/an_aggregate_column_named_as_its_key`
+
+    f.find_all([f.id_(), f.name()]).group_by(lambda r: r.id).aggregate(id=lambda r: r.name.count())
+
+Legend: Error message: the spec expects the value error "The column 'id' is named twice in this aggregate" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1], Name:String[1])"
+
+### `companies/company_error/an_aggregate_column_that_is_not_an_aggregate`
+
+    f.find_all([f.id_()]).aggregate(total=lambda r: r.id)
+
+Legend: Error message: the spec expects the type error "The column 'total' is not an aggregate of the rows of a group (sum, count, average, min, max, ...), so it has no one value for the group" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1])"
+
+### `companies/company_error/an_aggregate_of_no_columns`
+
+    f.find_all([f.id_()]).aggregate()
+
+Legend: Error message: the spec expects the value error "An aggregate needs at least one column, each an aggregate of the rows of a group (sum, count, average, min, max, ...)" but Legend refuses the query with "A column specification list (~[...]) must contain at least one column"
 
 ### `companies/company_error/an_order_by_a_column_the_result_does_not_show_after_a_limit`
 
@@ -304,16 +334,15 @@ Legend: Error: the spec expects the type error "A branch of a conditional must b
 
 These specs are not run in Legend yet: the query has no Pure spelling in the generator.
 
-- 15: the finder method embedding
-- 15: a let node
+- 16: the finder method embedding
+- 13: the query function concatenate
 - 11: the column function sum
-- 10: the keywords of join
-- 10: the column function count
+- 11: the column function count
+- 10: the query function distinct
 - 9: the column function diff_years
-- 9: a index node
-- 8: a lambda node
-- 8: the query function distinct
+- 9: the keywords of join
 - 8: the finder method count
+- 7: a slice node
 - 7: the query function to_view
 - 6: the column function diff_hours
 - 6: the column function percentile
@@ -331,8 +360,9 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 2: the column function add_days
 - 2: the column function strip
 - 2: a interval node
-- 2: the query function concatenate
 - 2: the query function select
+- 2: the function exists
+- 2: a query that is not a relation
 - 2: the query function slice
 - 2: the keywords of std
 - 2: the keywords of var
@@ -345,13 +375,15 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 1: the column function first_day_of_week
 - 1: the column function microsecond
 - 1: the column function left
-- 1: the query function aggregate
+- 1: a group_by key that is not a column of the result
+- 1: the query function join
+- 1: a join of the kind cross
 - 1: the query function nearest
 - 1: the literal None
 - 1: find_all without a list of columns
 - 1: the column function quantile
 - 1: the column function fill_null
-- 1: the keywords of aggregate
+- 1: an index of something that is not a result
 - 1: the column function min
 - 1: a column that is not a column
 - 1: the column function is_none
