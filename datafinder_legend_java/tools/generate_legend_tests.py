@@ -1378,6 +1378,40 @@ class Translator:
             pure += f"->extend(over({', '.join(over)}), ~{column})"
         return Rel(pure, names, props=[c.prop if not c.window else None for c in cols], sources=[(c.expr, c.agg) for c in cols])
 
+    def windowed_groups(self, cols: list[Col], names: list[str], args) -> Rel:
+        """Windows over the groups: the aggregates are reduced first, then an ``extend`` reads the columns they gave. A window can only read a column the
+        result has: one over an aggregate that the query does not give is not said (it would be a hidden column)."""
+        plain = [(n, c) for n, c in zip(names, cols) if not c.window]
+        index = {}
+        for n, c in plain:
+            index.setdefault((c.expr, c.agg), n)
+            if c.agg:
+                index.setdefault((f"«{c.agg}|{c.expr}»", None), n)  # an aggregate a window reads is a mark in its expression
+
+        def name_of(col: Col) -> str:
+            found = index.get((col.expr, col.agg))
+            if found is None:
+                raise Unsupported("a window over an aggregate that the result does not give")
+            return found
+
+        rel = self.finder_call("find_all", [[c for c in cols if not c.window], *args[1:]])
+        pure = rel.pure
+        for n, c in zip(names, cols):
+            if not c.window:
+                continue
+            w = c.window
+            over = []
+            if w.partition:
+                over.append(f"~[{', '.join(_quote(name_of(p)) for p in w.partition)}]")
+            if w.order:
+                over.append(f"[{', '.join(('descending' if o.descending else 'ascending') + '(~' + _quote(name_of(o.expr)) + ')' for o in w.order)}]")
+            if w.aggregate:
+                column = f"{_quote(n)}: {{p, w, r|$r.{_quote(name_of(w.operand))}}} : y|$y->{_reduce(w.aggregate)}"
+            else:
+                column = f"{_quote(n)}: {{p, w, r|{w.function.replace('{col}', _quote(name_of(w.operand)) if '{col}' in w.function else '')}}}"
+            pure += f"->extend(over({', '.join(over)}), ~{column})"
+        return Rel(pure, names, props=[c.prop if not c.window else None for c in cols], grouped=True)
+
     def finder_call(self, name: str, args, kwargs=None):
         if name in ("find_all", "find_for_date_range", "find_for_processing_range"):
             dates = []
@@ -1416,7 +1450,7 @@ class Translator:
             inner = [f"_{i}" if c.agg else n for i, (n, c) in enumerate(zip(names, cols))]
             if any(c.window for c in cols):
                 if any(c.agg for c in cols):
-                    raise Unsupported("windows beside aggregates")
+                    return self.windowed_groups(cols, names, args)
                 return self.windowed(cols, names, where)
             specs = ", ".join(f"{_quote(i)}: x|{c.expr}" for i, c in zip(inner, cols))
             base = f"spec::{self.class_name}.{date}{where}->project(~[{specs}])"

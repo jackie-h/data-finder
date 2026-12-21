@@ -3,618 +3,10 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 605
-- different: 523
-- not translated (ignored): 104
+- different: 524
+- not translated (ignored): 103
 
-## Another error from Legend (101)
-
-### `tpch_bih/tpch_bih_partsupp/B5_1`
-
-    f.find_all(date('1997-06-01'), datetime('2010-01-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps(business_date=date('1997-06-01'), processing_time=datetime('2010-01-01T00:00:00')).part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::PartSupp'
-
-### `tpch_bih/tpch_bih_partsupp/B5_2`
-
-    f.find_all(date('1997-06-01'), datetime('2005-06-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps(business_date=date('1995-06-01'), processing_time=datetime('2005-06-01T00:00:00')).part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::PartSupp'
-
-### `tpch_bih/tpch_bih_partsupp/B5_6`
-
-    f.find_all(None, datetime('2010-01-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps().part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_partsupp/B5_7`
-
-    f.find_all(None, datetime('2002-06-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps().part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_order/K1_sys`
-
-    f.find_all(date('2002-01-01'), None, [f.order_key(), f.order_status(), f.total_price(), f.order_date(), f.order_priority(), f.ship_priority(), f.sys_time_begin()], f.order_key().eq(6052)).order_by(f.sys_time_begin().ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_customer/K2_sys`
-
-    f.find_all(date('2003-01-01'), None, [f.customer_key(), f.name(), f.address(), f.phone(), f.acct_bal(), f.sys_time_begin()], f.customer_key().eq(136).and_((f.sys_time_begin() < datetime('2008-01-01T00:00:00'))).and_((f.sys_time_end() > datetime('2003-01-01T00:00:00')))).order_by(f.sys_time_begin().ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_customer/K3_sys`
-
-    f.find_all(date('2003-01-01'), None, [f.acct_bal().min().alias("min_balance")], f.customer_key().eq(136).and_((f.sys_time_begin() < datetime('2008-01-01T00:00:00'))).and_((f.sys_time_end() > datetime('2003-01-01T00:00:00'))))
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_customer/K4_sys`
-
-    f.find_all(date('2003-01-01'), None, [f.customer_key(), f.name(), f.address(), f.phone(), f.acct_bal(), f.sys_time_begin(), f.sys_time_end()], f.customer_key().eq(136)).order_by(f.sys_time_begin().ascending()).limit(10)
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_customer/K5_app`
-
-    f.find_all(None, datetime('2010-01-01T00:00:00'), [f.customer_key().alias("c_custkey"), f.acct_bal().alias("c_acctbal"), f.visible_time_begin().alias("visible_time_begin"), f.visible_time_end().alias("end")], f.customer_key().eq(136).and_((f.visible_time_end() <= date('2002-07-07')))).extend(latest=lambda r: r.end.max().over()).filter(lambda r: (r.end == r.latest)).select("c_custkey", "c_acctbal", "visible_time_begin")
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_customer/K5_sys`
-
-    f.find_all(date('2003-01-01'), None, [f.customer_key().alias("c_custkey"), f.acct_bal().alias("c_acctbal"), f.sys_time_begin().alias("sys_time_begin"), f.sys_time_end().alias("end")], f.customer_key().eq(136).and_((f.sys_time_end() <= datetime('2006-01-01T00:00:00')))).extend(latest=lambda r: r.end.max().over()).filter(lambda r: (r.end == r.latest)).select("c_custkey", "c_acctbal", "sys_time_begin")
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_customer/K6_sys`
-
-    f.find_all(date('2003-01-01'), None, [f.customer_key(), f.acct_bal(), f.sys_time_begin()], (f.acct_bal() > 9990)).order_by(f.customer_key().ascending(), f.acct_bal().ascending(), f.sys_time_begin().ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_supplier/Q15`
-
-    (v1 := f.find_all(None, datetime('2010-01-01T00:00:00'), [f.supplier_key().alias("s_suppkey"), f.name().alias("s_name"), f.address().alias("s_address"), f.phone().alias("s_phone"), ((v2 := f.line_items(business_date=date('1996-01-01'), processing_time=datetime('2010-01-01T00:00:00')).filter(lambda l: (l.ship_date() >= date('1996-01-01')).and_((l.ship_date() < date('1996-04-01'))))).extended_price() * (constant(1) - v2.discount())).sum().alias("total_revenue")]).group_by(f.supplier_key(), f.name(), f.address(), f.phone()).extend(highest=lambda r: r.total_revenue.max().over()).filter(lambda r: (r.total_revenue == r.highest)).select("s_suppkey", "s_name", "s_address", "s_phone", "total_revenue")).order_by(v1["s_suppkey"].ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::LineItem'
-
-### `tpch_bih/tpch_bih_lineitem/Q9`
-
-    f.find_all(date('2009-07-01'), datetime('2010-01-01T00:00:00'), [(v1 := f.supplier().nation().name()).alias("nation"), (v2 := f.order().order_date().year()).alias("o_year"), ((f.extended_price() * (constant(1) - f.discount())) - ((v3 := f.part_supp(business_date=date('2009-07-01'), processing_time=datetime('2010-01-01T00:00:00'))).supply_cost() * f.quantity())).sum().alias("sum_profit")], f.part().name().contains("green").and_(v3.supply_cost().is_not_none())).group_by(v1, v2).order_by(v1.ascending(), v2.descending())
-
-Legend: Can't find property 'processing_time' in class 'spec::PartSupp'
-
-### `tpch_bih/tpch_bih_order/T6_app`
-
-    f.find_all(date('1996-06-01'), None, [f.customer().customer_key(), f.total_price().average().alias("supp_revenue")], f.order_status().eq("O")).group_by(f.customer().customer_key()).order_by(f.customer().customer_key().ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_order/T6_sys`
-
-    f.find_all(None, datetime('2005-06-01T00:00:00'), [f.customer().customer_key(), f.total_price().average().alias("supp_revenue")], f.order_status().eq("O")).group_by(f.customer().customer_key()).order_by(f.customer().customer_key().ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `tpch_bih/tpch_bih_order/T9`
-
-    f.find_all(None, datetime('2005-06-01T00:00:00'), [count_all().alias("count")], (f.receivable_time_begin() <= date('1996-06-01')).and_((f.receivable_time_end() >= date('1996-06-01'))))
-
-Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
-
-### `orgchart/review/a_boolean_column_is_equal_to_a_comparison`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() == (f.rating() > 2.0))).order_by(f.id_().ascending())
-
-Legend: java.sql.SQLException: Parser Error: syntax error at or near ">"
-
-### `table_milestoning/table_milestoning_fee/a_business_date_is_the_day_and_not_a_range`
-
-    f.find_all("2024-06-02", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:37 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `table_milestoning/table_milestoning_fee/a_business_date_takes_the_place_of_a_business_range`
-
-    f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:37 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `table_milestoning/table_milestoning_rate/a_business_infinity_of_the_table_ends_the_range_in_that_date`
-
-    f.find_all("2024-06-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `orgchart/orgchart/a_column_that_is_a_condition_can_be_tested_in_a_list_in_the_select`
-
-    (v1 := f.find_all([f.id_().alias("id"), (f.id_() > 2).alias("big")]).extend(listed=lambda r: r.big.is_in([True]))).order_by(v1["id"].ascending())
-
-Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
-
-### `finance_numeric/trade_numeric/a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.symbol().alias("symbol"), (f.price() > 36.0).alias("big")]).extend(listed=lambda r: r.big.is_in([True, False]), only_true=lambda r: r.big.is_in([True]))).order_by(v1["symbol"].ascending())
-
-Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
-
-### `orgchart/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list`
-
-    (v1 := f.find_all([f.id_().alias("id"), (f.start_date() > date('2020-12-31')).alias("late")]).extend(listed=lambda r: r.late.is_in([True, False]), only_true=lambda r: r.late.is_in([True]))).order_by(v1["id"].ascending())
-
-Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
-
-### `sql_queries/sql_queries_firm_size/a_count_of_a_column_and_a_count_of_its_distinct_values`
-
-    f.find_all([f.id_(), f.named(), f.distinct_names()]).order_by(f.id_().ascending())
-
-Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
-
-### `sql_queries/sql_queries_firm_size/a_filter_on_a_boolean_that_the_query_computes`
-
-    f.find_all([f.id_()], f.is_large().is_true())
-
-Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
-
-### `sql_queries/sql_queries_firm_size/a_filter_on_a_decimal_that_the_query_computes`
-
-    f.find_all([f.id_()], (f.weight() > decimal('0.5')))
-
-Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
-
-### `sql_queries/sql_queries_tag/a_filter_on_the_expression`
-
-    f.find_all([f.id_()], f.text().eq("Mr Ann"))
-
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5892bc69 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
-
-### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
-
-    f.find_all([f.id_(), f.quotes(processing_time=datetime('2024-01-02T09:00:00')).price()]).order_by(f.id_().ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::Quote'
-
-### `finance/account/a_navigation_is_filtered_by_a_decimal`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.measures(measureValue=decimal('0.10')).exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'measures(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::FinancialMeasure[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/account/a_navigation_is_filtered_by_a_decimal_of_sixteen_digits`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.measures(measureValue=decimal('12345678901234.56')).exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'measures(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::FinancialMeasure[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/account/a_navigation_is_filtered_by_a_decimal_that_no_measure_has`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.measures(measureValue=decimal('0.11')).exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'measures(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::FinancialMeasure[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `processing_snapshot/processing_snapshot_position/a_navigation_is_read_at_the_time_it_is_given`
-
-    f.find_all([f.id_(), f.quotes(processing_time=datetime('2024-01-01T09:00:00')).price()]).order_by(f.id_().ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::Quote'
-
-### `orgchart/login_event/a_negative_number_of_hours_minutes_and_seconds_goes_the_other_way`
-
-    f.find_all([f.id_(), f.logged_in_at().add_hours(-3).alias("plus_minus_3_hours"), f.logged_in_at().subtract_seconds(-30).alias("minus_minus_30_seconds"), f.logged_in_at().add_minutes(-90).alias("plus_minus_90_minutes")]).order_by(f.id_().ascending())
-
-Legend: java.sql.SQLException: Parser Error: syntax error at end of input
-
-### `schema_milestoning/schema_milestoning_quote/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version`
-
-    f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `schema_milestoning/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version`
-
-    f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `sql_queries/sql_queries_tag/a_property_that_is_an_expression_of_the_querys_columns`
-
-    f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
-
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5892bc69 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
-
-### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
-
-    f.find_all([f.id_(), f.headcount(), f.is_large(), f.weight()]).order_by(f.id_().ascending())
-
-Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
-
-### `processing_snapshot/processing_snapshot_quote/a_range_leaves_out_rows_taken_after_it`
-
-    f.find_for_processing_range(datetime('2024-01-01T00:00:00'), datetime('2024-01-01T23:59:59'), None, [f.symbol()]).order_by(f.symbol().ascending())
-
-Legend: .allVersionsInRange(%2024-01-01T00:00:00,%2024-01-01T23:59:59) is not supported
-
-### `table_milestoning/table_milestoning_rate/a_rate_is_there_before_its_range_ends`
-
-    f.find_all("2024-04-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `table_milestoning/table_milestoning_quote/a_row_that_is_not_yet_ended_or_replaced_is_there_at_an_earlier_date`
-
-    f.find_all("2024-04-01", "2024-02-01", [f.code(), f.amount()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `schema_milestoning/schema_milestoning_quote/a_row_whose_business_range_has_ended_is_left_out`
-
-    f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `schema_milestoning/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out`
-
-    f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `finance/account_position_exists/a_step_given_a_value_filters_inside_the_sub_select`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(quantity=200.0).exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/desk_exists/a_step_given_a_value_filters_inside_the_sub_select`
-
-    f.find_all([f.name()], f.accounts(name="Beta Inc", processing_time="2024-09-01 12:00:00").exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/desk_exists/a_step_given_a_value_that_matches_no_current_row_is_no_row`
-
-    f.find_all([f.name()], f.accounts(name="Acme Ltd", processing_time="2024-09-01 12:00:00").exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/account_position_exists/a_step_given_a_value_that_matches_several_rows_counts_a_row_once`
-
-    f.find_all(None, "2024-09-01 12:00:00", [count_all()], f.positions(quantity=100.0).exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/account_position_exists/a_step_given_a_value_that_matches_several_rows_is_one_row`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(quantity=100.0).exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/account_position_exists/a_step_with_its_own_processing_time_uses_it_inside_the_sub_select`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(processing_time="2023-01-12 12:00:00").exists())
-
-Legend: Can't find property 'processing_time' in class 'spec::ContractualPosition'
-
-### `schema_milestoning/schema_milestoning_quote/a_table_of_a_schema_reads_the_columns_and_infinities_of_its_scheme`
-
-    f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `schema_milestoning/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores`
-
-    f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `table_milestoning/table_milestoning_quote/a_table_that_names_its_scheme_and_no_more_has_the_scheme_as_it_is`
-
-    f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
-
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `companies_missing_category/companies_missing_category/all_and_any_leave_out_a_missing_value`
-
-    f.find_all([f.category().is_in(["Technology", "Finance"]).all().alias("all_known"), f.category().eq("Nothing").any().alias("any_nothing"), f.category().eq("Finance").any().alias("any_finance"), f.category().eq("Technology").all().alias("all_technology")])
-
-Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
-
-### `companies/company/all_and_any_of_a_condition_per_group`
-
-    f.find_all([f.category(), (f.id_() > 0).all().alias("All"), (f.id_() > 3).any().alias("Any")]).group_by(f.category()).order_by(f.category().ascending())
-
-Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
-
-### `companies_missing_category/companies_missing_category/all_and_any_of_a_group_of_only_missing_values_are_the_identity`
-
-    f.find_all([f.category(), f.category().eq("Technology").all().alias("all_technology"), f.category().eq("Finance").any().alias("any_finance"), (f.id_() > 0).all().alias("all_ids")]).group_by(f.category()).order_by(f.category().ascending())
-
-Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
-
-### `companies_missing_category/companies_missing_category/all_and_any_of_no_rows_are_the_identity`
-
-    f.find_all([(f.id_() > 0).all().alias("all_ids"), (f.id_() > 0).any().alias("any_ids")], f.id_().eq(99))
-
-Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
-
-### `orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee`
-
-    f.find_all([f.employees().id_().count().alias("reports")])
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature"
-
-### `orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns`
-
-    f.find_all([f.name(), f.employees().id_().count().alias("reports")]).order_by(f.name().ascending())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature"
-
-### `companies/companies_constant/date_constant_parts`
-
-    f.find_all([constant(date('2024-01-31')).year().alias("year"), constant(date('2024-01-31')).month().alias("month"), constant(date('2024-01-31')).day().alias("day"), constant(date('2024-01-31')).quarter().alias("quarter"), constant(date('2024-01-31')).week_of_year().alias("week"), constant(date('2024-01-31')).day_of_week().alias("day_of_week")], f.id_().eq(1))
-
-Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
-
-### `companies/companies_constant/datetime_constant_parts`
-
-    f.find_all([constant(datetime('2016-08-10T08:55:30')).year().alias("year"), constant(datetime('2016-08-10T08:55:30')).month().alias("month"), constant(datetime('2016-08-10T08:55:30')).day().alias("day"), constant(datetime('2016-08-10T08:55:30')).hour().alias("hour"), constant(datetime('2016-08-10T08:55:30')).minute().alias("minute"), constant(datetime('2016-08-10T08:55:30')).second().alias("second"), constant(datetime('2016-08-10T08:55:30')).quarter().alias("quarter"), constant(datetime('2016-08-10T08:55:30')).week_of_year().alias("week"), constant(datetime('2016-08-10T08:55:30')).day_of_week().alias("day_of_week")], f.id_().eq(1))
-
-Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
-
-### `processing_snapshot/processing_snapshot_quote/every_row_taken_in_a_range_of_times`
-
-    f.find_for_processing_range(datetime('2024-01-01T09:00:00'), datetime('2024-01-02T09:00:00'), None, [f.symbol(), f.price()]).order_by(f.symbol().ascending(), f.price().ascending())
-
-Legend: .allVersionsInRange(%2024-01-01T09:00:00,%2024-01-02T09:00:00) is not supported
-
-### `business_range/business_range_rate/every_version_overlapping_a_range`
-
-    f.find_for_date_range("2020-12-01", "2021-02-01", None, [f.code(), f.amount()]).order_by(f.code().ascending(), f.amount().ascending())
-
-Legend: .allVersionsInRange(%2020-12-01,%2021-02-01) is not supported
-
-### `finance/branch_exists/exists_and_not_exists_on_one_step_cover_every_row_once`
-
-    f.find_all([f.city()], (v1 := f.accounts(processing_time="2024-09-01 12:00:00")).exists().or_(v1.not_exists())).order_by(f.city().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/account_position_exists/exists_to_many_counts_a_row_once`
-
-    f.find_all(None, "2024-09-01 12:00:00", [count_all()], f.positions().exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/branch_exists/exists_to_many_counts_a_row_once`
-
-    f.find_all([count_all()], f.accounts(processing_time="2024-09-01 12:00:00").exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/account_position_exists/exists_to_many_is_one_row_however_many_rows_match`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions().exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/branch_exists/exists_to_many_is_one_row_however_many_rows_match`
-
-    f.find_all([f.city()], f.accounts(processing_time="2024-09-01 12:00:00").exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/desk_exists/exists_to_many_is_one_row_however_many_rows_match`
-
-    f.find_all([f.name()], f.accounts(processing_time="2024-09-01 12:00:00").exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/position_desk_exists/exists_to_many_through_to_one_steps_is_one_row_per_position`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.quantity()], f.account().desk().accounts().exists()).order_by(f.quantity().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/trade_to_many_exists/exists_to_many_through_to_one_steps_is_one_row_per_trade`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().branch().accounts().exists()).order_by(f.symbol().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `embedded/embedded_trade/filter_mixed_with_account_id_display_forces_real_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().id_()], f.account().name().eq("Acme Corp")).order_by(f.symbol().ascending())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
-
-### `embedded/embedded_trade/filter_on_account_id_with_the_embedded_name_shown_forces_real_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.symbol()], f.account().id_().eq(1)).order_by(f.symbol().ascending())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
-
-### `embedded/embedded_trade/group_by_mixed_with_account_id_forces_real_join`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.account().id_(), f.count()]).group_by(f.account().name(), f.account().id_())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
-
-### `finance_group_by/trade_group_by/join_on_a_bare_boolean`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").select("total_account").join(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("flag_account"), f.symbol().alias("flag_sym"), f.price().alias("flag_price"), f.is_settled().alias("settled")]).filter(lambda r: (r.flag_price > 350.0)), lambda a, t: t.settled, how="inner").select("total_account", "flag_sym")).order_by(v1["total_account"].ascending())
-
-Legend: Execution error at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:8834 column:9), "Cast exception: TableAliasColumn cannot be cast to Operation"
-
-### `orgchart/orgchart_date/most_recent_monday`
-
-    f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.MONDAY)], f.id_().eq(2))
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
-
-### `finance/trade_navigation_date/navigation_given_its_own_processing_time_uses_it`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(processing_time="2023-12-01 12:00:00").name()]).order_by(f.symbol().ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::Account'
-
-### `finance/trade_navigation_date/navigation_time_given_as_a_datetime`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(processing_time=datetime('2023-12-01T12:00:00')).name()]).order_by(f.symbol().ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::Account'
-
-### `finance/branch/non_milestoned_root_reads_a_milestoned_navigation_at_the_time_it_is_given`
-
-    f.find_all([f.city(), f.accounts(processing_time="2023-12-01 12:00:00").name()]).order_by(f.city().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/branch/non_milestoned_root_reads_the_earlier_version_at_an_earlier_time`
-
-    f.find_all([f.city(), f.accounts(processing_time="2021-06-01 12:00:00").name()]).order_by(f.city().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/account_position_exists/not_exists_to_many_is_a_row_with_no_match`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions().not_exists())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/branch_exists/not_exists_to_many_is_a_row_with_no_match`
-
-    f.find_all([f.city()], f.accounts(processing_time="2024-09-01 12:00:00").not_exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/desk_exists/not_exists_to_many_is_a_row_with_no_match`
-
-    f.find_all([f.name()], f.accounts(processing_time="2024-09-01 12:00:00").not_exists()).order_by(f.name().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/desk_exists/not_exists_with_a_step_given_a_value`
-
-    f.find_all([f.name()], f.accounts(name="Beta Inc", processing_time="2024-09-01 12:00:00").not_exists()).order_by(f.name().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `embedded/embedded_trade/one_hop_mixed_selection_forces_real_join`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.account().name(), f.account().id_(), f.symbol()], f.symbol().eq("AAPL"))
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
-
-### `sql_queries/sql_queries_tag/properties_that_are_a_negative_literal_a_concat_a_trim_and_a_case_of_or_and_not_in`
-
-    f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
-
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5892bc69 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
-
-### `orgchart/orgchart_date/quarter_extract`
-
-    f.find_all([f.start_date().quarter()], f.id_().eq(4))
-
-Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
-
-### `finance/account_position_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match`
-
-    f.find_all(None, "2024-09-01 12:00:00", [f.name(), f.positions().quantity()], f.positions().exists()).order_by(f.positions().quantity().ascending())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance/branch_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match`
-
-    f.find_all([f.city(), (v1 := f.accounts(processing_time="2024-09-01 12:00:00")).name()], v1.exists()).order_by(v1.name().ascending())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/trade_navigation_date/sibling_navigation_keeps_the_querys_time`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(processing_time="2023-12-01 12:00:00").name(), f.instrument().price()]).order_by(f.symbol().ascending())
-
-Legend: Can't find property 'processing_time' in class 'spec::Account'
-
-### `orgchart/login_event/the_microsecond_of_a_datetime_column`
-
-    f.find_all([f.id_(), f.logged_in_at().second().alias("second"), f.logged_in_at().microsecond().alias("microsecond")]).order_by(f.id_().ascending())
-
-Legend: Function does not exist 'microsecond(DateTime[1])'
-
-### `companies/companies_constant/the_microsecond_of_a_datetime_constant`
-
-    f.find_all([constant(datetime('2024-02-29T10:00:00.123456')).microsecond().alias("some"), constant(datetime('2024-12-31T23:59:59.999999')).microsecond().alias("largest"), constant(datetime('2024-01-01T00:00:00.000001')).microsecond().alias("smallest"), constant(datetime('2024-01-01T00:00:05.000020')).microsecond().alias("leading_zeros"), constant(datetime('1969-12-31T23:59:59.250000')).microsecond().alias("before_1970")], f.id_().eq(1))
-
-Legend: Function does not exist 'microsecond(DateTime[1])'
-
-### `orgchart/login_event/the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column`
-
-    f.find_all([f.id_(), f.logged_in_at().most_recent_day_of_week(DayOfWeek.MONDAY).alias("recent_monday"), f.logged_in_at().most_recent_day_of_week(DayOfWeek.SUNDAY).alias("recent_sunday"), f.logged_in_at().previous_day_of_week(DayOfWeek.SUNDAY).alias("previous_sunday"), f.logged_in_at().previous_day_of_week(DayOfWeek.WEDNESDAY).alias("previous_wednesday")]).order_by(f.id_().ascending())
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
-
-### `orgchart/orgchart_date/the_most_recent_friday_of_a_friday_is_that_day`
-
-    f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4))
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
-
-### `orgchart/orgchart_date/the_previous_friday_of_a_friday_is_a_week_before`
-
-    f.find_all([f.start_date().previous_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4))
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'previousDayOfWeek' (state: [Select, false]) is not supported yet"
-
-### `orgchart/orgchart_date/the_previous_sunday`
-
-    f.find_all([f.start_date().previous_day_of_week(DayOfWeek.SUNDAY)], f.id_().eq(2))
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'previousDayOfWeek' (state: [Select, false]) is not supported yet"
-
-### `business_range/business_range_rate/the_range_can_be_filtered_on`
-
-    f.find_for_date_range("2019-01-01", "2030-01-01", None, [f.code(), f.amount()], (f.business_thru() > date('2021-06-01')))
-
-Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
-
-### `business_range/business_range_rate/the_range_of_a_version_is_read_from_its_columns`
-
-    f.find_for_date_range("2019-01-01", "2030-01-01", None, [f.code(), f.amount(), f.business_from(), f.business_thru()]).order_by(f.code().ascending(), f.amount().ascending())
-
-Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
-
-### `finance/desk_exists/the_step_is_milestoned_inside_the_sub_select`
-
-    f.find_all([f.name()], f.accounts(processing_time="2021-06-01 12:00:00").exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `finance/branch_exists/the_step_is_milestoned_inside_the_sub_select_with_the_time_it_is_given`
-
-    f.find_all([f.city()], f.accounts(processing_time="2021-06-01 12:00:00").exists())
-
-Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
-
-### `embedded/embedded_trade/two_hop_mixed_selection_forces_both_real_joins`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.account().branch().city(), f.account().branch().id_(), f.symbol()], f.symbol().eq("AAPL"))
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Branch in the mapping spec::Mapping (source: line:137 col:1)"
-
-### `finance/account_position_exists/two_to_many_steps_do_not_multiply_each_other`
-
-    f.find_all(None, "2023-02-01 12:00:00", [f.name()], f.trades().exists().and_(f.positions().exists()))
-
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `finance_group_by/trade_group_by/when_of_an_exists`
-
-    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").select("total_account").extend(has_a_dear_trade=lambda r: when(exists(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).filter(lambda r: (r.price > 350.0)).extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym"), lambda t: (t.dear_account == r.total_account))).then("yes").otherwise("no"))).order_by(v1["total_account"].ascending())
-
-Legend: java.sql.SQLException: Parser Error: syntax error at or near "as"
-
-## Legend gives other rows (100)
+## Legend gives other rows (101)
 
 ### `tpch_bih/tpch_bih_customer/Q13`
 
@@ -771,6 +163,12 @@ Legend: Rows: expected [[2, ], [4, ], [5, ], [3, Finance], [1, Technology]] but 
     f.find_all([f.product(business_date="2015-08-26").id_()], f.product(business_date="2015-08-26").name().eq("ProductName1"))
 
 Legend: Rows: expected [[2], [2], [2], [2], [2], [2], [2], [2]] but Legend gave [[2], [2], [2], [2]]
+
+### `orgchart/orgchart_aggregate/a_window_function_beside_an_aggregate_is_not_grouped`
+
+    f.find_all([f.manager().name(), f.id_().sum().alias("sum_of_ids"), f.id_().rank(order_by=[f.id_().sum().descending()]).alias("rank_of_sum")]).order_by(f.manager().name().ascending())
+
+Legend: Rows: expected [[, 1, 3], [Alice, 5, 1], [Bob, 4, 2]] but Legend gave [[Alice, 5, 1], [Bob, 4, 2], [, 1, 3]]
 
 ### `null_end_milestoning/null_end_price/aapl_active_at_future_date`
 
@@ -1215,6 +613,614 @@ Legend: Rows: expected [[1, false, false, true, true, false, true], [2, true, tr
     f.find_all([f.id_(), f.logged_in_at().add_weeks(1).alias("next_week"), f.logged_in_at().subtract_weeks(2).alias("two_weeks_before")]).order_by(f.id_().ascending())
 
 Legend: Rows: expected [[1, 2025-01-07T23:59:59.500000, 2024-12-17T23:59:59.500000], [2, 2025-01-08T00:00:00, 2024-12-18T00:00:00], [3, 2024-03-17T08:55:30.250000, 2024-02-25T08:55:30.250000], [4, 2024-03-07T10:00:00, 2024-02-15T10:00:00], [5, 2025-01-07T23:59:59, 2024-12-17T23:59:59], [6, 2024-06-17T10:30:15, 2024-05-27T10:30:15]] but Legend gave [[1, 2025-01-07 23:59:59.5, 2024-12-17 23:59:59.5], [2, 20
+
+## Another error from Legend (101)
+
+### `tpch_bih/tpch_bih_partsupp/B5_1`
+
+    f.find_all(date('1997-06-01'), datetime('2010-01-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps(business_date=date('1997-06-01'), processing_time=datetime('2010-01-01T00:00:00')).part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::PartSupp'
+
+### `tpch_bih/tpch_bih_partsupp/B5_2`
+
+    f.find_all(date('1997-06-01'), datetime('2005-06-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps(business_date=date('1995-06-01'), processing_time=datetime('2005-06-01T00:00:00')).part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::PartSupp'
+
+### `tpch_bih/tpch_bih_partsupp/B5_6`
+
+    f.find_all(None, datetime('2010-01-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps().part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_partsupp/B5_7`
+
+    f.find_all(None, datetime('2002-06-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], f.supplier().part_supps().part().part_key().eq(85).and_(f.part().part_key().ne(85))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_order/K1_sys`
+
+    f.find_all(date('2002-01-01'), None, [f.order_key(), f.order_status(), f.total_price(), f.order_date(), f.order_priority(), f.ship_priority(), f.sys_time_begin()], f.order_key().eq(6052)).order_by(f.sys_time_begin().ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_customer/K2_sys`
+
+    f.find_all(date('2003-01-01'), None, [f.customer_key(), f.name(), f.address(), f.phone(), f.acct_bal(), f.sys_time_begin()], f.customer_key().eq(136).and_((f.sys_time_begin() < datetime('2008-01-01T00:00:00'))).and_((f.sys_time_end() > datetime('2003-01-01T00:00:00')))).order_by(f.sys_time_begin().ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_customer/K3_sys`
+
+    f.find_all(date('2003-01-01'), None, [f.acct_bal().min().alias("min_balance")], f.customer_key().eq(136).and_((f.sys_time_begin() < datetime('2008-01-01T00:00:00'))).and_((f.sys_time_end() > datetime('2003-01-01T00:00:00'))))
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_customer/K4_sys`
+
+    f.find_all(date('2003-01-01'), None, [f.customer_key(), f.name(), f.address(), f.phone(), f.acct_bal(), f.sys_time_begin(), f.sys_time_end()], f.customer_key().eq(136)).order_by(f.sys_time_begin().ascending()).limit(10)
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_customer/K5_app`
+
+    f.find_all(None, datetime('2010-01-01T00:00:00'), [f.customer_key().alias("c_custkey"), f.acct_bal().alias("c_acctbal"), f.visible_time_begin().alias("visible_time_begin"), f.visible_time_end().alias("end")], f.customer_key().eq(136).and_((f.visible_time_end() <= date('2002-07-07')))).extend(latest=lambda r: r.end.max().over()).filter(lambda r: (r.end == r.latest)).select("c_custkey", "c_acctbal", "visible_time_begin")
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_customer/K5_sys`
+
+    f.find_all(date('2003-01-01'), None, [f.customer_key().alias("c_custkey"), f.acct_bal().alias("c_acctbal"), f.sys_time_begin().alias("sys_time_begin"), f.sys_time_end().alias("end")], f.customer_key().eq(136).and_((f.sys_time_end() <= datetime('2006-01-01T00:00:00')))).extend(latest=lambda r: r.end.max().over()).filter(lambda r: (r.end == r.latest)).select("c_custkey", "c_acctbal", "sys_time_begin")
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_customer/K6_sys`
+
+    f.find_all(date('2003-01-01'), None, [f.customer_key(), f.acct_bal(), f.sys_time_begin()], (f.acct_bal() > 9990)).order_by(f.customer_key().ascending(), f.acct_bal().ascending(), f.sys_time_begin().ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_supplier/Q15`
+
+    (v1 := f.find_all(None, datetime('2010-01-01T00:00:00'), [f.supplier_key().alias("s_suppkey"), f.name().alias("s_name"), f.address().alias("s_address"), f.phone().alias("s_phone"), ((v2 := f.line_items(business_date=date('1996-01-01'), processing_time=datetime('2010-01-01T00:00:00')).filter(lambda l: (l.ship_date() >= date('1996-01-01')).and_((l.ship_date() < date('1996-04-01'))))).extended_price() * (constant(1) - v2.discount())).sum().alias("total_revenue")]).group_by(f.supplier_key(), f.name(), f.address(), f.phone()).extend(highest=lambda r: r.total_revenue.max().over()).filter(lambda r: (r.total_revenue == r.highest)).select("s_suppkey", "s_name", "s_address", "s_phone", "total_revenue")).order_by(v1["s_suppkey"].ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::LineItem'
+
+### `tpch_bih/tpch_bih_lineitem/Q9`
+
+    f.find_all(date('2009-07-01'), datetime('2010-01-01T00:00:00'), [(v1 := f.supplier().nation().name()).alias("nation"), (v2 := f.order().order_date().year()).alias("o_year"), ((f.extended_price() * (constant(1) - f.discount())) - ((v3 := f.part_supp(business_date=date('2009-07-01'), processing_time=datetime('2010-01-01T00:00:00'))).supply_cost() * f.quantity())).sum().alias("sum_profit")], f.part().name().contains("green").and_(v3.supply_cost().is_not_none())).group_by(v1, v2).order_by(v1.ascending(), v2.descending())
+
+Legend: Can't find property 'processing_time' in class 'spec::PartSupp'
+
+### `tpch_bih/tpch_bih_order/T6_app`
+
+    f.find_all(date('1996-06-01'), None, [f.customer().customer_key(), f.total_price().average().alias("supp_revenue")], f.order_status().eq("O")).group_by(f.customer().customer_key()).order_by(f.customer().customer_key().ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_order/T6_sys`
+
+    f.find_all(None, datetime('2005-06-01T00:00:00'), [f.customer().customer_key(), f.total_price().average().alias("supp_revenue")], f.order_status().eq("O")).group_by(f.customer().customer_key()).order_by(f.customer().customer_key().ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `tpch_bih/tpch_bih_order/T9`
+
+    f.find_all(None, datetime('2005-06-01T00:00:00'), [count_all().alias("count")], (f.receivable_time_begin() <= date('1996-06-01')).and_((f.receivable_time_end() >= date('1996-06-01'))))
+
+Legend: Execution error at (resource:/core_relational/relational/milestoning/milestoning.pure line:1106 column:198), "The system is trying to get an element at offset 1 where the collection is of size 1"
+
+### `orgchart/review/a_boolean_column_is_equal_to_a_comparison`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() == (f.rating() > 2.0))).order_by(f.id_().ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near ">"
+
+### `table_milestoning/table_milestoning_fee/a_business_date_is_the_day_and_not_a_range`
+
+    f.find_all("2024-06-02", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:37 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `table_milestoning/table_milestoning_fee/a_business_date_takes_the_place_of_a_business_range`
+
+    f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:37 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `table_milestoning/table_milestoning_rate/a_business_infinity_of_the_table_ends_the_range_in_that_date`
+
+    f.find_all("2024-06-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `orgchart/orgchart/a_column_that_is_a_condition_can_be_tested_in_a_list_in_the_select`
+
+    (v1 := f.find_all([f.id_().alias("id"), (f.id_() > 2).alias("big")]).extend(listed=lambda r: r.big.is_in([True]))).order_by(v1["id"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
+
+### `finance_numeric/trade_numeric/a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list`
+
+    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.symbol().alias("symbol"), (f.price() > 36.0).alias("big")]).extend(listed=lambda r: r.big.is_in([True, False]), only_true=lambda r: r.big.is_in([True]))).order_by(v1["symbol"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
+
+### `orgchart/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list`
+
+    (v1 := f.find_all([f.id_().alias("id"), (f.start_date() > date('2020-12-31')).alias("late")]).extend(listed=lambda r: r.late.is_in([True, False]), only_true=lambda r: r.late.is_in([True]))).order_by(v1["id"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
+
+### `sql_queries/sql_queries_firm_size/a_count_of_a_column_and_a_count_of_its_distinct_values`
+
+    f.find_all([f.id_(), f.named(), f.distinct_names()]).order_by(f.id_().ascending())
+
+Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
+
+### `sql_queries/sql_queries_firm_size/a_filter_on_a_boolean_that_the_query_computes`
+
+    f.find_all([f.id_()], f.is_large().is_true())
+
+Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
+
+### `sql_queries/sql_queries_firm_size/a_filter_on_a_decimal_that_the_query_computes`
+
+    f.find_all([f.id_()], (f.weight() > decimal('0.5')))
+
+Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
+
+### `sql_queries/sql_queries_tag/a_filter_on_the_expression`
+
+    f.find_all([f.id_()], f.text().eq("Mr Ann"))
+
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@cdae113 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+
+### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
+
+    f.find_all([f.id_(), f.quotes(processing_time=datetime('2024-01-02T09:00:00')).price()]).order_by(f.id_().ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::Quote'
+
+### `finance/account/a_navigation_is_filtered_by_a_decimal`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.measures(measureValue=decimal('0.10')).exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'measures(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::FinancialMeasure[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/account/a_navigation_is_filtered_by_a_decimal_of_sixteen_digits`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.measures(measureValue=decimal('12345678901234.56')).exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'measures(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::FinancialMeasure[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/account/a_navigation_is_filtered_by_a_decimal_that_no_measure_has`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.measures(measureValue=decimal('0.11')).exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'measures(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::FinancialMeasure[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `processing_snapshot/processing_snapshot_position/a_navigation_is_read_at_the_time_it_is_given`
+
+    f.find_all([f.id_(), f.quotes(processing_time=datetime('2024-01-01T09:00:00')).price()]).order_by(f.id_().ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::Quote'
+
+### `orgchart/login_event/a_negative_number_of_hours_minutes_and_seconds_goes_the_other_way`
+
+    f.find_all([f.id_(), f.logged_in_at().add_hours(-3).alias("plus_minus_3_hours"), f.logged_in_at().subtract_seconds(-30).alias("minus_minus_30_seconds"), f.logged_in_at().add_minutes(-90).alias("plus_minus_90_minutes")]).order_by(f.id_().ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at end of input
+
+### `schema_milestoning/schema_milestoning_quote/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version`
+
+    f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `schema_milestoning/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version`
+
+    f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `sql_queries/sql_queries_tag/a_property_that_is_an_expression_of_the_querys_columns`
+
+    f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
+
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@cdae113 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+
+### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
+
+    f.find_all([f.id_(), f.headcount(), f.is_large(), f.weight()]).order_by(f.id_().ascending())
+
+Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Table', 'Schema', 'View', 'TabularFunction', 'Filter', 'MultiGrainFilter', 'Join', '{target}', 'and', 'or', 'milestoning', 'business', 'BUS_FROM', 'BUS_THRU', 'THRU_IS_INCLUSIVE', 'BUS_SNAPSHOT_DATE', 'processing', 'PROCESSING_IN', 'PROCESSING_OUT', 'OUT_IS_INCLUSIVE', 'INFINITY_DATE', 'PROCESSING_SNAPSHOT_DATE', 'AssociationMap
+
+### `processing_snapshot/processing_snapshot_quote/a_range_leaves_out_rows_taken_after_it`
+
+    f.find_for_processing_range(datetime('2024-01-01T00:00:00'), datetime('2024-01-01T23:59:59'), None, [f.symbol()]).order_by(f.symbol().ascending())
+
+Legend: .allVersionsInRange(%2024-01-01T00:00:00,%2024-01-01T23:59:59) is not supported
+
+### `table_milestoning/table_milestoning_rate/a_rate_is_there_before_its_range_ends`
+
+    f.find_all("2024-04-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `table_milestoning/table_milestoning_quote/a_row_that_is_not_yet_ended_or_replaced_is_there_at_an_earlier_date`
+
+    f.find_all("2024-04-01", "2024-02-01", [f.code(), f.amount()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `schema_milestoning/schema_milestoning_quote/a_row_whose_business_range_has_ended_is_left_out`
+
+    f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `schema_milestoning/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out`
+
+    f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `finance/account_position_exists/a_step_given_a_value_filters_inside_the_sub_select`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(quantity=200.0).exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/desk_exists/a_step_given_a_value_filters_inside_the_sub_select`
+
+    f.find_all([f.name()], f.accounts(name="Beta Inc", processing_time="2024-09-01 12:00:00").exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/desk_exists/a_step_given_a_value_that_matches_no_current_row_is_no_row`
+
+    f.find_all([f.name()], f.accounts(name="Acme Ltd", processing_time="2024-09-01 12:00:00").exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/account_position_exists/a_step_given_a_value_that_matches_several_rows_counts_a_row_once`
+
+    f.find_all(None, "2024-09-01 12:00:00", [count_all()], f.positions(quantity=100.0).exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/account_position_exists/a_step_given_a_value_that_matches_several_rows_is_one_row`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(quantity=100.0).exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/account_position_exists/a_step_with_its_own_processing_time_uses_it_inside_the_sub_select`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(processing_time="2023-01-12 12:00:00").exists())
+
+Legend: Can't find property 'processing_time' in class 'spec::ContractualPosition'
+
+### `schema_milestoning/schema_milestoning_quote/a_table_of_a_schema_reads_the_columns_and_infinities_of_its_scheme`
+
+    f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `schema_milestoning/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores`
+
+    f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:32 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `table_milestoning/table_milestoning_quote/a_table_that_names_its_scheme_and_no_more_has_the_scheme_as_it_is`
+
+    f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
+
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `companies_missing_category/companies_missing_category/all_and_any_leave_out_a_missing_value`
+
+    f.find_all([f.category().is_in(["Technology", "Finance"]).all().alias("all_known"), f.category().eq("Nothing").any().alias("any_nothing"), f.category().eq("Finance").any().alias("any_finance"), f.category().eq("Technology").all().alias("all_technology")])
+
+Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
+
+### `companies/company/all_and_any_of_a_condition_per_group`
+
+    f.find_all([f.category(), (f.id_() > 0).all().alias("All"), (f.id_() > 3).any().alias("Any")]).group_by(f.category()).order_by(f.category().ascending())
+
+Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
+
+### `companies_missing_category/companies_missing_category/all_and_any_of_a_group_of_only_missing_values_are_the_identity`
+
+    f.find_all([f.category(), f.category().eq("Technology").all().alias("all_technology"), f.category().eq("Finance").any().alias("any_finance"), (f.id_() > 0).all().alias("all_ids")]).group_by(f.category()).order_by(f.category().ascending())
+
+Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
+
+### `companies_missing_category/companies_missing_category/all_and_any_of_no_rows_are_the_identity`
+
+    f.find_all([(f.id_() > 0).all().alias("all_ids"), (f.id_() > 0).any().alias("any_ids")], f.id_().eq(99))
+
+Legend: Execution error at ??, "The enum value 'forAll' can't be found in the enumeration meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
+
+### `orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee`
+
+    f.find_all([f.employees().id_().count().alias("reports")])
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature"
+
+### `orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns`
+
+    f.find_all([f.name(), f.employees().id_().count().alias("reports")]).order_by(f.name().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature"
+
+### `companies/companies_constant/date_constant_parts`
+
+    f.find_all([constant(date('2024-01-31')).year().alias("year"), constant(date('2024-01-31')).month().alias("month"), constant(date('2024-01-31')).day().alias("day"), constant(date('2024-01-31')).quarter().alias("quarter"), constant(date('2024-01-31')).week_of_year().alias("week"), constant(date('2024-01-31')).day_of_week().alias("day_of_week")], f.id_().eq(1))
+
+Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
+
+### `companies/companies_constant/datetime_constant_parts`
+
+    f.find_all([constant(datetime('2016-08-10T08:55:30')).year().alias("year"), constant(datetime('2016-08-10T08:55:30')).month().alias("month"), constant(datetime('2016-08-10T08:55:30')).day().alias("day"), constant(datetime('2016-08-10T08:55:30')).hour().alias("hour"), constant(datetime('2016-08-10T08:55:30')).minute().alias("minute"), constant(datetime('2016-08-10T08:55:30')).second().alias("second"), constant(datetime('2016-08-10T08:55:30')).quarter().alias("quarter"), constant(datetime('2016-08-10T08:55:30')).week_of_year().alias("week"), constant(datetime('2016-08-10T08:55:30')).day_of_week().alias("day_of_week")], f.id_().eq(1))
+
+Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
+
+### `processing_snapshot/processing_snapshot_quote/every_row_taken_in_a_range_of_times`
+
+    f.find_for_processing_range(datetime('2024-01-01T09:00:00'), datetime('2024-01-02T09:00:00'), None, [f.symbol(), f.price()]).order_by(f.symbol().ascending(), f.price().ascending())
+
+Legend: .allVersionsInRange(%2024-01-01T09:00:00,%2024-01-02T09:00:00) is not supported
+
+### `business_range/business_range_rate/every_version_overlapping_a_range`
+
+    f.find_for_date_range("2020-12-01", "2021-02-01", None, [f.code(), f.amount()]).order_by(f.code().ascending(), f.amount().ascending())
+
+Legend: .allVersionsInRange(%2020-12-01,%2021-02-01) is not supported
+
+### `finance/branch_exists/exists_and_not_exists_on_one_step_cover_every_row_once`
+
+    f.find_all([f.city()], (v1 := f.accounts(processing_time="2024-09-01 12:00:00")).exists().or_(v1.not_exists())).order_by(f.city().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/account_position_exists/exists_to_many_counts_a_row_once`
+
+    f.find_all(None, "2024-09-01 12:00:00", [count_all()], f.positions().exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/branch_exists/exists_to_many_counts_a_row_once`
+
+    f.find_all([count_all()], f.accounts(processing_time="2024-09-01 12:00:00").exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/account_position_exists/exists_to_many_is_one_row_however_many_rows_match`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions().exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/branch_exists/exists_to_many_is_one_row_however_many_rows_match`
+
+    f.find_all([f.city()], f.accounts(processing_time="2024-09-01 12:00:00").exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/desk_exists/exists_to_many_is_one_row_however_many_rows_match`
+
+    f.find_all([f.name()], f.accounts(processing_time="2024-09-01 12:00:00").exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/position_desk_exists/exists_to_many_through_to_one_steps_is_one_row_per_position`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.quantity()], f.account().desk().accounts().exists()).order_by(f.quantity().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/trade_to_many_exists/exists_to_many_through_to_one_steps_is_one_row_per_trade`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.symbol()], f.account().branch().accounts().exists()).order_by(f.symbol().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `embedded/embedded_trade/filter_mixed_with_account_id_display_forces_real_join`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().id_()], f.account().name().eq("Acme Corp")).order_by(f.symbol().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
+
+### `embedded/embedded_trade/filter_on_account_id_with_the_embedded_name_shown_forces_real_join`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.symbol()], f.account().id_().eq(1)).order_by(f.symbol().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
+
+### `embedded/embedded_trade/group_by_mixed_with_account_id_forces_real_join`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.account().id_(), f.count()]).group_by(f.account().name(), f.account().id_())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
+
+### `finance_group_by/trade_group_by/join_on_a_bare_boolean`
+
+    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").select("total_account").join(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("flag_account"), f.symbol().alias("flag_sym"), f.price().alias("flag_price"), f.is_settled().alias("settled")]).filter(lambda r: (r.flag_price > 350.0)), lambda a, t: t.settled, how="inner").select("total_account", "flag_sym")).order_by(v1["total_account"].ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:8834 column:9), "Cast exception: TableAliasColumn cannot be cast to Operation"
+
+### `orgchart/orgchart_date/most_recent_monday`
+
+    f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.MONDAY)], f.id_().eq(2))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `finance/trade_navigation_date/navigation_given_its_own_processing_time_uses_it`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(processing_time="2023-12-01 12:00:00").name()]).order_by(f.symbol().ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::Account'
+
+### `finance/trade_navigation_date/navigation_time_given_as_a_datetime`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(processing_time=datetime('2023-12-01T12:00:00')).name()]).order_by(f.symbol().ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::Account'
+
+### `finance/branch/non_milestoned_root_reads_a_milestoned_navigation_at_the_time_it_is_given`
+
+    f.find_all([f.city(), f.accounts(processing_time="2023-12-01 12:00:00").name()]).order_by(f.city().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/branch/non_milestoned_root_reads_the_earlier_version_at_an_earlier_time`
+
+    f.find_all([f.city(), f.accounts(processing_time="2021-06-01 12:00:00").name()]).order_by(f.city().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/account_position_exists/not_exists_to_many_is_a_row_with_no_match`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions().not_exists())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/branch_exists/not_exists_to_many_is_a_row_with_no_match`
+
+    f.find_all([f.city()], f.accounts(processing_time="2024-09-01 12:00:00").not_exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/desk_exists/not_exists_to_many_is_a_row_with_no_match`
+
+    f.find_all([f.name()], f.accounts(processing_time="2024-09-01 12:00:00").not_exists()).order_by(f.name().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/desk_exists/not_exists_with_a_step_given_a_value`
+
+    f.find_all([f.name()], f.accounts(name="Beta Inc", processing_time="2024-09-01 12:00:00").not_exists()).order_by(f.name().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `embedded/embedded_trade/one_hop_mixed_selection_forces_real_join`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.account().name(), f.account().id_(), f.symbol()], f.symbol().eq("AAPL"))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:137 col:1)"
+
+### `sql_queries/sql_queries_tag/properties_that_are_a_negative_literal_a_concat_a_trim_and_a_case_of_or_and_not_in`
+
+    f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
+
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@cdae113 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+
+### `orgchart/orgchart_date/quarter_extract`
+
+    f.find_all([f.start_date().quarter()], f.id_().eq(4))
+
+Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
+
+### `finance/account_position_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name(), f.positions().quantity()], f.positions().exists()).order_by(f.positions().quantity().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance/branch_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match`
+
+    f.find_all([f.city(), (v1 := f.accounts(processing_time="2024-09-01 12:00:00")).name()], v1.exists()).order_by(v1.name().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/trade_navigation_date/sibling_navigation_keeps_the_querys_time`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(processing_time="2023-12-01 12:00:00").name(), f.instrument().price()]).order_by(f.symbol().ascending())
+
+Legend: Can't find property 'processing_time' in class 'spec::Account'
+
+### `orgchart/login_event/the_microsecond_of_a_datetime_column`
+
+    f.find_all([f.id_(), f.logged_in_at().second().alias("second"), f.logged_in_at().microsecond().alias("microsecond")]).order_by(f.id_().ascending())
+
+Legend: Function does not exist 'microsecond(DateTime[1])'
+
+### `companies/companies_constant/the_microsecond_of_a_datetime_constant`
+
+    f.find_all([constant(datetime('2024-02-29T10:00:00.123456')).microsecond().alias("some"), constant(datetime('2024-12-31T23:59:59.999999')).microsecond().alias("largest"), constant(datetime('2024-01-01T00:00:00.000001')).microsecond().alias("smallest"), constant(datetime('2024-01-01T00:00:05.000020')).microsecond().alias("leading_zeros"), constant(datetime('1969-12-31T23:59:59.250000')).microsecond().alias("before_1970")], f.id_().eq(1))
+
+Legend: Function does not exist 'microsecond(DateTime[1])'
+
+### `orgchart/login_event/the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column`
+
+    f.find_all([f.id_(), f.logged_in_at().most_recent_day_of_week(DayOfWeek.MONDAY).alias("recent_monday"), f.logged_in_at().most_recent_day_of_week(DayOfWeek.SUNDAY).alias("recent_sunday"), f.logged_in_at().previous_day_of_week(DayOfWeek.SUNDAY).alias("previous_sunday"), f.logged_in_at().previous_day_of_week(DayOfWeek.WEDNESDAY).alias("previous_wednesday")]).order_by(f.id_().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `orgchart/orgchart_date/the_most_recent_friday_of_a_friday_is_that_day`
+
+    f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `orgchart/orgchart_date/the_previous_friday_of_a_friday_is_a_week_before`
+
+    f.find_all([f.start_date().previous_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'previousDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `orgchart/orgchart_date/the_previous_sunday`
+
+    f.find_all([f.start_date().previous_day_of_week(DayOfWeek.SUNDAY)], f.id_().eq(2))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'previousDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `business_range/business_range_rate/the_range_can_be_filtered_on`
+
+    f.find_for_date_range("2019-01-01", "2030-01-01", None, [f.code(), f.amount()], (f.business_thru() > date('2021-06-01')))
+
+Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
+
+### `business_range/business_range_rate/the_range_of_a_version_is_read_from_its_columns`
+
+    f.find_for_date_range("2019-01-01", "2030-01-01", None, [f.code(), f.amount(), f.business_from(), f.business_thru()]).order_by(f.code().ascending(), f.amount().ascending())
+
+Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
+
+### `finance/desk_exists/the_step_is_milestoned_inside_the_sub_select`
+
+    f.find_all([f.name()], f.accounts(processing_time="2021-06-01 12:00:00").exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/branch_exists/the_step_is_milestoned_inside_the_sub_select_with_the_time_it_is_given`
+
+    f.find_all([f.city()], f.accounts(processing_time="2021-06-01 12:00:00").exists())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `embedded/embedded_trade/two_hop_mixed_selection_forces_both_real_joins`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.account().branch().city(), f.account().branch().id_(), f.symbol()], f.symbol().eq("AAPL"))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Branch in the mapping spec::Mapping (source: line:137 col:1)"
+
+### `finance/account_position_exists/two_to_many_steps_do_not_multiply_each_other`
+
+    f.find_all(None, "2023-02-01 12:00:00", [f.name()], f.trades().exists().and_(f.positions().exists()))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
+
+### `finance_group_by/trade_group_by/when_of_an_exists`
+
+    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").select("total_account").extend(has_a_dear_trade=lambda r: when(exists(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).filter(lambda r: (r.price > 350.0)).extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym"), lambda t: (t.dear_account == r.total_account))).then("yes").otherwise("no"))).order_by(v1["total_account"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "as"
 
 ## Legend refuses a function of a property that can be missing, which the finder accepts (98)
 
@@ -3100,7 +3106,7 @@ Legend: Error: the spec expects the unsupported error "A filter of a step that r
 
     f.find_all([f.category(), f.id_().sum()]).group_by(f.category()).limit(1).having((f.id_().sum() > 1))
 
-Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 0 rows
+Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 1 rows
 
 ### `companies/company_error/a_having_after_an_offset`
 
@@ -3245,8 +3251,8 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 6: Pure's lag and lead have no fill value for the rows that have no row to read
 - 5: Pure's sort has no placement of the missing values (nulls first or last)
 - 3: a range with no start or no end: Pure's allVersionsInRange takes both dates
-- 3: windows beside aggregates
 - 2: a cut of text with a step: Pure's substring has none
+- 2: a window over an aggregate that the result does not give
 - 1: vector search (nearest): Legend has no vector type or distance functions, so it is left with the embedding specs
 - 1: a rank with a direction of its own: Legend's window is ordered by its order
 - 1: a having on an aggregate that the result does not give
