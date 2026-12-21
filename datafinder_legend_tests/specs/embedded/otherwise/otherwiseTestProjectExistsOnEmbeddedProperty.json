@@ -6,5 +6,8 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"bond_details"},"args":[],"kwargs":{}},"name":"description"},"args":[],"kwargs":{}},"name":"starts_with"},"args":["Bond"],"kwargs":{}},"name":"alias"},"args":["descriptionExists"],"kwargs":{}}]}],"kwargs":{}},
   "result": "otherwiseTestProjectExistsOnEmbeddedProperty.csv",
   "source": "tests/mapping/embedded/testEmbeddedOtherwiseMapping.pure::otherwiseTestProjectExistsOnEmbeddedProperty",
-  "legend_sql": "otherwiseTestProjectExistsOnEmbeddedProperty.legend.sql"
+  "legend_sql": "otherwiseTestProjectExistsOnEmbeddedProperty.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend projects a condition as it is, `x like 'a%'`, which is NULL for a missing x; the finder's condition column is a boolean that is never missing, so it writes CASE WHEN x like 'a%' THEN TRUE ELSE FALSE END"
+  }
 }

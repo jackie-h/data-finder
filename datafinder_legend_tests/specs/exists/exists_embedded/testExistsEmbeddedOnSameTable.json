@@ -6,5 +6,8 @@
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"dependencies"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["name2"],"kwargs":{}},"name":"alias"},"args":["prop"],"kwargs":{}}]}],"kwargs":{}},
   "result": "testExistsEmbeddedOnSameTable.csv",
   "source": "functions/tests/projection/testExists.pure::testExistsEmbeddedOnSameTable",
-  "legend_sql": "testExistsEmbeddedOnSameTable.legend.sql"
+  "legend_sql": "testExistsEmbeddedOnSameTable.legend.sql",
+  "known_gaps": {
+    "duckdb": "Legend projects a condition as it is, `x like 'a%'`, which is NULL for a missing x; the finder's condition column is a boolean that is never missing, so it writes CASE WHEN x like 'a%' THEN TRUE ELSE FALSE END"
+  }
 }

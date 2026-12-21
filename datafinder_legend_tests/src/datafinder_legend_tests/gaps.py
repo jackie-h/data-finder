@@ -16,6 +16,7 @@ from datafinder_examples_tests.sql_compare import (
 
 from datafinder_legend_tests.legend import (
     CONCAT_FUNCTION, DATE_DIFF_AS_SUBTRACTION, PERCENTILE_AS_DOUBLE, DATETIME_MILESTONING_DATE, PROCESSING_SNAPSHOT_DATETIME, EXISTS_SUB_SELECT_ORDER, ISOLATED_MILESTONED_JOIN, LEFT_JOIN_ORDER, FLOAT_AVERAGE, FLOAT_DIVISION, DECIMAL_LITERAL_CAST, TDS_FILTER_OPTIONAL_PROPERTY, TYPED_DATE_LITERAL, FLOAT_LITERAL_CAST, TIMESTAMP_LITERAL_FRACTION,
+    CONDITION_COLUMN_IS_A_BOOLEAN, BOOLEAN_AGGREGATE_NEVER_MISSING,
 )
 
 
@@ -31,7 +32,6 @@ def _drop_not_null_guards(tree: exp.Expr) -> exp.Expr:
         if isinstance(parent, exp.And):
             continue
         operands = _operands(node, exp.And)
-        guarded = {o.this.this.sql() for o in operands if _is_not_null(o)}
         kept = [o for o in operands
                 if not (_is_not_null(o) and any(o2 is not o and not _is_not_null(o2)
                                                 and o.this.this.sql() in o2.sql() for o2 in operands))]
@@ -273,6 +273,25 @@ def _percentile_without_casts(tree: exp.Expr) -> exp.Expr:
     return tree
 
 
+def _case_of_a_condition(tree: exp.Expr) -> exp.Expr:
+    """``CASE WHEN x THEN TRUE ELSE FALSE END`` is ``x``: a condition that is not missing."""
+    for node in list(tree.find_all(exp.Case)):
+        ifs = node.args.get("ifs") or []
+        default = node.args.get("default")
+        if (len(ifs) == 1 and isinstance(ifs[0].args.get("true"), exp.Boolean) and ifs[0].args["true"].this is True
+                and isinstance(default, exp.Boolean) and default.this is False):
+            node.replace(ifs[0].this.copy())
+    return tree
+
+
+def _coalesced_boolean_aggregate(tree: exp.Expr) -> exp.Expr:
+    """``COALESCE(BOOL_OR(x), FALSE)`` is ``BOOL_OR(x)``, and ``COALESCE(BOOL_AND(x), TRUE)`` is ``BOOL_AND(x)``: a group with no value."""
+    for node in list(tree.find_all(exp.Coalesce)):
+        if isinstance(node.this, exp.LogicalOr | exp.LogicalAnd) and len(node.expressions) == 1:
+            node.replace(node.this.copy())
+    return tree
+
+
 _COVERED: dict[str, list[Callable[[exp.Expr], exp.Expr]]] = {
     PERCENTILE_AS_DOUBLE: [_percentile_without_casts],
     DATE_DIFF_AS_SUBTRACTION: [_date_diff_days_as_subtraction],
@@ -289,6 +308,8 @@ _COVERED: dict[str, list[Callable[[exp.Expr], exp.Expr]]] = {
     FLOAT_DIVISION: [_drop_float_cast_in_division],
     DECIMAL_LITERAL_CAST: [_drop_decimal_literal_cast],
     FLOAT_LITERAL_CAST: [_drop_float_cast_of_literal],
+    CONDITION_COLUMN_IS_A_BOOLEAN: [_case_of_a_condition],
+    BOOLEAN_AGGREGATE_NEVER_MISSING: [_coalesced_boolean_aggregate],
 }
 
 

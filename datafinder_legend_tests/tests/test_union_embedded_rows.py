@@ -18,7 +18,7 @@ def _names(result, column: int = 0) -> list:
 
 def test_simple_query_from_with_embedded_in_mapping():
     """``unionMappingWithEmbeddedProperty``: the firm of a person is embedded in the row of each set, and a filter on it reads the rows of both."""
-    with generated_finders(legend_path("tests/mapping/union/union_embedded_mapping.md")), seeded_database(legend_path(_DATA)):
+    with seeded_database(legend_path(_DATA)), generated_finders(legend_path("tests/mapping/union/union_embedded_mapping.md")):
         from person_finder import PersonFinder  # pyright: ignore[reportMissingImports]  # written by the generator
         people = PersonFinder()
         assert _names(people.find_all([people.last_name()], people.firm().legal_name().eq("Firm A"))) == ["Roberts"]
@@ -31,7 +31,7 @@ def test_simple_query_from_with_embedded_in_mapping():
 ])
 def test_simple_projection_from_with_embedded_in_mapping(mapping, expected):
     """``unionMappingWithEmbeddedPropertyWithConstant`` and ``...OneThroughJoin``: a constant, or a value read through a join, is a column of the query of its set."""
-    with generated_finders(legend_path(f"tests/mapping/union/{mapping}")), seeded_database(legend_path(_DATA)):
+    with seeded_database(legend_path(_DATA)), generated_finders(legend_path(f"tests/mapping/union/{mapping}")):
         from person_finder import PersonFinder  # pyright: ignore[reportMissingImports]  # written by the generator
         people = PersonFinder()
         rows = people.find_all([people.last_name(), people.firm().legal_name()]).to_pandas().itertuples(index=False, name=None)

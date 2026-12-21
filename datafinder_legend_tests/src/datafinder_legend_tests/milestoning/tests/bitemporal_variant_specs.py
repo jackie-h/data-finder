@@ -9,8 +9,6 @@ columns they are ignored and nothing filters it; against a table with a business
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import ported
-from datafinder_legend_tests.legend import TYPED_DATE_LITERAL
-from datafinder_legend_tests.legend import BACKEND
 
 NONE_MAPPING = "milestoning/tests/bitemporal_none_mapping.md"
 SINGLE_MAPPING = "milestoning/tests/bitemporal_single_mapping.md"

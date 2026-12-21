@@ -7,7 +7,6 @@ Mapping: tests/simple_mapping.md.
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported
-from datafinder_legend_tests.legend import TYPED_DATE_LITERAL
 
 _SRC = "milestoning/tests/testMilestoningContextPropagation.pure"
 
@@ -79,8 +78,8 @@ PROPAGATION_ORDER_SPECS = FinderSpec(
     finder_name="OrderFinder",
     mapping_file="milestoning/tests/business_date_mapping.md",
     expectations=[
-        ported("testMilestoningContextIsPropogatedThroughAutoMap", lambda f: f.find_all([f.id_(), f.product(business_date="2015-8-15").classification().description()])),
-        ported("testMilestoningFiltersAppliedToIntermediateMilestonedJoinTablesWhereTargetTypeIsTemporalAndTargetMainTableIsNotMilestoned", lambda f: f.find_all([f.system_a_description(business_date="2015-8-14").description()])),
+        ported("testMilestoningContextIsPropogatedThroughAutoMap", lambda f: f.find_all([f.id_(), f.product(business_date="2015-08-15").classification().description()])),
+        ported("testMilestoningFiltersAppliedToIntermediateMilestonedJoinTablesWhereTargetTypeIsTemporalAndTargetMainTableIsNotMilestoned", lambda f: f.find_all([f.system_a_description(business_date="2015-08-14").description()])),
     ],
 )
 

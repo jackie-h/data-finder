@@ -6,7 +6,7 @@ Mapping: tests/simple_mapping.md.
 """
 from datafinder_examples_tests.spec import FinderSpec
 
-from datafinder_legend_tests.legend import ported, unsupported, QUALIFIED_PROPERTIES, not_supported
+from datafinder_legend_tests.legend import QUALIFIED_PROPERTIES, not_supported
 
 _SRC = "functions/tests/projection/testQualifier.pure"
 

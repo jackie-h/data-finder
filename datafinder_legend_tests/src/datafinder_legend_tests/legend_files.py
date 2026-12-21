@@ -174,8 +174,7 @@ def seeded_suite(suite: str) -> Iterator[Path]:
     """
     import duckdb
 
-    from datafinder import QueryRunnerBase
-    from datafinder_duckdb.duckdb_engine import DuckDbConnect
+    from datafinder_legend_tests.finders import DATABASE
 
     previous = os.getcwd()
     with tempfile.TemporaryDirectory() as tmp:
@@ -186,8 +185,10 @@ def seeded_suite(suite: str) -> Iterator[Path]:
                 load_duckdb(connection, suite)
             finally:
                 connection.close()
-            QueryRunnerBase.clear()
-            QueryRunnerBase.register(DuckDbConnect)
-            yield Path(tmp) / "test.db"
+            DATABASE.append(Path(tmp) / "test.db")
+            try:
+                yield Path(tmp) / "test.db"
+            finally:
+                DATABASE.pop()
         finally:
             os.chdir(previous)

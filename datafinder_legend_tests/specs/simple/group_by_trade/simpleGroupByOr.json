@@ -8,6 +8,7 @@
   "source": "tds/tests/testGroupBy.pure::simpleGroupByOr",
   "legend_sql": "simpleGroupByOr.legend.sql",
   "known_gaps": {
-    "duckdb/null_order": "Legend runs its tests on H2 with the null ordering HIGH: a missing value is the largest, so it comes first when the order is descending and last when it is ascending; the finder sorts a missing value as the smallest. The rows are the same, and only where a missing value is among them differs"
+    "duckdb/null_order": "Legend runs its tests on H2 with the null ordering HIGH: a missing value is the largest, so it comes first when the order is descending and last when it is ascending; the finder sorts a missing value as the smallest. The rows are the same, and only where a missing value is among them differs",
+    "duckdb": "Legend's any() and all() are bool_or and bool_and of the condition; the finder's are never missing, so a group with no value is false for any() and true for all(): it writes COALESCE(BOOL_OR(x), FALSE) and COALESCE(BOOL_AND(x), TRUE)"
   }
 }

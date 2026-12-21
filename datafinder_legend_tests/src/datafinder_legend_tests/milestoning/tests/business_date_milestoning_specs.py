@@ -11,8 +11,6 @@ from datafinder import now
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported, USER_DEFINED_FUNCTIONS
-from datafinder_legend_tests.legend import TYPED_DATE_LITERAL, EXISTS_THROUGH_A_FILTERED_STEP
-from datafinder_legend_tests.legend import ROWS, STRING_AGG_ORDER
 
 _SRC = "milestoning/tests/testBusinessDateMilestoning.pure"
 _MAPPING = "milestoning/tests/business_date_mapping.md"

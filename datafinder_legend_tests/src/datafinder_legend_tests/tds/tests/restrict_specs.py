@@ -5,7 +5,6 @@ Restricting the columns of a projection or a group by. A restrict after a group 
 Legend; here the group by selects only the columns that are kept, which returns the same rows.
 Mapping: tests/simple_mapping.md.
 """
-import datetime
 
 from datafinder import constant
 from datafinder_examples_tests.spec import FinderSpec

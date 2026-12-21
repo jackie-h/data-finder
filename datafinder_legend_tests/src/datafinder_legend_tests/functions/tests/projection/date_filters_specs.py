@@ -8,7 +8,6 @@ from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder import DayOfWeek, constant, first_day_of_this_month, first_day_of_this_quarter, first_day_of_this_year, previous_day_of_week
 from datafinder_legend_tests.legend import ported
-from datafinder_legend_tests.legend import TYPED_DATE_LITERAL
 import datetime
 
 

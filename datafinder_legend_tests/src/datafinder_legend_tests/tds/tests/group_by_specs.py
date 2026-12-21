@@ -8,7 +8,6 @@ from datafinder import constant, count_all, when
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported
-from datafinder_legend_tests.legend import FLOAT_LITERAL_CAST
 
 _SRC = "tds/tests/testGroupBy.pure"
 

@@ -25,7 +25,7 @@ from datafinder_examples_tests.spec import FinderSpec  # noqa: E402
 
 def ported_sources() -> dict[str, str]:
     """source -> 'ported' | 'unsupported' | 'deliberate' (not supported on purpose)"""
-    from datafinder_legend_tests.legend_files import files, ported_specs
+    from datafinder_legend_tests.legend_files import ported_specs
     found: dict[str, str] = {located_source(l): "ported" for l in ported_specs()}
     for mod in pkgutil.walk_packages(datafinder_legend_tests.__path__, "datafinder_legend_tests."):
         if not mod.name.endswith("_specs"):

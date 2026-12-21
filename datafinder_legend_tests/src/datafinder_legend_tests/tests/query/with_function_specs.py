@@ -8,7 +8,6 @@ from datafinder import when
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES
-from datafinder_legend_tests.legend import DAY_OF_WEEK_NUMBER_FROM_SUNDAY_AS_ONE, ROWS
 
 _SRC = "tests/query/testWithFunction.pure"
 

@@ -13,7 +13,6 @@ what the spec expects: edit them, not this tool's output. Add what the finder di
 from __future__ import annotations
 
 import json
-import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -23,16 +22,16 @@ for src in ("datafinder_legend_tests/src", "datafinder_examples_tests/src", "dat
     sys.path.insert(0, str(_REPO / src))
 sys.path.insert(0, str(Path(__file__).parent))
 
-import h2
-import h2_rows
-import legend_data
-from extract_legend import LEGEND_ROOT, extract_file
+import h2  # noqa: E402
+import h2_rows  # noqa: E402
+import legend_data  # noqa: E402
+from extract_legend import LEGEND_ROOT, extract_file  # noqa: E402
 
-from datafinder_examples_tests import query_json, typed_csv
-from datafinder_legend_tests.asserted import check, claims_of
-from datafinder_legend_tests.data_sets import FILE_DATA
-from datafinder_legend_tests.legend_files import GENERATED, SPECS, Located, ported_specs, pure_file_of
-from datafinder_legend_tests.results import canonical_rows
+from datafinder_examples_tests import query_json, typed_csv  # noqa: E402
+from datafinder_legend_tests.asserted import check, claims_of  # noqa: E402
+from datafinder_legend_tests.data_sets import FILE_DATA  # noqa: E402
+from datafinder_legend_tests.legend_files import GENERATED, SPECS, Located, ported_specs, pure_file_of  # noqa: E402
+from datafinder_legend_tests.results import canonical_rows  # noqa: E402
 
 
 def _json(document: dict) -> str:

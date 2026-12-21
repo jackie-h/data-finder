@@ -11,7 +11,6 @@ Mapping: milestoning/tests/milestoning_mapping.md.
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported
-from datafinder_legend_tests.legend import TYPED_DATE_LITERAL
 
 _SRC = "milestoning/tests/testBiTemporalDateMilestoning.pure"
 
@@ -24,7 +23,7 @@ BITEMPORAL_PRODUCT_SPECS = FinderSpec(
                                     [f.id_(), f.bi_temporal_classification().type_()])),
         ported("testBiTemporalToBiTemporalSingleDatePropagationForAll", lambda f: f.find_all("2017-06-10", "2017-06-11",
                                     [f.bi_temporal_classification(business_date="2017-06-12").type_()])),
-        ported("testBiTemporalToSingleSingleTemporalDatePropagation", lambda f: f.find_all("2017-6-10", "2017-6-11", [f.classification().type_()])),
+        ported("testBiTemporalToSingleSingleTemporalDatePropagation", lambda f: f.find_all("2017-06-10", "2017-06-11", [f.classification().type_()])),
     ],
 )
 
@@ -62,10 +61,10 @@ BITEMPORAL_ORDER_SPECS = FinderSpec(
     finder_name="OrderFinder",
     mapping_file="milestoning/tests/milestoning_mapping.md",
     expectations=[
-        ported("testBiTemporalPropertyUsageInProject", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").id_()])),
-        ported("testBiTemporalPropertyUsageInProjectPath", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").id_()])),
-        ported("testMultipleBiTemporalPropertyUsageInProject", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-10", business_date="2017-6-9").bi_temporal_classification(processing_time="2017-6-11", business_date="2017-6-10").type_()])),
-        ported("testBiTemporalToBiTemporalDatePropagation", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-6-11", business_date="2017-6-10").bi_temporal_classification().type_()])),
+        ported("testBiTemporalPropertyUsageInProject", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-06-10", business_date="2017-06-09").id_()])),
+        ported("testBiTemporalPropertyUsageInProjectPath", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-06-10", business_date="2017-06-09").id_()])),
+        ported("testMultipleBiTemporalPropertyUsageInProject", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-06-10", business_date="2017-06-09").bi_temporal_classification(processing_time="2017-06-11", business_date="2017-06-10").type_()])),
+        ported("testBiTemporalToBiTemporalDatePropagation", lambda f: f.find_all([f.bi_temporal_product(processing_time="2017-06-11", business_date="2017-06-10").bi_temporal_classification().type_()])),
     ],
 )
 

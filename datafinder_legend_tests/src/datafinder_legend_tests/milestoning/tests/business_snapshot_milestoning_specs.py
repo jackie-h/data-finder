@@ -12,7 +12,6 @@ import datetime
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import ported, unsupported
-from datafinder_legend_tests.legend import TYPED_DATE_LITERAL
 
 _SRC = "milestoning/tests/testBusinessSnapshotMilestoning.pure"
 

@@ -8,11 +8,10 @@ The finder does not support an Otherwise embedded mapping: where a query joins t
 join too, but Legend reads it from the embedded column, so the tests that read such a property are recorded as unsupported. The mapping here is
 the embedded columns with an association, which gives the same rows for the tests that read no property both ways.
 """
-from datafinder import constant, when
+from datafinder import when
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES, unsupported
-from datafinder_legend_tests.legend import FLOAT_LITERAL_CAST
 
 _SRC = "tests/mapping/embedded/testEmbeddedOtherwiseMapping.pure"
 

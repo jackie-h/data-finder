@@ -8,8 +8,7 @@ from pathlib import Path
 
 import duckdb
 
-from datafinder import QueryRunnerBase
-from datafinder_duckdb.duckdb_engine import DuckDbConnect
+from datafinder_legend_tests.finders import DATABASE
 
 
 def statements(sql_file: Path) -> list[str]:
@@ -36,8 +35,10 @@ def seeded_database(*data_files: Path):
                         conn.execute(statement)
             finally:
                 conn.close()
-            QueryRunnerBase.clear()
-            QueryRunnerBase.register(DuckDbConnect)
-            yield Path(tmp) / "test.db"
+            DATABASE.append(Path(tmp) / "test.db")
+            try:
+                yield Path(tmp) / "test.db"
+            finally:
+                DATABASE.pop()
         finally:
             os.chdir(previous)

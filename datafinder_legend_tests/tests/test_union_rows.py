@@ -21,7 +21,7 @@ _MAPPINGS = ["union_mapping.md", "union_to_union_mapping.md", "union_join_in_pro
 
 @pytest.fixture(scope="module", params=_MAPPINGS)
 def union_finders(request):
-    with generated_finders(legend_path(f"tests/mapping/union/{request.param}")), seeded_database(legend_path(_DATA)):
+    with seeded_database(legend_path(_DATA)), generated_finders(legend_path(f"tests/mapping/union/{request.param}")):
         from firm_finder import FirmFinder  # pyright: ignore[reportMissingImports]  # written by the generator
         from person_finder import PersonFinder  # pyright: ignore[reportMissingImports]
         yield PersonFinder(), FirmFinder()

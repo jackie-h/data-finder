@@ -178,6 +178,15 @@ DAY_OF_WEEK_NUMBER = (
     "number is that day with the 7 of Sunday as 0, in a CASE"
 )
 
+CONDITION_COLUMN_IS_A_BOOLEAN = (
+    "Legend projects a condition as it is, `x like 'a%'`, which is NULL for a missing x; the finder's condition column is a boolean that is never missing, "
+    "so it writes CASE WHEN x like 'a%' THEN TRUE ELSE FALSE END"
+)
+BOOLEAN_AGGREGATE_NEVER_MISSING = (
+    "Legend's any() and all() are bool_or and bool_and of the condition; the finder's are never missing, so a group with no value is false for any() and "
+    "true for all(): it writes COALESCE(BOOL_OR(x), FALSE) and COALESCE(BOOL_AND(x), TRUE)"
+)
+
 FLOAT_AVERAGE = (
     "Legend writes avg(1.0 * x) so an integer column averages as a float; the column is already a float, so the finder "
     "writes avg(x)"

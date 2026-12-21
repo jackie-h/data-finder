@@ -2,7 +2,6 @@
 the tests read them, written as the ``schema.sql`` of the suite, and a CSV for each table that has rows (``suite.json`` names it)."""
 from __future__ import annotations
 
-import csv
 import io
 import json
 import re
@@ -45,7 +44,6 @@ def _tables(script: str) -> tuple[list[str], dict[str, list[tuple[str, str]]]]:
     tables: dict[str, list[tuple[str, str]]] = {}
     for line in script.splitlines():
         text = line.strip().rstrip(";")
-        lower = text.lower()
         schema = re.match(r"create schema\s+(?:if not exists\s+)?(\w+)", text, re.I)
         table = re.match(r"create table\s+(?:if not exists\s+)?([\w.]+)\s*\(", text, re.I)
         if schema is not None:

@@ -8,8 +8,6 @@ from datafinder import when
 from datafinder_examples_tests.spec import FinderSpec
 
 from datafinder_legend_tests.legend import not_supported, ported, QUALIFIED_PROPERTIES
-from datafinder_legend_tests.legend import FLOAT_LITERAL_CAST
-from datafinder_legend_tests.legend import BACKEND
 
 _SRC = "tests/mapping/embedded/testInlineEmbeddedTargetIds.pure"
 
