@@ -181,6 +181,12 @@ class Literal:
     value: str
 
     def pure(self) -> str:
+        if self.kind == "float":
+            # Pure has no literal for them: Java's spelling, parsed
+            java = {"nan": "NaN", "inf": "Infinity", "+inf": "Infinity", "-inf": "-Infinity"}.get(self.value.lower())
+            if java is None:
+                raise Unsupported(f"the float {self.value}")
+            return f"('{java}'->parseFloat())" if java.startswith("-") else f"'{java}'->parseFloat()"
         if self.kind == "decimal":
             return f"({self.value}D)" if self.value.startswith("-") else f"{self.value}D"
         return f"%{self.value}"
@@ -325,7 +331,7 @@ class Translator:
             raise Unsupported("an index of something that is not a result")
         if kind == "lambda":
             return Lam([p if isinstance(p, str) else p["name"] for p in node["params"]], node["body"])
-        if kind in ("date", "datetime", "decimal"):
+        if kind in ("date", "datetime", "decimal", "float"):
             return Literal(kind, node["value"])
         if kind == "list":
             return [self.value(item) for item in node["items"]]
