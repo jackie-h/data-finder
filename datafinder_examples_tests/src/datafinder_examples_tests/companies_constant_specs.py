@@ -132,7 +132,7 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
         TestExpectation(
             name="text_constant_contains_and_matches",
             query=lambda f: f.find_all([f.id_()], constant("Hello").contains("ell").and_(
-                constant("Hello").matches("^H.*o$")).and_(_THE_FIRST(f))),
+                constant("Hello").regex_search("^H.*o$")).and_(_THE_FIRST(f))),
         ),
         TestExpectation(
             name="a_text_constant_function_compares_with_a_column_function",
@@ -269,11 +269,17 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
         *_DATE_DIFFERENCE_EXPECTATIONS,
         TestExpectation(
             name="a_regular_expression_matches_anywhere_in_the_text",
-            query=lambda f: f.find_all([f.id_()], constant("Customer X Complaints").matches("X.*Compl").and_(_THE_FIRST(f))),
+            query=lambda f: f.find_all([f.id_()], constant("Customer X Complaints").regex_search("X.*Compl").and_(_THE_FIRST(f))),
         ),
         TestExpectation(
             name="a_regular_expression_that_is_anchored_matches_only_there",
-            query=lambda f: f.find_all([f.id_()], (~constant("abc").matches("^b")).and_(constant("abc").matches("b")).and_(_THE_FIRST(f))),
+            query=lambda f: f.find_all([f.id_()], (~constant("abc").regex_search("^b")).and_(constant("abc").regex_search("b")).and_(_THE_FIRST(f))),
+        ),
+        TestExpectation(
+            # a full match is of the whole text: the pattern that finds a part of it is not one until it takes the rest in
+            name="a_full_match_is_of_the_whole_text_and_not_of_a_part",
+            query=lambda f: f.find_all([f.id_()], (~constant("Customer X Complaints").regex_fullmatch("X.*Compl"))
+                                       .and_(constant("Customer X Complaints").regex_fullmatch(".*X.*Compl.*")).and_(_THE_FIRST(f))),
         ),
         TestExpectation(
             # the largest and the smallest microsecond, one with leading zeros, and a time before 1970 (a count of microseconds since then is negative)

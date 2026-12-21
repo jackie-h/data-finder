@@ -1194,11 +1194,17 @@ class StringPredicates(_Operand):
         return ComparisonOperation(self._arithmetic_operand(), ComparisonOperator.LIKE,
                                    StringConstantOperation(pattern))
 
-    def matches(self, pattern: str) -> 'ComparisonOperation':
+    def regex_search(self, pattern: str) -> 'ComparisonOperation':
         """The text has a match for the regular expression anywhere in it, as Python's ``re.search``:
-        ``f.comment().matches("Customer.*Complaints")``."""
-        return ComparisonOperation(self._arithmetic_operand(), ComparisonOperator.MATCHES,
+        ``f.comment().regex_search("Customer.*Complaints")``."""
+        return ComparisonOperation(self._arithmetic_operand(), ComparisonOperator.REGEX_SEARCH,
                                    StringConstantOperation(pattern))
+
+    def regex_fullmatch(self, pattern: str) -> 'ComparisonOperation':
+        """The whole text matches the regular expression, as Python's ``re.fullmatch``: the pattern is held in a group between the
+        start and the end of the text, so that ``Corp|Ltd`` is read as one of the two and not as a start or an end."""
+        return ComparisonOperation(self._arithmetic_operand(), ComparisonOperator.REGEX_SEARCH,
+                                   StringConstantOperation(f"^({pattern})$"))
 
     def contains(self, value: str) -> 'ComparisonOperation':
         return self._like(f"%{escape_like(value)}%")
@@ -1391,7 +1397,7 @@ class ComparisonOperator(Enum):
     GREATER_THAN_OR_EQUAL_TO = 6
     LIKE = 7
     NOT_LIKE = 8
-    MATCHES = 9
+    REGEX_SEARCH = 9
 
 
 # The character that makes the next one literal in a LIKE pattern built from a value (contains, starts_with, ...).

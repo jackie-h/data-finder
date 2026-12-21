@@ -87,10 +87,15 @@ class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attrib
     def _coalesce_type(self) -> Callable[..., ScalarFunctionOperation]:
         return StringFunctionOperation
 
-    def matches(self, pattern: str) -> ComparisonOperation:
+    def regex_search(self, pattern: str) -> ComparisonOperation:
         """Return a regular expression match: the text has a match for ``pattern`` anywhere in it, as Python's ``re.search``.
         ``contains``, ``starts_with`` and ``ends_with`` match their text literally; negate any of them with ``~``."""
-        return ComparisonOperation(self._column_with_join(), ComparisonOperator.MATCHES, StringConstantOperation(pattern))
+        return ComparisonOperation(self._column_with_join(), ComparisonOperator.REGEX_SEARCH, StringConstantOperation(pattern))
+
+    def regex_fullmatch(self, pattern: str) -> ComparisonOperation:
+        """Return a regular expression match of the whole text, as Python's ``re.fullmatch``: the pattern is held in a group between the start
+        and the end of the text, so that ``Corp|Ltd`` is read as one of the two and not as a start or an end."""
+        return ComparisonOperation(self._column_with_join(), ComparisonOperator.REGEX_SEARCH, StringConstantOperation(f"^({pattern})$"))
 
     def contains(self, value: str) -> ComparisonOperation:
         """Return a substring match comparison."""
