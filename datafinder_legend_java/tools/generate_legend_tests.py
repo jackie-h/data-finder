@@ -1054,6 +1054,14 @@ class Window:
 
 
 @dataclass
+class WinAgg:
+    """An aggregate of a column of a relation, over a window of its rows (``r.price.max().over(partition_by=[r.account])``)."""
+    agg: "Agg"
+    partition: list[str]
+    order: list[tuple[str, bool]]
+
+
+@dataclass
 class Param:
     """A parameter of a lambda in the query: ``r`` of ``lambda r: ...``."""
     name: str
@@ -1289,6 +1297,10 @@ class Translator:
             return self.relation_call(on, name, args, kwargs)
         if isinstance(on, Col):
             return self.column_call(on, name, args, kwargs)
+        if isinstance(on, Agg) and name == "over" and not args and set(kwargs) <= {"partition_by", "order_by"} and not on.text:
+            partition = [c.expr.rsplit(".", 1)[-1] for c in self.cols(kwargs.get("partition_by"))]
+            order = [(o.expr.expr.rsplit(".", 1)[-1], o.descending) for o in self.sorts(kwargs.get("order_by"))]
+            return WinAgg(on, partition, order)
         if kwargs:
             raise Unsupported(f"the keywords of {name}")
         raise Unsupported(f"{name} on {type(on).__name__}")
@@ -1667,8 +1679,21 @@ class Translator:
             conditions = [f"({self.arg(self.body(lam))})" for lam in args]
             return Rel(f"{rel.pure}->filter({args[0].params[0]}|{' && '.join(conditions) if len(conditions) > 1 else conditions[0][1:-1]})", rel.columns, rel.ordered, rel.props)
         if name == "extend" and not args and kwargs and all(isinstance(v, Lam) for v in kwargs.values()):
-            columns = ", ".join(f"{_quote(n)}: {lam.params[0]}|{self.arg(self.body(lam))}" for n, lam in kwargs.items())
-            return Rel(f"{rel.pure}->extend(~[{columns}])", [*rel.columns, *kwargs], rel.ordered, [*rel.props, *[None] * len(kwargs)])
+            pure = rel.pure
+            for n, lam in kwargs.items():
+                body = self.body(lam)
+                if isinstance(body, WinAgg):  # an aggregate over a window: Pure's extend takes the window, then the column that maps a row and reduces the rows
+                    over = []
+                    if body.partition:
+                        over.append(f"~[{', '.join(_quote(c) for c in body.partition)}]")
+                    if body.order:
+                        over.append(f"[{', '.join(('descending' if d else 'ascending') + '(~' + _quote(c) + ')' for c, d in body.order)}]")
+                    mapped = body.agg.mapped.replace(f"${body.agg.var}.", "$r.")
+                    window = f"over({', '.join(over)}), " if over else ""  # a window of the whole relation has no over: Pure's extend of an aggregate reduces every row
+                    pure += f"->extend({window}~{_quote(n)}: {{p, w, r|{mapped}}} : y|$y->{body.agg.fn}())"
+                else:
+                    pure += f"->extend(~[{_quote(n)}: {lam.params[0]}|{self.arg(body)}])"
+            return Rel(pure, [*rel.columns, *kwargs], rel.ordered, [*rel.props, *[None] * len(kwargs)])
         if name == "join" and len(args) == 2 and isinstance(args[0], Rel):
             kind = _JOINS.get(str(kwargs.get("how", "inner")))
             if kind is None:
@@ -1680,9 +1705,15 @@ class Translator:
             return rel  # the plain columns of the result are its keys: the group_by only says so
         if name == "group_by" and not kwargs:
             keys = []
-            for key in args:
-                col = self.body(key) if isinstance(key, Lam) else key
+            expanded = []
+            for key in args:  # a lambda can give several keys: ``lambda r: [r.account, r.settled]``
+                found = self.body(key) if isinstance(key, Lam) else key
+                expanded += [(key, c) for c in found] if isinstance(found, list) else [(key, found)]
+            for key, col in expanded:
                 column = col.name if isinstance(col, Col) and (isinstance(key, Lam) and re.fullmatch(r"\$\w+\.\w+", col.expr) or col.name in rel.columns) else None
+                if column is None and isinstance(col, Col) and not isinstance(key, Lam):
+                    # a key that is an expression the result already has as a column (``group_by(date.year())`` for the column ``year``) is that column
+                    column = next((n for n, (e, a) in zip(rel.columns, rel.sources) if e == col.expr and a is None), None)
                 if column is None and isinstance(key, Lam) and isinstance(col, Col) and col.name != "Expression" and col.expr.startswith("$"):
                     # an expression with a name of its own (``r.sym.length().alias("size")``) is a column made first, and the rows are grouped by it
                     rel = Rel(f"{rel.pure}->extend(~{_quote(col.name)}: {key.params[0]}|{col.expr})", [*rel.columns, col.name], rel.ordered, [*rel.props, None])

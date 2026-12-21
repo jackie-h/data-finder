@@ -1,0 +1,3 @@
+c_custkey,c_acctbal,visible_time_begin
+Integer,Double,Date
+136,93707.43,2000-04-16

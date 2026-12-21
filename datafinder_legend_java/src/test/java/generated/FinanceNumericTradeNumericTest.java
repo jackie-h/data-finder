@@ -14,7 +14,7 @@ public class FinanceNumericTradeNumericTest {
 
     @Test
     public void t_a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list() throws Exception {
-        LegendHarness.assertRows("finance_numeric/expected/trade_numeric/a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list.csv", LegendHarness.run("finance_numeric/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[symbol: x|$x.symbol, big: x|($x.price > 36.0)])->extend(~[listed: r|$r.big->in([true, false]), only_true: r|$r.big->in([true])])->sort([ascending(~symbol)])\n}\n", "finance_numeric/trade_numeric/a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list"), true);
+        LegendHarness.assertRows("finance_numeric/expected/trade_numeric/a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list.csv", LegendHarness.run("finance_numeric/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[symbol: x|$x.symbol, big: x|($x.price > 36.0)])->extend(~[listed: r|$r.big->in([true, false])])->extend(~[only_true: r|$r.big->in([true])])->sort([ascending(~symbol)])\n}\n", "finance_numeric/trade_numeric/a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list"), true);
     }
 
     @Test

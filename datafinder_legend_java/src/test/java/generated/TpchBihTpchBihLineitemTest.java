@@ -27,8 +27,9 @@ public class TpchBihTpchBihLineitemTest {
     public void t_Q14() {}
 
     @Test
-    @Ignore("the keywords of over")
-    public void t_Q17() {}
+    public void t_Q17() throws Exception {
+        LegendHarness.assertRows("tpch_bih/expected/tpch_bih_lineitem/Q17.csv", LegendHarness.run("tpch_bih/models/tpch_bih_mapping_LineItem.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LineItem.all(%2010-01-01T00:00:00, %2009-01-01)->filter(x|(($x.part.brand == 'Brand#32') && ($x.part.container == 'MED PACK')))->project(~[partkey: x|$x.part.partKey, quantity: x|$x.quantity, price: x|$x.extendedPrice])->extend(over(~[partkey]), ~average: {p, w, r|$r.quantity} : y|$y->average())->filter(r|($r.quantity < ($r.average * 0.2)))->aggregate(~[avg_yearly: r|$r.price : y|($y->sum() / 7.0)])\n}\n", "tpch_bih/tpch_bih_lineitem/Q17"), false);
+    }
 
     @Test
     public void t_Q18() throws Exception {
@@ -71,7 +72,7 @@ public class TpchBihTpchBihLineitemTest {
     }
 
     @Test
-    @Ignore("a group_by key that is not a column of the result")
+    @Ignore("order_by on a group_by")
     public void t_Q8() {}
 
     @Test
