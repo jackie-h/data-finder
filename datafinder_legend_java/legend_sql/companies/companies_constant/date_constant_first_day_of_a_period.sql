@@ -1,0 +1,1 @@
+select date_trunc('week', Date'2024-01-31') as "week", date_trunc('month', Date'2024-01-31') as "month", date_trunc('quarter', Date'2024-01-31') as "quarter", date_trunc('year', Date'2024-01-31') as "year" from main.companies as "root" where "root".id = 1

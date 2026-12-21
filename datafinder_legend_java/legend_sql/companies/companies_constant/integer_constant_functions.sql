@@ -1,0 +1,1 @@
+select abs(-3) as "abs", mod(mod(7, 3) + 3, 3) as "mod", power(2, 3) as "power", round((7)::numeric, 0) as "round", sqrt(16) as "sqrt", exp(0) as "exp", ln(1) as "log" from main.companies as "root" where "root".id = 1

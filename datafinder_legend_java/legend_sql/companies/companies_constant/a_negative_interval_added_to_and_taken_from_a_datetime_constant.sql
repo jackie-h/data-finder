@@ -1,0 +1,1 @@
+select (Timestamp'2016-08-10 08:55:30' + (INTERVAL '1 MICROSECONDS' * -1500000)) as "plus", (Timestamp'2016-08-10 08:55:30' + (INTERVAL '1 MICROSECONDS' * 1500000)) as "minus" from main.companies as "root" where "root".id = 1
