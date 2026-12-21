@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Row Number" as "Row Number" from (select "root".id as "Id", row_number() OVER (Order By "root".id asc) as "Row Number" from main.companies as "root") as "subselect" order by "Id"

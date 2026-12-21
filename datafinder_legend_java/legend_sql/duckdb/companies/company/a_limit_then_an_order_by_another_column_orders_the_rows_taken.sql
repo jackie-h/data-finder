@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Name" as "Name" from (select "root".id as "Id", "root".name as "Name" from main.companies as "root" order by "Id" limit 3) as "subselect" order by "Name" desc nulls first

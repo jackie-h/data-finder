@@ -1,0 +1,1 @@
+select (1.5 * "root".price) as "times", ((1.0 * 18) / "root".price) as "divided" from trading.trades as "root" where "root".sym = 'GOOG' and "root".in_z <= TIMESTAMP '2030-01-01 00:00:00' and "root".out_z > TIMESTAMP '2030-01-01 00:00:00'

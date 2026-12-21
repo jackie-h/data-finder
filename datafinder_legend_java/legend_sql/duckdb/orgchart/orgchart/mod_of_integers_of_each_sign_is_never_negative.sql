@@ -1,0 +1,1 @@
+select cast(fmod(7,3) as integer) as "both_positive", cast(fmod(-7,3) as integer) as "negative_dividend", cast(fmod(7,-3) as integer) as "negative_divisor", cast(fmod(-7,-3) as integer) as "both_negative" from hr.employees as "root" where "root".id = 1

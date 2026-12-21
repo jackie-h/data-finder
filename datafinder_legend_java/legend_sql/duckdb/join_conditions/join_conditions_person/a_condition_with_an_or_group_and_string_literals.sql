@@ -1,0 +1,1 @@
+select "root".id as "Id", "firms_0".legal_name as "Firmifpeterorjohn LegalName" from org.persons as "root" left outer join org.firms as "firms_0" on ("root".firm_id = "firms_0".id and ("root".first_name = 'Peter' or "root".first_name = 'John')) order by "Id"

@@ -1,0 +1,1 @@
+select "root".id as "Id", "people_0".name as "Person Name" from geo.locations as "root" left outer join geo.people as "people_0" on ("root".person_id = "people_0".id and "people_0".name = 'Ann') order by "Id"

@@ -1,0 +1,1 @@
+select "root".id as "Id", cast(fmod("root".id,2) as integer) as "odd", asin(cast(fmod("root".id,2) as integer)) as "asin", acos(cast(fmod("root".id,2) as integer)) as "acos" from hr.employees as "root" order by "Id"

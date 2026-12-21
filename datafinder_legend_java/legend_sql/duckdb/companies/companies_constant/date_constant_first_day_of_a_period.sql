@@ -1,0 +1,1 @@
+select date_add(DATE '2024-01-31', to_days(cast(-(isodow(DATE '2024-01-31')-1) as integer))) as "week", date_trunc('month', DATE '2024-01-31') as "month", date_trunc('quarter', DATE '2024-01-31') as "quarter", date_trunc('year', DATE '2024-01-31') as "year" from main.companies as "root" where "root".id = 1

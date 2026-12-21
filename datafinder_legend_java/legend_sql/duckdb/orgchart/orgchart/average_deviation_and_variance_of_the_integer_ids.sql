@@ -1,0 +1,1 @@
+select avg(1.0 * "root".id) as "average", stddev_samp("root".id) as "std", var_samp("root".id) as "var", stddev_pop("root".id) as "std_population", var_pop("root".id) as "var_population" from hr.employees as "root"

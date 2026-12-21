@@ -1,0 +1,1 @@
+select date_add(TIMESTAMP '2016-08-10 08:55:30',to_microseconds(-1500000)) as "plus", date_add(TIMESTAMP '2016-08-10 08:55:30',to_microseconds(1500000)) as "minus" from main.companies as "root" where "root".id = 1

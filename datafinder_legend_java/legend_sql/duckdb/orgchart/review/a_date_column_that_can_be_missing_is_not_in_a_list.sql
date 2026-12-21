@@ -1,0 +1,1 @@
+select "root".id as "Id" from hr.reviews as "root" where "root".reviewed_on is distinct from DATE '2019-12-31' and "root".in_z <= TIMESTAMP '2024-06-01 00:00:00' and "root".out_z > TIMESTAMP '2024-06-01 00:00:00' order by "Id"

@@ -1,0 +1,1 @@
+select "root".id as "Id", date_add("root".logged_in_at,to_hours(-3)) as "plus_minus_3_hours", date_add("root".logged_in_at,to_seconds(--30)) as "minus_minus_30_seconds", date_add("root".logged_in_at,to_minutes(-90)) as "plus_minus_90_minutes" from hr.login_events as "root" order by "Id"

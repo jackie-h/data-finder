@@ -1,0 +1,1 @@
+select "root".id as "Id" from hr.salaries as "root" where "root".budget is distinct from cast(50000 as DECIMAL(32, 16)) and "root".in_z <= TIMESTAMP '2024-06-01 00:00:00' and "root".out_z > TIMESTAMP '2024-06-01 00:00:00' order by "Id"

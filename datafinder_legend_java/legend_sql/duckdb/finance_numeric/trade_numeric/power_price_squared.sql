@@ -1,0 +1,1 @@
+select "root".sym as "Symbol", power("root".price, 2) as "Power Price" from trading.trades as "root" where "root".sym = 'TSLA' and "root".in_z <= TIMESTAMP '2030-01-01 00:00:00' and "root".out_z > TIMESTAMP '2030-01-01 00:00:00'

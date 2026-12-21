@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Percent Rank" as "Percent Rank" from (select "root".id as "Id", percent_rank() OVER (Order By "root".id asc) as "Percent Rank" from main.companies as "root") as "subselect" order by "Id"

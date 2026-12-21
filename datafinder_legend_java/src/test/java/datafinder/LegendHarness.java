@@ -127,6 +127,11 @@ public final class LegendHarness
         {
             return;
         }
+        if (BACKEND.equals("duckdb"))
+        {
+            // a file for each suite: Legend's connection to the last one keeps it open
+            duckdbFile = java.nio.file.Files.createTempDirectory("legend-duckdb").resolve("specs.duckdb");
+        }
         String url = BACKEND.equals("postgres") ? container.getJdbcUrl() : "jdbc:duckdb:" + duckdbFile;
         try (Connection connection = BACKEND.equals("postgres") ? DriverManager.getConnection(url, container.getUsername(), container.getPassword()) : DriverManager.getConnection(url))
         {
@@ -169,7 +174,7 @@ public final class LegendHarness
     /** The model, parsed and compiled once for all the queries that run on it. */
     private static synchronized PureModel model(String modelResource)
     {
-        return MODELS.computeIfAbsent(BACKEND + ":" + modelResource, key ->
+        return MODELS.computeIfAbsent(BACKEND + ":" + duckdbFile + ":" + modelResource, key ->
         {
             String text = resource(modelResource).replace("${CONNECTION}", connection());
             try

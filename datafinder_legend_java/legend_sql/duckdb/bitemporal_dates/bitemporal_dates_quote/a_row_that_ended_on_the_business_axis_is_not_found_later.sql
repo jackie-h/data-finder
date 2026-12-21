@@ -1,0 +1,1 @@
+select "root".code as "Code", "root".amount as "Amount" from dated.quotes as "root" where "root".in_z <= TIMESTAMP '2021-06-01 00:00:00' and "root".out_z > TIMESTAMP '2021-06-01 00:00:00' and "root".from_z <= DATE '2023-01-01' and "root".thru_z > DATE '2023-01-01' order by "Code"

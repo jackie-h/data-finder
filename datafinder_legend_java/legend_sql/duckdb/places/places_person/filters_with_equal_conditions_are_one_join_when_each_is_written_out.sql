@@ -1,0 +1,1 @@
+select "root".name as "Name", "locations_0".place as "Locations Place", "locations_0".visits as "Locations Visits" from geo.people as "root" left outer join geo.locations as "locations_0" on ("locations_0".person_id = "root".id and "locations_0".place in ('Hoboken', 'New York')) order by "Name","Locations Place"

@@ -1,0 +1,1 @@
+select abs(-3) as "abs", cast(fmod(7,3) as integer) as "mod", power(2, 3) as "power", cast(round(7, 0) as BIGINT) as "round", sqrt(16) as "sqrt", exp(0) as "exp", ln(1) as "log" from main.companies as "root" where "root".id = 1

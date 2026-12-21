@@ -1,0 +1,1 @@
+select percentile_cont(0.5) within group (order by "root".id asc) as "median", percentile_cont(0.25) within group (order by "root".id asc) as "lower_quartile", percentile_cont(0.9) within group (order by "root".id asc) as "p90", percentile_disc(0.5) within group (order by "root".id asc) as "nearest_median" from hr.employees as "root"

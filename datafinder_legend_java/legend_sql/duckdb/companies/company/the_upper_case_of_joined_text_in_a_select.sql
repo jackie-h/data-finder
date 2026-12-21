@@ -1,0 +1,1 @@
+select "companies_0"."Category" as "Category", upper(string_agg("companies_0"."_1",',')) as "names" from (select "root".category as "Category", "root".name as "_1", "root".name as "_o0" from main.companies as "root" order by "_o0") as "companies_0" group by 1 order by "Category"

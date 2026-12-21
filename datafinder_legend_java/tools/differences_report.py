@@ -1,4 +1,4 @@
-"""Writes ``DIFFERENCES.md``: where the specs and Legend differ, from the last ``mvn test`` (``target/surefire-reports``).
+"""Writes ``DIFFERENCES.<backend>.md`` (the backend is the first argument: duckdb, the default, or postgres): where the specs and Legend differ, from the last ``mvn test`` (``target/surefire-reports``).
 
 ``uv run datafinder_legend_java/tools/differences_report.py`` after ``cd datafinder_legend_java && ./mvnw test``. A spec that fails in Legend is listed under what
 Legend said, with its query and what it expected; the specs that are not translated are counted by the reason.
@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from collections import defaultdict
 from pathlib import Path
 
+BACKEND = sys.argv[1] if len(sys.argv) > 1 else "duckdb"
 HERE = Path(__file__).resolve().parents[1]
 SPECS = HERE.parent / "datafinder_specs" / "specs"
 REPORTS = HERE / "target" / "surefire-reports"
@@ -93,8 +94,8 @@ def main() -> None:
     out += ["## Not translated", "", "These specs are not run in Legend yet: the query has no Pure spelling in the generator.", ""]
     for reason, n in sorted(reasons.items(), key=lambda kv: -kv[1]):
         out.append(f"- {n}: {reason}")
-    (HERE / "DIFFERENCES.md").write_text("\n".join(out) + "\n", encoding="utf-8")
-    print(f"wrote {HERE / 'DIFFERENCES.md'}: {passed} passed, {failed} different, {skipped} not translated")
+    (HERE / f"DIFFERENCES.{BACKEND}.md").write_text("\n".join(out) + "\n", encoding="utf-8")
+    print(f"wrote {HERE / f'DIFFERENCES.{BACKEND}.md'}: {passed} passed, {failed} different, {skipped} not translated")
 
 
 if __name__ == "__main__":

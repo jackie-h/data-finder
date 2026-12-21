@@ -1,0 +1,1 @@
+select "root".id as "Id" from hr.login_events as "root" where (datediff('hour',"root".logged_in_at,"root".logged_out_at) is not null and datediff('hour',"root".logged_in_at,"root".logged_out_at) > 0) order by "Id"

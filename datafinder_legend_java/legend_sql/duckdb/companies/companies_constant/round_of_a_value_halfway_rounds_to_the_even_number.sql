@@ -1,0 +1,1 @@
+select cast(round(0.5, 0) as BIGINT) as "half", cast(round(1.5, 0) as BIGINT) as "one_and_a_half", cast(round(2.5, 0) as BIGINT) as "two_and_a_half", cast(round(-2.5, 0) as BIGINT) as "negative_two_and_a_half", cast(round(2.4, 0) as BIGINT) as "below_half", cast(round(2.6, 0) as BIGINT) as "above_half" from main.companies as "root" where "root".id = 1
