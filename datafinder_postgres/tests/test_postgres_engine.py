@@ -1,9 +1,12 @@
 """Tests of postgres_engine.py that need no database: a URL makes an engine that connects to nothing, and the engine's queries use its pool, which keeps a
 connection between them and does not leave a transaction open on it. What a query gives is specced for each engine, and runs in the container (``pytest -m postgres``)."""
+import sys
+import types
+
 import psycopg
 import pytest
 
-from datafinder import Authentication, BasicAuthentication, KerberosAuthentication, MappingRuntime, StringAttribute
+from datafinder import Authentication, AwsIamAuthentication, BasicAuthentication, KerberosAuthentication, MappingRuntime, StringAttribute
 from datafinder.session import runner_from
 from datafinder_postgres.postgres_engine import PostgresEngine, connect_for
 from datafinder_postgres.postgres_reader import PostgresCatalogReader
@@ -171,3 +174,47 @@ def test_the_catalog_reader_of_an_engine_connects_with_its_authentication(monkey
     assert isinstance(reader, PostgresCatalogReader)
     reader._query("SELECT 1")
     assert seen == [("postgresql://alice@db/SVC", {"require_auth": "gss"})]
+
+
+@pytest.fixture
+def tokens(monkeypatch):
+    """A boto3 whose RDS client gives a token for each call: the clients it made, and what each token was asked for."""
+    made = types.SimpleNamespace(clients=[], asked=[])
+
+    class Rds:
+        def generate_db_auth_token(self, **arguments):
+            made.asked.append(arguments)
+            return f"token-{len(made.asked)}"
+
+    def client(service, region_name=None):
+        made.clients.append((service, region_name))
+        return Rds()
+    monkeypatch.setitem(sys.modules, "boto3", types.SimpleNamespace(client=client))
+    return made
+
+
+def test_aws_iam_connects_with_a_token_of_the_user_and_host_of_the_url_as_the_password_over_tls(connects, tokens):
+    url = "postgresql://app_user@mydb.cluster-x.eu-west-1.rds.amazonaws.com:5433/SVC"
+    connect_for(url, AwsIamAuthentication("eu-west-1"))()
+    assert tokens.clients == [("rds", "eu-west-1")]
+    assert tokens.asked == [{"DBHostname": "mydb.cluster-x.eu-west-1.rds.amazonaws.com", "Port": 5433, "DBUsername": "app_user", "Region": "eu-west-1"}]
+    assert connects == [(url, {"password": "token-1", "sslmode": "require"})]
+
+
+def test_aws_iam_asks_for_a_new_token_for_each_connection_and_uses_the_port_5432_when_there_is_none(connects, tokens):
+    connect = connect_for("postgresql://app_user@db/SVC", "aws_iam")
+    connect()
+    connect()
+    assert [asked["Port"] for asked in tokens.asked] == [5432, 5432]
+    assert [options["password"] for _, options in connects] == ["token-1", "token-2"]
+
+
+def test_aws_iam_keeps_the_sslmode_of_the_url(connects, tokens):
+    connect_for("postgresql://app_user@db/SVC?sslmode=verify-full", AwsIamAuthentication())()
+    assert "sslmode" not in connects[0][1]
+
+
+def test_aws_iam_needs_a_user_and_a_host_in_the_url():
+    for url in ("postgresql://db/SVC", "postgresql:///SVC"):
+        with pytest.raises(ValueError, match="needs the user and the host"):
+            connect_for(url, "aws_iam")

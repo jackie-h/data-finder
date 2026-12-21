@@ -21,6 +21,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = [
+    "boto3>=1.45.5",
     "chdb>=4.5.1",
     "clickhouse-connect>=0.8",
     "databricks-sql-connector>=3.0.0",
@@ -66,6 +67,7 @@ oracle = [
     "oracledb>=26.2.0",
 ]
 postgres = [
+    "boto3>=1.45.5",
     "psycopg[binary]>=3.2.0",
 ]
 clickhouse = [
