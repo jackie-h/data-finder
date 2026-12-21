@@ -18,8 +18,9 @@ public class OrgchartOrgchartAggregateTest {
     }
 
     @Test
-    @Ignore("windows beside aggregates")
-    public void t_a_window_function_beside_an_aggregate_is_not_grouped() {}
+    public void t_a_window_function_beside_an_aggregate_is_not_grouped() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/a_window_function_beside_an_aggregate_is_not_grouped.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.id])->groupBy(~['Manager Name'], ~[sum_of_ids: x|$x._1 : y|$y->sum()])->extend(over([descending(~sum_of_ids)]), ~rank_of_sum: {p, w, r|$p->rank($w, $r)})->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/a_window_function_beside_an_aggregate_is_not_grouped"), true);
+    }
 
     @Test
     public void t_aggregate_of_an_aggregate_alone_covers_every_employee() throws Exception {
@@ -115,7 +116,7 @@ public class OrgchartOrgchartAggregateTest {
     }
 
     @Test
-    @Ignore("windows beside aggregates")
+    @Ignore("a window over an aggregate that the result does not give")
     public void t_running_total_of_the_largest_sums_of_the_reports_ids_in_their_order() {}
 
     @Test
@@ -139,6 +140,6 @@ public class OrgchartOrgchartAggregateTest {
     }
 
     @Test
-    @Ignore("windows beside aggregates")
+    @Ignore("a window over an aggregate that the result does not give")
     public void t_total_of_the_largest_sums_of_the_reports_ids_by_the_smallest_count_of_the_reports() {}
 }
