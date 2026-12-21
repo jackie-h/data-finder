@@ -14,7 +14,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[id: x|$x.id, late: x|($x.startDate > %2020-12-31)])->extend(~[listed: r|$r.late->in([true, false]), only_true: r|$r.late->in([true])])->sort([ascending(~id)])\n}\n", "orgchart/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[id: x|$x.id, late: x|($x.startDate > %2020-12-31)])->extend(~[listed: r|$r.late->in([true, false])])->extend(~[only_true: r|$r.late->in([true])])->sort([ascending(~id)])\n}\n", "orgchart/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list"), true);
     }
 
     @Test

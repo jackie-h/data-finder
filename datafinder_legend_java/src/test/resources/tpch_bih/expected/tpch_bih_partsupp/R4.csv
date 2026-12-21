@@ -1,0 +1,12 @@
+min_diff,ps_partkey,ps_suppkey
+Interval,Integer,Integer
+P0D,1,8
+P0D,2,7
+P0D,3,10
+P0D,4,5
+P0D,5,8
+P0D,6,3
+P0D,6,7
+P0D,6,9
+P0D,8,1
+P0D,8,3

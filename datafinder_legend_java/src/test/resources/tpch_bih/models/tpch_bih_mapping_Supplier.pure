@@ -1,0 +1,516 @@
+###Pure
+Class <<temporal.processingtemporal>> spec::Supplier
+{
+  supplierKey: Integer[1];
+  name: String[1];
+  acctBal: Float[1];
+  address: String[1];
+  phone: String[1];
+  comment: String[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+}
+
+Class spec::Nation
+{
+  nationKey: Integer[1];
+  name: String[1];
+  comment: String[1];
+}
+
+Class <<temporal.bitemporal>> spec::PartSupp
+{
+  availQty: Integer[1];
+  supplyCost: Float[1];
+  comment: String[1];
+  validityTimeBegin: StrictDate[1];
+  validityTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+  samePart: spec::PartSupp[0..1];
+}
+
+Class <<temporal.bitemporal>> spec::LineItem
+{
+  lineNumber: Integer[1];
+  quantity: Float[1];
+  extendedPrice: Float[1];
+  discount: Float[1];
+  tax: Float[1];
+  returnFlag: String[1];
+  lineStatus: String[1];
+  shipDate: StrictDate[1];
+  commitDate: StrictDate[1];
+  receiptDate: StrictDate[1];
+  shipMode: String[1];
+  shipInstruct: String[1];
+  comment: String[1];
+  activeTimeBegin: StrictDate[1];
+  activeTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+}
+
+Class spec::Region
+{
+  regionKey: Integer[1];
+  name: String[1];
+  comment: String[1];
+}
+
+Class <<temporal.bitemporal>> spec::Customer
+{
+  customerKey: Integer[1];
+  name: String[1];
+  acctBal: Float[1];
+  mktSegment: String[1];
+  address: String[1];
+  phone: String[1];
+  comment: String[1];
+  visibleTimeBegin: StrictDate[1];
+  visibleTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+  otherVersion: spec::Customer[0..1];
+}
+
+Class <<temporal.bitemporal>> spec::Part
+{
+  partKey: Integer[1];
+  name: String[1];
+  mfgr: String[1];
+  brand: String[1];
+  type: String[1];
+  size: Integer[1];
+  container: String[1];
+  retailPrice: Float[1];
+  comment: String[1];
+  availabilityTimeBegin: StrictDate[1];
+  availabilityTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+}
+
+Class <<temporal.bitemporal>> spec::Order
+{
+  orderKey: Integer[1];
+  orderStatus: String[1];
+  totalPrice: Float[1];
+  orderDate: StrictDate[1];
+  orderPriority: String[1];
+  clerk: String[1];
+  shipPriority: Integer[1];
+  receivableTimeBegin: StrictDate[1];
+  receivableTimeEnd: StrictDate[1];
+  comment: String[1];
+  activeTimeBegin: StrictDate[1];
+  activeTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+  otherVersion: spec::Order[0..1];
+  customerVersions: spec::Customer[*];
+}
+
+Association spec::NationRegion
+{
+  region: spec::Region[1];
+  nations: spec::Nation[*];
+}
+
+Association spec::SupplierNation
+{
+  nation: spec::Nation[1];
+  suppliers: spec::Supplier[*];
+}
+
+Association spec::CustomerNation
+{
+  nation: spec::Nation[1];
+  customers: spec::Customer[*];
+}
+
+Association spec::PartSuppPart
+{
+  part: spec::Part[1];
+  partSupps: spec::PartSupp[*];
+}
+
+Association spec::PartSuppSupplier
+{
+  supplier: spec::Supplier[1];
+  partSupps: spec::PartSupp[*];
+}
+
+Association spec::OrderCustomer
+{
+  customer: spec::Customer[1];
+  orders: spec::Order[*];
+}
+
+Association spec::LineItemOrder
+{
+  order: spec::Order[1];
+  lineItems: spec::LineItem[*];
+}
+
+Association spec::LineItemPart
+{
+  part: spec::Part[1];
+  lineItems: spec::LineItem[*];
+}
+
+Association spec::LineItemSupplier
+{
+  supplier: spec::Supplier[1];
+  lineItems: spec::LineItem[*];
+}
+
+Association spec::LineItemPartSupp
+{
+  partSupp: spec::PartSupp[0..1];
+  lineItems: spec::LineItem[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema tpch
+  (
+    Table region
+    (
+      r_regionkey INTEGER PRIMARY KEY,
+      r_name VARCHAR(200),
+      r_comment VARCHAR(200)
+    )
+    Table nation
+    (
+      n_nationkey INTEGER PRIMARY KEY,
+      n_name VARCHAR(200),
+      n_regionkey INTEGER,
+      n_comment VARCHAR(200)
+    )
+    Table supplier
+    (
+      milestoning(processing(PROCESSING_IN=sys_time_begin, PROCESSING_OUT=sys_time_end, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      s_suppkey INTEGER PRIMARY KEY,
+      s_name VARCHAR(200),
+      s_nationkey INTEGER,
+      s_acctbal DOUBLE,
+      s_address VARCHAR(200),
+      s_phone VARCHAR(200),
+      s_comment VARCHAR(200),
+      sys_time_begin TIMESTAMP,
+      sys_time_end TIMESTAMP
+    )
+    Table part
+    (
+      milestoning(processing(PROCESSING_IN=sys_time_begin, PROCESSING_OUT=sys_time_end, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=availability_time_begin, BUS_THRU=availability_time_end, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      p_partkey INTEGER PRIMARY KEY,
+      p_name VARCHAR(200),
+      p_mfgr VARCHAR(200),
+      p_brand VARCHAR(200),
+      p_type VARCHAR(200),
+      p_size INTEGER,
+      p_container VARCHAR(200),
+      p_retailprice DOUBLE,
+      p_comment VARCHAR(200),
+      availability_time_begin DATE,
+      availability_time_end DATE,
+      sys_time_begin TIMESTAMP,
+      sys_time_end TIMESTAMP
+    )
+    Table partsupp
+    (
+      milestoning(processing(PROCESSING_IN=sys_time_begin, PROCESSING_OUT=sys_time_end, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=validity_time_begin, BUS_THRU=validity_time_end, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      ps_partkey INTEGER PRIMARY KEY,
+      ps_suppkey INTEGER PRIMARY KEY,
+      ps_availqty INTEGER PRIMARY KEY,
+      ps_supplycost DOUBLE PRIMARY KEY,
+      ps_comment VARCHAR(200) PRIMARY KEY,
+      validity_time_begin DATE PRIMARY KEY,
+      validity_time_end DATE PRIMARY KEY,
+      sys_time_begin TIMESTAMP PRIMARY KEY,
+      sys_time_end TIMESTAMP PRIMARY KEY
+    )
+    Table customer
+    (
+      milestoning(processing(PROCESSING_IN=sys_time_begin, PROCESSING_OUT=sys_time_end, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=visible_time_begin, BUS_THRU=visible_time_end, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      c_custkey INTEGER PRIMARY KEY,
+      c_name VARCHAR(200),
+      c_nationkey INTEGER,
+      c_acctbal DOUBLE,
+      c_mktsegment VARCHAR(200),
+      c_address VARCHAR(200),
+      c_phone VARCHAR(200),
+      c_comment VARCHAR(200),
+      visible_time_begin DATE,
+      visible_time_end DATE,
+      sys_time_begin TIMESTAMP,
+      sys_time_end TIMESTAMP
+    )
+    Table orders
+    (
+      milestoning(processing(PROCESSING_IN=sys_time_begin, PROCESSING_OUT=sys_time_end, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=active_time_begin, BUS_THRU=active_time_end, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      o_orderkey INTEGER PRIMARY KEY,
+      o_custkey INTEGER,
+      o_orderstatus VARCHAR(200),
+      o_totalprice DOUBLE,
+      o_orderdate DATE,
+      o_orderpriority VARCHAR(200),
+      o_clerk VARCHAR(200),
+      o_shippriority INTEGER,
+      o_comment VARCHAR(200),
+      receivable_time_begin DATE,
+      receivable_time_end DATE,
+      active_time_begin DATE,
+      active_time_end DATE,
+      sys_time_begin TIMESTAMP,
+      sys_time_end TIMESTAMP
+    )
+    Table lineitem
+    (
+      milestoning(processing(PROCESSING_IN=sys_time_begin, PROCESSING_OUT=sys_time_end, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=active_time_begin, BUS_THRU=active_time_end, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      l_orderkey INTEGER PRIMARY KEY,
+      l_linenumber INTEGER PRIMARY KEY,
+      l_partkey INTEGER PRIMARY KEY,
+      l_suppkey INTEGER PRIMARY KEY,
+      l_quantity DOUBLE PRIMARY KEY,
+      l_extendedprice DOUBLE PRIMARY KEY,
+      l_discount DOUBLE PRIMARY KEY,
+      l_tax DOUBLE PRIMARY KEY,
+      l_returnflag VARCHAR(200) PRIMARY KEY,
+      l_linestatus VARCHAR(200) PRIMARY KEY,
+      l_shipdate DATE PRIMARY KEY,
+      l_commitdate DATE PRIMARY KEY,
+      l_receiptdate DATE PRIMARY KEY,
+      l_shipinstruct VARCHAR(200) PRIMARY KEY,
+      l_shipmode VARCHAR(200) PRIMARY KEY,
+      l_comment VARCHAR(200) PRIMARY KEY,
+      active_time_begin DATE PRIMARY KEY,
+      active_time_end DATE PRIMARY KEY,
+      sys_time_begin TIMESTAMP PRIMARY KEY,
+      sys_time_end TIMESTAMP PRIMARY KEY
+    )
+  )
+  Join NationRegion_1(tpch.nation.n_regionkey = tpch.region.r_regionkey)
+  Join SupplierNation_1(tpch.supplier.s_nationkey = tpch.nation.n_nationkey)
+  Join PartSuppSamePart_1(tpch.partsupp.ps_partkey = {target}.ps_partkey)
+  Join PartSuppPart_1(tpch.partsupp.ps_partkey = tpch.part.p_partkey)
+  Join PartSuppSupplier_1(tpch.partsupp.ps_suppkey = tpch.supplier.s_suppkey)
+  Join CustomerOtherVersion_1(tpch.customer.c_custkey = {target}.c_custkey)
+  Join CustomerNation_1(tpch.customer.c_nationkey = tpch.nation.n_nationkey)
+  Join OrderOtherVersion_1(tpch.orders.o_orderkey = {target}.o_orderkey)
+  Join OrderCustomer_1(tpch.orders.o_custkey = tpch.customer.c_custkey)
+  Join OrderCustomerVersions_1(tpch.orders.o_custkey = tpch.customer.c_custkey and tpch.customer.sys_time_end > tpch.orders.sys_time_begin and tpch.orders.sys_time_end > tpch.customer.sys_time_begin)
+  Join LineItemOrder_1(tpch.lineitem.l_orderkey = tpch.orders.o_orderkey)
+  Join LineItemPart_1(tpch.lineitem.l_partkey = tpch.part.p_partkey)
+  Join LineItemSupplier_1(tpch.lineitem.l_suppkey = tpch.supplier.s_suppkey)
+  Join LineItemPartSupp_1(tpch.lineitem.l_partkey = tpch.partsupp.ps_partkey and tpch.lineitem.l_suppkey = tpch.partsupp.ps_suppkey)
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Region: Relational
+  {
+    regionKey: [spec::DB]tpch.region.r_regionkey,
+    name: [spec::DB]tpch.region.r_name,
+    comment: [spec::DB]tpch.region.r_comment
+  }
+  spec::Nation: Relational
+  {
+    nationKey: [spec::DB]tpch.nation.n_nationkey,
+    name: [spec::DB]tpch.nation.n_name,
+    comment: [spec::DB]tpch.nation.n_comment
+  }
+  spec::Supplier: Relational
+  {
+    supplierKey: [spec::DB]tpch.supplier.s_suppkey,
+    name: [spec::DB]tpch.supplier.s_name,
+    acctBal: [spec::DB]tpch.supplier.s_acctbal,
+    address: [spec::DB]tpch.supplier.s_address,
+    phone: [spec::DB]tpch.supplier.s_phone,
+    comment: [spec::DB]tpch.supplier.s_comment,
+    sysTimeBegin: [spec::DB]tpch.supplier.sys_time_begin,
+    sysTimeEnd: [spec::DB]tpch.supplier.sys_time_end
+  }
+  spec::Part: Relational
+  {
+    partKey: [spec::DB]tpch.part.p_partkey,
+    name: [spec::DB]tpch.part.p_name,
+    mfgr: [spec::DB]tpch.part.p_mfgr,
+    brand: [spec::DB]tpch.part.p_brand,
+    type: [spec::DB]tpch.part.p_type,
+    size: [spec::DB]tpch.part.p_size,
+    container: [spec::DB]tpch.part.p_container,
+    retailPrice: [spec::DB]tpch.part.p_retailprice,
+    comment: [spec::DB]tpch.part.p_comment,
+    availabilityTimeBegin: [spec::DB]tpch.part.availability_time_begin,
+    availabilityTimeEnd: [spec::DB]tpch.part.availability_time_end,
+    sysTimeBegin: [spec::DB]tpch.part.sys_time_begin,
+    sysTimeEnd: [spec::DB]tpch.part.sys_time_end
+  }
+  spec::PartSupp: Relational
+  {
+    availQty: [spec::DB]tpch.partsupp.ps_availqty,
+    supplyCost: [spec::DB]tpch.partsupp.ps_supplycost,
+    comment: [spec::DB]tpch.partsupp.ps_comment,
+    validityTimeBegin: [spec::DB]tpch.partsupp.validity_time_begin,
+    validityTimeEnd: [spec::DB]tpch.partsupp.validity_time_end,
+    sysTimeBegin: [spec::DB]tpch.partsupp.sys_time_begin,
+    sysTimeEnd: [spec::DB]tpch.partsupp.sys_time_end,
+    samePart: [spec::DB]@PartSuppSamePart_1
+  }
+  spec::Customer: Relational
+  {
+    customerKey: [spec::DB]tpch.customer.c_custkey,
+    name: [spec::DB]tpch.customer.c_name,
+    acctBal: [spec::DB]tpch.customer.c_acctbal,
+    mktSegment: [spec::DB]tpch.customer.c_mktsegment,
+    address: [spec::DB]tpch.customer.c_address,
+    phone: [spec::DB]tpch.customer.c_phone,
+    comment: [spec::DB]tpch.customer.c_comment,
+    visibleTimeBegin: [spec::DB]tpch.customer.visible_time_begin,
+    visibleTimeEnd: [spec::DB]tpch.customer.visible_time_end,
+    sysTimeBegin: [spec::DB]tpch.customer.sys_time_begin,
+    sysTimeEnd: [spec::DB]tpch.customer.sys_time_end,
+    otherVersion: [spec::DB]@CustomerOtherVersion_1
+  }
+  spec::Order: Relational
+  {
+    orderKey: [spec::DB]tpch.orders.o_orderkey,
+    orderStatus: [spec::DB]tpch.orders.o_orderstatus,
+    totalPrice: [spec::DB]tpch.orders.o_totalprice,
+    orderDate: [spec::DB]tpch.orders.o_orderdate,
+    orderPriority: [spec::DB]tpch.orders.o_orderpriority,
+    clerk: [spec::DB]tpch.orders.o_clerk,
+    shipPriority: [spec::DB]tpch.orders.o_shippriority,
+    receivableTimeBegin: [spec::DB]tpch.orders.receivable_time_begin,
+    receivableTimeEnd: [spec::DB]tpch.orders.receivable_time_end,
+    comment: [spec::DB]tpch.orders.o_comment,
+    activeTimeBegin: [spec::DB]tpch.orders.active_time_begin,
+    activeTimeEnd: [spec::DB]tpch.orders.active_time_end,
+    sysTimeBegin: [spec::DB]tpch.orders.sys_time_begin,
+    sysTimeEnd: [spec::DB]tpch.orders.sys_time_end,
+    otherVersion: [spec::DB]@OrderOtherVersion_1,
+    customerVersions: [spec::DB]@OrderCustomerVersions_1
+  }
+  spec::LineItem: Relational
+  {
+    lineNumber: [spec::DB]tpch.lineitem.l_linenumber,
+    quantity: [spec::DB]tpch.lineitem.l_quantity,
+    extendedPrice: [spec::DB]tpch.lineitem.l_extendedprice,
+    discount: [spec::DB]tpch.lineitem.l_discount,
+    tax: [spec::DB]tpch.lineitem.l_tax,
+    returnFlag: [spec::DB]tpch.lineitem.l_returnflag,
+    lineStatus: [spec::DB]tpch.lineitem.l_linestatus,
+    shipDate: [spec::DB]tpch.lineitem.l_shipdate,
+    commitDate: [spec::DB]tpch.lineitem.l_commitdate,
+    receiptDate: [spec::DB]tpch.lineitem.l_receiptdate,
+    shipMode: [spec::DB]tpch.lineitem.l_shipmode,
+    shipInstruct: [spec::DB]tpch.lineitem.l_shipinstruct,
+    comment: [spec::DB]tpch.lineitem.l_comment,
+    activeTimeBegin: [spec::DB]tpch.lineitem.active_time_begin,
+    activeTimeEnd: [spec::DB]tpch.lineitem.active_time_end,
+    sysTimeBegin: [spec::DB]tpch.lineitem.sys_time_begin,
+    sysTimeEnd: [spec::DB]tpch.lineitem.sys_time_end
+  }
+  spec::NationRegion: Relational
+  {
+    AssociationMapping
+    (
+      region: [spec::DB]@NationRegion_1,
+      nations: [spec::DB]@NationRegion_1
+    )
+  }
+  spec::SupplierNation: Relational
+  {
+    AssociationMapping
+    (
+      nation: [spec::DB]@SupplierNation_1,
+      suppliers: [spec::DB]@SupplierNation_1
+    )
+  }
+  spec::CustomerNation: Relational
+  {
+    AssociationMapping
+    (
+      nation: [spec::DB]@CustomerNation_1,
+      customers: [spec::DB]@CustomerNation_1
+    )
+  }
+  spec::PartSuppPart: Relational
+  {
+    AssociationMapping
+    (
+      part: [spec::DB]@PartSuppPart_1,
+      partSupps: [spec::DB]@PartSuppPart_1
+    )
+  }
+  spec::PartSuppSupplier: Relational
+  {
+    AssociationMapping
+    (
+      supplier: [spec::DB]@PartSuppSupplier_1,
+      partSupps: [spec::DB]@PartSuppSupplier_1
+    )
+  }
+  spec::OrderCustomer: Relational
+  {
+    AssociationMapping
+    (
+      customer: [spec::DB]@OrderCustomer_1,
+      orders: [spec::DB]@OrderCustomer_1
+    )
+  }
+  spec::LineItemOrder: Relational
+  {
+    AssociationMapping
+    (
+      order: [spec::DB]@LineItemOrder_1,
+      lineItems: [spec::DB]@LineItemOrder_1
+    )
+  }
+  spec::LineItemPart: Relational
+  {
+    AssociationMapping
+    (
+      part: [spec::DB]@LineItemPart_1,
+      lineItems: [spec::DB]@LineItemPart_1
+    )
+  }
+  spec::LineItemSupplier: Relational
+  {
+    AssociationMapping
+    (
+      supplier: [spec::DB]@LineItemSupplier_1,
+      lineItems: [spec::DB]@LineItemSupplier_1
+    )
+  }
+  spec::LineItemPartSupp: Relational
+  {
+    AssociationMapping
+    (
+      partSupp: [spec::DB]@LineItemPartSupp_1,
+      lineItems: [spec::DB]@LineItemPartSupp_1
+    )
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

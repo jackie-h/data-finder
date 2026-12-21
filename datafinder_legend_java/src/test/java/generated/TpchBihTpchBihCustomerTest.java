@@ -40,12 +40,14 @@ public class TpchBihTpchBihCustomerTest {
     }
 
     @Test
-    @Ignore("over on Agg")
-    public void t_K5_app() {}
+    public void t_K5_app() throws Exception {
+        LegendHarness.assertRows("tpch_bih/expected/tpch_bih_customer/K5_app.csv", LegendHarness.run("tpch_bih/models/tpch_bih_mapping_Customer.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Customer.all(%2010-01-01T00:00:00)->filter(x|(($x.customerKey == 136) && ($x.visibleTimeEnd <= %2002-07-07)))->project(~[c_custkey: x|$x.customerKey, c_acctbal: x|$x.acctBal, visible_time_begin: x|$x.visibleTimeBegin, end: x|$x.visibleTimeEnd])->extend(~latest: {p, w, r|$r.end} : y|$y->max())->filter(r|($r.end == $r.latest))->select(~[c_custkey, c_acctbal, visible_time_begin])\n}\n", "tpch_bih/tpch_bih_customer/K5_app"), false);
+    }
 
     @Test
-    @Ignore("over on Agg")
-    public void t_K5_sys() {}
+    public void t_K5_sys() throws Exception {
+        LegendHarness.assertRows("tpch_bih/expected/tpch_bih_customer/K5_sys.csv", LegendHarness.run("tpch_bih/models/tpch_bih_mapping_Customer.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Customer.all(%2003-01-01)->filter(x|(($x.customerKey == 136) && ($x.sysTimeEnd <= %2006-01-01T00:00:00)))->project(~[c_custkey: x|$x.customerKey, c_acctbal: x|$x.acctBal, sys_time_begin: x|$x.sysTimeBegin, end: x|$x.sysTimeEnd])->extend(~latest: {p, w, r|$r.end} : y|$y->max())->filter(r|($r.end == $r.latest))->select(~[c_custkey, c_acctbal, sys_time_begin])\n}\n", "tpch_bih/tpch_bih_customer/K5_sys"), false);
+    }
 
     @Test
     @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
@@ -62,12 +64,12 @@ public class TpchBihTpchBihCustomerTest {
     }
 
     @Test
-    @Ignore("a group_by key that is not a column of the result")
+    @Ignore("group_by on a group_by")
     public void t_Q13() {}
 
     @Test
     public void t_Q22() throws Exception {
-        LegendHarness.assertRows("tpch_bih/expected/tpch_bih_customer/Q22.csv", LegendHarness.run("tpch_bih/models/tpch_bih_mapping_Customer.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Customer.all(%2010-01-01T00:00:00, %1994-07-01)->filter(x|$x.phone->substring(0, 2)->in(['13', '31', '23', '29', '30', '18', '17']))->project(~[cntrycode: x|$x.phone->substring(0, 2), c_custkey: x|$x.customerKey, c_acctbal: x|$x.acctBal, no_orders: x|$x.orders->isEmpty()])->extend(~[positive_sum: r|if(($r.c_acctbal > 0.0), |$r.c_acctbal, |0.0), positive_count: r|if(($r.c_acctbal > 0.0), |1, |0)])->extend(~[average: r|($r.positive_sum / $r.positive_count)])->filter(r|(($r.c_acctbal > $r.average) && $r.no_orders))->groupBy(~[cntrycode], ~[numcust: r|$r.c_custkey : y|$y->count(), totacctbal: r|$r.c_acctbal : y|$y->sum()])->sort([ascending(~cntrycode)])\n}\n", "tpch_bih/tpch_bih_customer/Q22"), true);
+        LegendHarness.assertRows("tpch_bih/expected/tpch_bih_customer/Q22.csv", LegendHarness.run("tpch_bih/models/tpch_bih_mapping_Customer.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Customer.all(%2010-01-01T00:00:00, %1994-07-01)->filter(x|$x.phone->substring(0, 2)->in(['13', '31', '23', '29', '30', '18', '17']))->project(~[cntrycode: x|$x.phone->substring(0, 2), c_custkey: x|$x.customerKey, c_acctbal: x|$x.acctBal, no_orders: x|$x.orders->isEmpty()])->extend(~[positive_sum: r|if(($r.c_acctbal > 0.0), |$r.c_acctbal, |0.0)])->extend(~[positive_count: r|if(($r.c_acctbal > 0.0), |1, |0)])->extend(~[average: r|($r.positive_sum / $r.positive_count)])->filter(r|(($r.c_acctbal > $r.average) && $r.no_orders))->groupBy(~[cntrycode], ~[numcust: r|$r.c_custkey : y|$y->count(), totacctbal: r|$r.c_acctbal : y|$y->sum()])->sort([ascending(~cntrycode)])\n}\n", "tpch_bih/tpch_bih_customer/Q22"), true);
     }
 
     @Test

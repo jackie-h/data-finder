@@ -43,8 +43,9 @@ public class OrgchartOrgchartTest {
     }
 
     @Test
-    @Ignore("over on Agg")
-    public void t_a_filter_on_a_window_column_is_still_over_the_select_that_made_it() {}
+    public void t_a_filter_on_a_window_column_is_still_over_the_select_that_made_it() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart/a_filter_on_a_window_column_is_still_over_the_select_that_made_it.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[employeeName: x|$x.name, id: x|$x.id])->extend(~newest: {p, w, r|$r.id} : y|$y->max())->filter(r|($r.id == $r.newest))->sort([ascending(~employeeName)])\n}\n", "orgchart/orgchart/a_filter_on_a_window_column_is_still_over_the_select_that_made_it"), true);
+    }
 
     @Test
     public void t_a_filter_on_an_aggregate_is_over_the_select_that_made_it() throws Exception {

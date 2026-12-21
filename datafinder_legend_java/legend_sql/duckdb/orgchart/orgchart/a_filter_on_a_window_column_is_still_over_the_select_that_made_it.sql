@@ -1,0 +1,1 @@
+select "subselect"."employeeName" as "employeeName", "subselect"."id" as "id", "subselect"."newest" as "newest" from (select "root".name as "employeeName", "root".id as "id", max("root".id) OVER () as "newest" from hr.employees as "root") as "subselect" where "subselect"."id" = "subselect"."newest" order by "employeeName"
