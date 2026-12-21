@@ -1,0 +1,1 @@
+select "root".name as "Name", "countries_0".name as "Citizenship Name" from hr.employees as "root" left outer join hr.country_refs as "country_refs_0" on ("root".citizen_ref = "country_refs_0".ref) left outer join hr.countries as "countries_0" on ("country_refs_0".code = "countries_0".code) where "root".name = 'Linus' order by "Citizenship Name"
