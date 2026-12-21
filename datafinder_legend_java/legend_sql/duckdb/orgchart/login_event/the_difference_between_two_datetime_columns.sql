@@ -1,0 +1,1 @@
+select "root".id as "Id", datediff('second',"root".logged_in_at,"root".logged_out_at) as "seconds", datediff('minute',"root".logged_in_at,"root".logged_out_at) as "minutes", datediff('hour',"root".logged_in_at,"root".logged_out_at) as "hours", datediff('day',"root".logged_in_at,"root".logged_out_at) as "days" from hr.login_events as "root" order by "Id"

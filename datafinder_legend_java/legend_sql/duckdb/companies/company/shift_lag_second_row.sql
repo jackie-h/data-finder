@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Lag Id" as "Lag Id" from (select "root".id as "Id", lag("root".id, 1) OVER (Order By "root".id asc) as "Lag Id" from main.companies as "root") as "subselect" order by "Id"

@@ -1,0 +1,1 @@
+select ceiling(-1.2) as "ceil", cast(floor(-1.2) as INTEGER) as "floor", ceiling(-0.5) as "ceil_to_zero", ceiling(1.0) as "ceil_of_a_whole_number", cast(floor(-3.0) as INTEGER) as "floor_of_a_whole_number" from main.companies as "root" where "root".id = 1

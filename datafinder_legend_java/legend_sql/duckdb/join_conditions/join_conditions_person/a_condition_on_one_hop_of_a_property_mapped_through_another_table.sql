@@ -1,0 +1,1 @@
+select "root".id as "Id", "firms_0".legal_name as "Activefirms LegalName" from org.persons as "root" left outer join org.memberships as "memberships_0" on ("root".id = "memberships_0".person_id) left outer join org.firms as "firms_0" on ("memberships_0".firm_id = "firms_0".id and "memberships_0".active = 1) order by "Id","Activefirms LegalName"

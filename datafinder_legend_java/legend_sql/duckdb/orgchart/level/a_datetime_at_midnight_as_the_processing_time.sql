@@ -1,0 +1,1 @@
+select "root".id as "Id", "root".level as "Level", "root".band as "Band" from hr.levels as "root" where "root".in_z <= TIMESTAMP '2024-01-01 00:00:00' and "root".out_z > TIMESTAMP '2024-01-01 00:00:00' order by "Id"

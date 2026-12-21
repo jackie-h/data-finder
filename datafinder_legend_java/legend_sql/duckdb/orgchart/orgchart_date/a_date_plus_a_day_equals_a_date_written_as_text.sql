@@ -1,0 +1,1 @@
+select "root".id as "Id" from hr.employees as "root" where date_add("root".start_date,to_days(1)) = '2020-01-01'

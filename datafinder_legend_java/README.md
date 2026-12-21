@@ -17,3 +17,15 @@ cd datafinder_legend_java && mvn -o test                                        
 
 Translated so far: the `companies` suite (plain projections, filters, `constant(...)` as a Pure literal, string functions, sort, limit and offset). Not yet: date and
 math functions, group by, windows, joins, milestoning, associations, and the specs that expect an error.
+
+## Backends
+
+The queries run on DuckDB (in the process, the default: the whole suite takes about a minute) or on PostgreSQL (a container, as Legend's own tests run):
+
+```
+./mvnw test                      # DuckDB          -> uv run tools/differences_report.py            writes DIFFERENCES.duckdb.md
+./mvnw test -Dlegend.db=postgres # PostgreSQL      -> uv run tools/differences_report.py postgres   writes DIFFERENCES.postgres.md
+```
+
+DuckDB's native library needs a JVM of the machine's own architecture (an arm64 JDK 17 on Apple silicon; the x86_64 one under Rosetta crashes).
+The SQL that Legend writes is recorded for each backend under `legend_sql/<backend>/` (`DATAFINDER_UPDATE_SQL=1` writes it).

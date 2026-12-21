@@ -1,0 +1,1 @@
+select sin(0.5) as "sin", cos(0.5) as "cos", tan(0.5) as "tan", asin(0.5) as "asin", acos(0.5) as "acos", atan(0.5) as "atan", atan2(1.0,2) as "atan2", exp(0.5) as "exp", ln(0.5) as "log" from main.companies as "root" where "root".id = 1

@@ -1,0 +1,1 @@
+select "root".name as "Name", "employees_2".name as "Manager Manager Name" from hr.employees as "root" left outer join hr.employees as "employees_1" on ("root".manager_id = "employees_1".id) left outer join hr.employees as "employees_2" on ("employees_1".manager_id = "employees_2".id) where "root".name = 'Dave'

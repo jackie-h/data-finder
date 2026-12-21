@@ -1,0 +1,1 @@
+select "root".category as "Category", sum("root".id) as "Sum Id" from main.companies as "root" group by 1 having (sum("root".id) > 3 and "root".category is distinct from 'Finance') order by "Category"

@@ -1,0 +1,1 @@
+select upper('Hello') as "upper", lower('Hello') as "lower", trim('  hi  ') as "strip", ltrim('  hi  ') as "lstrip", rtrim('  hi  ') as "rstrip", reverse('abc') as "reverse" from main.companies as "root" where "root".id = 1

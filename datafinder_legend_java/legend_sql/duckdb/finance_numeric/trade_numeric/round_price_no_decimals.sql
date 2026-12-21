@@ -1,0 +1,1 @@
+select "root".sym as "Symbol", cast(round("root".price, 0) as BIGINT) as "Round Price" from trading.trades as "root" where "root".sym = 'MSFT' and "root".in_z <= TIMESTAMP '2030-01-01 00:00:00' and "root".out_z > TIMESTAMP '2030-01-01 00:00:00'

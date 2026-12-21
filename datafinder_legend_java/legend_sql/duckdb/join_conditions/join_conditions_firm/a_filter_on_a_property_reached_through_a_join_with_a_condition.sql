@@ -1,0 +1,1 @@
+select "root".legal_name as "LegalName" from org.firms as "root" left outer join org.persons as "persons_0" on ("persons_0".firm_id = "root".id and "root".flag is null and "persons_0".flag is not null) where "persons_0".first_name = 'Bob'

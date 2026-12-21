@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Category" as "Category", "subselect"."First Id" as "First Id" from (select "root".id as "Id", "root".category as "Category", first("root".id) OVER (Partition By "root".category Order By "root".id asc) as "First Id" from main.companies as "root") as "subselect" order by "Id"

@@ -1,0 +1,1 @@
+select "root".sym as "Symbol" from trading.trades as "root" where ("root".sym = 'NOSUCH' or "root".sym = 'MSFT') and "root".in_z <= TIMESTAMP '2024-09-01 12:00:00' and "root".out_z > TIMESTAMP '2024-09-01 12:00:00'

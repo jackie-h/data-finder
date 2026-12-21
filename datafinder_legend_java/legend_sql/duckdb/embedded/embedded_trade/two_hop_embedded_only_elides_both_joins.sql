@@ -1,0 +1,1 @@
+select "root".branch_city as "Account Branch City", "root".sym as "Symbol" from trading.trades as "root" where "root".sym = 'AAPL' and "root".in_z <= TIMESTAMP '2023-12-01 12:00:00' and "root".out_z > TIMESTAMP '2023-12-01 12:00:00'

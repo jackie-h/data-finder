@@ -1,0 +1,1 @@
+select "subselect"."employeeName" as "employeeName" from (select "root".name as "employeeName" from hr.employees as "root" limit 3) as "subselect" where "subselect"."employeeName" is distinct from 'Bob' order by "employeeName" desc nulls first

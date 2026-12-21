@@ -1,0 +1,1 @@
+select datediff('year',DATE '2024-03-04',DATE '2024-03-10') as "years", datediff('month',DATE '2024-03-04',DATE '2024-03-10') as "months", datediff('week',DATE '2024-03-04',DATE '2024-03-10') as "weeks", datediff('day',DATE '2024-03-04',DATE '2024-03-10') as "days" from main.companies as "root" where "root".id = 1

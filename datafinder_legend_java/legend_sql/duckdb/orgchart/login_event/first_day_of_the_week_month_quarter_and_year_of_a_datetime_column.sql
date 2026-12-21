@@ -1,0 +1,1 @@
+select "root".id as "Id", date_add("root".logged_in_at, to_days(cast(-(isodow("root".logged_in_at)-1) as integer))) as "week", date_trunc('month', "root".logged_in_at) as "month", date_trunc('quarter', "root".logged_in_at) as "quarter", date_trunc('year', "root".logged_in_at) as "year" from hr.login_events as "root" order by "Id"
