@@ -1,8 +1,12 @@
 """Tests of postgres_engine.py that need no database: a URL makes an engine that connects to nothing, and the engine's queries use its pool, which keeps a
 connection between them and does not leave a transaction open on it. What a query gives is specced for each engine, and runs in the container (``pytest -m postgres``)."""
-from datafinder import MappingRuntime, StringAttribute
+import psycopg
+import pytest
+
+from datafinder import Authentication, BasicAuthentication, KerberosAuthentication, MappingRuntime, StringAttribute
 from datafinder.session import runner_from
-from datafinder_postgres.postgres_engine import PostgresEngine
+from datafinder_postgres.postgres_engine import PostgresEngine, connect_for
+from datafinder_postgres.postgres_reader import PostgresCatalogReader
 from model.relational import NoOperation, Table
 
 _OWNER = Table("t", [])
@@ -91,3 +95,79 @@ def test_a_closed_engine_connects_to_nothing_more():
     except RuntimeError:
         pass
     assert made == []
+
+
+@pytest.fixture
+def connects(monkeypatch):
+    """What ``psycopg.connect`` is called with: the URL and the options."""
+    calls: list[tuple] = []
+
+    def connect(url, **options):
+        calls.append((url, options))
+        return object()
+    monkeypatch.setattr(psycopg, "connect", connect)
+    return calls
+
+
+def test_a_url_is_connected_to_as_it_is_with_no_authentication(connects):
+    connect_for("postgresql://scott:tiger@db/SVC")()
+    assert connects == [("postgresql://scott:tiger@db/SVC", {})]
+
+
+def test_basic_authentication_takes_the_place_of_the_user_and_password_of_the_url(connects):
+    connect_for("postgresql://scott:tiger@db/SVC", BasicAuthentication("alice", "secret"))()
+    assert connects == [("postgresql://scott:tiger@db/SVC", {"user": "alice", "password": "secret"})]
+
+
+def test_basic_as_a_name_is_the_user_and_password_of_the_url(connects):
+    connect_for("postgresql://scott:tiger@db/SVC", "basic")()
+    assert connects == [("postgresql://scott:tiger@db/SVC", {})]
+
+
+@pytest.mark.parametrize("kerberos", ["kerberos", "Kerberos", KerberosAuthentication()])
+def test_kerberos_connects_with_gssapi_and_refuses_any_other_way_of_authenticating(connects, kerberos):
+    connect_for("postgresql://alice@db.example.com/SVC", kerberos)()
+    assert connects == [("postgresql://alice@db.example.com/SVC", {"require_auth": "gss"})]
+
+
+def test_an_authentication_that_is_not_known_is_refused():
+    with pytest.raises(ValueError, match="'ldap' is not known"):
+        connect_for("postgresql://db/SVC", "ldap")
+
+
+def test_an_authentication_that_postgresql_does_not_use_is_refused():
+    class Token(Authentication):
+        pass
+    with pytest.raises(TypeError, match="PostgreSQL does not use"):
+        connect_for("postgresql://db/SVC", Token())
+
+
+def test_a_runtime_gives_its_authentication_to_the_engine_of_a_url(connects):
+    runtime = MappingRuntime("prod", "Finance Mapping", "postgresql://alice@db/SVC", authentication="kerberos")
+    engine = runtime.runner_for(None)
+    assert isinstance(engine, PostgresEngine)
+    with engine.pool.connection():
+        pass
+    assert connects == [("postgresql://alice@db/SVC", {"require_auth": "gss"})]
+
+
+def test_a_function_that_gives_a_connection_is_not_given_an_authentication():
+    with pytest.raises(ValueError, match="for a URL"):
+        PostgresEngine(lambda: object(), authentication="kerberos")
+
+
+def test_the_catalog_reader_of_an_engine_connects_with_its_authentication(monkeypatch):
+    seen = []
+
+    class Reading(Connection):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exception):
+            return False
+    monkeypatch.setattr(psycopg, "connect", lambda url, **options: seen.append((url, options)) or Reading())
+    engine = PostgresEngine("postgresql://alice@db/SVC", authentication="kerberos")
+    reader = engine.catalog_reader()
+    assert isinstance(reader, PostgresCatalogReader)
+    reader._query("SELECT 1")
+    assert seen == [("postgresql://alice@db/SVC", {"require_auth": "gss"})]

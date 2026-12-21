@@ -1,6 +1,7 @@
 from typing import Any, Callable, Sequence
 
 from datafinder import DataFrame, QueryRunner
+from datafinder.authentication import Authentication, BasicAuthentication, KerberosAuthentication, authentication_of
 from datafinder.pool import ConnectionPool
 from datafinder_postgres.postgres_dialect import PgVector
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
@@ -41,6 +42,28 @@ def _run_on(connection: Any, query: str, timeout_ms: int, types: Sequence[str] =
     return PostgresOutput(_arrow_table(names, rows, types if len(types) == len(names) else ()))
 
 
+def connect_for(url: str, authentication: Authentication | str | None = None) -> Callable[[], Any]:
+    """The function that connects to ``postgresql://user:password@host:port/db``. Both the engine and the catalog reader are made from a URL by this.
+
+    ``authentication`` is a ``BasicAuthentication`` (its user and password take the place of the URL's), or ``"kerberos"`` or ``KerberosAuthentication()``:
+    the connection then uses GSSAPI with the Kerberos ticket of the process (from ``kinit``) and no password, and is refused if the server asks for another
+    way (``require_auth=gss``, which needs libpq 16 or later). The server's ``pg_hba.conf`` must have a ``gss`` line for it. The service name is ``postgres``
+    unless the URL says otherwise (``?krbsrvname=...``)."""
+    kind = authentication_of(authentication)
+    options: dict[str, Any] = {}
+    if isinstance(kind, BasicAuthentication):
+        options = {"user": kind.user, "password": kind.password}
+    elif isinstance(kind, KerberosAuthentication):
+        options = {"require_auth": "gss"}
+    elif kind is not None:
+        raise TypeError(f"PostgreSQL does not use {kind!r} authentication: it takes BasicAuthentication or KerberosAuthentication")
+
+    def connect() -> Any:
+        import psycopg
+        return psycopg.connect(url, **options)
+    return connect
+
+
 class PostgresEngine(QueryRunner):
     """Runs the queries on one PostgreSQL database, through a pool of connections that opens none until a query runs and closes those nobody has used for
     ``idle_timeout`` seconds. ``connection`` is a URL (``postgresql://user:password@host/db``) or a function that gives a connection
@@ -49,21 +72,19 @@ class PostgresEngine(QueryRunner):
     dialect = PgVector
     identify_names = True  # PostgreSQL reads an unquoted name as lower case
 
-    def __init__(self, connection: Callable[[], Any] | str, max_size: int = 4, idle_timeout: float = 60.0):
-        if isinstance(connection, str):
-            url = connection
-
-            def connect() -> Any:
-                import psycopg
-                return psycopg.connect(url)
-        else:
-            connect = connection
+    def __init__(self, connection: Callable[[], Any] | str, max_size: int = 4, idle_timeout: float = 60.0,
+                 authentication: Authentication | str | None = None):
+        """``authentication`` is for a URL, as ``connect_for`` takes it; a function that gives a connection has its own."""
+        if not isinstance(connection, str) and authentication is not None:
+            raise ValueError("authentication is for a URL: a function that gives a connection does its own")
+        connect = connect_for(connection, authentication) if isinstance(connection, str) else connection
         self._url = connection if isinstance(connection, str) else None
+        self._authentication = authentication
         self.pool = ConnectionPool(connect, max_size, idle_timeout)
 
     @classmethod
-    def from_url(cls, url: str) -> 'PostgresEngine':
-        return cls(url)
+    def from_url(cls, url: str, authentication: Authentication | str | None = None) -> 'PostgresEngine':
+        return cls(url, authentication=authentication)
 
     def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
         with self.pool.connection() as connection:
@@ -84,7 +105,7 @@ class PostgresEngine(QueryRunner):
         from datafinder_postgres.postgres_reader import PostgresCatalogReader
         if self._url is None:
             raise NotImplementedError("A catalog reader is made from a URL: this engine was given a function that connects")
-        return PostgresCatalogReader(self._url)
+        return PostgresCatalogReader(self._url, authentication=self._authentication)
 
     def close(self) -> None:
         self.pool.close()
