@@ -1,0 +1,7 @@
+Id,half,id_before,name_before
+Integer,Integer,Integer[0..1],String[0..1]
+1,1,,
+2,1,1,Acme Corp
+3,1,2,Delta Ltd
+4,2,3,Beta Corp
+5,2,4,

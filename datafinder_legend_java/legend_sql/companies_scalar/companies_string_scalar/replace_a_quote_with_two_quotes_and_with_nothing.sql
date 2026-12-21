@@ -1,0 +1,1 @@
+select "root".id as "Id", replace("root".name, Text'''', Text'''''') as "doubled", replace("root".name, Text'''', Text'') as "removed", replace("root".name, Text'x', Text'it''s') as "with_a_quote" from main.companies as "root" where "root".id in (4, 8) order by "Id"

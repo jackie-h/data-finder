@@ -23,7 +23,7 @@ SPECS = ROOT / "datafinder_specs" / "specs"
 POSTGRES_SQL = ROOT / "datafinder_specs_sql" / "postgres" / "specs"
 OUT = ROOT / "datafinder_legend_java" / "src" / "test"
 MODELS = SPECS / "models"
-SUITES = ["companies"]  # the suites translated so far
+SUITES = ["companies", "companies_missing_category", "companies_scalar"]  # the suites translated so far
 
 
 class Unsupported(Exception):
@@ -437,6 +437,8 @@ class Translator:
         raise Unsupported(f"the function {name}")
 
     def when_call(self, when: When, name: str, args):
+        if name == "alias" and when.pending is None and len(args) == 1:
+            return dataclasses.replace(self.conditional(when.branches, None), name=args[0])
         if name == "then" and when.pending is not None and len(args) == 1:
             return When([*when.branches, (when.pending, args[0])])
         if name == "when" and when.pending is None and len(args) == 1 and isinstance(args[0], Col):
@@ -477,7 +479,7 @@ class Translator:
             if w.aggregate:
                 column = f"{_quote(n)}: {{p, w, r|$r.{_quote(name_of(w.operand))}}} : y|$y->{_reduce(w.aggregate)}"
             else:
-                column = f"{_quote(n)}: {{p, w, r|{w.function}}}"
+                column = f"{_quote(n)}: {{p, w, r|{w.function.replace('{col}', _quote(name_of(w.operand)))}}}"
             pure += f"->extend(over({', '.join(over)}), ~{column})"
         return Rel(pure, names, props=[c.prop if not c.window else None for c in cols], sources=[(c.expr, c.agg) for c in cols])
 
@@ -568,8 +570,12 @@ class Translator:
         """``rank``, ``first``, ``last``, ``shift`` and ``qcut`` of a column, over a window: the Pure of each, and the name the finder gives it."""
         label = col.label or col.name
         window = {"partition": self.cols(kwargs.get("partition_by")), "order": self.sorts(kwargs.get("order_by"))}
-        if "ascending" in kwargs:
+        if "fill_value" in kwargs:
+            raise Unsupported("Pure's lag and lead have no fill value for the rows that have no row to read")
+        if "ascending" in kwargs and window["order"]:
             raise Unsupported("a rank with a direction of its own: Legend's window is ordered by its order")
+        if name == "rank" and not window["order"]:
+            window["order"] = [Sorted(col, kwargs.get("ascending", True) is False)]  # a rank with no order ranks by the column itself
         if name == "rank":
             method, pct = kwargs.get("method", "min"), kwargs.get("pct", False)
             table = {("min", False): ("rank", "Rank"), ("dense", False): ("denseRank", "Dense Rank"), ("first", False): ("rowNumber", "Row Number"),
@@ -580,11 +586,12 @@ class Translator:
             body = f"$p->{function}($r)" if function == "rowNumber" else f"$p->{function}($w, $r)"
             return Col(title, "", window=Window(body, col, **window))
         if name in ("first", "last"):
-            return Col(f"{name.title()} {label}", "", window=Window(f"$p->{name}($w, $r)", col, **window))
-        if name == "shift" and len(args) == 1 and isinstance(args[0], int) and args[0] != 0:
-            function, title = ("lag", "Lag") if args[0] > 0 else ("lead", "Lead")
+            window["order"] = window["order"] or [Sorted(col, False)]  # with no order, the window goes by the column itself
+            return Col(f"{name.title()} {label}", "", window=Window(f"$p->{name}($w, $r).{{col}}", col, **window))
+        if name == "shift" and len(args) == 1 and isinstance(args[0], int):
+            function, title = ("lag", "Lag") if args[0] >= 0 else ("lead", "Lead")
             offset = "" if abs(args[0]) == 1 else f", {abs(args[0])}"  # one row is the offset that lag and lead have without one
-            return Col(f"{title} {label}", "", window=Window(f"$p->{function}($r{offset})", col, **window))
+            return Col(f"{title} {label}", "", window=Window(f"$p->{function}($r{offset}).{{col}}", col, **window))
         if name == "qcut" and len(args) == 1:
             return Col("Quantile", "", window=Window(f"$p->ntile($r, {self.arg(args[0])})", col, **window))
         raise Unsupported(f"the window function {name} with these arguments")
@@ -611,10 +618,16 @@ class Translator:
                        agg=f"percentile({self.arg(args[0])}, {_literal(ascending)}, {_literal(continuous)}")
         if name == "join" and len(args) == 1 and self.row_expression(col):
             return Col(f"Join {col.label or col.name}", col.expr, agg=f"joinStrings({self.arg(args[0])}", order=self.sorts(kwargs.get("order_by")))
+        if name == "over" and col.window and not col.window.aggregate and not args and set(kwargs) <= {"partition_by", "order_by"}:
+            w = col.window
+            order = self.sorts(kwargs["order_by"]) if "order_by" in kwargs else w.order
+            return dataclasses.replace(col, window=dataclasses.replace(w, partition=self.cols(kwargs.get("partition_by")) or w.partition, order=order))
         if name == "over" and col.agg and not args and set(kwargs) <= {"partition_by", "order_by"}:
             return dataclasses.replace(col, agg=None, window=Window("", col, col.agg, self.cols(kwargs.get("partition_by")), self.sorts(kwargs.get("order_by"))))
-        if name in _WINDOWS and set(kwargs) <= {"partition_by", "order_by", "method", "pct", "ascending"}:
+        if name in _WINDOWS and set(kwargs) <= {"partition_by", "order_by", "method", "pct", "ascending", "fill_value"}:
             return self.window_function(col, name, args, kwargs)
+        if name in ("ascending", "descending") and "nulls" in kwargs:
+            raise Unsupported("Pure's sort has no placement of the missing values (nulls first or last)")
         if kwargs:
             raise Unsupported(f"the keywords of {name}")
         if name == "alias":
@@ -636,6 +649,10 @@ class Translator:
         if name in _CALLS and (len(args) == _CALLS[name][1]):
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}",
                        f"{col.expr}->{_CALLS[name][0]}({', '.join(self.arg(a) for a in args)})", _CALLS[name][2])
+        if name == "is_not_none" and not args:
+            return Col("Expression", f"{col.expr}->isNotEmpty()", "condition")
+        if name == "substring" and len(args) == 1:
+            return Col(f"Substring {col.label or col.name}", f"{col.expr}->substring({self.arg(args[0])})")
         if name == "is_none" and not args:
             return Col("Expression", f"{col.expr}->isEmpty()", "condition")
         if name == "is_not_in" and len(args) == 1 and isinstance(args[0], list):

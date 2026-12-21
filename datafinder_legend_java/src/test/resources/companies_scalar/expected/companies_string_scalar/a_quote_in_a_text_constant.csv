@@ -1,0 +1,4 @@
+Id,quoted,a_quote,Constant
+Integer,String,String,String
+1,it's,',it's
+2,it's,',it's

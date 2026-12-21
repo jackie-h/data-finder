@@ -1,0 +1,7 @@
+Id,latest,earliest
+Integer,String[0..1],String[0..1]
+1,Acme Corp,Acme Corp
+2,Beta Corp,Beta Corp
+3,Gamma LLC,Gamma LLC
+4,Delta Ltd,Beta Corp
+5,Delta Ltd,Beta Corp

@@ -1,0 +1,1 @@
+select "root".id as "Id", "root".name like '%''Br%' as "contains", "root".name like 'O''%' as "starts_with", ("root".category is not null and "root".category like '%t''s') as "ends_with" from main.companies as "root" where "root".id in (4, 8) order by "Id"

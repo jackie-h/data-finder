@@ -1,0 +1,7 @@
+Id,longer,function,in,like,not
+Integer,Boolean,Boolean,Boolean,Boolean,Boolean
+1,true,false,false,true,true
+2,false,false,false,false,true
+3,false,true,true,false,false
+4,false,false,false,false,true
+5,false,false,false,false,true
