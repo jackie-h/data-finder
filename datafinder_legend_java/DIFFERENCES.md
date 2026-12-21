@@ -3,10 +3,10 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 100
-- different: 123
-- not translated (ignored): 92
+- different: 127
+- not translated (ignored): 88
 
-## The spec expects an error: Legend refuses the query in other words (33)
+## The spec expects an error: Legend refuses the query in other words (34)
 
 ### `companies/company_error/a_function_of_text_joined_with_a_number`
 
@@ -103,6 +103,12 @@ Legend: Error message: the spec expects the value error "A percentile must be a 
     f.find_all([f.id_().percentile(True)])
 
 Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but a value of type boolean was given" but Legend refuses the query with "Can't find a match for function 'percentile(Integer[*],Boolean[1],Boolean[1],Boolean[1])'.
+
+### `companies/company_error/a_percentile_of_nan`
+
+    f.find_all([f.id_().percentile(float('nan'))])
+
+Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but nan was given" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: percentile value NaN is not between 0 and 1"
 
 ### `companies/company_error/a_percentile_of_text`
 
@@ -400,13 +406,19 @@ Legend: The column 'Upper Name' can't be found in the relation (Id:Integer[1])
 
 Legend: The column 'Name' can't be found in the relation (Length Upper Name:Integer[1])
 
-## The spec expects an error: Legend runs the query and gives rows (19)
+## The spec expects an error: Legend runs the query and gives rows (22)
 
 ### `companies/company_error/a_constant_that_is_a_list`
 
     f.find_all([constant([1]).alias("x")])
 
 Legend: Error: the spec expects the type error "A constant column holds a boolean, number, text, date, datetime or interval" but Legend runs the query and gives 5 rows
+
+### `companies/company_error/a_constant_that_is_infinite_is_refused`
+
+    f.find_all([f.id_(), constant(float('-inf')).alias("x")])
+
+Legend: Error: the spec expects the value error "A number in a query must be finite, not NaN or infinity" but Legend runs the query and gives 5 rows
 
 ### `companies/company_error/a_having_after_a_limit`
 
@@ -425,6 +437,18 @@ Legend: Error: the spec expects the value error "A having applies to the rows a 
     f.find_all([f.category(), f.id_().sum()]).group_by(f.category()).order_by(f.category().ascending()).having((f.id_().sum() > 1))
 
 Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 3 rows
+
+### `companies/company_error/a_number_that_is_infinite_is_refused`
+
+    f.find_all([(f.id_() + float('inf'))])
+
+Legend: Error: the spec expects the value error "A number in a query must be finite, not NaN or infinity" but Legend runs the query and gives 5 rows
+
+### `companies/company_error/a_number_that_is_not_a_number_is_refused`
+
+    f.find_all([(f.id_() + float('nan'))])
+
+Legend: Error: the spec expects the value error "A number in a query must be finite, not NaN or infinity" but Legend runs the query and gives 5 rows
 
 ### `companies/company_error/a_quantile_method_hazen`
 
@@ -787,7 +811,6 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 9: the keywords of join
 - 8: the finder method count
 - 5: an index of something that is not a result
-- 4: a float node
 - 3: a query that is not a relation
 - 3: the column function sum
 - 2: a interval node
