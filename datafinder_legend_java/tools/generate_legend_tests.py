@@ -736,6 +736,8 @@ class Translator:
             return Rel(f"{rel.pure}->filter(x|{condition})", rel.columns, rel.ordered, rel.props, rel.grouped, rel.sources)
         if name == "select" and args and all(isinstance(a, str) for a in args) and not kwargs:
             return Rel(f"{rel.pure}->select(~[{', '.join(_quote(a) for a in args)}])", list(args), rel.ordered, [None] * len(args))
+        if name == "nearest":
+            raise Unsupported("vector search (nearest): Legend has no vector type or distance functions, so it is left with the embedding specs")
         if name == "to_view":
             raise Unsupported("Legend has no equivalent of to_view: it has no views to create and read back")
         if name == "slice" and len(args) == 2:

@@ -366,7 +366,7 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("the query function nearest")
+    @Ignore("vector search (nearest): Legend has no vector type or distance functions, so it is left with the embedding specs")
     public void t_nearest_of_a_column_that_is_not_a_distance() {}
 
     @Test
