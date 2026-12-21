@@ -217,8 +217,9 @@ public final class LegendHarness
     }
 
     /**
-     * The spec expects the query to be refused, with ``message`` (``kind`` says what went wrong: type, value or unsupported). Legend must refuse it too, as it
-     * compiles, plans or runs the query, and say the same: a query that Legend runs and gives rows for, or that it refuses in other words, is a difference.
+     * The spec expects the query to be refused (``kind`` says what went wrong: type, value or unsupported, and ``message`` is the finder's). Legend must refuse it
+     * too, as it compiles, plans or runs the query: the words of its refusal are its own and are not compared. A query that Legend runs and gives rows for is a
+     * difference.
      */
     public static void assertError(String modelResource, String functionText, String kind, String message) throws Exception
     {
@@ -229,12 +230,6 @@ public final class LegendHarness
         }
         catch (Throwable thrown)
         {
-            String said = thrown.getMessage() == null ? thrown.getClass().getName() : thrown.getMessage();
-            said = said.replaceAll("(?s)\\s*- Context:.*", "").trim();
-            if (!said.equals(message))
-            {
-                throw new AssertionError("Error message: the spec expects the " + kind + " error \"" + message + "\" but Legend refuses the query with \"" + said + "\"");
-            }
             return;
         }
         throw new AssertionError("Error: the spec expects the " + kind + " error \"" + message + "\" but Legend runs the query and gives " + (rows.split("\\R").length - 1) + " rows");

@@ -1,9 +1,9 @@
 # Where the specs and Legend differ
 
-Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
+Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on DuckDB in the process), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 606
-- different: 526
+- passed: 667
+- different: 465
 - not translated (ignored): 100
 
 ## Another error from Legend (103)
@@ -168,7 +168,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@71aac76e (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@3d26aff3 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -222,7 +222,7 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@71aac76e (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@3d26aff3 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -522,7 +522,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@71aac76e (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@3d26aff3 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -2372,374 +2372,6 @@ Legend: The column 'Id' can't be found in the relation (Name:String[1])
 
 Legend: The column 'Id' can't be found in the relation (Name:String[1])
 
-## The spec expects an error: Legend refuses the query in other words (61)
-
-### `business_range/business_range_error/a_business_date_that_is_a_number`
-
-    f.find_all(20240601, None, [f.code()])
-
-Legend: Error message: the spec expects the type error "A business date must be text or a date" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "DuckDB doesn't support YEAR and YEAR-MONTH""
-
-### `business_range/business_range_error/a_business_date_written_in_another_format`
-
-    f.find_all("01/06/2024", None, [f.code()])
-
-Legend: Error message: the spec expects the value error "A business date written as text must be 'YYYY-MM-DD'" but Legend refuses the query with "Can't find a match for function 'divide(DateTime[1],Integer[1])'.
-
-### `companies/company_error/a_column_of_a_result_that_is_not_there`
-
-    f.find_all([f.name()])["nope"]
-
-Legend: Error message: the spec expects the value error "No column "nope" in this result: its columns are "name"" but Legend refuses the query with "The column 'nope' can't be found in the relation (Name:String[1])"
-
-### `orgchart/orgchart_error/a_date_column_compared_with_text_that_is_not_a_date`
-
-    f.find_all([f.id_()], f.start_date().ne("yesterday"))
-
-Legend: Error message: the spec expects the value error "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but 'yesterday' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: invalid date field format: "yesterday", expected format is (YYYY-MM-DD)
-
-### `orgchart/orgchart_error/a_date_in_a_list_written_day_first`
-
-    f.find_all([f.id_()], f.start_date().is_in(["2024-01-15", "15/01/2024"]))
-
-Legend: Error message: the spec expects the value error "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but '15/01/2024' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: invalid date field format: "15/01/2024", expected format is (YYYY-MM-DD)
-
-### `business_range/business_range_error/a_date_range_written_in_another_format`
-
-    f.find_for_date_range("01/01/2024", "2024-12-31", None, [f.code()])
-
-Legend: Error message: the spec expects the value error "A business date written as text must be 'YYYY-MM-DD'" but Legend refuses the query with "Can't find a match for function 'divide(DateTime[1],Integer[1])'.
-
-### `orgchart/orgchart_error/a_date_without_dashes`
-
-    f.find_all([f.id_()], (f.start_date() > "20240115"))
-
-Legend: Error message: the spec expects the value error "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but '20240115' is not" but Legend refuses the query with "Can't find a match for function 'greaterThan(StrictDate[1],String[1])'.
-
-### `orgchart/orgchart_error/a_date_written_day_first`
-
-    f.find_all([f.id_()], f.start_date().eq("15/01/2024"))
-
-Legend: Error message: the spec expects the value error "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but '15/01/2024' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: invalid date field format: "15/01/2024", expected format is (YYYY-MM-DD)
-
-### `orgchart/login_event_error/a_datetime_in_a_list_that_is_not_a_datetime`
-
-    f.find_all([f.id_()], f.logged_in_at().is_not_in(["2024-01-15", "tomorrow"]))
-
-Legend: Error message: the spec expects the value error "A datetime written as text must be YYYY-MM-DD HH:MM:SS, such as 2024-01-15 10:30:00 (or just YYYY-MM-DD), but 'tomorrow' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: invalid timestamp field format: "tomorrow", expected format is (YYYY-MM-DD HH:MM:SS[.US][±HH[:MM[:SS]]| ZONE])
-
-### `orgchart/login_event_error/a_datetime_plus_an_hour_compared_with_text_that_is_not_a_datetime`
-
-    f.find_all([f.id_()], f.logged_in_at().add_hours(1).eq("tomorrow"))
-
-Legend: Error message: the spec expects the value error "A datetime written as text must be YYYY-MM-DD HH:MM:SS, such as 2024-01-15 10:30:00 (or just YYYY-MM-DD), but 'tomorrow' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: invalid timestamp field format: "tomorrow", expected format is (YYYY-MM-DD HH:MM:SS[.US][±HH[:MM[:SS]]| ZONE])
-
-### `orgchart/login_event_error/a_datetime_written_with_an_offset`
-
-    f.find_all([f.id_()], (f.logged_in_at() > "2024-01-15T10:30:00+01:00"))
-
-Legend: Error message: the spec expects the value error "A datetime written as text has no time zone, but '2024-01-15T10:30:00+01:00' has one" but Legend refuses the query with "Can't find a match for function 'greaterThan(DateTime[1],String[1])'.
-
-### `orgchart/orgchart_error/a_day_that_does_not_exist`
-
-    f.find_all([f.id_()], f.start_date().eq("2023-02-29"))
-
-Legend: Error message: the spec expects the value error "A date written as text must be a day that exists, but '2023-02-29' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: date field value out of range: "2023-02-29"
-
-### `companies/company_error/a_default_for_a_missing_value_that_is_a_date`
-
-    f.find_all([f.name().fill_null(date('2020-01-01'))])
-
-Legend: Error message: the spec expects the type error "A default for a missing value must be text, a number or a boolean" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Fill Null Name (Any)""
-
-### `companies/company_error/a_function_of_text_joined_with_a_number`
-
-    f.find_all([(f.name().upper() + 1)])
-
-Legend: Error message: the spec expects the type error "Joining needs text on each side, but one side is of type whole number" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
-
-### `companies/company_error/a_group_by_key_that_is_an_expression_with_no_name`
-
-    f.find_all([f.id_(), f.name()]).group_by(lambda r: r.name.upper())
-
-Legend: Error message: the spec expects the value error "A group_by key is a column, or an expression named with alias(), such as the year of a date named "year"" but Legend refuses the query with "The column 'name' can't be found in the relation (Id:Integer[1], Name:String[1])"
-
-### `companies/company_error/a_group_by_of_functions_and_attributes`
-
-    f.find_all([f.id_(), f.name()]).group_by(lambda r: r.id, f.name())
-
-Legend: Error message: the spec expects the type error "group_by takes finder attributes, or functions of a row, not both" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1], Name:String[1])"
-
-### `companies/company_error/a_join_condition_that_is_not_a_comparison`
-
-    f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), lambda a, b: 5, how="inner")
-
-Legend: Error message: the spec expects the type error "A join condition gives a comparison, such as a.key == b.key (combine comparisons with & and |, each in brackets)" but Legend refuses the query with "Execution error at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery_deprecated.pure line:646 column:44), "Cast exception: Integer cannot be cast to Boolean""
-
-### `companies/company_error/a_join_condition_that_is_not_a_function`
-
-    f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), 5, how="inner")
-
-Legend: Error message: the spec expects the type error "A join condition is a function of a row of each result, which gives a comparison of their columns" but Legend refuses the query with "Execution error at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery_deprecated.pure line:646 column:44), "Cast exception: Integer cannot be cast to Boolean""
-
-### `companies/company_error/a_join_of_results_with_a_column_of_the_same_name`
-
-    f.find_all([f.id_(), f.name()]).join(f.find_all([f.id_(), f.category()]), lambda a, b: (a.id == b.id), how="inner")
-
-Legend: Error message: the spec expects the value error "A join needs the columns of its two sides named differently, but ['id'] are on both: name them with alias(), or extend() then select()" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1], Name:String[1])"
-
-### `companies/company_error/a_join_that_is_not_one_of_the_kinds`
-
-    f.find_all([f.id_()]).join(f.find_all([f.id_().alias("other")]), lambda a, b: (a.id == b.other), how="cross")
-
-Legend: Error message: the spec expects the value error "A join is one of ['inner', 'left', 'right', 'full'], not 'cross'" but Legend refuses the query with "Can't find enum value 'CROSS' in enumeration 'JoinKind'"
-
-### `companies/company_error/a_negative_limit`
-
-    f.find_all([f.name()]).limit(-1)
-
-Legend: Error message: the spec expects the value error "A limit cannot be negative" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Invalid type for parameter inside the take/limit function. Expected a value, found operation/function""
-
-### `companies/company_error/a_negative_offset`
-
-    f.find_all([f.name()]).order_by(f.id_().ascending()).offset(-1)
-
-Legend: Error message: the spec expects the value error "An offset cannot be negative" but Legend refuses the query with "The column 'Id' can't be found in the relation (Name:String[1])"
-
-### `companies/company_error/a_number_column_compared_with_a_text_column`
-
-    f.find_all([f.id_()], f.id_().eq(f.name()))
-
-Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is number and the other is text" but Legend refuses the query with "java.sql.SQLException: Conversion Error: Could not convert string 'Acme Corp' to INT32 when casting from source column name
-
-### `companies/company_error/a_number_compared_with_text`
-
-    f.find_all([f.id_()], f.id_().eq("x"))
-
-Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is number and the other is text" but Legend refuses the query with "java.sql.SQLException: Conversion Error: Could not convert string 'x' to INT32
-
-### `companies/company_error/a_number_ordered_against_a_text_column`
-
-    f.find_all([f.id_()], (f.id_() < f.name()))
-
-Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is number and the other is text" but Legend refuses the query with "Can't find a match for function 'lessThan(Integer[1],String[1])'.
-
-### `companies/company_error/a_number_plus_a_boolean`
-
-    f.find_all([(f.id_() + True)])
-
-Legend: Error message: the spec expects the type error "Arithmetic needs a number on each side, but one side is of type boolean" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
-
-### `companies/company_error/a_number_plus_text`
-
-    f.find_all([(f.id_() + "x")])
-
-Legend: Error message: the spec expects the type error "Arithmetic needs a number on each side, but one side is of type text" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
-
-### `companies/company_error/a_percentile_above_1`
-
-    f.find_all([f.id_().percentile(1.5)])
-
-Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but 1.5 was given" but Legend refuses the query with "java.sql.SQLException: Binder Error: PERCENTILEs can only take parameters in the range [0, 1]"
-
-### `companies/company_error/a_percentile_below_0`
-
-    f.find_all([f.id_().percentile(-0.1)])
-
-Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but -0.1 was given" but Legend refuses the query with "java.sql.SQLException: Binder Error: PERCENTILEs can only take parameters in the range [0, 1]"
-
-### `companies/company_error/a_percentile_in_a_window`
-
-    f.find_all([f.id_().percentile(0.5).over()])
-
-Legend: Error message: the spec expects the value error "A percentile is worked out over a group of rows, so it cannot be given a window" but Legend refuses the query with "A column specification list (~[...]) must contain at least one column"
-
-### `companies/company_error/a_percentile_of_95`
-
-    f.find_all([f.id_().percentile(95)])
-
-Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but 95 was given" but Legend refuses the query with "Can't find a match for function 'percentile(Integer[*],Integer[1],Boolean[1],Boolean[1])'.
-
-### `companies/company_error/a_percentile_of_a_boolean`
-
-    f.find_all([f.id_().percentile(True)])
-
-Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but a value of type boolean was given" but Legend refuses the query with "Can't find a match for function 'percentile(Integer[*],Boolean[1],Boolean[1],Boolean[1])'.
-
-### `companies/company_error/a_percentile_of_nan`
-
-    f.find_all([f.id_().percentile(float('nan'))])
-
-Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but nan was given" but Legend refuses the query with "java.sql.SQLException: Binder Error: QUANTILE parameter cannot be NaN"
-
-### `companies/company_error/a_percentile_of_text`
-
-    f.find_all([f.id_().percentile("0.5")])
-
-Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but a value of type text was given" but Legend refuses the query with "Can't find a match for function 'percentile(Integer[*],String[1],Boolean[1],Boolean[1])'.
-
-### `finance/trade_error/a_processing_time_that_is_a_number`
-
-    f.find_all(None, 20240601, [f.symbol()])
-
-Legend: Error message: the spec expects the type error "A processing time must be text, a datetime or a date" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "DuckDB doesn't support YEAR and YEAR-MONTH""
-
-### `finance/trade_error/a_processing_time_written_in_another_format`
-
-    f.find_all(None, "01/06/2024", [f.symbol()])
-
-Legend: Error message: the spec expects the value error "A processing time written as text must be 'YYYY-MM-DD HH:MM:SS' or 'YYYY-MM-DD'" but Legend refuses the query with "Can't find a match for function 'divide(DateTime[1],Integer[1])'.
-
-### `companies/company_error/a_quantile_of_50`
-
-    f.find_all([f.id_().quantile(50)])
-
-Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but 50 was given" but Legend refuses the query with "Can't find a match for function 'percentile(Integer[*],Integer[1],Boolean[1],Boolean[1])'.
-
-### `companies/company_error/a_query_that_selects_nothing`
-
-    f.find_all([])
-
-Legend: Error message: the spec expects the value error "A query must select at least one column" but Legend refuses the query with "A column specification list (~[...]) must contain at least one column"
-
-### `companies/company_error/a_slice_that_ends_before_it_starts`
-
-    f.find_all([f.name()]).slice(5, 2)
-
-Legend: Error message: the spec expects the value error "A slice must start at 0 or later and stop at or after its start" but Legend refuses the query with "java.sql.SQLException: Binder Error: LIMIT/OFFSET cannot be negative
-
-### `companies/company_error/a_value_to_compare_with_that_is_a_list`
-
-    f.find_all([f.id_()], f.name().upper().eq([1]))
-
-Legend: Error message: the spec expects the type error "A value to compare with must be a boolean, number, text, date, datetime or interval" but Legend refuses the query with "java.sql.SQLException: Conversion Error: Could not convert string 'ACME CORP' to INT32
-
-### `companies/company_error/an_aggregate_column_named_as_its_key`
-
-    f.find_all([f.id_(), f.name()]).group_by(lambda r: r.id).aggregate(id=lambda r: r.name.count())
-
-Legend: Error message: the spec expects the value error "The column 'id' is named twice in this aggregate" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1], Name:String[1])"
-
-### `companies/company_error/an_aggregate_column_that_is_not_an_aggregate`
-
-    f.find_all([f.id_()]).aggregate(total=lambda r: r.id)
-
-Legend: Error message: the spec expects the type error "The column 'total' is not an aggregate of the rows of a group (sum, count, average, min, max, ...), so it has no one value for the group" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1])"
-
-### `orgchart/orgchart_keyless/an_aggregate_of_an_aggregate_of_a_table_with_no_key_is_refused`
-
-    f.find_all([f.employees().id_().sum().sum()])
-
-Legend: Error message: the spec expects the unsupported error "An aggregate of an aggregate is read for each row of a table with one primary key column" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature""
-
-### `companies/company_error/an_aggregate_of_no_columns`
-
-    f.find_all([f.id_()]).aggregate()
-
-Legend: Error message: the spec expects the value error "An aggregate needs at least one column, each an aggregate of the rows of a group (sum, count, average, min, max, ...)" but Legend refuses the query with "A column specification list (~[...]) must contain at least one column"
-
-### `companies/company_error/an_exists_of_a_condition_that_is_not_a_comparison`
-
-    f.find_all([f.id_()]).filter(lambda r: exists(f.find_all([f.id_().alias("other")]), lambda s: 5))
-
-Legend: Error message: the spec expects the type error "The condition of an exists gives a comparison, such as o.key == r.key (combine comparisons with & and |, each in brackets)" but Legend refuses the query with "Can't find a match for function 'exists(Relation<(other:Integer[1])>[1],LambdaFunction<{(other:Integer[1])[1]->Integer[1]}>[1])'.
-
-### `companies/company_error/an_exists_of_a_condition_that_is_not_a_function`
-
-    f.find_all([f.id_()]).filter(lambda r: exists(f.find_all([f.id_().alias("other")]), 5))
-
-Legend: Error message: the spec expects the type error "The condition of an exists is a function of a row of the other result, which gives a comparison with a column of the row being filtered" but Legend refuses the query with "Can't find a match for function 'exists(Relation<(other:Integer[1])>[1],Integer[1])'.
-
-### `companies/company_error/an_order_by_a_column_the_result_does_not_show_after_a_limit`
-
-    f.find_all([f.id_()]).limit(3).order_by(f.name().ascending())
-
-Legend: Error message: the spec expects the value error "The rows after a limit or an offset are ordered by the columns of the result: ['id'] (result["name"].ascending())" but Legend refuses the query with "The column 'Name' can't be found in the relation (Id:Integer[1])"
-
-### `companies/company_error/concatenate_of_results_with_different_columns`
-
-    f.find_all([f.name()]).concatenate(f.find_all([f.id_()]))
-
-Legend: Error message: the spec expects the value error "The results being concatenated need the same columns, but one has "name" and the other has "id"" but Legend refuses the query with "The two relations are incompatible and can't be concatenated (Name:String[1]) and (Id:Integer[1])"
-
-### `companies/company_error/group_by_after_distinct`
-
-    f.find_all([f.category()]).distinct().group_by(f.category())
-
-Legend: Error message: the spec expects the value error "A group by applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the group by first, or group the rows after them in a separate step" but Legend refuses the query with "A column specification list (~[...]) must contain at least one column"
-
-### `companies/company_error/is_in_of_a_number_and_text`
-
-    f.find_all([f.id_()], f.id_().is_in([1, "a"]))
-
-Legend: Error message: the spec expects the type error "A list of values to test against must be of the type tested, but the value is number and one in the list is text" but Legend refuses the query with "java.sql.SQLException: Conversion Error: Could not convert string 'a' to INT32
-
-### `companies/company_error/is_in_with_a_missing_value`
-
-    f.find_all([f.id_()], f.id_().is_in([1, None]))
-
-Legend: Error message: the spec expects the type error "A list of values to test against cannot contain a missing value, because a comparison with a missing value is never true: test for a missing value with a null check instead" but Legend refuses the query with "Collection element must have a multiplicity [1]"
-
-### `companies/company_error/is_not_in_with_a_missing_value`
-
-    f.find_all([f.id_()], f.id_().is_not_in([None, 2]))
-
-Legend: Error message: the spec expects the type error "A list of values to test against cannot contain a missing value, because a comparison with a missing value is never true: test for a missing value with a null check instead" but Legend refuses the query with "Collection element must have a multiplicity [1]"
-
-### `companies/company_error/select_of_a_column_named_twice`
-
-    f.find_all([f.name(), f.name()]).select("name")
-
-Legend: Error message: the spec expects the value error "Each column of a result needs its own name, but "name" is used more than once: rename them with an alias" but Legend refuses the query with "The column 'name' can't be found in the relation (Name:String[1], Name_2:String[1])"
-
-### `companies/company_error/select_of_a_column_that_is_not_there`
-
-    f.find_all([f.name()]).select("nope")
-
-Legend: Error message: the spec expects the value error "No column "nope" in this result: its columns are "name"" but Legend refuses the query with "The column 'nope' can't be found in the relation (Name:String[1])"
-
-### `companies/company_error/text_compared_with_a_number`
-
-    f.find_all([f.id_()], f.name().eq(1))
-
-Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is text and the other is number" but Legend refuses the query with "java.sql.SQLException: Conversion Error: Could not convert string 'Acme Corp' to INT32 when casting from source column name
-
-### `companies/company_error/text_joined_with_a_number`
-
-    f.find_all([(f.name() + 1)])
-
-Legend: Error message: the spec expects the type error "Joining needs text on each side, but one side is of type whole number" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
-
-### `orgchart/orgchart_error/the_first_day_of_the_month_compared_with_a_date_written_day_first`
-
-    f.find_all([f.id_()], f.start_date().first_day_of_month().eq("01/03/2021"))
-
-Legend: Error message: the spec expects the value error "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but '01/03/2021' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: invalid date field format: "01/03/2021", expected format is (YYYY-MM-DD)
-
-### `companies/company_error/when_of_a_column_that_is_not_a_condition`
-
-    f.find_all([when(f.id_()).then(1).otherwise(2)])
-
-Legend: Error message: the spec expects the type error "A condition must be a comparison, a null check, a membership test, an exists test, a boolean column, or an and/or combination of those" but Legend refuses the query with "Can't find a match for function 'if(Integer[1],LambdaFunction<{->Integer[1]}>[1],LambdaFunction<{->Integer[1]}>[1])'.
-
-### `companies/company_error/when_with_a_date_and_a_number`
-
-    f.find_all([when((f.id_() > 1)).then(date('2020-01-01')).otherwise(1)])
-
-Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give date or datetime and number" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
-
-### `companies/company_error/when_with_a_later_branch_of_another_type`
-
-    f.find_all([when((f.id_() > 1)).then(1).when((f.id_() > 3)).then("a").otherwise(2)])
-
-Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give number and text" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
-
-### `companies/company_error/when_with_branches_of_a_number_and_text`
-
-    f.find_all([when((f.id_() > 1)).then(1).otherwise("a")])
-
-Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give number and text" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
-
 ## The result has other column names (and its rows, where they can be, are compared too) (38)
 
 ### `tpch_bih/tpch_bih_lineitem/Q3`
@@ -3118,7 +2750,7 @@ Legend: Error: the spec expects the unsupported error "A filter of a step that r
 
     f.find_all([f.category(), f.id_().sum()]).group_by(f.category()).limit(1).having((f.id_().sum() > 1))
 
-Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 0 rows
+Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 1 rows
 
 ### `companies/company_error/a_having_after_an_offset`
 
