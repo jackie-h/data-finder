@@ -15,5 +15,5 @@ cd datafinder_legend_java && mvn -o test                                        
   PostgreSQL schema of `datafinder_specs_sql`, compiles the Pure, plans it for Java, runs it and compares the CSV Legend writes with the spec's.
 - Everything else under `src/test` is generated: do not edit it.
 
-Translated so far: the `companies` suite (plain projections, filters, string functions, sort, limit and offset). Not yet: constants, group by, windows, joins,
-milestoning, associations, and the specs that expect an error.
+Translated so far: the `companies` suite (plain projections, filters, `constant(...)` as a Pure literal, string functions, sort, limit and offset). Not yet: date and
+math functions, group by, windows, joins, milestoning, associations, and the specs that expect an error.
