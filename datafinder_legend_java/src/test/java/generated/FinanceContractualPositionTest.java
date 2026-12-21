@@ -28,26 +28,26 @@ public class FinanceContractualPositionTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_range_before_data() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_range_jan15_jan16() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_range_jan15_jan16_before_update() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_range_jan15_jan17_after_the_update_and_before_the_next_days() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_range_jan15_jan17_before_the_last_day() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_range_jan15_only() {}
 }

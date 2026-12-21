@@ -13,14 +13,14 @@ public class FinanceFinancialMeasureWindowTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_running_minimum_and_maximum_of_decimals() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_running_sum_of_decimals_gives_rows_that_tie_the_same_sum() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_a_running_sum_of_decimals_in_each_account_has_no_rounding_error() {}
 }

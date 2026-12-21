@@ -13,7 +13,7 @@ public class TpchBihTpchBihCustomerTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_K2_app() {}
 
     @Test
@@ -22,7 +22,7 @@ public class TpchBihTpchBihCustomerTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_K3_app() {}
 
     @Test
@@ -31,7 +31,7 @@ public class TpchBihTpchBihCustomerTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_K4_app() {}
 
     @Test
@@ -48,7 +48,7 @@ public class TpchBihTpchBihCustomerTest {
     public void t_K5_sys() {}
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_K6_app() {}
 
     @Test
@@ -71,7 +71,7 @@ public class TpchBihTpchBihCustomerTest {
     }
 
     @Test
-    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
+    @Ignore("a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)")
     public void t_R1_app() {}
 
     @Test
