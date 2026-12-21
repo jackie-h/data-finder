@@ -999,6 +999,8 @@ class Col:
     agg: str | None = None  # the Pure function that reduces the values of the column, when it is an aggregate of the rows of a group
     reducer: str | None = None  # the whole reduce of an aggregate that has a function or a comparison of aggregates in it: ``$y->count() == $y->count()``
     label: str | None = None  # what a function of it is named after, when that is not its name (a constant's text)
+    alt: "Col | None" = None  # an aggregate of a to-many navigation is a value of each row; this is what it is when the query is grouped (the aggregate of the group)
+    row_expr: str | None = None  # the expression of each row that a grouped column replaced
 
 
 class Finder:
@@ -1104,6 +1106,7 @@ class Rel:
     props: list[str | None] = field(default_factory=list)  # the id of the property each column is, or None
     grouped: bool = False  # the rows are groups: the columns are the keys and the aggregates
     sources: list[tuple[str, str | None]] = field(default_factory=list)  # (expression, aggregate) of each column, to find a sort key among them
+    row_exprs: list[str | None] = field(default_factory=list)  # the expression of each row that a grouped column stands for (a having reads it)
 
 
 @dataclass
@@ -1165,6 +1168,7 @@ class Translator:
     def __init__(self, props: dict[str, Prop], class_name: str, classes: dict[str, dict[str, Prop]], temporal: str = ""):
         self.root = class_name
         self.date = ""
+        self.grouping = False  # the query is grouped by a later group_by: an aggregate of a to-many navigation reduces the group, not each row
         self.temporal = temporal  # the axes that the class of the finder is milestoned on: "processing", "business", "bi", or ""
         self.props = {_canonical(p.id): p for p in props.values()}
         self.classes = {c: {_canonical(p.id): p for p in ps.values()} for c, ps in classes.items()}
@@ -1285,8 +1289,14 @@ class Translator:
             return self.global_call(fn["name"], [self.value(a) for a in node["args"]], kwargs)
         if fn["kind"] != "attr":
             raise Unsupported(f"a call of a {fn['kind']}")
-        name, on = fn["name"], self.value(fn["on"])
-        args = [self.value(a) for a in node["args"]]
+        name = fn["name"]
+        previous = self.grouping
+        self.grouping = previous or name in ("group_by", "having")
+        try:
+            on = self.value(fn["on"])
+            args = [self.value(a) for a in node["args"]]
+        finally:
+            self.grouping = previous
         if isinstance(on, When):
             return self.when_call(on, name, args, kwargs)
         if isinstance(on, Finder):
@@ -1383,9 +1393,12 @@ class Translator:
             if len(args) > 2:
                 raise Unsupported("find_all with more than a list of columns and a filter")
             cols = [self.conditional(c.branches, None) if isinstance(c, When) and c.pending is None else c for c in args[0]]
+            cols = [dataclasses.replace(c.alt, row_expr=c.expr) if self.grouping and isinstance(c, Col) and c.alt is not None else c for c in cols]
             cols = [self.reduced(c) if isinstance(c, Col) else c for c in cols]
             if not all(isinstance(c, Col) for c in cols):
                 raise Unsupported("a column that is not a column")
+            if any(not c.agg and "«" in c.expr for c in cols):
+                raise Unsupported("an aggregate inside an expression that no reduce can say")  # a function of aggregates of different columns: one reduce reads one column
             names, seen = [], {}
             for c in cols:
                 seen[c.name] = seen.get(c.name, 0) + 1
@@ -1421,7 +1434,7 @@ class Translator:
                     pure = f"{base}->groupBy(~[{', '.join(_quote(k) for k in keys)}], ~[{aggs}])"
                 else:
                     pure = f"{base}->aggregate(~[{aggs}])"
-                return Rel(pure, names, props=[None if c.agg else c.prop for c in cols], grouped=True, sources=sources)
+                return Rel(pure, names, props=[None if c.agg else c.prop for c in cols], grouped=True, sources=sources, row_exprs=[c.row_expr for c in cols])
             return Rel(base, names, props=[c.prop for c in cols], sources=sources)
         if name == "count" and not args:
             return Col("Count", "1", agg="count")
@@ -1565,8 +1578,9 @@ class Translator:
             self.mark_orders[(col.agg, col.expr)] = Translator.mark_orders_of[(col.agg, col.expr)] = col.order
             col = Col(col.name, f"«{col.agg}|{col.expr}»", label=col.label or col.name)
         if col.many and name in _AGGREGATES and not args and not kwargs:
-            # an aggregate of the rows that a to-many navigation reaches is a value of each row of the query
-            return Col(f"{name.title()} {col.name}", f"{col.expr}->{_AGGREGATES[name]}()", many=False)
+            # an aggregate of the rows that a to-many navigation reaches is a value of each row, and when a group_by follows it is the aggregate of the group
+            grouped = self.column_call(dataclasses.replace(col, many=False), name, args, kwargs)
+            return Col(f"{name.title()} {col.name}", f"{col.expr}->{_AGGREGATES[name]}()", many=False, alt=grouped if isinstance(grouped, Col) else None)
         if name in _STATISTICS and self.row_expression(col) and set(kwargs) <= {"ddof"} and not args:
             sample = kwargs.get("ddof", 1) == 1
             fn = _STATISTICS[name] + ("Sample" if sample else "Population")
@@ -1591,7 +1605,7 @@ class Translator:
         if kwargs:
             raise Unsupported(f"the keywords of {name}")
         if name == "alias":
-            return dataclasses.replace(col, name=args[0])  # the same column, under another name
+            return dataclasses.replace(col, name=args[0], alt=dataclasses.replace(col.alt, name=args[0]) if col.alt else None)  # the same column, under another name
         if name in ("eq", "ne"):
             return Col("Expression", f"({col.expr} {'==' if name == 'eq' else '!='} {self.arg(args[0])})", "condition")
         if name in ("and_", "or_"):
@@ -1734,6 +1748,9 @@ class Translator:
             for column, prop in zip(rel.columns, rel.props):
                 if prop:
                     condition = condition.replace(f"$x.{prop}", f"$x.{_quote(column)}")
+            for column, row in zip(rel.columns, rel.row_exprs):
+                if row:  # the count of each row's navigation that the group stands for is the column
+                    condition = condition.replace(row, f"$x.{_quote(column)}")
             for agg, expr in set(re.findall(r"«([^|»]*)\|([^»]*)»", condition)):
                 found = next((n for n, (e, a) in zip(rel.columns, rel.sources) if (e, a) == (expr, agg)), None)
                 if found is None:

@@ -2,9 +2,9 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 604
-- different: 522
-- not translated (ignored): 106
+- passed: 605
+- different: 523
+- not translated (ignored): 104
 
 ## Another error from Legend (101)
 
@@ -168,7 +168,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@1cc407ed (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5892bc69 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -222,7 +222,7 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@1cc407ed (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5892bc69 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -510,7 +510,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@1cc407ed (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5892bc69 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -614,7 +614,13 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.p
 
 Legend: java.sql.SQLException: Parser Error: syntax error at or near "as"
 
-## Legend gives other rows (99)
+## Legend gives other rows (100)
+
+### `tpch_bih/tpch_bih_customer/Q13`
+
+    (v1 := f.find_all(date('1995-07-01'), datetime('2010-01-01T00:00:00'), [f.customer_key().alias("c_custkey"), f.orders().filter(lambda o: ~o.comment().matches("special.*requests")).order_key().count().alias("c_count")]).group_by(f.customer_key()).group_by(lambda r: r.c_count).aggregate(custdist=lambda r: r.c_custkey.count())).order_by(v1["custdist"].descending(), v1["c_count"].descending())
+
+Legend: Rows: expected [[0, 55], [1, 33], [2, 9], [5, 1], [4, 1], [3, 1]] but Legend gave [[0, 55], [1, 32], [2, 10], [5, 1], [4, 1], [3, 1]]
 
 ### `tpch_bih/tpch_bih_customer/Q22`
 
@@ -2804,7 +2810,7 @@ Legend: Rows: expected [[, 1], [Alice, 2], [Bob, 1]] but Legend gave [[Alice, 2]
 
 Legend: Columns: expected Manager Name,Employees Id Count,Max Expression but Legend gave Manager Name,Count Employees Id,Max Sum Employees Id
 
-Legend: Rows: expected [[, 2, 5], [Alice, 1, 4], [Bob, 0, ]] but Legend gave [[Alice, 1, 4], [Alice, 0, ], [Bob, 0, ], [, 2, 5]]
+Legend: Rows: expected [[, 2, 5], [Alice, 1, 4], [Bob, 0, ]] but Legend gave [[Alice, 1, 4], [Bob, 0, ], [, 2, 5]]
 
 ### `companies/company/an_offset_then_an_order_by_another_column_orders_the_rows_left`
 
@@ -3094,7 +3100,7 @@ Legend: Error: the spec expects the unsupported error "A filter of a step that r
 
     f.find_all([f.category(), f.id_().sum()]).group_by(f.category()).limit(1).having((f.id_().sum() > 1))
 
-Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 1 rows
+Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 0 rows
 
 ### `companies/company_error/a_having_after_an_offset`
 
@@ -3235,8 +3241,8 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 34: a range of a bitemporal class: Pure has only allVersionsInRange, of one axis, and Legend refuses it for a bitemporal class (is not supported)
 - 24: Legend has no equivalent of to_view: it has no views to create and read back
 - 16: the finder method embedding
+- 6: an aggregate inside an expression that no reduce can say
 - 6: Pure's lag and lead have no fill value for the rows that have no row to read
-- 5: an aggregate inside an expression that no reduce can say
 - 5: Pure's sort has no placement of the missing values (nulls first or last)
 - 3: a range with no start or no end: Pure's allVersionsInRange takes both dates
 - 3: windows beside aggregates
@@ -3246,6 +3252,3 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 1: a having on an aggregate that the result does not give
 - 1: the keywords of join
 - 1: the function previous_day_of_week
-- 1: having on a group_by
-- 1: group_by on a group_by
-- 1: order_by on a group_by

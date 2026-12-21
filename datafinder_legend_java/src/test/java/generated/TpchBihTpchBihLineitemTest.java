@@ -72,7 +72,7 @@ public class TpchBihTpchBihLineitemTest {
     }
 
     @Test
-    @Ignore("order_by on a group_by")
+    @Ignore("an aggregate inside an expression that no reduce can say")
     public void t_Q8() {}
 
     @Test

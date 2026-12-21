@@ -37,7 +37,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, 'Count Employees Id': x|$x.employees.id->count(), _2: x|$x.employees.id->sum()])->groupBy(~['Manager Name', 'Count Employees Id'], ~['Max Sum Employees Id': x|$x._2 : y|$y->max()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id, _2: x|$x.employees.id->sum()])->groupBy(~['Manager Name'], ~['Count Employees Id': x|$x._1 : y|$y->count(), 'Max Sum Employees Id': x|$x._2 : y|$y->max()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them"), true);
     }
 
     @Test
