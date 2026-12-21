@@ -9,19 +9,21 @@ from mapping_markdown.catalog_reader import ColumnRow, SqlCatalogReader
 class PostgresCatalogReader(SqlCatalogReader):
     system_schemas = frozenset({"pg_catalog", "information_schema", "pg_toast"})
 
-    def __init__(self, connection: Any, name: str | None = None):
-        """``connection`` is a psycopg connection that is open, or a connection string (``postgresql://user:password@host/db``)."""
+    def __init__(self, connection: Any, name: str | None = None, authentication: Any = None):
+        """``connection`` is a psycopg connection that is open, or a connection string (``postgresql://user:password@host/db``), which is connected to as
+        ``connect_for`` does with the ``authentication``."""
         super().__init__(name or "postgres")
         self._connection = connection
+        self._authentication = authentication
 
     @classmethod
-    def from_url(cls, url: str, name: str | None = None, credentials: dict | None = None) -> 'PostgresCatalogReader':
-        return cls(url, name or url.rsplit("/", 1)[-1])
+    def from_url(cls, url: str, name: str | None = None, credentials: dict | None = None, authentication: Any = None) -> 'PostgresCatalogReader':
+        return cls(url, name or url.rsplit("/", 1)[-1], authentication)
 
     def _query(self, sql: str) -> list[tuple]:
         if isinstance(self._connection, str):
-            import psycopg
-            with psycopg.connect(self._connection) as connection, connection.cursor() as cursor:
+            from datafinder_postgres.postgres_engine import connect_for
+            with connect_for(self._connection, self._authentication)() as connection, connection.cursor() as cursor:
                 cursor.execute(sql.encode())  # (bytes: the query is built, not a literal)
                 return cursor.fetchall()
         with self._connection.cursor() as cursor:
