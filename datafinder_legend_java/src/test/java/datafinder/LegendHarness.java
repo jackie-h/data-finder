@@ -119,7 +119,8 @@ public final class LegendHarness
                     continue;
                 }
                 String csv = resource(suite + "/data/" + table + ".csv");
-                connection.unwrap(PGConnection.class).getCopyAPI().copyIn("COPY " + table + " FROM STDIN WITH (FORMAT csv, HEADER true)", new StringReader(csv));
+                String quoted = "\"" + String.join("\".\"", table.split("\\.")) + "\"";
+                connection.unwrap(PGConnection.class).getCopyAPI().copyIn("COPY " + quoted + " FROM STDIN WITH (FORMAT csv, HEADER true)", new StringReader(csv));
             }
         }
         loadedSuite = suite;

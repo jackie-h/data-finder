@@ -1,0 +1,452 @@
+"""Writes the Legend version of the specs of datafinder_specs: a Pure model, database, mapping and runtime for each suite, and a JUnit class for each group of specs.
+
+``uv run datafinder_legend_java/tools/generate_legend_tests.py [suite ...]`` writes ``datafinder_legend_java/src/test/{java/generated,resources/<suite>}``;
+``cd datafinder_legend_java && mvn test`` then runs the queries in Legend on PostgreSQL in a container (``datafinder.LegendHarness``) and compares what Legend
+gives with the CSV of the spec. Nothing generated is edited by hand.
+
+A spec is translated from its JSON, the recorded calls of the finder API (``query_json.py``), so the translation is the one for every language. A query
+that has no Pure spelling yet is written as a test that is ignored with the reason, which the report at the end counts: it is the list of what is left to
+translate, not something that passes.
+"""
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+SPECS = ROOT / "datafinder_specs" / "specs"
+POSTGRES_SQL = ROOT / "datafinder_specs_sql" / "postgres" / "specs"
+OUT = ROOT / "datafinder_legend_java" / "src" / "test"
+MODELS = SPECS / "models"
+SUITES = ["companies"]  # the suites translated so far
+
+
+class Unsupported(Exception):
+    """The query, or the model, has no Pure spelling yet (the reason is the message)."""
+
+
+# --- the model and the mapping, read from their markdown -------------------------------------------------------------------------------------
+
+@dataclass
+class Prop:
+    display: str  # the name of the column a query gives for it: "Id"
+    id: str       # "id"
+    type: str
+    multiplicity: str
+
+
+@dataclass
+class Column:
+    name: str
+    type: str
+    key: bool
+    nullable: bool
+    prop: str
+
+
+@dataclass
+class Model:
+    classes: dict[str, list[Prop]] = field(default_factory=dict)
+
+
+def _rows(lines: list[str], start: int) -> tuple[list[list[str]], int]:
+    """The rows of the markdown table at ``start`` (its header and rule skipped), and the line after it."""
+    rows, i = [], start + 2
+    while i < len(lines) and lines[i].lstrip().startswith("|"):
+        rows.append([c.strip() for c in lines[i].strip().strip("|").split("|")])
+        i += 1
+    return rows, i
+
+
+def read_model(path: Path) -> Model:
+    model, lines, name = Model(), path.read_text(encoding="utf-8").splitlines(), None
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("### Class:"):
+            name = line.split(":", 1)[1].strip()
+        elif line.startswith("| Property") and name:
+            rows, i = _rows(lines, i)
+            model.classes[name] = [Prop(r[0], r[1], r[2], r[3]) for r in rows]
+            continue
+        i += 1
+    return model
+
+
+@dataclass
+class Table:
+    schema: str
+    name: str
+    class_name: str
+    columns: list[Column]
+    milestoning: str | None
+
+
+@dataclass
+class Mapping:
+    name: str
+    models: list[Path]
+    tables: list[Table]
+    has_association: bool
+
+
+def read_mapping(path: Path) -> Mapping:
+    lines, models, tables, schema, assoc = path.read_text(encoding="utf-8").splitlines(), [], [], "main", False
+    name = lines[0].lstrip("# ").strip()
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if line.startswith("## Model:"):
+            models.append((path.parent / line.split(":", 1)[1].strip()).resolve())
+        elif line.startswith("### Schema:"):
+            schema = line.split(":", 1)[1].strip()
+        elif line.startswith("#### Association:"):
+            assoc = True
+        elif line.startswith("#### Table:"):
+            head = re.match(r"#### Table:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\(milestoning:\s*(\w+)\))?", line)
+            assert head, line
+            j = i + 1
+            while not lines[j].startswith("|"):
+                j += 1
+            rows, i = _rows(lines, j)
+            tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3)))
+            continue
+        i += 1
+    return Mapping(name, models, tables, assoc)
+
+
+_PURE_TYPES = {"Integer": "Integer", "String": "String", "Double": "Float", "Float": "Float", "Decimal": "Decimal", "Boolean": "Boolean",
+               "Date": "StrictDate", "DateTime": "DateTime"}
+_DB_TYPES = {"INT": "INTEGER", "VARCHAR": "VARCHAR(200)", "DOUBLE": "DOUBLE", "DATE": "DATE", "TIMESTAMP": "TIMESTAMP", "BOOLEAN": "BIT"}
+
+
+def _mult(multiplicity: str) -> str:
+    return "[1]" if multiplicity == "1" else f"[{multiplicity}]"
+
+
+def pure_text(mapping: Mapping) -> tuple[str, dict[str, Prop], str]:
+    """The Pure of the suite's model, database, mapping and runtime, the properties of the class of the one table, and its Pure name."""
+    if mapping.has_association or any(t.milestoning for t in mapping.tables) or len(mapping.tables) != 1:
+        raise Unsupported("the mapping has milestoning, an association, or more than one table")
+    model = Model()
+    for path in mapping.models:
+        model.classes.update(read_model(path).classes)
+    table = mapping.tables[0]
+    props = {p.id: p for p in model.classes[table.class_name]}
+    by_column = {c.prop: c for c in table.columns}
+    mapped = [p for p in props.values() if p.type in _PURE_TYPES and p.id in by_column]  # a Vector has no Pure type: it is left out
+    out = ["###Pure", f"Class spec::{table.class_name}", "{"]
+    out += [f"  {p.id}: {_PURE_TYPES[p.type]}{_mult(p.multiplicity)};" for p in mapped]
+    out += ["}", "", "###Relational", "Database spec::DB", "(", f"  Schema {table.schema}", "  ("]
+    columns = [by_column[p.id] for p in mapped]
+    out += [f"    Table {table.name}", "    ("]
+    out += [f"      {c.name} {_DB_TYPES[c.type]}{' PRIMARY KEY' if c.key else ''}{',' if c is not columns[-1] else ''}" for c in columns]
+    out += ["    )", "  )", ")", "", "###Mapping", "Mapping spec::Mapping", "(", f"  spec::{table.class_name}: Relational", "  {"]
+    out += [f"    {p.id}: [spec::DB]{table.schema}.{table.name}.{by_column[p.id].name}{',' if p is not mapped[-1] else ''}" for p in mapped]
+    out += ["  }", ")", "", "###Runtime", "Runtime spec::Runtime", "{", "  mappings: [ spec::Mapping ];", "  connections:", "  [", "    spec::DB:", "    [",
+            "      c1: #{", "        RelationalDatabaseConnection", "        {", "          type: Postgres;",
+            "          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };",
+            "          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };",
+            "        }", "      }#", "    ]", "  ];", "}", ""]
+    return "\n".join(out), {p.id: p for p in mapped}, table.class_name
+
+
+# --- a query, from its JSON to Pure ---------------------------------------------------------------------------------------------------------
+
+@dataclass
+class Col:
+    """A column the query gives: its name, and the Pure expression of a row ``$x`` that it is."""
+    name: str
+    expr: str
+    kind: str = "value"  # "value", or "condition" for what is true or false
+    prop: str | None = None  # the id of the property, when the column is a plain property
+    optional: bool = False  # a value that can be missing: Legend's + and length refuse one
+
+
+class Finder:
+    pass
+
+
+@dataclass
+class Rel:
+    """A relation: the Pure that makes it, and the names of its columns."""
+    pure: str
+    columns: list[str]
+    ordered: bool = False
+    props: list[str | None] = field(default_factory=list)  # the id of the property each column is, or None
+    page: str | None = None  # "limit" or "offset", the last of them: what follows another kind of page has the columns named by id
+
+
+@dataclass
+class Sorted:
+    expr: "Col"
+    descending: bool
+
+
+def _snake(text: str) -> str:
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", text).lower()
+
+
+def _canonical(name: str) -> str:
+    return name.rstrip("_").replace("_", "").lower()
+
+
+def _literal(value) -> str:
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float):
+        return repr(value)
+    if isinstance(value, str):
+        return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+    raise Unsupported(f"the literal {value!r}")
+
+
+_COMPARE = {">": ">", ">=": ">=", "<": "<", "<=": "<=", "==": "==", "!=": "!="}
+_ARITHMETIC = {"+": "+", "-": "-", "*": "*"}
+_STRING_FUNCTIONS = {"upper": "toUpper", "lower": "toLower", "length": "length", "trim": "trim"}
+_STRING_TESTS = {"starts_with": "startsWith", "ends_with": "endsWith", "contains": "contains"}
+
+
+class Translator:
+    def __init__(self, props: dict[str, Prop], class_name: str):
+        self.props = {_canonical(p.id): p for p in props.values()}
+        self.class_name = class_name
+
+    # a value of the query: a Finder, a Col, a Rel, a Sorted, or a literal
+    def value(self, node):
+        if not isinstance(node, dict):
+            return node
+        kind = node["kind"]
+        if kind == "finder":
+            return Finder()
+        if kind == "list":
+            return [self.value(item) for item in node["items"]]
+        if kind == "call":
+            return self.call(node)
+        if kind == "binary":
+            return self.binary(node)
+        if kind == "unary":
+            operand = self.value(node["operand"])
+            if node["op"] == "~" and isinstance(operand, Col):
+                return Col(operand.name, f"!({operand.expr})", "condition", optional=operand.optional)
+            raise Unsupported(f"the unary operator {node['op']}")
+        raise Unsupported(f"a {kind} node")
+
+    def operand(self, node) -> str:
+        found = self.value(node)
+        return found.expr if isinstance(found, Col) else _literal(found)
+
+    def binary(self, node) -> Col:
+        op = node["op"]
+        lhs, rhs = self.value(node["left"]), self.value(node["right"])
+        left = lhs.expr if isinstance(lhs, Col) else _literal(lhs)
+        right = rhs.expr if isinstance(rhs, Col) else _literal(rhs)
+        optional = any(isinstance(v, Col) and v.optional for v in (lhs, rhs))
+        if op in _COMPARE:
+            return Col("Expression", f"({left} {_COMPARE[op]} {right})", "condition", optional=optional)
+        if op in ("&", "|"):
+            return Col("Expression", f"({left} {'&&' if op == '&' else '||'} {right})", "condition", optional=optional)
+        if op in _ARITHMETIC:
+            if optional:
+                raise Unsupported(f"Legend's {op} needs each side to be [1]: it refuses a property that can be missing")
+            return Col("Expression", f"({left} {_ARITHMETIC[op]} {right})")
+        raise Unsupported(f"the operator {op}")
+
+    def call(self, node):
+        fn = node["fn"]
+        if fn["kind"] != "attr":
+            raise Unsupported(f"a call of a {fn['kind']}")
+        name, on = fn["name"], self.value(fn["on"])
+        args = [self.value(a) for a in node["args"]]
+        if node["kwargs"]:
+            raise Unsupported(f"the keywords of {name}")
+        if isinstance(on, Finder):
+            return self.finder_call(name, args)
+        if isinstance(on, Rel):
+            return self.relation_call(on, name, args)
+        if isinstance(on, Col):
+            return self.column_call(on, name, args)
+        raise Unsupported(f"{name} on {type(on).__name__}")
+
+    def finder_call(self, name: str, args):
+        if name == "find_all":
+            if not args or not isinstance(args[0], list):
+                raise Unsupported("find_all without a list of columns")
+            if len(args) > 2:
+                raise Unsupported("find_all with dates")
+            cols = args[0]
+            if not all(isinstance(c, Col) for c in cols):
+                raise Unsupported("a column that is not a column")
+            names, seen = [], {}
+            for c in cols:
+                seen[c.name] = seen.get(c.name, 0) + 1
+                names.append(c.name if seen[c.name] == 1 else f"{c.name}_{seen[c.name]}")
+            if len(set(names)) != len(names):
+                raise Unsupported("the same column name twice")
+            where = ""
+            if len(args) == 2:
+                if not isinstance(args[1], Col):
+                    raise Unsupported("a filter that is not a condition")
+                where = f"->filter(x|{args[1].expr})"
+            specs = ", ".join(f"{_quote(n)}: x|{c.expr}" for n, c in zip(names, cols))
+            return Rel(f"spec::{self.class_name}.all(){where}->project(~[{specs}])", names, props=[c.prop for c in cols])
+        prop = self.props.get(_canonical(name))
+        if prop is None:
+            raise Unsupported(f"the finder method {name}")
+        return Col(prop.display, f"$x.{prop.id}", prop=prop.id, optional=prop.multiplicity != "1")
+
+    def column_call(self, col: Col, name: str, args):
+        if name == "alias":
+            return Col(args[0], col.expr, col.kind, col.prop, col.optional)
+        if name in ("eq", "ne"):
+            return Col("Expression", f"({col.expr} {'==' if name == 'eq' else '!='} {self.arg(args[0])})", "condition")
+        if name in ("and_", "or_"):
+            return Col("Expression", f"({col.expr} {'&&' if name == 'and_' else '||'} {self.arg(args[0])})", "condition")
+        if name == "length" and col.optional:
+            raise Unsupported("Legend's length needs a String[1]: it refuses a property that can be missing")
+        if name in _STRING_FUNCTIONS and not args:
+            return Col("Expression", f"{col.expr}->{_STRING_FUNCTIONS[name]}()")
+        if name in _STRING_TESTS:
+            return Col("Expression", f"{col.expr}->{_STRING_TESTS[name]}({self.arg(args[0])})", "condition")
+        if name in ("ascending", "descending"):
+            return Sorted(col, name == "descending")
+        if name == "is_in":
+            return Col("Expression", f"{col.expr}->in([{', '.join(self.arg(a) for a in args[0])}])", "condition")
+        raise Unsupported(f"the column function {name}")
+
+    @staticmethod
+    def arg(value) -> str:
+        return value.expr if isinstance(value, Col) else _literal(value)
+
+    def relation_call(self, rel: Rel, name: str, args):
+        if name in ("order_by", "offset", "limit"):
+            rel = self.by_id(rel, name)
+        if name == "order_by":
+            keys = []
+            for s in args:
+                if not isinstance(s, Sorted):
+                    raise Unsupported("order_by of something that is not ascending or descending")
+                column = next((n for n, p in zip(rel.columns, rel.props) if p is not None and p == s.expr.prop), None)
+                column = column or next((n for n in rel.columns if n == s.expr.name), None)
+                if column is None:
+                    raise Unsupported("order_by on a column that is not in the result")
+                keys.append(f"{'descending' if s.descending else 'ascending'}(~{_quote(column)})")
+            return Rel(f"{rel.pure}->sort([{', '.join(keys)}])", rel.columns, True, rel.props, rel.page)
+        if name in ("limit", "offset"):
+            return Rel(f"{rel.pure}->{'limit' if name == 'limit' else 'drop'}({args[0]})", rel.columns, rel.ordered, rel.props, name)
+        raise Unsupported(f"the query function {name}")
+
+    @staticmethod
+    def by_id(rel: Rel, name: str) -> Rel:
+        """What follows a page of another kind is a query over the page, whose columns the finder names by the id of the property (``id``, not ``Id``)."""
+        if rel.page is None or name == rel.page or name == "limit":  # a limit after an offset takes the rows of it, and keeps the names
+            return rel
+        if any(p is None for p in rel.props):
+            raise Unsupported("a query over a page whose columns are not all properties: their names are not known")
+        renames = "".join(f"->rename(~{_quote(n)}, ~{_quote(p)})" for n, p in zip(rel.columns, rel.props) if n != p)
+        return Rel(rel.pure + renames, [str(p) for p in rel.props], rel.ordered, rel.props, None)
+
+
+def _quote(name: str) -> str:
+    return name if re.fullmatch(r"[A-Za-z_]\w*", name) else "'" + name.replace("'", "\\'") + "'"
+
+
+# --- the files -------------------------------------------------------------------------------------------------------------------------------
+
+def _postgres_table_files(suite: str) -> list[str]:
+    suite_json = json.loads((SPECS / suite / "suite.json").read_text(encoding="utf-8"))
+    return [f"{key if '.' in key else 'main.' + key}={csv}" for key, csv in suite_json["data"].items()]
+
+
+def _java_string(text: str) -> str:
+    return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
+
+
+def _class_name(suite: str, group: str) -> str:
+    return "".join(part.capitalize() for part in re.split(r"[_\W]+", f"{suite}_{group}")) + "Test"
+
+
+def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
+    resources = OUT / "resources" / suite
+    shutil.rmtree(resources, ignore_errors=True)
+    (resources / "data").mkdir(parents=True)
+    (resources / "expected").mkdir()
+    # the suite's tables, as PostgreSQL spells them
+    shutil.copy(POSTGRES_SQL / suite / "schema.sql", resources / "schema.sql")
+    tables = []
+    for entry in _postgres_table_files(suite):
+        table, csv = entry.split("=")
+        shutil.copy(SPECS / "data" / csv, resources / "data" / f"{table}.csv")
+        tables.append(table)
+    (resources / "tables.txt").write_text("\n".join(tables) + "\n", encoding="utf-8")
+
+    pure_by_mapping: dict[str, tuple[str, dict[str, Prop], str]] = {}
+    java_dir = OUT / "java" / "generated"
+    java_dir.mkdir(parents=True, exist_ok=True)
+    for stale in java_dir.glob(f"{_class_name(suite, '')[:-4]}*"):
+        stale.unlink()
+    for group_dir in sorted(p for p in (SPECS / suite).iterdir() if p.is_dir()):
+        tests, counts = [], report.setdefault(suite, {})
+        for spec_file in sorted(group_dir.glob("*.json")):
+            spec = json.loads(spec_file.read_text(encoding="utf-8"))
+            method = "t_" + re.sub(r"\W", "_", spec["name"])
+            reason = None
+            pure = None
+            ordered = False
+            try:
+                if "error" in spec:
+                    raise Unsupported("a query that must be refused: Legend is not asked")
+                for backend in ("postgres", "legend"):
+                    if backend in spec.get("skip", {}):
+                        raise Unsupported(f"skipped for {backend}: {spec['skip'][backend]}")
+                mapping_file = spec["mapping"]
+                if mapping_file not in pure_by_mapping:
+                    mapping = read_mapping(MODELS.parent / "mappings" / mapping_file)
+                    pure_by_mapping[mapping_file] = pure_text(mapping)
+                model_pure, props, class_name = pure_by_mapping[mapping_file]
+                rel = Translator(props, class_name).value(spec["query"])
+                if not isinstance(rel, Rel):
+                    raise Unsupported("a query that is not a relation")
+                ordered = rel.ordered
+                pure = model_pure + f"\n###Pure\nfunction spec::query(): Any[*]\n{{\n  {rel.pure}\n}}\n"
+            except Unsupported as why:
+                reason = str(why)
+            except KeyError as why:
+                reason = f"not read: {why!r}"
+            counts["translated" if reason is None else "skipped"] = counts.get("translated" if reason is None else "skipped", 0) + 1
+            if reason is not None:
+                counts[reason] = counts.get(reason, 0) + 1
+                tests.append(f'    @Test\n    @Ignore({_java_string(reason)})\n    public void {method}() {{}}\n')
+                continue
+            expected = f"{suite}/expected/{group_dir.name}/{spec['name']}.csv"
+            (resources / "expected" / group_dir.name).mkdir(exist_ok=True)
+            shutil.copy(group_dir / spec["result"], resources / "expected" / group_dir.name / f"{spec['name']}.csv")
+            tests.append(f"    @Test\n    public void {method}() throws Exception {{\n"
+                         f"        LegendHarness.assertRows({_java_string(expected)}, LegendHarness.run({_java_string(pure)}), {str(ordered).lower()});\n    }}\n")
+        cls = _class_name(suite, group_dir.name)
+        (java_dir / f"{cls}.java").write_text(
+            "package generated;\n\nimport datafinder.LegendHarness;\nimport org.junit.BeforeClass;\nimport org.junit.Ignore;\nimport org.junit.Test;\n\n"
+            f"// Written by datafinder_legend_java/tools/generate_legend_tests.py from datafinder_specs/specs/{suite}/{group_dir.name}: do not edit.\n"
+            f"public class {cls} {{\n    @BeforeClass\n    public static void load() throws Exception {{\n        LegendHarness.loadSuite({_java_string(suite)});\n    }}\n\n"
+            + "\n".join(tests) + "}\n", encoding="utf-8")
+
+
+def main(argv: list[str]) -> None:
+    report: dict[str, dict[str, int]] = {}
+    for suite in argv or SUITES:
+        generate(suite, report)
+    for suite, counts in report.items():
+        print(f"{suite}: {counts.get('translated', 0)} translated, {counts.get('skipped', 0)} skipped")
+        reasons = sorted(((n, r) for r, n in counts.items() if r not in ("translated", "skipped")), reverse=True)
+        for n, reason in reasons[:25]:
+            print(f"  {n:4d}  {reason}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
