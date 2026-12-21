@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Rank" as "Rank" from (select "root".id as "Id", rank() OVER (Order By "root".id asc) as "Rank" from main.companies as "root") as "subselect" order by "Id"

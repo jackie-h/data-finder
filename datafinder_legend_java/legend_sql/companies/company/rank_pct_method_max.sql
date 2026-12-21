@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Cume Dist" as "Cume Dist" from (select "root".id as "Id", cume_dist() OVER (Order By "root".id asc) as "Cume Dist" from main.companies as "root") as "subselect" order by "Id"

@@ -2,11 +2,11 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 91
-- different: 117
-- not translated (ignored): 107
+- passed: 100
+- different: 123
+- not translated (ignored): 92
 
-## The spec expects an error: Legend refuses the query in other words (32)
+## The spec expects an error: Legend refuses the query in other words (33)
 
 ### `companies/company_error/a_function_of_text_joined_with_a_number`
 
@@ -85,6 +85,12 @@ Legend: Error message: the spec expects the value error "A percentile must be a 
     f.find_all([f.id_().percentile(-0.1)])
 
 Legend: Error message: the spec expects the value error "A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but -0.1 was given" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: percentile value -0.1 is not between 0 and 1"
+
+### `companies/company_error/a_percentile_in_a_window`
+
+    f.find_all([f.id_().percentile(0.5).over()])
+
+Legend: Error message: the spec expects the value error "A percentile is worked out over a group of rows, so it cannot be given a window" but Legend refuses the query with "A column specification list (~[...]) must contain at least one column"
 
 ### `companies/company_error/a_percentile_of_95`
 
@@ -200,7 +206,7 @@ Legend: Error message: the spec expects the type error "The branches of a condit
 
 Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give number and text" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
 
-## Legend sorts by a column of the result only: the query sorts by a column that it does not give (30)
+## Legend sorts by a column of the result only: the query sorts by a column that it does not give (32)
 
 ### `companies/company/a_comparison_as_a_column`
 
@@ -237,6 +243,12 @@ Legend: The column 'Id' can't be found in the relation (Expression:Boolean[1])
     f.find_all([f.name().upper().replace("ACME", "X")]).order_by(f.name().ascending()).limit(1)
 
 Legend: The column 'Name' can't be found in the relation (Replace Upper Name:String[1])
+
+### `companies/company/aggregate_over_a_window_keeps_every_row`
+
+    f.find_all([f.id_(), f.id_().max().over(partition_by=[f.category()])]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
 
 ### `companies/company/alias_names_a_function_of_a_column`
 
@@ -363,6 +375,12 @@ Legend: The column 'Id' can't be found in the relation (Expression:String)
     f.find_all([when(f.name().starts_with("Acme")).then(1).otherwise(0)]).order_by(f.id_().ascending())
 
 Legend: The column 'Id' can't be found in the relation (Expression:Integer[1])
+
+### `companies/company/rank_dense_with_partition_by_category`
+
+    f.find_all([f.id_(), f.id_().rank(method="dense", partition_by=[f.category()], order_by=[f.id_().ascending()])]).order_by(f.id_().ascending())
+
+Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
 
 ### `companies/company/sort_by_a_concat_descending`
 
@@ -498,7 +516,87 @@ Legend: Error: the spec expects the value error "Text cannot be cut from 3 to 3:
 
 Legend: Error: the spec expects the type error "A branch of a conditional must be a column, an expression or a value, not a list" but Legend runs the query and gives 5 rows
 
-## Legend gives other rows (12)
+## Another error from Legend (13)
+
+### `companies/company/count_distinct_is_less_than_count_where_values_repeat`
+
+    f.find_all([f.category().count(), f.category().count_distinct()])
+
+Legend: Unexpected token
+
+### `companies/company/count_distinct_of_the_whole_result`
+
+    f.find_all([f.category().count_distinct()])
+
+Legend: Unexpected token
+
+### `companies/company/count_distinct_per_group`
+
+    f.find_all([f.category(), f.name().count_distinct()]).group_by(f.category()).order_by(f.category().ascending())
+
+Legend: Unexpected token
+
+### `companies/company/count_distinct_with_a_filter`
+
+    f.find_all([f.category().count_distinct()], f.name().starts_with("Acme"))
+
+Legend: Unexpected token
+
+### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_080000_to_10_085959`
+
+    f.find_all([constant(datetime('2024-03-10T08:00:00')).diff_hours(datetime('2024-03-10T08:59:59')).alias("hours"), constant(datetime('2024-03-10T08:00:00')).diff_minutes(datetime('2024-03-10T08:59:59')).alias("minutes"), constant(datetime('2024-03-10T08:00:00')).diff_seconds(datetime('2024-03-10T08:59:59')).alias("seconds"), constant(datetime('2024-03-10T08:00:00')).diff_days(datetime('2024-03-10T08:59:59')).alias("days"), constant(datetime('2024-03-10T08:00:00')).diff_weeks(datetime('2024-03-10T08:59:59')).alias("weeks")], f.id_().eq(1))
+
+Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
+
+### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_085959_to_10_090000`
+
+    f.find_all([constant(datetime('2024-03-10T08:59:59')).diff_hours(datetime('2024-03-10T09:00:00')).alias("hours"), constant(datetime('2024-03-10T08:59:59')).diff_minutes(datetime('2024-03-10T09:00:00')).alias("minutes"), constant(datetime('2024-03-10T08:59:59')).diff_seconds(datetime('2024-03-10T09:00:00')).alias("seconds"), constant(datetime('2024-03-10T08:59:59')).diff_days(datetime('2024-03-10T09:00:00')).alias("days"), constant(datetime('2024-03-10T08:59:59')).diff_weeks(datetime('2024-03-10T09:00:00')).alias("weeks")], f.id_().eq(1))
+
+Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
+
+### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_090100_to_10_085900`
+
+    f.find_all([constant(datetime('2024-03-10T09:01:00')).diff_hours(datetime('2024-03-10T08:59:00')).alias("hours"), constant(datetime('2024-03-10T09:01:00')).diff_minutes(datetime('2024-03-10T08:59:00')).alias("minutes"), constant(datetime('2024-03-10T09:01:00')).diff_seconds(datetime('2024-03-10T08:59:00')).alias("seconds"), constant(datetime('2024-03-10T09:01:00')).diff_days(datetime('2024-03-10T08:59:00')).alias("days"), constant(datetime('2024-03-10T09:01:00')).diff_weeks(datetime('2024-03-10T08:59:00')).alias("weeks")], f.id_().eq(1))
+
+Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
+
+### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_01_000000`
+
+    f.find_all([constant(datetime('2023-12-31T23:59:59')).diff_hours(datetime('2024-01-01T00:00:00')).alias("hours"), constant(datetime('2023-12-31T23:59:59')).diff_minutes(datetime('2024-01-01T00:00:00')).alias("minutes"), constant(datetime('2023-12-31T23:59:59')).diff_seconds(datetime('2024-01-01T00:00:00')).alias("seconds"), constant(datetime('2023-12-31T23:59:59')).diff_days(datetime('2024-01-01T00:00:00')).alias("days"), constant(datetime('2023-12-31T23:59:59')).diff_weeks(datetime('2024-01-01T00:00:00')).alias("weeks")], f.id_().eq(1))
+
+Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
+
+### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_11_000000`
+
+    f.find_all([constant(datetime('2024-03-10T23:59:59')).diff_hours(datetime('2024-03-11T00:00:00')).alias("hours"), constant(datetime('2024-03-10T23:59:59')).diff_minutes(datetime('2024-03-11T00:00:00')).alias("minutes"), constant(datetime('2024-03-10T23:59:59')).diff_seconds(datetime('2024-03-11T00:00:00')).alias("seconds"), constant(datetime('2024-03-10T23:59:59')).diff_days(datetime('2024-03-11T00:00:00')).alias("days"), constant(datetime('2024-03-10T23:59:59')).diff_weeks(datetime('2024-03-11T00:00:00')).alias("weeks")], f.id_().eq(1))
+
+Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
+
+### `companies/company/first_id_per_category`
+
+    f.find_all([f.id_(), f.category(), f.id_().first(partition_by=[f.category()], order_by=[f.id_().ascending()])]).order_by(f.id_().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "The column 'first_Relation_1___Window_1__T_1__T_$0_1$_' can't be found ("Id","Category")"
+
+### `companies/company/last_id_per_category`
+
+    f.find_all([f.id_(), f.category(), f.id_().last(partition_by=[f.category()], order_by=[f.id_().ascending()])]).order_by(f.id_().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "The column 'last_Relation_1___Window_1__T_1__T_$0_1$_' can't be found ("Id","Category")"
+
+### `companies/company/shift_lag_second_row`
+
+    f.find_all([f.id_(), f.id_().shift(1, order_by=[f.id_().ascending()])]).order_by(f.id_().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "The column 'offset_Relation_1__T_1__Integer_1__T_$0_1$_' can't be found ("Id")"
+
+### `companies/company/shift_lead_last_row`
+
+    f.find_all([f.id_(), f.id_().shift(-1, order_by=[f.id_().ascending()])]).order_by(f.id_().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "The column 'offset_Relation_1__T_1__Integer_1__T_$0_1$_' can't be found ("Id")"
+
+## Legend gives other rows (11)
 
 ### `companies/companies_constant/a_regular_expression_matches_anywhere_in_the_text`
 
@@ -511,12 +609,6 @@ Legend: Rows: expected [[1]] but Legend gave []
     f.find_all([f.id_()], ~constant("abc").matches("^b").and_(constant("abc").matches("b")).and_(f.id_().eq(1)))
 
 Legend: Rows: expected [[1]] but Legend gave []
-
-### `companies/company/alias_names_an_aggregate`
-
-    f.find_all([f.id_().count().alias("Companies")])
-
-Legend: Rows: expected [[5]] but Legend gave [[1], [2], [3], [4], [5]]
 
 ### `companies/companies_constant/date_difference_counts_the_boundaries_crossed_2023-12-31_to_2024-01-01`
 
@@ -654,62 +746,6 @@ Legend: Columns: expected id but Legend gave Id
 
 Legend: the rows are the rows of the spec (compared by position)
 
-## Another error from Legend (9)
-
-### `companies/company/count_distinct_is_less_than_count_where_values_repeat`
-
-    f.find_all([f.category().count(), f.category().count_distinct()])
-
-Legend: Unexpected token
-
-### `companies/company/count_distinct_of_the_whole_result`
-
-    f.find_all([f.category().count_distinct()])
-
-Legend: Unexpected token
-
-### `companies/company/count_distinct_per_group`
-
-    f.find_all([f.category(), f.name().count_distinct()]).group_by(f.category()).order_by(f.category().ascending())
-
-Legend: Unexpected token
-
-### `companies/company/count_distinct_with_a_filter`
-
-    f.find_all([f.category().count_distinct()], f.name().starts_with("Acme"))
-
-Legend: Unexpected token
-
-### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_080000_to_10_085959`
-
-    f.find_all([constant(datetime('2024-03-10T08:00:00')).diff_hours(datetime('2024-03-10T08:59:59')).alias("hours"), constant(datetime('2024-03-10T08:00:00')).diff_minutes(datetime('2024-03-10T08:59:59')).alias("minutes"), constant(datetime('2024-03-10T08:00:00')).diff_seconds(datetime('2024-03-10T08:59:59')).alias("seconds"), constant(datetime('2024-03-10T08:00:00')).diff_days(datetime('2024-03-10T08:59:59')).alias("days"), constant(datetime('2024-03-10T08:00:00')).diff_weeks(datetime('2024-03-10T08:59:59')).alias("weeks")], f.id_().eq(1))
-
-Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
-
-### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_085959_to_10_090000`
-
-    f.find_all([constant(datetime('2024-03-10T08:59:59')).diff_hours(datetime('2024-03-10T09:00:00')).alias("hours"), constant(datetime('2024-03-10T08:59:59')).diff_minutes(datetime('2024-03-10T09:00:00')).alias("minutes"), constant(datetime('2024-03-10T08:59:59')).diff_seconds(datetime('2024-03-10T09:00:00')).alias("seconds"), constant(datetime('2024-03-10T08:59:59')).diff_days(datetime('2024-03-10T09:00:00')).alias("days"), constant(datetime('2024-03-10T08:59:59')).diff_weeks(datetime('2024-03-10T09:00:00')).alias("weeks")], f.id_().eq(1))
-
-Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
-
-### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_090100_to_10_085900`
-
-    f.find_all([constant(datetime('2024-03-10T09:01:00')).diff_hours(datetime('2024-03-10T08:59:00')).alias("hours"), constant(datetime('2024-03-10T09:01:00')).diff_minutes(datetime('2024-03-10T08:59:00')).alias("minutes"), constant(datetime('2024-03-10T09:01:00')).diff_seconds(datetime('2024-03-10T08:59:00')).alias("seconds"), constant(datetime('2024-03-10T09:01:00')).diff_days(datetime('2024-03-10T08:59:00')).alias("days"), constant(datetime('2024-03-10T09:01:00')).diff_weeks(datetime('2024-03-10T08:59:00')).alias("weeks")], f.id_().eq(1))
-
-Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
-
-### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_01_000000`
-
-    f.find_all([constant(datetime('2023-12-31T23:59:59')).diff_hours(datetime('2024-01-01T00:00:00')).alias("hours"), constant(datetime('2023-12-31T23:59:59')).diff_minutes(datetime('2024-01-01T00:00:00')).alias("minutes"), constant(datetime('2023-12-31T23:59:59')).diff_seconds(datetime('2024-01-01T00:00:00')).alias("seconds"), constant(datetime('2023-12-31T23:59:59')).diff_days(datetime('2024-01-01T00:00:00')).alias("days"), constant(datetime('2023-12-31T23:59:59')).diff_weeks(datetime('2024-01-01T00:00:00')).alias("weeks")], f.id_().eq(1))
-
-Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
-
-### `companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_11_000000`
-
-    f.find_all([constant(datetime('2024-03-10T23:59:59')).diff_hours(datetime('2024-03-11T00:00:00')).alias("hours"), constant(datetime('2024-03-10T23:59:59')).diff_minutes(datetime('2024-03-11T00:00:00')).alias("minutes"), constant(datetime('2024-03-10T23:59:59')).diff_seconds(datetime('2024-03-11T00:00:00')).alias("seconds"), constant(datetime('2024-03-10T23:59:59')).diff_days(datetime('2024-03-11T00:00:00')).alias("days"), constant(datetime('2024-03-10T23:59:59')).diff_weeks(datetime('2024-03-11T00:00:00')).alias("weeks")], f.id_().eq(1))
-
-Legend: org.postgresql.util.PSQLException: ERROR: function trunc(interval) does not exist
-
 ## Legend refuses a function of a property that can be missing, which the finder accepts (5)
 
 ### `companies/company/concat_a_function_of_a_column`
@@ -750,10 +786,8 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 10: Legend has no equivalent of to_view: it has no views to create and read back
 - 9: the keywords of join
 - 8: the finder method count
-- 6: the keywords of rank
 - 5: an index of something that is not a result
 - 4: a float node
-- 4: order_by on a group_by
 - 3: a query that is not a relation
 - 3: the column function sum
 - 2: a interval node
@@ -762,7 +796,6 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 2: the function exists
 - 2: an aggregate inside an expression
 - 2: the query function having
-- 2: the keywords of shift
 - 2: the column function join
 - 1: the column function cos
 - 1: the column function subtract_minutes
@@ -775,15 +808,12 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 1: the column function subtract_months
 - 1: the column function week_of_year
 - 1: a group_by key that is not a column of the result
-- 1: the column function over
 - 1: a join of the kind cross
 - 1: the query function nearest
 - 1: find_all without a list of columns
 - 1: the column function fill_null
+- 1: a rank with a direction of its own: Legend's window is ordered by its order
 - 1: a column that is not a column
 - 1: a filter that is not a condition
-- 1: the keywords of first
-- 1: the keywords of over
-- 1: the keywords of last
+- 1: order_by on a group_by
 - 1: the column function all
-- 1: the keywords of qcut

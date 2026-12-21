@@ -146,8 +146,9 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("the column function over")
-    public void t_a_percentile_in_a_window() {}
+    public void t_a_percentile_in_a_window() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[])->extend(over(), ~'Percentile Id': {p, w, r|$r.'Percentile Id'} : y|$y->percentile(0.5, true, true))\n}\n", "value", "A percentile is worked out over a group of rows, so it cannot be given a window");
+    }
 
     @Test
     public void t_a_percentile_of_95() throws Exception {
@@ -209,7 +210,7 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("the keywords of rank")
+    @Ignore("a rank with a direction of its own: Legend's window is ordered by its order")
     public void t_a_rank_with_a_direction_and_an_order() {}
 
     @Test
