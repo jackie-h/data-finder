@@ -165,10 +165,23 @@ class Col:
     kind: str = "value"  # "value", or "condition" for what is true or false
     prop: str | None = None  # the id of the property, when the column is a plain property
     optional: bool = False  # a value that can be missing: Legend's + and length refuse one
+    label: str | None = None  # what a function of it is named after, when that is not its name (a constant's text)
 
 
 class Finder:
     pass
+
+
+@dataclass
+class Literal:
+    """A typed literal of the query (a date, a datetime, a decimal), as Pure writes it."""
+    kind: str
+    value: str
+
+    def pure(self) -> str:
+        if self.kind == "decimal":
+            return f"{self.value}D"
+        return f"%{self.value}"
 
 
 @dataclass
@@ -196,6 +209,8 @@ def _canonical(name: str) -> str:
 
 
 def _literal(value) -> str:
+    if isinstance(value, Literal):
+        return value.pure()
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
@@ -225,6 +240,8 @@ class Translator:
         kind = node["kind"]
         if kind == "finder":
             return Finder()
+        if kind in ("date", "datetime", "decimal"):
+            return Literal(kind, node["value"])
         if kind == "list":
             return [self.value(item) for item in node["items"]]
         if kind == "call":
@@ -260,6 +277,8 @@ class Translator:
 
     def call(self, node):
         fn = node["fn"]
+        if fn["kind"] == "global":
+            return self.global_call(fn["name"], [self.value(a) for a in node["args"]], node["kwargs"])
         if fn["kind"] != "attr":
             raise Unsupported(f"a call of a {fn['kind']}")
         name, on = fn["name"], self.value(fn["on"])
@@ -273,6 +292,11 @@ class Translator:
         if isinstance(on, Col):
             return self.column_call(on, name, args)
         raise Unsupported(f"{name} on {type(on).__name__}")
+
+    def global_call(self, name: str, args, kwargs):
+        if name == "constant" and len(args) == 1 and not kwargs:
+            return Col("Constant", self.arg(args[0]), "condition" if isinstance(args[0], bool) else "value", label=str(args[0]))
+        raise Unsupported(f"the function {name}")
 
     def finder_call(self, name: str, args):
         if name == "find_all":
@@ -311,7 +335,7 @@ class Translator:
         if name == "length" and col.optional:
             raise Unsupported("Legend's length needs a String[1]: it refuses a property that can be missing")
         if name in _STRING_FUNCTIONS and not args:
-            return Col("Expression", f"{col.expr}->{_STRING_FUNCTIONS[name]}()")
+            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->{_STRING_FUNCTIONS[name]}()")
         if name in _STRING_TESTS:
             return Col("Expression", f"{col.expr}->{_STRING_TESTS[name]}({self.arg(args[0])})", "condition")
         if name in ("ascending", "descending"):
