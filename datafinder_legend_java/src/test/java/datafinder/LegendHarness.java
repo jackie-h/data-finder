@@ -127,7 +127,7 @@ public final class LegendHarness
     }
 
     /** The CSV that the query gives (its header, then its rows), as Legend writes it. */
-    public static String run(String pure) throws Exception
+    public static String run(String pure, String sqlName) throws Exception
     {
         PostgreSQLContainer<?> db = database();
         String text = pure.replace("${HOST}", db.getHost()).replace("${PORT}", String.valueOf(db.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)));
@@ -139,9 +139,55 @@ public final class LegendHarness
                 model.getMapping("spec::Mapping"), model.getRuntime("spec::Runtime"), null, model, "vX_X_X", PlanPlatform.JAVA, null,
                 Root_meta_relational_executionPlan_platformBinding_legendJava_relationalExtensionsWithLegendJavaPlatformBinding__Extension_MANY_(model.getExecutionSupport()),
                 LegendPlanTransformers.transformers);
+        recordSql(sqlName, plan);
         Result result = executor.execute(plan, Maps.mutable.empty(), null, Identity.getAnonymousIdentity());
         StreamingResult streaming = (StreamingResult) result;
         return streaming.flush(streaming.getSerializer(SerializationFormat.CSV));
+    }
+
+    /**
+     * The SQL that Legend's planner wrote for the query, whole (every statement of the plan, one to a line) is the file ``legend_sql/<sqlName>.sql``, as the
+     * SQL of an engine is a file of its spec. With ``DATAFINDER_UPDATE_SQL=1`` the file is written from the plan instead, to be read and committed: it is a
+     * record of the SQL Legend writes, and the rows are checked by the CSV, never by the SQL.
+     */
+    private static void recordSql(String sqlName, SingleExecutionPlan plan) throws IOException
+    {
+        String json = org.finos.legend.engine.shared.core.ObjectMapperFactory.getNewStandardObjectMapperWithPureProtocolExtensionSupports().writeValueAsString(plan);
+        List<String> statements = new ArrayList<>();
+        collectSql(new com.fasterxml.jackson.databind.ObjectMapper().readTree(json), statements);
+        String actual = String.join("\n", statements) + "\n";
+        java.nio.file.Path file = java.nio.file.Paths.get("legend_sql", sqlName + ".sql");
+        if (System.getenv("DATAFINDER_UPDATE_SQL") != null)
+        {
+            java.nio.file.Files.createDirectories(file.getParent());
+            java.nio.file.Files.writeString(file, actual);
+            return;
+        }
+        if (!java.nio.file.Files.isRegularFile(file))
+        {
+            throw new AssertionError(file + " is missing: run with DATAFINDER_UPDATE_SQL=1 to write it");
+        }
+        String expected = java.nio.file.Files.readString(file);
+        if (!expected.equals(actual))
+        {
+            throw new AssertionError("The SQL Legend writes differs from " + file + ".\nExpected: " + expected + "Actual:   " + actual);
+        }
+    }
+
+    private static void collectSql(com.fasterxml.jackson.databind.JsonNode node, List<String> found)
+    {
+        if (node.isObject())
+        {
+            if (node.has("_type") && "sql".equals(node.get("_type").asText()) && node.has("sqlQuery"))
+            {
+                found.add(node.get("sqlQuery").asText().replace("\n", " "));
+            }
+            node.fields().forEachRemaining(e -> collectSql(e.getValue(), found));
+        }
+        else if (node.isArray())
+        {
+            node.forEach(n -> collectSql(n, found));
+        }
     }
 
     /** Assert that the CSV Legend gave is the expected rows of the spec (its file: names, types, rows), in order when the spec orders them. */
