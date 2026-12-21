@@ -22,6 +22,7 @@ dependencies = [
 [project.optional-dependencies]
 test = [
     "chdb>=4.5.1",
+    "clickhouse-connect>=0.8",
     "databricks-sql-connector>=3.0.0",
     "duckdb>=1.5,<2",
     "linkml-runtime>=1.9.5",
@@ -67,6 +68,12 @@ oracle = [
 postgres = [
     "psycopg[binary]>=3.2.0",
 ]
+clickhouse = [
+    "clickhouse-connect>=0.8",
+]
+chdb = [
+    "chdb>=4.5.1",
+]
 
 
 # the backends that a connection's URL scheme names: each engine says its own, and ``datafinder.session`` knows none (``Class.from_url(url)`` makes the runner)
@@ -89,13 +96,14 @@ datafinder_generator = ["templates/*.txt"]
 
 
 [tool.pytest.ini_options]
-# the tests that run on Spark (which needs Java) and on a database in a container are not run by default: ``pytest -m spark``, ``pytest -m oracle`` or ``pytest -m postgres``
+# the tests that run on Spark (which needs Java) and on a database in a container are not run by default: ``pytest -m spark``, ``pytest -m oracle``, ``pytest -m postgres`` or ``pytest -m clickhouse`` (the server)
 # runs them (in their own CI jobs), and ``pytest -m ""`` runs everything
-addopts = '-m "not spark and not oracle and not postgres"'
+addopts = '-m "not spark and not oracle and not postgres and not clickhouse"'
 markers = [
   "spark: runs on a Spark session in the process (needs Java)",
   "oracle: runs the specs on Oracle XE in a container (needs Docker)",
   "postgres: runs the specs on PostgreSQL with pgvector in a container (needs Docker)",
+  "clickhouse: runs the specs on a ClickHouse server in a container (needs Docker); chDB, in the process, runs them by default",
 ]
 pythonpath = [
   ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_clickhouse/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_clickhouse/tests", "datafinder_postgres/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src"

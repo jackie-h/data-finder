@@ -32,9 +32,10 @@ def _close_runtimes() -> None:
         _OPENED.pop().close()
 
 
-def register(namespace: dict, backend: str, load: Callable[[Any, str], Any], fixture: str | None = None, marks: tuple = ()) -> None:
+def register(namespace: dict, backend: str, load: Callable[[Any, str], Any], fixture: str | None = None, marks: tuple = (), label: str | None = None) -> None:
     """Add to ``namespace`` (the test module's ``globals()``) a test of ``backend`` for each suite. ``load(source, suite)`` makes the suite's tables in the backend
-    and returns its reader; ``source`` is the value of the pytest fixture ``fixture`` (none, if it has none)."""
+    and returns its reader; ``source`` is the value of the pytest fixture ``fixture`` (none, if it has none). ``label`` names the test when a backend has more than
+    one (the engine of a server and one in the process)."""
     @pytest.mark.parametrize("suite", sorted(catalog_checks.MAPPINGS))
     def test(suite, request):
         try:
@@ -45,5 +46,5 @@ def register(namespace: dict, backend: str, load: Callable[[Any, str], Any], fix
 
     for mark in marks:
         test = mark(test)
-    test.__name__ = test.__qualname__ = f"test_{backend}_reads_the_tables_of_each_suite"
+    test.__name__ = test.__qualname__ = f"test_{label or backend}_reads_the_tables_of_each_suite"
     namespace[test.__name__] = test

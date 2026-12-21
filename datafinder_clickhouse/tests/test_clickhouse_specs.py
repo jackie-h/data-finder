@@ -4,6 +4,7 @@ import pytest
 
 from datafinder_examples_tests import spec_files
 from clickhouse_harness import finders_of
+from datafinder_clickhouse.clickhouse_engine import ClickHouseEngine
 
 
 
@@ -21,7 +22,7 @@ def _register(suite: str, mapping: str, specs: list) -> None:
 
     @pytest.fixture(scope="module", name=f"{name}_finders")
     def finders(clickhouse):
-        with finders_of(clickhouse, mapping, suite, sorted({spec.finder_name for _, spec in specs})) as found:
+        with finders_of(ClickHouseEngine(clickhouse), mapping, suite, sorted({spec.finder_name for _, spec in specs})) as found:
             yield found
 
     cases = [pytest.param(spec, expectation, id=f"{group}-{expectation.name}") for group, spec in specs for expectation in spec.expectations]
