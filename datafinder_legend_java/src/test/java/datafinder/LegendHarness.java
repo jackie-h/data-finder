@@ -195,11 +195,12 @@ public final class LegendHarness
     {
         List<List<String>> expected = rows(resource(expectedResource), 2);
         List<List<String>> actual = rows(actualCsv, 1);
+        StringBuilder differences = new StringBuilder();
         String expectedHeader = String.join(",", expected.get(0));
         String actualHeader = String.join(",", actual.get(0));
         if (!expectedHeader.equals(actualHeader))
         {
-            throw new AssertionError("Columns: expected " + expectedHeader + " but Legend gave " + actualHeader);
+            differences.append("Columns: expected ").append(expectedHeader).append(" but Legend gave ").append(actualHeader).append('\n');
         }
         List<List<String>> want = new ArrayList<>(expected.subList(1, expected.size()));
         List<List<String>> got = new ArrayList<>(actual.subList(1, actual.size()));
@@ -208,9 +209,26 @@ public final class LegendHarness
             want.sort((a, b) -> a.toString().compareTo(b.toString()));
             got.sort((a, b) -> a.toString().compareTo(b.toString()));
         }
+        // the rows are compared whatever the names of the columns are, by position
+        if (expected.get(0).size() != actual.get(0).size())
+        {
+            differences.append("Rows: not compared, the number of columns differs\n");
+        }
+        else if (!sameRows(want, got))
+        {
+            differences.append("Rows: expected ").append(want).append(" but Legend gave ").append(got).append('\n');
+        }
+        if (differences.length() > 0)
+        {
+            throw new AssertionError(differences.toString().trim());
+        }
+    }
+
+    private static boolean sameRows(List<List<String>> want, List<List<String>> got)
+    {
         if (want.size() != got.size())
         {
-            throw new AssertionError("Rows: expected " + want + " but Legend gave " + got);
+            return false;
         }
         for (int i = 0; i < want.size(); i++)
         {
@@ -218,10 +236,11 @@ public final class LegendHarness
             {
                 if (!same(want.get(i).get(j), got.get(i).get(j)))
                 {
-                    throw new AssertionError("Row " + i + ": expected " + want.get(i) + " but Legend gave " + got.get(i));
+                    return false;
                 }
             }
         }
+        return true;
     }
 
     private static boolean same(String expected, String actual)
