@@ -999,7 +999,7 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 16: the finder method embedding
 - 10: Legend has no equivalent of to_view: it has no views to create and read back
 - 2: a cut of text with a step: Pure's substring has none
-- 2: an aggregate inside an expression
+- 2: an aggregate inside an expression that no reduce can say
 - 1: a group_by key that is not a column of the result
 - 1: the query function nearest
 - 1: a rank with a direction of its own: Legend's window is ordered by its order
