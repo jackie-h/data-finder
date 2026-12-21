@@ -1,1 +1,1 @@
-select "root".id as "Companies" from main.companies as "root"
+select count("root".id) as "Companies" from main.companies as "root"

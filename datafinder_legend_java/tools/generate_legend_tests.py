@@ -10,6 +10,7 @@ translate, not something that passes.
 """
 from __future__ import annotations
 
+import dataclasses
 import json
 import re
 import shutil
@@ -164,6 +165,7 @@ class Col:
     expr: str
     kind: str = "value"  # "value", or "condition" for what is true or false
     prop: str | None = None  # the id of the property, when the column is a plain property
+    window: "Window | None" = None
     agg: str | None = None  # the Pure function that reduces the values of the column, when it is an aggregate of the rows of a group
     label: str | None = None  # what a function of it is named after, when that is not its name (a constant's text)
 
@@ -182,6 +184,17 @@ class Literal:
         if self.kind == "decimal":
             return f"({self.value}D)" if self.value.startswith("-") else f"{self.value}D"
         return f"%{self.value}"
+
+
+@dataclass
+class Window:
+    """A column that a function gives for each row, over a window of the rows: the Pure of its function (``$p->rank($w,$r)``, or the aggregate over the
+    values of its operand), the operand, and what the window is partitioned and ordered by."""
+    function: str
+    operand: "Col"
+    aggregate: str | None = None
+    partition: list["Col"] = field(default_factory=list)
+    order: list["Sorted"] = field(default_factory=list)
 
 
 @dataclass
@@ -262,6 +275,7 @@ _ARITHMETIC = {"+": "+", "-": "-", "*": "*", "/": "/"}
 _STRING_FUNCTIONS = {"upper": "toUpper", "lower": "toLower", "length": "length", "trim": "trim"}
 _AGGREGATES = {"count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
 _JOINS = {"inner": "INNER", "left": "LEFT", "right": "RIGHT", "outer": "FULL", "full": "FULL"}
+_WINDOWS = {"rank", "first", "last", "shift", "qcut"}
 _STATISTICS = {"std": "stdDev", "var": "variance"}
 _FINDER_AGGREGATES = {"count_distinct": "distinct()->count", "count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
 # column functions that are a call of a Pure function: name -> (Pure function, number of arguments, kind of the result)
@@ -400,6 +414,33 @@ class Translator:
         condition = all(isinstance(v, bool) or (isinstance(v, Col) and v.kind == "condition") for v in values)
         return Col("Expression", text, "condition" if condition else "value")
 
+    def windowed(self, cols: list[Col], names: list[str], where: str) -> Rel:
+        """The project of the plain columns, then an ``extend`` over a window for each column that a function gives for each row. A window reads the columns
+        of the result: one that the query does not project is not there for Legend to read."""
+        plain = [(n, c) for n, c in zip(names, cols) if not c.window]
+        projected = {c.prop: n for n, c in plain if c.prop}
+
+        def name_of(col: Col) -> str:
+            return projected.get(col.prop, col.name) if col.prop else col.name
+
+        specs = ", ".join(f"{_quote(n)}: x|{c.expr}" for n, c in plain)
+        pure = f"spec::{self.class_name}.all(){where}->project(~[{specs}])"
+        for n, c in zip(names, cols):
+            if not c.window:
+                continue
+            w = c.window
+            over = []
+            if w.partition:
+                over.append(f"~[{', '.join(_quote(name_of(p)) for p in w.partition)}]")
+            if w.order:
+                over.append(f"[{', '.join(('descending' if o.descending else 'ascending') + '(~' + _quote(name_of(o.expr)) + ')' for o in w.order)}]")
+            if w.aggregate:
+                column = f"{_quote(n)}: {{p, w, r|$r.{_quote(name_of(w.operand))}}} : y|$y->{_reduce(w.aggregate)}"
+            else:
+                column = f"{_quote(n)}: {{p, w, r|{w.function}}}"
+            pure += f"->extend(over({', '.join(over)}), ~{column})"
+        return Rel(pure, names, props=[c.prop if not c.window else None for c in cols], sources=[(c.expr, c.agg) for c in cols])
+
     def finder_call(self, name: str, args):
         if name == "find_all":
             if not args or not isinstance(args[0], list):
@@ -422,6 +463,10 @@ class Translator:
                 where = f"->filter(x|{args[1].expr})"
             # the operand of an aggregate is projected under a name of its own: the column the aggregate gives is not the column it reads
             inner = [f"_{i}" if c.agg else n for i, (n, c) in enumerate(zip(names, cols))]
+            if any(c.window for c in cols):
+                if any(c.agg for c in cols):
+                    raise Unsupported("windows beside aggregates")
+                return self.windowed(cols, names, where)
             specs = ", ".join(f"{_quote(i)}: x|{c.expr}" for i, c in zip(inner, cols))
             base = f"spec::{self.class_name}.all(){where}->project(~[{specs}])"
             sources = [(c.expr, c.agg) for c in cols]
@@ -440,6 +485,45 @@ class Translator:
             raise Unsupported(f"the finder method {name}")
         return Col(prop.display, f"$x.{prop.id}", prop=prop.id)
 
+    def cols(self, values) -> list[Col]:
+        if values is None:
+            return []
+        if not isinstance(values, list) or not all(isinstance(v, Col) for v in values):
+            raise Unsupported("a window partitioned by something that is not a column")
+        return values
+
+    def sorts(self, values) -> list[Sorted]:
+        if values is None:
+            return []
+        if not isinstance(values, list) or not all(isinstance(v, Sorted) for v in values):
+            raise Unsupported("a window ordered by something that is not ascending or descending")
+        return values
+
+    def window_function(self, col: Col, name: str, args, kwargs) -> Col:
+        """``rank``, ``first``, ``last``, ``shift`` and ``qcut`` of a column, over a window: the Pure of each, and the name the finder gives it."""
+        label = col.label or col.name
+        window = {"partition": self.cols(kwargs.get("partition_by")), "order": self.sorts(kwargs.get("order_by"))}
+        if "ascending" in kwargs:
+            raise Unsupported("a rank with a direction of its own: Legend's window is ordered by its order")
+        if name == "rank":
+            method, pct = kwargs.get("method", "min"), kwargs.get("pct", False)
+            table = {("min", False): ("rank", "Rank"), ("dense", False): ("denseRank", "Dense Rank"), ("first", False): ("rowNumber", "Row Number"),
+                     ("min", True): ("percentRank", "Percent Rank"), ("max", True): ("cumulativeDistribution", "Cume Dist")}
+            if (method, pct) not in table:
+                raise Unsupported(f"a rank by the method {method}")
+            function, title = table[(method, pct)]
+            body = f"$p->{function}($r)" if function == "rowNumber" else f"$p->{function}($w, $r)"
+            return Col(title, "", window=Window(body, col, **window))
+        if name in ("first", "last"):
+            return Col(f"{name.title()} {label}", "", window=Window(f"$p->{name}($w, $r)", col, **window))
+        if name == "shift" and len(args) == 1 and isinstance(args[0], int) and args[0] != 0:
+            function, title = ("lag", "Lag") if args[0] > 0 else ("lead", "Lead")
+            offset = "" if abs(args[0]) == 1 else f", {abs(args[0])}"  # one row is the offset that lag and lead have without one
+            return Col(f"{title} {label}", "", window=Window(f"$p->{function}($r{offset})", col, **window))
+        if name == "qcut" and len(args) == 1:
+            return Col("Quantile", "", window=Window(f"$p->ntile($r, {self.arg(args[0])})", col, **window))
+        raise Unsupported(f"the window function {name} with these arguments")
+
     def column_call(self, col: Col, name: str, args, kwargs=None):
         kwargs = kwargs or {}
         if name in _STATISTICS and col.expr.startswith("$x.") and set(kwargs) <= {"ddof"} and not args:
@@ -451,10 +535,14 @@ class Translator:
             ascending = True if name == "quantile" else kwargs.get("ascending", True)
             return Col(f"{name.title()} {col.label or col.name}", col.expr,
                        agg=f"percentile({self.arg(args[0])}, {_literal(ascending)}, {_literal(continuous)}")
+        if name == "over" and col.agg and not args and set(kwargs) <= {"partition_by", "order_by"}:
+            return dataclasses.replace(col, agg=None, window=Window("", col, col.agg, self.cols(kwargs.get("partition_by")), self.sorts(kwargs.get("order_by"))))
+        if name in _WINDOWS and set(kwargs) <= {"partition_by", "order_by", "method", "pct", "ascending"}:
+            return self.window_function(col, name, args, kwargs)
         if kwargs:
             raise Unsupported(f"the keywords of {name}")
         if name == "alias":
-            return Col(args[0], col.expr, col.kind, col.prop)
+            return dataclasses.replace(col, name=args[0])  # the same column, under another name
         if name in ("eq", "ne"):
             return Col("Expression", f"({col.expr} {'==' if name == 'eq' else '!='} {self.arg(args[0])})", "condition")
         if name in ("and_", "or_"):

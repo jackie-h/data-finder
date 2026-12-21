@@ -1,0 +1,1 @@
+select "subselect"."Id" as "Id", "subselect"."Quantile" as "Quantile" from (select "root".id as "Id", ntile(2) OVER (Order By "root".id asc) as "Quantile" from main.companies as "root") as "subselect" order by "Id"
