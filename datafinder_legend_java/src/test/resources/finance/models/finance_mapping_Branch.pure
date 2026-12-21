@@ -81,28 +81,28 @@ Database spec::DB
     Table account_master
     (
       milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
-      ID INTEGER PRIMARY KEY,
-      ACCT_NAME VARCHAR(200),
-      BRANCH_ID INTEGER,
-      DESK_ID INTEGER,
+      "ID" INTEGER PRIMARY KEY,
+      "ACCT_NAME" VARCHAR(200),
+      "BRANCH_ID" INTEGER,
+      "DESK_ID" INTEGER,
       in_z TIMESTAMP,
       out_z TIMESTAMP
     )
     Table branch
     (
-      ID INTEGER PRIMARY KEY,
-      CITY VARCHAR(200)
+      "ID" INTEGER PRIMARY KEY,
+      "CITY" VARCHAR(200)
     )
     Table desk
     (
-      ID INTEGER PRIMARY KEY,
-      NAME VARCHAR(200)
+      "ID" INTEGER PRIMARY KEY,
+      "NAME" VARCHAR(200)
     )
     Table price
     (
       milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
-      SYM VARCHAR(200) PRIMARY KEY,
-      PRICE DOUBLE,
+      "SYM" VARCHAR(200) PRIMARY KEY,
+      "PRICE" DOUBLE,
       in_z TIMESTAMP,
       out_z TIMESTAMP
     )
@@ -123,9 +123,9 @@ Database spec::DB
     (
       milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_SNAPSHOT_DATE=DATE))
       DATE DATE PRIMARY KEY,
-      QUANTITY DOUBLE PRIMARY KEY,
-      NPV DOUBLE PRIMARY KEY,
-      ACCOUNT_ID INTEGER PRIMARY KEY,
+      "QUANTITY" DOUBLE PRIMARY KEY,
+      "NPV" DOUBLE PRIMARY KEY,
+      "ACCOUNT_ID" INTEGER PRIMARY KEY,
       in_z TIMESTAMP,
       out_z TIMESTAMP
     )
@@ -133,19 +133,19 @@ Database spec::DB
     (
       milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_SNAPSHOT_DATE=DATE))
       DATE DATE PRIMARY KEY,
-      ACCOUNT_ID INTEGER PRIMARY KEY,
-      MEASURE_TYPE VARCHAR(200) PRIMARY KEY,
-      MEASURE_VALUE DECIMAL(18,2) PRIMARY KEY,
+      "ACCOUNT_ID" INTEGER PRIMARY KEY,
+      "MEASURE_TYPE" VARCHAR(200) PRIMARY KEY,
+      "MEASURE_VALUE" DECIMAL(18,2) PRIMARY KEY,
       in_z TIMESTAMP,
       out_z TIMESTAMP
     )
   )
-  Join AccountBranch_1(ref_data.account_master.BRANCH_ID = ref_data.branch.ID)
-  Join AccountDesk_1(ref_data.account_master.DESK_ID = ref_data.desk.ID)
-  Join TradeAccount_1(trading.trades.account_id = ref_data.account_master.ID)
-  Join TradeInstrument_1(trading.trades.sym = ref_data.price.SYM)
-  Join PositionAccount_1(trading.contractualposition.ACCOUNT_ID = ref_data.account_master.ID)
-  Join MeasureAccount_1(trading.financialmeasure.ACCOUNT_ID = ref_data.account_master.ID)
+  Join AccountBranch_1(ref_data.account_master."BRANCH_ID" = ref_data.branch."ID")
+  Join AccountDesk_1(ref_data.account_master."DESK_ID" = ref_data.desk."ID")
+  Join TradeAccount_1(trading.trades.account_id = ref_data.account_master."ID")
+  Join TradeInstrument_1(trading.trades.sym = ref_data.price."SYM")
+  Join PositionAccount_1(trading.contractualposition."ACCOUNT_ID" = ref_data.account_master."ID")
+  Join MeasureAccount_1(trading.financialmeasure."ACCOUNT_ID" = ref_data.account_master."ID")
 )
 
 ###Mapping
@@ -153,23 +153,23 @@ Mapping spec::Mapping
 (
   spec::Account: Relational
   {
-    id: [spec::DB]ref_data.account_master.ID,
-    name: [spec::DB]ref_data.account_master.ACCT_NAME
+    id: [spec::DB]ref_data.account_master."ID",
+    name: [spec::DB]ref_data.account_master."ACCT_NAME"
   }
   spec::Branch: Relational
   {
-    id: [spec::DB]ref_data.branch.ID,
-    city: [spec::DB]ref_data.branch.CITY
+    id: [spec::DB]ref_data.branch."ID",
+    city: [spec::DB]ref_data.branch."CITY"
   }
   spec::Desk: Relational
   {
-    id: [spec::DB]ref_data.desk.ID,
-    name: [spec::DB]ref_data.desk.NAME
+    id: [spec::DB]ref_data.desk."ID",
+    name: [spec::DB]ref_data.desk."NAME"
   }
   spec::Instrument: Relational
   {
-    symbol: [spec::DB]ref_data.price.SYM,
-    price: [spec::DB]ref_data.price.PRICE
+    symbol: [spec::DB]ref_data.price."SYM",
+    price: [spec::DB]ref_data.price."PRICE"
   }
   spec::Trade: Relational
   {
@@ -180,13 +180,13 @@ Mapping spec::Mapping
   }
   spec::ContractualPosition: Relational
   {
-    quantity: [spec::DB]trading.contractualposition.QUANTITY,
-    npv: [spec::DB]trading.contractualposition.NPV
+    quantity: [spec::DB]trading.contractualposition."QUANTITY",
+    npv: [spec::DB]trading.contractualposition."NPV"
   }
   spec::FinancialMeasure: Relational
   {
-    measureType: [spec::DB]trading.financialmeasure.MEASURE_TYPE,
-    measureValue: [spec::DB]trading.financialmeasure.MEASURE_VALUE
+    measureType: [spec::DB]trading.financialmeasure."MEASURE_TYPE",
+    measureValue: [spec::DB]trading.financialmeasure."MEASURE_VALUE"
   }
   spec::AccountBranch: Relational
   {

@@ -56,20 +56,20 @@ Database spec::DB
   (
     Table account_master
     (
-      ID INTEGER PRIMARY KEY,
-      ACCT_NAME VARCHAR(200),
-      BRANCH_ID INTEGER
+      "ID" INTEGER PRIMARY KEY,
+      "ACCT_NAME" VARCHAR(200),
+      "BRANCH_ID" INTEGER
     )
     Table branch_master
     (
-      ID INTEGER PRIMARY KEY,
-      CITY VARCHAR(200)
+      "ID" INTEGER PRIMARY KEY,
+      "CITY" VARCHAR(200)
     )
     Table price
     (
       milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
-      SYM VARCHAR(200) PRIMARY KEY,
-      PRICE DOUBLE,
+      "SYM" VARCHAR(200) PRIMARY KEY,
+      "PRICE" DOUBLE,
       in_z TIMESTAMP,
       out_z TIMESTAMP
     )
@@ -92,14 +92,14 @@ Database spec::DB
     (
       milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_SNAPSHOT_DATE=DATE))
       DATE DATE PRIMARY KEY,
-      QUANTITY DOUBLE PRIMARY KEY,
-      NPV DOUBLE PRIMARY KEY,
+      "QUANTITY" DOUBLE PRIMARY KEY,
+      "NPV" DOUBLE PRIMARY KEY,
       in_z TIMESTAMP,
       out_z TIMESTAMP
     )
   )
-  Join AccountBranch_1(ref_data.account_master.BRANCH_ID = ref_data.branch_master.ID)
-  Join TradeAccount_1(trading.trades.account_id = ref_data.account_master.ID)
+  Join AccountBranch_1(ref_data.account_master."BRANCH_ID" = ref_data.branch_master."ID")
+  Join TradeAccount_1(trading.trades.account_id = ref_data.account_master."ID")
 )
 
 ###Mapping
@@ -107,25 +107,24 @@ Mapping spec::Mapping
 (
   spec::Account: Relational
   {
-    id: [spec::DB]ref_data.account_master.ID,
-    name: [spec::DB]ref_data.account_master.ACCT_NAME
+    id: [spec::DB]ref_data.account_master."ID",
+    name: [spec::DB]ref_data.account_master."ACCT_NAME"
   }
   spec::Branch: Relational
   {
-    id: [spec::DB]ref_data.branch_master.ID,
-    city: [spec::DB]ref_data.branch_master.CITY
+    id: [spec::DB]ref_data.branch_master."ID",
+    city: [spec::DB]ref_data.branch_master."CITY"
   }
   spec::Instrument: Relational
   {
-    symbol: [spec::DB]ref_data.price.SYM,
-    price: [spec::DB]ref_data.price.PRICE
+    symbol: [spec::DB]ref_data.price."SYM",
+    price: [spec::DB]ref_data.price."PRICE"
   }
   spec::Trade: Relational
   {
     symbol: [spec::DB]trading.trades.sym,
     price: [spec::DB]trading.trades.price,
     isSettled: [spec::DB]trading.trades.is_settled,
-    instrument: [spec::DB],
     account
     (
       name: [spec::DB]trading.trades.acct_name,
@@ -137,8 +136,8 @@ Mapping spec::Mapping
   }
   spec::ContractualPosition: Relational
   {
-    quantity: [spec::DB]trading.contractualposition.QUANTITY,
-    npv: [spec::DB]trading.contractualposition.NPV
+    quantity: [spec::DB]trading.contractualposition."QUANTITY",
+    npv: [spec::DB]trading.contractualposition."NPV"
   }
   spec::AccountBranch: Relational
   {

@@ -171,8 +171,23 @@ public final class LegendHarness
     {
         return MODELS.computeIfAbsent(BACKEND + ":" + modelResource, key ->
         {
-            PureModelContextData data = PureGrammarParser.newInstance().parseModel(resource(modelResource).replace("${CONNECTION}", connection()));
-            return Compiler.compile(data, null, Identity.getAnonymousIdentity().getName());
+            String text = resource(modelResource).replace("${CONNECTION}", connection());
+            try
+            {
+                PureModelContextData data = PureGrammarParser.newInstance().parseModel(text);
+                return Compiler.compile(data, null, Identity.getAnonymousIdentity().getName());
+            }
+            catch (org.finos.legend.engine.shared.core.operational.errorManagement.EngineException e)
+            {
+                // say where in the model Legend stopped: the text of the line is what tells what it did not accept
+                if (e.getSourceInformation() != null)
+                {
+                    String[] lines = text.split("\\R");
+                    int line = e.getSourceInformation().startLine;
+                    throw new IllegalStateException(e.getMessage() + " at " + modelResource + ":" + line + " `" + (line >= 1 && line <= lines.length ? lines[line - 1].trim() : "") + "`", e);
+                }
+                throw e;
+            }
         });
     }
 
