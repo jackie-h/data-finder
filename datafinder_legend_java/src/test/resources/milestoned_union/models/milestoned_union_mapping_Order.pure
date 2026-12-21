@@ -25,12 +25,12 @@ Database spec::DB
 (
   Schema main
   (
-    Table OrderTable
+    Table "OrderTable"
     (
       id INTEGER PRIMARY KEY,
       "prodFk" INTEGER
     )
-    Table ProductTableWithBusinessSnapshotMilestoning
+    Table "ProductTableWithBusinessSnapshotMilestoning"
     (
       milestoning(business(BUS_SNAPSHOT_DATE=snapshotDate))
       id INTEGER PRIMARY KEY,
@@ -38,7 +38,7 @@ Database spec::DB
       type VARCHAR(200),
       snapshotDate DATE
     )
-    Table ProductClassificationTableWithBusinessSnapshotMilestoning
+    Table "ProductClassificationTableWithBusinessSnapshotMilestoning"
     (
       milestoning(business(BUS_SNAPSHOT_DATE=snapshotDate))
       type VARCHAR(200) PRIMARY KEY,
@@ -46,14 +46,14 @@ Database spec::DB
       snapshotDate DATE
     )
   )
-  Join OrderProduct_o_p_1(main.OrderTable."prodFk" = main.ProductTableWithBusinessSnapshotMilestoning.id)
-  Join OrderProduct_o_p2_1(main.OrderTable."prodFk" = main.ProductTableWithBusinessSnapshotMilestoning.id)
-  Join OrderProduct_o2_p_1(main.OrderTable."prodFk" = main.ProductTableWithBusinessSnapshotMilestoning.id)
-  Join OrderProduct_o2_p2_1(main.OrderTable."prodFk" = main.ProductTableWithBusinessSnapshotMilestoning.id)
-  Join ProductClassificationLink_p_c_1(main.ProductTableWithBusinessSnapshotMilestoning.type = main.ProductClassificationTableWithBusinessSnapshotMilestoning.type)
-  Join ProductClassificationLink_p_c2_1(main.ProductTableWithBusinessSnapshotMilestoning.type = main.ProductClassificationTableWithBusinessSnapshotMilestoning.type)
-  Join ProductClassificationLink_p2_c_1(main.ProductTableWithBusinessSnapshotMilestoning.type = main.ProductClassificationTableWithBusinessSnapshotMilestoning.type)
-  Join ProductClassificationLink_p2_c2_1(main.ProductTableWithBusinessSnapshotMilestoning.type = main.ProductClassificationTableWithBusinessSnapshotMilestoning.type)
+  Join OrderProduct_o_p_1(main."OrderTable"."prodFk" = main."ProductTableWithBusinessSnapshotMilestoning".id)
+  Join OrderProduct_o_p2_1(main."OrderTable"."prodFk" = main."ProductTableWithBusinessSnapshotMilestoning".id)
+  Join OrderProduct_o2_p_1(main."OrderTable"."prodFk" = main."ProductTableWithBusinessSnapshotMilestoning".id)
+  Join OrderProduct_o2_p2_1(main."OrderTable"."prodFk" = main."ProductTableWithBusinessSnapshotMilestoning".id)
+  Join ProductClassificationLink_p_c_1(main."ProductTableWithBusinessSnapshotMilestoning".type = main."ProductClassificationTableWithBusinessSnapshotMilestoning".type)
+  Join ProductClassificationLink_p_c2_1(main."ProductTableWithBusinessSnapshotMilestoning".type = main."ProductClassificationTableWithBusinessSnapshotMilestoning".type)
+  Join ProductClassificationLink_p2_c_1(main."ProductTableWithBusinessSnapshotMilestoning".type = main."ProductClassificationTableWithBusinessSnapshotMilestoning".type)
+  Join ProductClassificationLink_p2_c2_1(main."ProductTableWithBusinessSnapshotMilestoning".type = main."ProductClassificationTableWithBusinessSnapshotMilestoning".type)
 )
 
 ###Mapping
@@ -61,43 +61,43 @@ Mapping spec::Mapping
 (
   spec::Order[o]: Relational
   {
-    id: [spec::DB]main.OrderTable.id,
+    id: [spec::DB]main."OrderTable".id,
     product[p]: [spec::DB]@OrderProduct_o_p_1,
     product[p2]: [spec::DB]@OrderProduct_o_p2_1
   }
   spec::Order[o2]: Relational
   {
-    id: [spec::DB]main.OrderTable.id,
+    id: [spec::DB]main."OrderTable".id,
     product[p]: [spec::DB]@OrderProduct_o2_p_1,
     product[p2]: [spec::DB]@OrderProduct_o2_p2_1
   }
   spec::Product[p]: Relational
   {
-    id: [spec::DB]main.ProductTableWithBusinessSnapshotMilestoning.id,
-    name: [spec::DB]main.ProductTableWithBusinessSnapshotMilestoning.name,
-    businessDate: [spec::DB]main.ProductTableWithBusinessSnapshotMilestoning.snapshotDate,
+    id: [spec::DB]main."ProductTableWithBusinessSnapshotMilestoning".id,
+    name: [spec::DB]main."ProductTableWithBusinessSnapshotMilestoning".name,
+    businessDate: [spec::DB]main."ProductTableWithBusinessSnapshotMilestoning".snapshotDate,
     classification[c]: [spec::DB]@ProductClassificationLink_p_c_1,
     classification[c2]: [spec::DB]@ProductClassificationLink_p_c2_1
   }
   spec::Product[p2]: Relational
   {
-    id: [spec::DB]main.ProductTableWithBusinessSnapshotMilestoning.id,
-    name: [spec::DB]main.ProductTableWithBusinessSnapshotMilestoning.name,
-    businessDate: [spec::DB]main.ProductTableWithBusinessSnapshotMilestoning.snapshotDate,
+    id: [spec::DB]main."ProductTableWithBusinessSnapshotMilestoning".id,
+    name: [spec::DB]main."ProductTableWithBusinessSnapshotMilestoning".name,
+    businessDate: [spec::DB]main."ProductTableWithBusinessSnapshotMilestoning".snapshotDate,
     classification[c]: [spec::DB]@ProductClassificationLink_p2_c_1,
     classification[c2]: [spec::DB]@ProductClassificationLink_p2_c2_1
   }
   spec::ProductClassification[c]: Relational
   {
-    type: [spec::DB]main.ProductClassificationTableWithBusinessSnapshotMilestoning.type,
-    description: [spec::DB]main.ProductClassificationTableWithBusinessSnapshotMilestoning.type_description,
-    businessDate: [spec::DB]main.ProductClassificationTableWithBusinessSnapshotMilestoning.snapshotDate
+    type: [spec::DB]main."ProductClassificationTableWithBusinessSnapshotMilestoning".type,
+    description: [spec::DB]main."ProductClassificationTableWithBusinessSnapshotMilestoning".type_description,
+    businessDate: [spec::DB]main."ProductClassificationTableWithBusinessSnapshotMilestoning".snapshotDate
   }
   spec::ProductClassification[c2]: Relational
   {
-    type: [spec::DB]main.ProductClassificationTableWithBusinessSnapshotMilestoning.type,
-    description: [spec::DB]main.ProductClassificationTableWithBusinessSnapshotMilestoning.type_description,
-    businessDate: [spec::DB]main.ProductClassificationTableWithBusinessSnapshotMilestoning.snapshotDate
+    type: [spec::DB]main."ProductClassificationTableWithBusinessSnapshotMilestoning".type,
+    description: [spec::DB]main."ProductClassificationTableWithBusinessSnapshotMilestoning".type_description,
+    businessDate: [spec::DB]main."ProductClassificationTableWithBusinessSnapshotMilestoning".snapshotDate
   }
   *spec::Order: Operation
   {
