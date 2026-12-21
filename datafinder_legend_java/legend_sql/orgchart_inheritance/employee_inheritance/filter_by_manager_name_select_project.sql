@@ -1,0 +1,1 @@
+select "projects_0".name as "Manager Projects Name" from hr.employees as "root" left outer join hr.employees as "employees_1" on ("root".manager_id = "employees_1".emp_id) left outer join hr.projects as "projects_0" on ("projects_0".assignee_id = "employees_1".emp_id) where "employees_1".first_name = Text'Alice' order by "Manager Projects Name"

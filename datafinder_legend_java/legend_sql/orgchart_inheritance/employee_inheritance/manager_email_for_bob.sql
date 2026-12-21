@@ -1,0 +1,1 @@
+select "root".first_name as "First Name", "employees_1".email as "Manager Email" from hr.employees as "root" left outer join hr.employees as "employees_1" on ("root".manager_id = "employees_1".emp_id) where "root".first_name = Text'Bob'

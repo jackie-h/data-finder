@@ -1,0 +1,1 @@
+select "root".emp_id as "Id", "root".first_name as "First Name", "root".last_name as "Last Name", "root".email as "Email", "root".department as "Department" from hr.employees as "root" where "root".first_name = Text'Dave'

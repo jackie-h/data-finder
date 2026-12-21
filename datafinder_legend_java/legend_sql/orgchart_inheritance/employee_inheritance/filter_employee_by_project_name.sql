@@ -1,0 +1,1 @@
+select "root".first_name as "First Name" from hr.employees as "root" left outer join hr.projects as "projects_0" on ("projects_0".assignee_id = "root".emp_id) where "projects_0".name = Text'Delta Ops'

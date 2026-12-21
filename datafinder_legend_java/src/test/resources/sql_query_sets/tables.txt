@@ -1,0 +1,5 @@
+org.retail_customers
+org.corporate_customers
+org.orders
+org.applications_a
+org.applications_b

@@ -2,11 +2,11 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 214
-- different: 208
-- not translated (ignored): 42
+- passed: 266
+- different: 213
+- not translated (ignored): 49
 
-## Legend sorts by a column of the result only: the query sorts by a column that it does not give (47)
+## Legend sorts by a column of the result only: the query sorts by a column that it does not give (48)
 
 ### `companies/company/a_comparison_as_a_column`
 
@@ -25,6 +25,12 @@ Legend: The column 'Id' can't be found in the relation (Name:String[1], Expressi
     f.find_all([(f.id_() > 3).alias("big")]).order_by(f.id_().ascending())
 
 Legend: The column 'Id' can't be found in the relation (big:Boolean[1])
+
+### `places/places_person/a_filter_reading_through_another_navigation_beside_a_filter_of_its_own`
+
+    f.find_all([f.name(), (v1 := f.locations().filter(lambda each: each.region().name().eq("East"))).place().alias("east_place"), (v2 := f.locations().filter(lambda each: (each.visits() > 3))).place().alias("busy_place")]).order_by(f.name().ascending(), v1.place().ascending(), v2.place().ascending())
+
+Legend: The column 'Locations Place' can't be found in the relation (Name:String[1], east_place:String, busy_place:String)
 
 ### `companies/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken`
 
@@ -568,13 +574,19 @@ Legend: Error message: the spec expects the type error "The branches of a condit
 
 Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give number and text" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
 
-## Legend gives other rows (36)
+## Legend gives other rows (38)
 
 ### `companies_scalar/companies_string_scalar/a_concatenation_with_a_quote_in_a_part`
 
     f.find_all([f.id_(), (f.name() + "it's").alias("with_a_quote")], (f.id_() > 1)).order_by(f.id_().ascending())
 
 Legend: Rows: expected [[2, beta corpit's], [3, Hello Worldit's], [4, xit's], [5, ], [6, abit's], [7, au caféit's], [8, O'Brien Ltdit's], [9, 50% offit's], [10, 500 offit's], [11, a_bit's], [12, axbit's], [13, wow!it's], [14, wowit's], [15, plainit's], [16, back\slash%it's], [17, backslashit's], [18, trailing!it's]] but Legend gave [[2, beta corpit's], [3, Hello Worldit's], [4, xit's], [5, it's], [6, abit
+
+### `join_conditions/join_conditions_person/a_condition_on_one_hop_of_a_property_mapped_through_another_table`
+
+    f.find_all([f.id_(), f.active_firms().legal_name()]).order_by(f.id_().ascending(), f.active_firms().legal_name().ascending())
+
+Legend: Rows: expected [[1, ], [1, Alpha], [2, ], [3, ], [4, Beta], [5, ], [6, ]] but Legend gave [[1, Alpha], [1, ], [2, ], [3, ], [4, Beta], [5, ], [6, ]]
 
 ### `companies/companies_constant/a_few_microseconds_added_to_and_taken_from_a_datetime_constant`
 
@@ -786,7 +798,13 @@ Legend: Rows: expected [[Hello]] but Legend gave [[Hell]]
 
 Legend: Rows: expected [[2, beta, eta corp, eta], [3, Hell, ello World, ell], [5, , , ], [6, ab, b, b], [7, au c, u café, u c]] but Legend gave [[2, bet, beta corp, beta], [3, Hel, Hello World, Hell], [5, , , ], [6, ab, ab, ab], [7, au , au café, au c]]
 
-## The spec expects an error: Legend runs the query and gives rows (25)
+### `join_conditions/join_conditions_employee/the_join_followed_from_the_other_end_swaps_the_sides`
+
+    f.find_all([f.id_(), f.reports().name()]).order_by(f.id_().ascending(), f.reports().name().ascending())
+
+Legend: Rows: expected [[1, Bob], [2, Flo], [3, ], [4, ], [5, ], [6, ]] but Legend gave [[1, ], [2, Ann], [3, ], [4, ], [5, ], [6, Bob]]
+
+## The spec expects an error: Legend runs the query and gives rows (26)
 
 ### `companies/company_error/a_constant_that_is_a_list`
 
@@ -805,6 +823,12 @@ Legend: Error: the spec expects the value error "A number in a query must be fin
     f.find_all("2024-01-02", [f.id_()])
 
 Legend: Error: the spec expects the type error "The columns of a query must be given as a list: dates come first only for a class with milestoning" but Legend runs the query and gives 5 rows
+
+### `places/places_person/a_filter_reading_through_another_navigation_and_a_column_of_the_person_is_refused`
+
+    f.find_all([f.name(), f.locations().filter(lambda each: (each.region().name().eq("East") & (each.visits() > f.id_()))).place()])
+
+Legend: Error: the spec expects the unsupported error "A filter of a step that reads through another step reads only that step and the steps below it, not id" but Legend runs the query and gives 5 rows
 
 ### `companies/company_error/a_having_after_a_limit`
 
@@ -938,7 +962,7 @@ Legend: Error: the spec expects the value error "Text cannot be cut from 3 to 3:
 
 Legend: Error: the spec expects the type error "A branch of a conditional must be a column, an expression or a value, not a list" but Legend runs the query and gives 5 rows
 
-## Legend refuses a function of a property that can be missing, which the finder accepts (24)
+## Legend refuses a function of a property that can be missing, which the finder accepts (25)
 
 ### `companies_scalar/companies_string_scalar/a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is`
 
@@ -1077,6 +1101,12 @@ Legend: Can't find a match for function 'over()'.
     f.find_all([constant("Hello").length().alias("length"), constant("Hello").left(2).alias("left"), constant("Hello").right(2).alias("right"), constant("ab").repeat(2).alias("repeat"), (constant("ab") * 3).alias("times"), constant("Hello").replace("l", "L").alias("replace"), constant("Hello").substring(1, 3).alias("substring"), constant("Hello")[1:3].alias("slice"), constant("Hello")[::-1].alias("backwards")], f.id_().eq(1))
 
 Legend: Can't find a match for function 'times(Any[2])'.
+
+### `places/places_person/the_same_condition_in_the_query_drops_the_person_with_no_location`
+
+    f.find_all([f.name(), f.locations().place()], f.locations().place().is_in(["Hoboken", "New York"])).order_by(f.name().ascending(), f.locations().place().ascending())
+
+Legend: Can't find a match for function 'in(String[*],String[2])'.
 
 ### `companies_scalar/companies_string_scalar/upper_and_lower_of_non_ascii_letters`
 
@@ -1310,6 +1340,7 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 
 - 16: the finder method embedding
 - 10: Legend has no equivalent of to_view: it has no views to create and read back
+- 7: the mapping puts the queries of a class together as sets of a union
 - 5: Pure's sort has no placement of the missing values (nulls first or last)
 - 3: Pure's lag and lead have no fill value for the rows that have no row to read
 - 2: a cut of text with a step: Pure's substring has none

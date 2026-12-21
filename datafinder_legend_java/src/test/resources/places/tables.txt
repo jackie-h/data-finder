@@ -1,0 +1,3 @@
+geo.people
+geo.regions
+geo.locations

@@ -1,0 +1,1 @@
+select "root".name as "Name", "root".code as "Code" from hr.projects as "root" left outer join hr.employees as "employees_0" on ("root".assignee_id = "employees_0".emp_id) where "employees_0".department = Text'Engineering' order by "Code"

@@ -1,0 +1,1 @@
+select "root".first_name as "First Name", "employees_1".first_name as "Manager First Name" from hr.employees as "root" left outer join hr.employees as "employees_1" on ("root".manager_id = "employees_1".emp_id) order by "First Name"
