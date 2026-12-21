@@ -1,7 +1,7 @@
 from typing import Any, Callable, Sequence
 
 from datafinder import DataFrame, QueryRunner
-from datafinder.authentication import Authentication, BasicAuthentication, KerberosAuthentication, authentication_of
+from datafinder.authentication import Authentication, AwsIamAuthentication, BasicAuthentication, KerberosAuthentication, authentication_of
 from datafinder.pool import ConnectionPool
 from datafinder_postgres.postgres_dialect import PgVector
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
@@ -42,19 +42,43 @@ def _run_on(connection: Any, query: str, timeout_ms: int, types: Sequence[str] =
     return PostgresOutput(_arrow_table(names, rows, types if len(types) == len(names) else ()))
 
 
+def _iam_connect(url: str, kind: AwsIamAuthentication) -> Callable[[], Any]:
+    from urllib.parse import parse_qs, unquote, urlparse
+    parts = urlparse(url)
+    if not parts.username or not parts.hostname:
+        raise ValueError("AWS IAM authentication needs the user and the host in the URL: postgresql://user@host/db")
+    host, port, user = parts.hostname, parts.port or 5432, unquote(parts.username)
+    options: dict[str, Any] = {} if "sslmode" in parse_qs(parts.query) else {"sslmode": "require"}
+
+    def connect() -> Any:
+        try:
+            import boto3
+        except ImportError as error:
+            raise ImportError("AWS IAM authentication needs boto3: install data-finder[aws_iam]") from error
+        import psycopg
+        token = boto3.client("rds", region_name=kind.region).generate_db_auth_token(DBHostname=host, Port=port, DBUsername=user, Region=kind.region)
+        return psycopg.connect(url, password=token, **options)  # a token is short-lived, so each connection has its own
+    return connect
+
+
 def connect_for(url: str, authentication: Authentication | str | None = None) -> Callable[[], Any]:
     """The function that connects to ``postgresql://user:password@host:port/db``. Both the engine and the catalog reader are made from a URL by this.
 
     ``authentication`` is a ``BasicAuthentication`` (its user and password take the place of the URL's), or ``"kerberos"`` or ``KerberosAuthentication()``:
     the connection then uses GSSAPI with the Kerberos ticket of the process (from ``kinit``) and no password, and is refused if the server asks for another
     way (``require_auth=gss``, which needs libpq 16 or later). The server's ``pg_hba.conf`` must have a ``gss`` line for it. The service name is ``postgres``
-    unless the URL says otherwise (``?krbsrvname=...``)."""
+    unless the URL says otherwise (``?krbsrvname=...``).
+
+    ``AwsIamAuthentication`` (or ``"aws_iam"``) is IAM database authentication on RDS and Aurora: each new connection asks AWS (``boto3``) for a token, which
+    lasts 15 minutes and is sent as the password, for the user of the URL, and the connection uses TLS (``sslmode=require`` unless the URL has its own)."""
     kind = authentication_of(authentication)
     options: dict[str, Any] = {}
     if isinstance(kind, BasicAuthentication):
         options = {"user": kind.user, "password": kind.password}
     elif isinstance(kind, KerberosAuthentication):
         options = {"require_auth": "gss"}
+    elif isinstance(kind, AwsIamAuthentication):
+        return _iam_connect(url, kind)
     elif kind is not None:
         raise TypeError(f"PostgreSQL does not use {kind!r} authentication: it takes BasicAuthentication or KerberosAuthentication")
 
