@@ -218,3 +218,9 @@ def test_aws_iam_needs_a_user_and_a_host_in_the_url():
     for url in ("postgresql://db/SVC", "postgresql:///SVC"):
         with pytest.raises(ValueError, match="needs the user and the host"):
             connect_for(url, "aws_iam")
+
+
+def test_aws_iam_without_boto3_says_which_extra_to_install(connects, monkeypatch):
+    monkeypatch.setitem(sys.modules, "boto3", None)  # an import of it fails
+    with pytest.raises(ImportError, match=r"data-finder\[aws_iam\]"):
+        connect_for("postgresql://app_user@db/SVC", "aws_iam")()

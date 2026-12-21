@@ -67,8 +67,10 @@ oracle = [
     "oracledb>=26.2.0",
 ]
 postgres = [
-    "boto3>=1.45.5",
     "psycopg[binary]>=3.2.0",
+]
+aws_iam = [
+    "boto3>=1.45.5",
 ]
 clickhouse = [
     "clickhouse-connect>=0.8",

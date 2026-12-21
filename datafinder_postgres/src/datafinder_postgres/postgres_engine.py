@@ -51,7 +51,10 @@ def _iam_connect(url: str, kind: AwsIamAuthentication) -> Callable[[], Any]:
     options: dict[str, Any] = {} if "sslmode" in parse_qs(parts.query) else {"sslmode": "require"}
 
     def connect() -> Any:
-        import boto3
+        try:
+            import boto3
+        except ImportError as error:
+            raise ImportError("AWS IAM authentication needs boto3: install data-finder[aws_iam]") from error
         import psycopg
         token = boto3.client("rds", region_name=kind.region).generate_db_auth_token(DBHostname=host, Port=port, DBUsername=user, Region=kind.region)
         return psycopg.connect(url, password=token, **options)  # a token is short-lived, so each connection has its own

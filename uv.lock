@@ -661,6 +661,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+aws-iam = [
+    { name = "boto3" },
+]
 chdb = [
     { name = "chdb" },
 ]
@@ -691,7 +694,6 @@ oracle = [
     { name = "oracledb" },
 ]
 postgres = [
-    { name = "boto3" },
     { name = "psycopg", extra = ["binary"] },
 ]
 spark = [
@@ -725,7 +727,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "boto3", marker = "extra == 'postgres'", specifier = ">=1.45.5" },
+    { name = "boto3", marker = "extra == 'aws-iam'", specifier = ">=1.45.5" },
     { name = "boto3", marker = "extra == 'test'", specifier = ">=1.45.5" },
     { name = "chdb", marker = "extra == 'chdb'", specifier = ">=4.5.1" },
     { name = "chdb", marker = "extra == 'test'", specifier = ">=4.5.1" },
@@ -762,7 +764,7 @@ requires-dist = [
     { name = "sqlglot", specifier = ">=30.35.0" },
     { name = "testcontainers", marker = "extra == 'test'", specifier = ">=4.15.0" },
 ]
-provides-extras = ["test", "duckdb", "databricks", "spark", "linkml", "iceberg", "iceberg-test", "markdown", "oracle", "postgres", "clickhouse", "chdb"]
+provides-extras = ["test", "duckdb", "databricks", "spark", "linkml", "iceberg", "iceberg-test", "markdown", "oracle", "postgres", "aws-iam", "clickhouse", "chdb"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "ruff", specifier = ">=0.17.8" }]
