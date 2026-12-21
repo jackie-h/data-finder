@@ -13,6 +13,6 @@ public class SqlQueriesSqlQueriesShoutTest {
     }
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_query_that_reads_another_query() {}
 }

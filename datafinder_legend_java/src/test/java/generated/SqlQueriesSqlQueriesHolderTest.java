@@ -13,10 +13,10 @@ public class SqlQueriesSqlQueriesHolderTest {
     }
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_join_to_a_milestoned_query_is_given_the_date_of_the_step() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_the_date_of_the_step_picks_the_version() {}
 }

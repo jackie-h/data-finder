@@ -2,9 +2,9 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 548
+- passed: 555
 - different: 515
-- not translated (ignored): 169
+- not translated (ignored): 162
 
 ## Legend gives other rows (102)
 
@@ -3190,11 +3190,12 @@ Legend: Error: the spec expects the type error "A branch of a conditional must b
 
 These specs are not run in Legend yet: the query has no Pure spelling in the generator.
 
-- 43: the mapping puts the queries of a class together as sets of a union
 - 34: find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis
+- 28: the mapping reads a class from a query that is not one of the sets of a union
 - 24: Legend has no equivalent of to_view: it has no views to create and read back
 - 16: the finder method embedding
 - 9: the mapping joins the tables of a property that is embedded in a class
+- 8: the mapping joins to the set of a query (PRODUCT_P), not to a table
 - 6: Pure's lag and lead have no fill value for the rows that have no row to read
 - 6: over on Agg
 - 5: an aggregate inside an expression that no reduce can say

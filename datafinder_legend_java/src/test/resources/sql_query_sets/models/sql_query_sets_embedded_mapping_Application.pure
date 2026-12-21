@@ -1,0 +1,126 @@
+###Pure
+Class spec::Application
+{
+  id: Integer[1];
+  source: String[1];
+}
+
+Class spec::Person
+{
+  firstName: String[1];
+  nickName: String[0..1];
+}
+
+Class spec::Address
+{
+  name: String[0..1];
+}
+
+Class spec::Firm
+{
+  legalName: String[1];
+}
+
+Association spec::ApplicationApplicant
+{
+  applicant: spec::Person[1];
+  applications: spec::Application[*];
+}
+
+Association spec::ApplicationFirm
+{
+  firm: spec::Firm[1];
+  applications: spec::Application[*];
+}
+
+Association spec::PersonAddress
+{
+  address: spec::Address[0..1];
+  residents: spec::Person[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema org
+  (
+    Table applications_a
+    (
+      id INTEGER PRIMARY KEY,
+      first_name VARCHAR(200),
+      nick_name VARCHAR(200),
+      home VARCHAR(200),
+      firm_name VARCHAR(200)
+    )
+    Table applications_b
+    (
+      id INTEGER PRIMARY KEY,
+      given_name VARCHAR(200),
+      known_as VARCHAR(200),
+      address VARCHAR(200)
+    )
+  )
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Application[agency_one]: Relational
+  {
+    id: [spec::DB]org.applications_a.id,
+    source: 'agency1',
+    applicant
+    (
+      firstName: [spec::DB]org.applications_a.first_name,
+      nickName: [spec::DB]org.applications_a.nick_name,
+      address
+      (
+        name: [spec::DB]org.applications_a.home
+      )
+    ),
+    firm
+    (
+      legalName: [spec::DB]org.applications_a.firm_name
+    )
+  }
+  spec::Application[agency_two]: Relational
+  {
+    id: [spec::DB]org.applications_b.id,
+    source: 'agency2',
+    applicant
+    (
+      firstName: [spec::DB]org.applications_b.given_name,
+      nickName: [spec::DB]org.applications_b.known_as,
+      address
+      (
+        name: [spec::DB]org.applications_b.address
+      )
+    ),
+    firm
+    (
+      legalName: 'vogue'
+    )
+  }
+  *spec::Application: Operation
+  {
+    meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_(agency_one, agency_two)
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

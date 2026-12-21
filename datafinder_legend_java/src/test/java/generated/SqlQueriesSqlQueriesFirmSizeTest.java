@@ -13,18 +13,18 @@ public class SqlQueriesSqlQueriesFirmSizeTest {
     }
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_count_of_a_column_and_a_count_of_its_distinct_values() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_filter_on_a_boolean_that_the_query_computes() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_filter_on_a_decimal_that_the_query_computes() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals() {}
 }

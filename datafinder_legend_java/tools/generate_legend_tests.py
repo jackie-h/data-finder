@@ -53,6 +53,7 @@ class Column:
     key: bool
     nullable: bool
     prop: str
+    literal: str | None = None  # a column of a set's query that is a constant (``'agency1' AS source``): the mapping gives the property this value
 
 
 @dataclass
@@ -144,6 +145,8 @@ class Table:
     columns: list[Column]
     milestoning: str | None
     scheme: dict[str, str] = field(default_factory=dict)  # the columns of the milestoning scheme of the table, by what they are (``processing_start``...)
+    set_id: str | None = None  # a set of a class that is the union of several: the query that makes it reads this table, and the set has this id
+    unsupported: str | None = None  # why the query of a set is more than a table's columns
 
 
 @dataclass
@@ -157,11 +160,12 @@ class Join:
     target_table: str
     target_column: str
     condition: str = ""
+    set_id: str | None = None  # the set of the class that the association starts from
 
     @property
     def join_name(self) -> str:
         clean = re.sub(r"\W+", "_", self.name).strip("_")
-        return f"{clean}_{self.hop}"
+        return f"{clean}_{self.set_id}_{self.hop}" if self.set_id else f"{clean}_{self.hop}"
 
 
 @dataclass
@@ -170,12 +174,15 @@ class Mapping:
     models: list[Path]
     tables: list[Table]
     joins: list[Join]
-    queries: bool = False  # a class mapped to the sets of several queries
+    queries: bool = False  # a class mapped to a query that is not one of the sets of a union
     embedded_joins: bool = False  # an association of a property that is embedded in a class
+    sets: list[Table] = field(default_factory=list)  # the sets of the classes that are the union of several queries
 
 
 def read_mapping(path: Path) -> Mapping:
     lines, models, tables, joins, schema = path.read_text(encoding="utf-8").splitlines(), [], [], [], "main"
+    sets: list[Table] = []
+    set_aliases: dict[str, dict[str, str]] = {}
     schemes: dict[str, dict[str, str]] = {}
     name = lines[0].lstrip("# ").strip()
     i = 0
@@ -193,14 +200,54 @@ def read_mapping(path: Path) -> Mapping:
             continue
         elif line.startswith("### Schema:"):
             schema = line.split(":", 1)[1].strip()
+        elif line.startswith("#### Query:"):
+            head = re.match(r"#### Query:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\(set:\s*(\w+)\))?", line)
+            if head is None or head.group(3) is None:
+                i += 1
+                continue  # a query that is not one of the sets of a union
+            sql, j = "", i + 1
+            if lines[i + 2].startswith("```"):
+                end = i + 3
+                while not lines[end].startswith("```"):
+                    end += 1
+                sql = " ".join(x.strip() for x in lines[i + 3:end])
+            j = i + 1
+            while not lines[j].startswith("|"):
+                j += 1
+            rows, i = _rows(lines, j)
+            found = re.fullmatch(r"SELECT\s+(.*?)\s+FROM\s+(\w+)", sql, re.I)
+            alias, literals, reason = {}, {}, None
+            if found is None:
+                reason = f"a query that is more than the columns of a table: {sql}"
+            else:
+                for item in re.findall(r"(?:'[^']*'|[^,'])+", found.group(1)):
+                    one = re.fullmatch(r"\s*(\w+)(?:\s+AS\s+(\w+))?\s*", item, re.I)
+                    constant = re.fullmatch(r"\s*('[^']*')\s+AS\s+(\w+)\s*", item, re.I)
+                    if constant:
+                        literals[constant.group(2)] = constant.group(1)
+                        continue
+                    if one is None:
+                        reason = f"a query with the expression {item.strip()}"
+                        break
+                    alias[one.group(2) or one.group(1)] = one.group(1)
+            table = found.group(2) if found else head.group(1)
+            sets.append(Table(schema, table, head.group(2), [Column(alias.get(r[0], r[0]), r[1], r[2] == "PK", r[3] != "N", r[4], literals.get(r[0])) for r in rows],
+                              head.group(4) if False else None, {}, head.group(3), reason))
+            set_aliases[head.group(3)] = alias
+            continue
         elif line.startswith("#### Association:"):
             j = i + 1
             while not lines[j].startswith("|"):
                 j += 1
             rows, i = _rows(lines, j)
-            source = tables[-1].name
+            named = re.match(r"#### Association:\s*(\w+)\s*(?:\(source set:\s*(\w+)\))?", line)
+            assert named, line
+            set_id = named.group(2)
+            chosen = next((t for t in sets if t.set_id == set_id), None) if set_id else None
+            source = chosen.name if chosen else tables[-1].name
             for hop, r in enumerate(rows, 1):  # each row is a hop, from the table the one before reached
-                joins.append(Join(line.split(":", 1)[1].strip(), hop, schema, source, r[0], r[1], r[2], r[3] if len(r) > 3 else ""))
+                first = set_aliases.get(set_id or "", {}).get(r[0], r[0]) if hop == 1 else r[0]
+                joins.append(Join(named.group(1) if set_id else line.split(":", 1)[1].strip(), hop, schema, source, first, r[1], r[2], r[3] if len(r) > 3 else "", set_id))
                 source = r[1]
             continue
         elif line.startswith("#### Table:"):
@@ -213,8 +260,8 @@ def read_mapping(path: Path) -> Mapping:
             tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3), schemes.get(head.group(3) or "", {})))
             continue
         i += 1
-    return Mapping(name, models, tables, joins, any(line.startswith("#### Query:") for line in lines),
-                   any(line.startswith("#### Association:") and "(embedded in" in line for line in lines))
+    return Mapping(name, models, tables, joins, any(line.startswith("#### Query:") and "(set:" not in line for line in lines),
+                   any(line.startswith("#### Association:") and "(embedded in" in line for line in lines), sets=sets)
 
 
 _PURE_TYPES = {"Integer": "Integer", "String": "String", "Double": "Float", "Float": "Float", "Decimal": "Decimal", "Boolean": "Boolean",
@@ -254,7 +301,14 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
     if mapping.embedded_joins:
         raise Unsupported("the mapping joins the tables of a property that is embedded in a class")
     if mapping.queries:
-        raise Unsupported("the mapping puts the queries of a class together as sets of a union")
+        raise Unsupported("the mapping reads a class from a query that is not one of the sets of a union")
+    for one in mapping.sets:
+        if one.unsupported:
+            raise Unsupported(one.unsupported)
+    known = {t.name for t in mapping.tables}
+    for j in mapping.joins:
+        if j.target_table not in known:
+            raise Unsupported(f"the mapping joins to the set of a query ({j.target_table}), not to a table")
     model = Model()
     for path in mapping.models:
         model.merge(read_model(path))
@@ -266,7 +320,7 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             if c not in needed:
                 needed.append(c)
 
-    mapped_tables = [t for t in mapping.tables if t.class_name]
+    mapped_tables = [t for t in mapping.tables if t.class_name] + mapping.sets
     for t in mapped_tables:
         need(t.class_name)
     navigations = {c: {p.id: p for p in model.navigations(c)} for c in model.classes}
@@ -326,12 +380,15 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
         by_prop = {c.prop: c for c in t.columns}
         mapped = [p for p in scalar[t.class_name] if p.id in by_prop]
         embedded = [c for c in t.columns if "." in c.prop]
-        out += [f"  spec::{t.class_name}: Relational", "  {"]
-        lines = [f"    {p.id}: [spec::DB]{t.schema}.{t.name}.{_q(by_prop[p.id].name)}" for p in mapped]
-        lines += [f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name)}" for a in one_way if a.source in model.ancestors(t.class_name) and _hops(mapping, a.name)]
+        out += [f"  spec::{t.class_name}{'[' + t.set_id + ']' if t.set_id else ''}: Relational", "  {"]
+        lines = [f"    {p.id}: {by_prop[p.id].literal or f'[spec::DB]{t.schema}.{t.name}.{_q(by_prop[p.id].name)}'}" for p in mapped]
+        lines += [f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name, t.set_id)}" for a in one_way if a.source in model.ancestors(t.class_name) and _hops(mapping, a.name, t.set_id)]
         for first in dict.fromkeys(c.prop.split(".")[0] for c in embedded):
             lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    "))
         out += [",\n".join(lines), "  }"]
+    for klass in dict.fromkeys(t.class_name for t in mapping.sets):
+        ids = ", ".join(t.set_id for t in mapping.sets if t.class_name == klass)
+        out += [f"  *spec::{klass}: Operation", "  {", f"    meta::pure::router::operations::union_OperationSetImplementation_1__SetImplementation_MANY_({ids})", "  }"]
     for a in associations:
         if a in one_way:
             continue
@@ -363,8 +420,10 @@ def _join_text(mapping: Mapping, j: Join) -> str:
     return text
 
 
-def _hops(mapping: Mapping, name: str) -> str:
-    return " > ".join(f"@{j.join_name}" for j in mapping.joins if j.name == name)
+def _hops(mapping: Mapping, name: str, set_id: str | None = None) -> str:
+    """The joins of an association, for the set that it starts from: those the association names for the set, or all of its joins when it names none."""
+    named = [j for j in mapping.joins if j.name == name and j.set_id == set_id]
+    return " > ".join(f"@{j.join_name}" for j in named) if named or set_id is None else _hops(mapping, name) if not any(j.name == name and j.set_id for j in mapping.joins) else ""
 
 
 def _temporal_kind(t: Table) -> tuple[str, str]:
@@ -402,7 +461,7 @@ def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent
     """The mapping of a property that has no table of its own: ``firm ( legalName: [DB]t.c, address ( name: [DB]t.c ) )``."""
     inner = []
     for leaf in [c for c in columns if len(c.prop.split(".")) == depth + 2]:
-        inner.append(f"{indent}  {leaf.prop.split('.')[-1]}: [spec::DB]{table.schema}.{table.name}.{_q(leaf.name)}")
+        inner.append(f"{indent}  {leaf.prop.split('.')[-1]}: {leaf.literal or f'[spec::DB]{table.schema}.{table.name}.{_q(leaf.name)}'}")
     for nxt in dict.fromkeys(c.prop.split(".")[depth + 1] for c in columns if len(c.prop.split(".")) > depth + 2):
         inner.append(_embedded(nxt, [c for c in columns if len(c.prop.split(".")) > depth + 2 and c.prop.split(".")[depth + 1] == nxt], depth + 1, table, indent + "  "))
     return f"{indent}{prop}\n{indent}(\n" + ",\n".join(inner) + f"\n{indent})"

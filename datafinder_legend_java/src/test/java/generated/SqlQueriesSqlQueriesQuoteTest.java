@@ -13,10 +13,10 @@ public class SqlQueriesSqlQueriesQuoteTest {
     }
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_a_query_with_a_processing_and_a_business_range_is_given_both_dates() {}
 
     @Test
-    @Ignore("the mapping puts the queries of a class together as sets of a union")
+    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
     public void t_an_earlier_processing_time_gets_the_version_known_then() {}
 }
