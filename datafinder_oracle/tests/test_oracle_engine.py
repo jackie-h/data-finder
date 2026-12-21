@@ -4,7 +4,7 @@ from, and that an engine made from one connects to nothing until a query runs. W
 import oracledb
 import pytest
 
-from datafinder import MappingRuntime
+from datafinder import Authentication, BasicAuthentication, KerberosAuthentication, MappingRuntime
 from datafinder.session import runner_from
 from datafinder_oracle.oracle_engine import OracleEngine, connect_for
 from datafinder_oracle.oracle_reader import OracleCatalogReader
@@ -56,3 +56,94 @@ def test_the_catalog_reader_reads_a_url_as_the_engine_does(connects):
     assert reader.name == "svc"
     reader._connect()
     assert connects == [{"user": "scott", "password": "tiger", "dsn": "host:1599/svc"}]
+
+
+@pytest.fixture
+def client(monkeypatch):
+    """The thin mode of oracledb, and what ``init_oracle_client`` is called with: loading the client libraries makes it thick, as the real call does."""
+    state = {"thin": True, "init": []}
+
+    def init_oracle_client(**arguments):
+        state["init"].append(arguments)
+        state["thin"] = False
+    monkeypatch.setattr(oracledb, "is_thin_mode", lambda: state["thin"])
+    monkeypatch.setattr(oracledb, "init_oracle_client", init_oracle_client)
+    return state["init"]
+
+
+def test_basic_authentication_takes_the_place_of_the_user_and_password_of_the_url(connects):
+    connect_for("oracle://scott:tiger@db:1521/SVC", BasicAuthentication("alice", "secret"))()
+    assert connects == [{"user": "alice", "password": "secret", "dsn": "db:1521/SVC"}]
+
+
+def test_basic_authentication_is_how_a_url_without_a_user_is_given_one(connects):
+    connect_for("oracle://db/SVC", BasicAuthentication("alice", "secret"))()
+    assert connects == [{"user": "alice", "password": "secret", "dsn": "db:1521/SVC"}]
+
+
+def test_basic_authentication_does_not_show_the_password(connects):
+    assert "secret" not in repr(BasicAuthentication("alice", "secret"))
+
+
+def test_kerberos_loads_the_thick_client_with_the_config_dir_and_connects_with_external_authentication(connects, client):
+    connect_for("oracle://db.example.com/SVC", "kerberos", config_dir="/etc/oracle")()
+    assert client == [{"config_dir": "/etc/oracle"}]
+    assert connects == [{"dsn": "db.example.com:1521/SVC", "externalauth": True}]
+
+
+def test_kerberos_loads_the_thick_client_once_for_all_the_connections(connects, client):
+    connect = connect_for("oracle://db/SVC", KerberosAuthentication())
+    connect()
+    connect()
+    assert client == [{"config_dir": None}]
+    assert len(connects) == 2
+
+
+def test_kerberos_does_not_load_the_client_when_it_is_loaded_already(connects, client):
+    oracledb.init_oracle_client()  # the application did it, with its own settings
+    client.clear()
+    connect_for("oracle://db/SVC", "kerberos")()
+    assert client == []
+    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True}]
+
+
+def test_kerberos_ignores_the_user_and_password_of_the_url(connects, client):
+    connect_for("oracle://scott:tiger@db/SVC", "kerberos")()
+    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True}]
+
+
+def test_a_config_dir_is_refused_without_kerberos():
+    with pytest.raises(ValueError, match="config_dir is for Kerberos authentication"):
+        connect_for("oracle://scott:tiger@db/SVC", config_dir="/etc/oracle")
+
+
+def test_an_authentication_that_is_not_known_is_refused():
+    with pytest.raises(ValueError, match="'ldap' is not known"):
+        connect_for("oracle://db/SVC", "ldap")
+
+
+def test_an_authentication_that_oracle_does_not_use_is_refused():
+    class Token(Authentication):
+        pass
+    with pytest.raises(TypeError, match="Oracle does not use"):
+        connect_for("oracle://db/SVC", Token())
+
+
+def test_a_runtime_gives_its_authentication_and_config_dir_to_the_engine_of_a_url(connects, client):
+    runtime = MappingRuntime("prod", "Finance Mapping", "oracle://db/SVC", authentication="kerberos", config_dir="/etc/oracle")
+    engine = runtime.runner_for(None)
+    assert isinstance(engine, OracleEngine)
+    with engine.pool.connection():
+        pass
+    assert client == [{"config_dir": "/etc/oracle"}]
+    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True}]
+
+
+def test_a_function_that_gives_a_connection_is_not_given_an_authentication():
+    with pytest.raises(ValueError, match="for a URL"):
+        OracleEngine(lambda: object(), authentication="kerberos")
+
+
+def test_the_catalog_reader_of_a_url_connects_with_kerberos_too(connects, client):
+    OracleCatalogReader.from_url("oracle://db/SVC", authentication="kerberos", config_dir="/etc/oracle")._connect()
+    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True}]

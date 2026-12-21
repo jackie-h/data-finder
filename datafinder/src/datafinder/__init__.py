@@ -13,3 +13,4 @@ from model.relational import DayOfWeek, JoinOperation, WindowFunction, WindowFun
 from model.view import MaterializedView, Refresh, ViewDefinitionError
 from .session import MappingRuntime, Session, current_session, only_runner, NoRuntimeError, AmbiguousRuntimeError
 from .runner import QueryRunner
+from .authentication import Authentication, BasicAuthentication, KerberosAuthentication
