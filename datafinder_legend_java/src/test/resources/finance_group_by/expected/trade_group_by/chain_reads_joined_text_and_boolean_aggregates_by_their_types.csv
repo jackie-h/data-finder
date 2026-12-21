@@ -1,0 +1,4 @@
+account,shown,all_dear,any_dear,trades,different_symbols,average
+String,String,Boolean,Boolean,Integer,Integer,Double
+Alpha Fund,"AAPL,GOOG",false,false,2,2,150.0
+Gamma Fund,GS,true,true,1,1,500.0

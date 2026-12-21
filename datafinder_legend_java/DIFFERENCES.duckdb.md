@@ -3,10 +3,10 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 606
-- different: 525
-- not translated (ignored): 101
+- different: 526
+- not translated (ignored): 100
 
-## Another error from Legend (102)
+## Another error from Legend (103)
 
 ### `tpch_bih/tpch_bih_partsupp/B5_1`
 
@@ -168,7 +168,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2d453219 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@71aac76e (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -222,7 +222,7 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2d453219 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@71aac76e (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -349,6 +349,12 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
     f.find_all([f.name(), f.employees().id_().count().alias("reports")]).order_by(f.name().ascending())
 
 Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature"
+
+### `finance_group_by/trade_group_by/chain_reads_joined_text_and_boolean_aggregates_by_their_types`
+
+    (v1 := (v2 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(symbols=lambda r: r.sym.join(",", order_by=[r.sym.ascending()]), all_dear=lambda r: (r.price > 250.0).all(), any_dear=lambda r: (r.price > 250.0).any(), trades=lambda r: r.price.count(), different_symbols=lambda r: r.sym.count_distinct(), average=lambda r: r.price.average())).order_by(v2["account"].ascending()).limit(3).filter(lambda r: (r.symbols != "MSFT,TSLA")).extend(shown=lambda r: r.symbols.fill_null("none")).select("account", "shown", "all_dear", "any_dear", "trades", "different_symbols", "average")).order_by(v1["account"].ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "dyna function [sort] is not registered in meta::relational::functions::sqlQueryToString::DynaFunctionRegistry"
 
 ### `companies/companies_constant/date_constant_parts`
 
@@ -516,7 +522,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2d453219 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@71aac76e (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -3112,7 +3118,7 @@ Legend: Error: the spec expects the unsupported error "A filter of a step that r
 
     f.find_all([f.category(), f.id_().sum()]).group_by(f.category()).limit(1).having((f.id_().sum() > 1))
 
-Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 1 rows
+Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 0 rows
 
 ### `companies/company_error/a_having_after_an_offset`
 
@@ -3262,5 +3268,4 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 1: vector search (nearest): Legend has no vector type or distance functions, so it is left with the embedding specs
 - 1: a rank with a direction of its own: Legend's window is ordered by its order
 - 1: a having on an aggregate that the result does not give
-- 1: the keywords of join
 - 1: the function previous_day_of_week

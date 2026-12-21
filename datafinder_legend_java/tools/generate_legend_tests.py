@@ -1651,6 +1651,14 @@ class Translator:
             return dataclasses.replace(col, agg=None, window=Window("", col, col.agg, self.cols(kwargs.get("partition_by")), self.sorts(kwargs.get("order_by"))))
         if name in _WINDOWS and set(kwargs) <= {"partition_by", "order_by", "method", "pct", "ascending", "fill_value"}:
             return self.window_function(col, name, args, kwargs)
+        if name == "join" and len(args) == 1 and set(kwargs) <= {"order_by"} and col.expr.startswith("$") and not col.expr.startswith("$x."):
+            # the values of a group, joined: put in the order of the column first, when the finder says so (a collection of values is sorted by Pure's sort)
+            orders = self.sorts(kwargs.get("order_by"))
+            if len(orders) > 1 or any(o.expr.expr != col.expr for o in orders):
+                raise Unsupported("a join of the values of a group, in the order of another column")
+            var = re.match(r"\$(\w+)\.", col.expr)
+            sort = "" if not orders else "->sort()" + ("->reverse()" if orders[0].descending else "")
+            return Agg(var.group(1) if var else "r", col.expr, "", f"$y{sort}->joinStrings({self.arg(args[0])})")
         if name in ("ascending", "descending") and "nulls" in kwargs:
             raise Unsupported("Pure's sort has no placement of the missing values (nulls first or last)")
         if kwargs:
@@ -1700,6 +1708,12 @@ class Translator:
         if name in _ADDS and len(args) == 1:
             amount = f"-{self.arg(args[0])}" if name.startswith("subtract") else self.arg(args[0])
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->adjust({amount}, DurationUnit.{_ADDS[name]})")
+        if name in ("all", "any") and not args and col.kind == "condition" and "$" in col.expr and "$x." not in col.expr:
+            var = re.search(r"\$(\w+)\.", col.expr)  # the booleans of a group: all of them are true, or one is
+            return Agg(var.group(1) if var else "r", col.expr, "", f"$y->{'forAll' if name == 'all' else 'exists'}(v|$v)")
+        if name == "count_distinct" and not args and col.expr.startswith("$") and not col.expr.startswith("$x."):
+            var = re.match(r"\$(\w+)\.", col.expr)
+            return Agg(var.group(1) if var else "r", col.expr, "", "$y->distinct()->count()")
         if name in _AGGREGATES and not args and col.expr.startswith("$") and not col.expr.startswith("$x."):
             var = re.match(r"\$(\w+)\.", col.expr)
             return Agg(var.group(1) if var else "r", col.expr, _AGGREGATES[name])
