@@ -32,6 +32,21 @@ public class CompaniesCompanyTest {
     public void t_a_distance_is_compared_like_a_number() {}
 
     @Test
+    public void t_a_full_match_of_a_pattern_that_has_its_own_anchors() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/a_full_match_of_a_pattern_that_has_its_own_anchors.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->matches('^Beta Corp$'))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/a_full_match_of_a_pattern_that_has_its_own_anchors"), true);
+    }
+
+    @Test
+    public void t_a_full_match_of_an_alternation_holds_each_side_to_the_whole_text() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/a_full_match_of_an_alternation_holds_each_side_to_the_whole_text.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->matches('Acme|Acme Corp'))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/a_full_match_of_an_alternation_holds_each_side_to_the_whole_text"), true);
+    }
+
+    @Test
+    public void t_a_full_match_of_the_whole_text() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/a_full_match_of_the_whole_text.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->matches('Acme .*'))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/a_full_match_of_the_whole_text"), true);
+    }
+
+    @Test
     public void t_a_limit_after_a_larger_limit_keeps_the_smaller() throws Exception {
         LegendHarness.assertRows("companies/expected/company/a_limit_after_a_larger_limit_keeps_the_smaller.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([ascending(~Id)])->limit(5)->limit(2)\n}\n", "companies/company/a_limit_after_a_larger_limit_keeps_the_smaller"), true);
     }
@@ -64,6 +79,11 @@ public class CompaniesCompanyTest {
     @Test
     public void t_a_null_check_as_a_column() throws Exception {
         LegendHarness.assertRows("companies/expected/company/a_null_check_as_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|$x.name->isEmpty()])->sort([ascending(~Id)])->limit(2)\n}\n", "companies/company/a_null_check_as_a_column"), true);
+    }
+
+    @Test
+    public void t_a_part_of_the_text_is_not_a_full_match() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/a_part_of_the_text_is_not_a_full_match.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|!($x.name->matches('Acme')))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/a_part_of_the_text_is_not_a_full_match"), true);
     }
 
     @Test
@@ -534,9 +554,8 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    public void t_matches_a_regular_expression_anywhere_in_the_text() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/matches_a_regular_expression_anywhere_in_the_text.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->matches('^(Acme|Beta) .*p$'))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/matches_a_regular_expression_anywhere_in_the_text"), true);
-    }
+    @Ignore("a regex search: Pure's matches needs the whole text to match, and it has no function that finds a pattern in a part of it")
+    public void t_matches_a_regular_expression_anywhere_in_the_text() {}
 
     @Test
     @Ignore("the finder method embedding")
@@ -567,9 +586,13 @@ public class CompaniesCompanyTest {
     public void t_nearest_with_its_distance_selected() {}
 
     @Test
-    public void t_negate_a_regular_expression_match() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/negate_a_regular_expression_match.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|!($x.name->matches('Corp|Ltd')))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/negate_a_regular_expression_match"), true);
+    public void t_negate_a_full_match() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/negate_a_full_match.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|!($x.name->matches('Acme .*')))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/negate_a_full_match"), true);
     }
+
+    @Test
+    @Ignore("a regex search: Pure's matches needs the whole text to match, and it has no function that finds a pattern in a part of it")
+    public void t_negate_a_regular_expression_match() {}
 
     @Test
     public void t_negate_a_string_test_with_a_tilde() throws Exception {
