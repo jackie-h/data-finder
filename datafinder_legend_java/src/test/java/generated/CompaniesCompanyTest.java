@@ -52,8 +52,9 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_a_limit_then_distinct_removes_repeats_from_the_rows_taken() {}
+    public void t_a_limit_then_distinct_removes_repeats_from_the_rows_taken() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->sort([ascending(~Category)])->limit(3)->distinct()->sort([ascending(~category)])\n}\n", "companies/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken"), true);
+    }
 
     @Test
     public void t_a_membership_test_as_a_column() throws Exception {
@@ -61,15 +62,17 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the column function is_none")
-    public void t_a_null_check_as_a_column() {}
+    public void t_a_null_check_as_a_column() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/a_null_check_as_a_column.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|$x.name->isEmpty()])->sort([ascending(~Id)])->limit(2)\n}\n", "companies/company/a_null_check_as_a_column"), true);
+    }
 
     @Test
-    @Ignore("the column function replace")
-    public void t_a_text_function_of_a_text_function() {}
+    public void t_a_text_function_of_a_text_function() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/a_text_function_of_a_text_function.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Replace Upper Name': x|$x.name->toUpper()->replace('ACME', 'X')])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/a_text_function_of_a_text_function"), true);
+    }
 
     @Test
-    @Ignore("the column function max")
+    @Ignore("the keywords of over")
     public void t_aggregate_over_a_window_keeps_every_row() {}
 
     @Test
@@ -83,8 +86,9 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the column function count")
-    public void t_alias_names_an_aggregate() {}
+    public void t_alias_names_an_aggregate() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/alias_names_an_aggregate.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Companies: x|$x.id])\n}\n", "companies/company/alias_names_an_aggregate"), false);
+    }
 
     @Test
     public void t_alias_names_the_columns() throws Exception {
@@ -111,15 +115,17 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_an_offset_then_distinct_removes_repeats_from_the_rows_left() {}
+    public void t_an_offset_then_distinct_removes_repeats_from_the_rows_left() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/an_offset_then_distinct_removes_repeats_from_the_rows_left.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->sort([ascending(~Category)])->drop(1)->distinct()->sort([ascending(~category)])\n}\n", "companies/company/an_offset_then_distinct_removes_repeats_from_the_rows_left"), true);
+    }
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_an_order_by_then_distinct() {}
+    public void t_an_order_by_then_distinct() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/an_order_by_then_distinct.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->sort([ascending(~Category)])->distinct()\n}\n", "companies/company/an_order_by_then_distinct"), true);
+    }
 
     @Test
-    @Ignore("the column function count")
+    @Ignore("order_by on a group_by")
     public void t_chained_order_by_an_aggregate_makes_it_primary() {}
 
     @Test
@@ -138,11 +144,11 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the column function count")
+    @Ignore("order_by on a group_by")
     public void t_chained_order_by_the_same_aggregate_made_again_adds_a_sort() {}
 
     @Test
-    @Ignore("the column function count")
+    @Ignore("order_by on a group_by")
     public void t_chained_order_by_the_same_aggregate_object_replaces_its_direction() {}
 
     @Test
@@ -166,48 +172,59 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_a_result_with_its_own_order_and_limit() {}
+    public void t_concatenate_a_result_with_its_own_order_and_limit() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_a_result_with_its_own_order_and_limit.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([descending(~Id)])->limit(2)->concatenate(spec::Company.all()->filter(x|($x.id == 1))->project(~[Id: x|$x.id]))->sort([ascending(~id)])\n}\n", "companies/company/concatenate_a_result_with_its_own_order_and_limit"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_all_keeps_the_duplicate_rows() {}
+    public void t_concatenate_all_keeps_the_duplicate_rows() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_all_keeps_the_duplicate_rows.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Category: x|$x.category])->concatenate(spec::Company.all()->filter(x|($x.id > 2))->project(~[Category: x|$x.category]))->sort([ascending(~category)])\n}\n", "companies/company/concatenate_all_keeps_the_duplicate_rows"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_all_then_concatenate_removes_the_repeats_of_both() {}
+    public void t_concatenate_all_then_concatenate_removes_the_repeats_of_both() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_all_then_concatenate_removes_the_repeats_of_both.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|(($x.id > 1) && ($x.id < 4)))->project(~[Id: x|$x.id]))->concatenate(spec::Company.all()->filter(x|($x.id == 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])\n}\n", "companies/company/concatenate_all_then_concatenate_removes_the_repeats_of_both"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_more_than_two_results() {}
+    public void t_concatenate_more_than_two_results() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_more_than_two_results.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id == 2))->project(~[Id: x|$x.id]))->concatenate(spec::Company.all()->filter(x|($x.id == 3))->project(~[Id: x|$x.id]))->sort([descending(~id)])\n}\n", "companies/company/concatenate_more_than_two_results"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_more_than_two_results_with_named_columns() {}
+    public void t_concatenate_more_than_two_results_with_named_columns() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_more_than_two_results_with_named_columns.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[theKey: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id == 2))->project(~[theKey: x|$x.id]))->concatenate(spec::Company.all()->filter(x|($x.id == 3))->project(~[theKey: x|$x.id]))->sort([descending(~theKey)])\n}\n", "companies/company/concatenate_more_than_two_results_with_named_columns"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_removes_the_duplicate_rows() {}
+    public void t_concatenate_removes_the_duplicate_rows() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_removes_the_duplicate_rows.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Category: x|$x.category])->concatenate(spec::Company.all()->filter(x|($x.id > 2))->project(~[Category: x|$x.category]))->distinct()->sort([ascending(~category)])\n}\n", "companies/company/concatenate_removes_the_duplicate_rows"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_then_drop_then_take_and_drop_again() {}
+    public void t_concatenate_then_drop_then_take_and_drop_again() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_drop_then_take_and_drop_again.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->drop(1)->limit(3)->drop(1)\n}\n", "companies/company/concatenate_then_drop_then_take_and_drop_again"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_then_offset_and_limit() {}
+    public void t_concatenate_then_offset_and_limit() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_offset_and_limit.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->drop(1)->limit(3)\n}\n", "companies/company/concatenate_then_offset_and_limit"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_then_take_then_drop() {}
+    public void t_concatenate_then_take_then_drop() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_drop.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->limit(4)->drop(1)\n}\n", "companies/company/concatenate_then_take_then_drop"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_then_take_then_slice() {}
+    public void t_concatenate_then_take_then_slice() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_slice.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->limit(4)->slice(1, 3)\n}\n", "companies/company/concatenate_then_take_then_slice"), true);
+    }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_then_take_then_sort() {}
+    public void t_concatenate_then_take_then_sort() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_sort.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([descending(~id)])->limit(3)->sort([ascending(~id)])\n}\n", "companies/company/concatenate_then_take_then_sort"), true);
+    }
 
     @Test
     public void t_constant_column_is_named_constant_by_default() throws Exception {
@@ -238,11 +255,12 @@ public class CompaniesCompanyTest {
     public void t_count_all() {}
 
     @Test
-    @Ignore("the function count_all")
-    public void t_count_all_counts_rows_per_group() {}
+    public void t_count_all_counts_rows_per_group() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/count_all_counts_rows_per_group.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|1])->groupBy(~[Category], ~[Count: x|$x._1 : y|$y->count()])->sort([ascending(~Category)])\n}\n", "companies/company/count_all_counts_rows_per_group"), true);
+    }
 
     @Test
-    @Ignore("the column function count")
+    @Ignore("the column function count_distinct")
     public void t_count_distinct_is_less_than_count_where_values_repeat() {}
 
     @Test
@@ -262,20 +280,24 @@ public class CompaniesCompanyTest {
     public void t_count_finance_category() {}
 
     @Test
-    @Ignore("the column function count")
-    public void t_count_id_attribute() {}
+    public void t_count_id_attribute() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/count_id_attribute.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Count Id': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_id_attribute"), false);
+    }
 
     @Test
-    @Ignore("the column function count")
-    public void t_count_name_attribute() {}
+    public void t_count_name_attribute() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/count_name_attribute.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.name])->aggregate(~['Count Name': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_attribute"), false);
+    }
 
     @Test
-    @Ignore("the column function count")
-    public void t_count_name_ne_technology() {}
+    public void t_count_name_ne_technology() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/count_name_ne_technology.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category != 'Technology'))->project(~[_0: x|$x.name])->aggregate(~['Count Name': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_ne_technology"), false);
+    }
 
     @Test
-    @Ignore("the column function count")
-    public void t_count_name_technology_filter() {}
+    public void t_count_name_technology_filter() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/count_name_technology_filter.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category == 'Technology'))->project(~[_0: x|$x.name])->aggregate(~['Count Name': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_technology_filter"), false);
+    }
 
     @Test
     @Ignore("the finder method count")
@@ -290,20 +312,24 @@ public class CompaniesCompanyTest {
     public void t_count_with_contains_filter() {}
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_distinct_applies_before_the_limit() {}
+    public void t_distinct_applies_before_the_limit() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/distinct_applies_before_the_limit.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->distinct()->sort([ascending(~Category)])->limit(2)\n}\n", "companies/company/distinct_applies_before_the_limit"), true);
+    }
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_distinct_keeps_rows_that_differ_in_any_column() {}
+    public void t_distinct_keeps_rows_that_differ_in_any_column() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/distinct_keeps_rows_that_differ_in_any_column.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, Name: x|$x.name])->distinct()->sort([ascending(~Category), ascending(~Name)])->limit(3)\n}\n", "companies/company/distinct_keeps_rows_that_differ_in_any_column"), true);
+    }
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_distinct_removes_repeated_rows() {}
+    public void t_distinct_removes_repeated_rows() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/distinct_removes_repeated_rows.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->distinct()->sort([ascending(~Category)])\n}\n", "companies/company/distinct_removes_repeated_rows"), true);
+    }
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_distinct_with_a_filter() {}
+    public void t_distinct_with_a_filter() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/distinct_with_a_filter.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->startsWith('Acme'))->project(~[Category: x|$x.category])->distinct()->sort([ascending(~Category)])\n}\n", "companies/company/distinct_with_a_filter"), true);
+    }
 
     @Test
     public void t_filter_comparing_two_expressions() throws Exception {
@@ -344,11 +370,12 @@ public class CompaniesCompanyTest {
     public void t_group_by_category_count() {}
 
     @Test
-    @Ignore("the function count_all")
-    public void t_having_a_count() {}
+    public void t_having_a_count() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/having_a_count.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|1])->groupBy(~[Category], ~[Count: x|$x._1 : y|$y->count()])->filter(x|($x.Count > 1))->sort([ascending(~Category)])\n}\n", "companies/company/having_a_count"), true);
+    }
 
     @Test
-    @Ignore("the column function sum")
+    @Ignore("the query function having")
     public void t_having_a_sum_and_a_grouping_column() {}
 
     @Test
@@ -428,8 +455,9 @@ public class CompaniesCompanyTest {
     public void t_inner_product_of_each_company() {}
 
     @Test
-    @Ignore("the column function power")
-    public void t_integer_power_is_an_integer() {}
+    public void t_integer_power_is_an_integer() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/integer_power_is_an_integer.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, 'Power Id': x|$x.id->pow(2)])->sort([ascending(~Id)])\n}\n", "companies/company/integer_power_is_an_integer"), true);
+    }
 
     @Test
     @Ignore("the keywords of join")
@@ -476,8 +504,9 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the column function matches")
-    public void t_matches_a_regular_expression_anywhere_in_the_text() {}
+    public void t_matches_a_regular_expression_anywhere_in_the_text() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/matches_a_regular_expression_anywhere_in_the_text.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->matches('^(Acme|Beta) .*p$'))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/matches_a_regular_expression_anywhere_in_the_text"), true);
+    }
 
     @Test
     @Ignore("the finder method embedding")
@@ -508,8 +537,9 @@ public class CompaniesCompanyTest {
     public void t_nearest_with_its_distance_selected() {}
 
     @Test
-    @Ignore("the column function matches")
-    public void t_negate_a_regular_expression_match() {}
+    public void t_negate_a_regular_expression_match() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/negate_a_regular_expression_match.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|!($x.name->matches('Corp|Ltd')))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/negate_a_regular_expression_match"), true);
+    }
 
     @Test
     public void t_negate_a_string_test_with_a_tilde() throws Exception {
@@ -522,8 +552,9 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the query function distinct")
-    public void t_offset_applies_after_distinct() {}
+    public void t_offset_applies_after_distinct() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/offset_applies_after_distinct.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->distinct()->sort([ascending(~Category)])->drop(1)->limit(1)\n}\n", "companies/company/offset_applies_after_distinct"), true);
+    }
 
     @Test
     public void t_offset_past_the_end_is_empty() throws Exception {
@@ -590,16 +621,18 @@ public class CompaniesCompanyTest {
     public void t_shift_lead_last_row() {}
 
     @Test
-    @Ignore("the query function slice")
-    public void t_slice_is_start_up_to_stop() {}
+    public void t_slice_is_start_up_to_stop() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/slice_is_start_up_to_stop.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name])->sort([ascending(~Name)])->slice(1, 4)\n}\n", "companies/company/slice_is_start_up_to_stop"), true);
+    }
 
     @Test
     @Ignore("a slice node")
     public void t_slice_the_result_of_a_function() {}
 
     @Test
-    @Ignore("the column function min")
-    public void t_smallest_and_largest_text() {}
+    public void t_smallest_and_largest_text() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/smallest_and_largest_text.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.name, _1: x|$x.name])->aggregate(~['Min Name': x|$x._0 : y|$y->min(), 'Max Name': x|$x._1 : y|$y->max()])\n}\n", "companies/company/smallest_and_largest_text"), false);
+    }
 
     @Test
     public void t_sort_by_a_concat_descending() throws Exception {
@@ -612,12 +645,14 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the column function count")
-    public void t_sort_by_an_aggregate_ascending() {}
+    public void t_sort_by_an_aggregate_ascending() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/sort_by_an_aggregate_ascending.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Count Id': x|$x._1 : y|$y->count()])->sort([ascending(~'Count Id'), descending(~Category)])\n}\n", "companies/company/sort_by_an_aggregate_ascending"), true);
+    }
 
     @Test
-    @Ignore("the column function count")
-    public void t_sort_by_an_aggregate_descending_then_a_column() {}
+    public void t_sort_by_an_aggregate_descending_then_a_column() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/sort_by_an_aggregate_descending_then_a_column.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Count Id': x|$x._1 : y|$y->count()])->sort([descending(~'Count Id'), ascending(~Category)])\n}\n", "companies/company/sort_by_an_aggregate_descending_then_a_column"), true);
+    }
 
     @Test
     public void t_sort_by_category_asc_name_asc() throws Exception {
@@ -704,8 +739,9 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the column function is_not_in")
-    public void t_string_is_not_in() {}
+    public void t_string_is_not_in() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/string_is_not_in.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|!($x.name->in(['Acme Corp', 'Acme Industries', 'Gamma LLC'])))->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "companies/company/string_is_not_in"), true);
+    }
 
     @Test
     @Ignore("the finder method count")
@@ -744,12 +780,13 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("the column function power")
+    @Ignore("the column function sqrt")
     public void t_the_type_of_a_power_of_an_integer() {}
 
     @Test
-    @Ignore("the column function ceil")
-    public void t_the_type_of_a_power_of_the_ceil_and_floor_of_an_integer() {}
+    public void t_the_type_of_a_power_of_the_ceil_and_floor_of_an_integer() throws Exception {
+        LegendHarness.assertRows("companies/expected/company/the_type_of_a_power_of_the_ceil_and_floor_of_an_integer.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([1, 4]))->project(~[Id: x|$x.id, ceil: x|$x.id->ceiling(), floor: x|$x.id->floor(), ceil_squared: x|$x.id->ceiling()->pow(2), floor_squared: x|$x.id->floor()->pow(2)])->sort([ascending(~Id)])\n}\n", "companies/company/the_type_of_a_power_of_the_ceil_and_floor_of_an_integer"), true);
+    }
 
     @Test
     @Ignore("the keywords of join")

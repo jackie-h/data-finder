@@ -1,0 +1,1 @@
+select "unionalias_0"."theKey" as "theKey" from (select "root".id as "theKey" from main.companies as "root" where "root".id = 1 UNION ALL select "root".id as "theKey" from main.companies as "root" where "root".id = 2 UNION ALL select "root".id as "theKey" from main.companies as "root" where "root".id = 3) as "unionalias_0" order by "theKey" desc
