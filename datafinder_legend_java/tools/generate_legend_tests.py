@@ -284,7 +284,7 @@ def read_mapping(path: Path) -> Mapping:
             while not lines[j].startswith("|"):
                 j += 1
             rows, i = _rows(lines, j)
-            named = re.match(r"#### Association:\s*(\w+)\s*(?:\(source set:\s*(\w+)(?:,\s*target set:\s*(\w+))?\))?", line)
+            named = re.match(r"#### Association:\s*(\w+)\s*(?:\(embedded in[^)]*\))?\s*(?:\(source set:\s*(\w+)(?:,\s*target set:\s*(\w+))?\))?", line)
             assert named, line
             set_id, target_set = named.group(2), named.group(3)
             chosen = next((t for t in sets if t.set_id == set_id), None) if set_id else None
@@ -294,7 +294,7 @@ def read_mapping(path: Path) -> Mapping:
                 source = next((t.name for t in reversed(tables) if any(c.name == rows[0][0] for c in t.columns)), source)
             for hop, r in enumerate(rows, 1):  # each row is a hop, from the table the one before reached
                 first = set_aliases.get(set_id or "", {}).get(r[0], r[0]) if hop == 1 else r[0]
-                joins.append(Join(named.group(1) if set_id else line.split(":", 1)[1].strip(), hop, schema, source, first, r[1], r[2], r[3] if len(r) > 3 else "", set_id, "", target_set))
+                joins.append(Join(named.group(1), hop, schema, source, first, r[1], r[2], r[3] if len(r) > 3 else "", set_id, "", target_set))
                 source = r[1]
             continue
         elif line.startswith("#### Table:"):
@@ -382,8 +382,6 @@ def _mult(multiplicity: str) -> str:
 def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, dict[str, dict[str, Prop]]]:
     """The Pure of the suite's model, database, mapping and runtime, the properties of the class that a finder reads (a navigation is a property with
     a target), its Pure name, and the properties of each class."""
-    if mapping.embedded_joins:
-        raise Unsupported("the mapping joins the tables of a property that is embedded in a class")
     _PLAIN.clear()
     _PLAIN.update(v for t in [*mapping.tables, *mapping.sets] if t.milestoning for v in t.scheme.values() if re.fullmatch(r"\w+", v))
     model = Model()
@@ -518,7 +516,8 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             elif _hops(mapping, a.name, t.set_id):
                 lines.append(f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name, t.set_id)}")
         for first in dict.fromkeys(c.prop.split(".")[0] for c in embedded):
-            lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    "))
+            owner = navigations[t.class_name][first].target
+            lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    ", owner, navigations, one_way, mapping))
         out += [*header, ",\n".join(lines), "  }"]
     for klass in dict.fromkeys(t.class_name for t in mapped_tables if t.set_id):
         ids = ", ".join(t.set_id for t in mapped_tables if t.class_name == klass and t.set_id)
@@ -622,13 +621,22 @@ def _schema_of(mapping: Mapping, table: str) -> str:
     return next(t.schema for t in mapping.tables if t.name == table)
 
 
-def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent: str) -> str:
-    """The mapping of a property that has no table of its own: ``firm ( legalName: [DB]t.c, address ( name: [DB]t.c ) )``."""
+def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent: str, owner: str, navigations: dict, one_way: list, mapping: Mapping) -> str:
+    """The mapping of a property that has no table of its own: ``firm ( legalName: [DB]t.c, address ( name: [DB]t.c ) )``. A property of it that reaches
+    another class (``country``) is read through the joins of its association, which the mapping says are embedded in it."""
     inner = []
     for leaf in [c for c in columns if len(c.prop.split(".")) == depth + 2]:
+        leaf_id = leaf.prop.split(".")[-1]
+        if leaf_id in navigations.get(owner, {}):
+            reached = next((a for a in one_way if a.source_prop.id == leaf_id and a.source == owner), None)
+            if reached is None or not _hops(mapping, reached.name):
+                raise Unsupported(f"the property {leaf_id} of an embedded object that reaches another class, with no joins")
+            inner.append(f"{indent}  {leaf_id}: [spec::DB]{_hops(mapping, reached.name)}")
+            continue
         inner.append(f"{indent}  {leaf.prop.split('.')[-1]}: {leaf.literal or f'[spec::DB]{table.schema}.{table.name}.{_q(leaf.name)}'}")
     for nxt in dict.fromkeys(c.prop.split(".")[depth + 1] for c in columns if len(c.prop.split(".")) > depth + 2):
-        inner.append(_embedded(nxt, [c for c in columns if len(c.prop.split(".")) > depth + 2 and c.prop.split(".")[depth + 1] == nxt], depth + 1, table, indent + "  "))
+        inner.append(_embedded(nxt, [c for c in columns if len(c.prop.split(".")) > depth + 2 and c.prop.split(".")[depth + 1] == nxt], depth + 1, table, indent + "  ",
+                               navigations[owner][nxt].target, navigations, one_way, mapping))
     return f"{indent}{prop}\n{indent}(\n" + ",\n".join(inner) + f"\n{indent})"
 
 
