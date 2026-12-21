@@ -1,0 +1,9 @@
+Id,lt,lte,gt,gte,eq,ne
+Integer,Boolean,Boolean,Boolean,Boolean,Boolean,Boolean
+1,false,true,false,true,true,false
+2,true,true,false,false,false,true
+3,false,false,true,true,false,true
+4,false,false,false,false,false,true
+5,true,true,false,false,false,true
+6,true,true,false,false,false,true
+7,true,true,false,false,false,true

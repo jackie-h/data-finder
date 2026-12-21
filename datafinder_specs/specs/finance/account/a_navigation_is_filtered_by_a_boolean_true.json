@@ -1,0 +1,11 @@
+{
+  "name": "a_navigation_is_filtered_by_a_boolean_true",
+  "finder": "AccountFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, \"2021-06-01 12:00:00\", [f.name(), f.trades(isSettled=True).symbol().alias(\"settled\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2021-06-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"trades"},"args":[],"kwargs":{"isSettled":true}},"name":"symbol"},"args":[],"kwargs":{}},"name":"alias"},"args":["settled"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "a_navigation_is_filtered_by_a_boolean_true.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no navigation from an account to its trades"
+  }
+}

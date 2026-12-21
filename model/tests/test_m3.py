@@ -1,8 +1,7 @@
 import pytest
 
 from model.m3 import (
-    Package, Class, Association, Property, String, Integer, _name_to_camel_id, ONE_TO_ONE, ZERO_TO_MANY, ZERO_TO_ONE,
-    ONE_TO_MANY, BoundedMultiplicity, UnboundedMultiplicity, parse_multiplicity,
+    Package, Class, Association, Property, Integer, _name_to_camel_id, ONE_TO_ONE, ZERO_TO_MANY, ZERO_TO_ONE,
 )
 
 

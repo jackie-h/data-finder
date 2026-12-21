@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", t0.logged_in_at + INTERVAL 750000 MICROSECOND AS "plus", t0.logged_in_at - INTERVAL 1 MICROSECOND AS "minus_one", t0.logged_in_at - INTERVAL 500000 MICROSECOND AS "minus_half_a_second" FROM hr.login_events AS t0 ORDER BY t0.id ASC NULLS FIRST

@@ -1,0 +1,1 @@
+SELECT UPPER('Hello') AS "upper", LOWER('Hello') AS "lower", TRIM('  hi  ') AS "strip", LTRIM('  hi  ') AS "lstrip", RTRIM('  hi  ') AS "rstrip", REVERSE('abc') AS "reverse" FROM "main"."companies" "t0" WHERE "t0"."id" = 1

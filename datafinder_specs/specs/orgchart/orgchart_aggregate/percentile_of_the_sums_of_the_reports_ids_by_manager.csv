@@ -1,0 +1,5 @@
+Manager Name,Percentile Expression
+String[0..1],Double[0..1]
+,5.0
+Alice,4.0
+Bob,

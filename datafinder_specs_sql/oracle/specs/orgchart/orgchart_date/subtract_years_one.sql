@@ -1,0 +1,1 @@
+SELECT TRUNC(CAST("t0"."start_date" + NUMTODSINTERVAL(LEAST(ADD_MONTHS(TRUNC("t0"."start_date"), -12), ADD_MONTHS(TRUNC(TRUNC("t0"."start_date"), 'MM'), -12) + (EXTRACT(DAY FROM TRUNC("t0"."start_date")) - 1)) - TRUNC("t0"."start_date"), 'DAY') AS DATE)) AS "Subtract Years Start Date" FROM "hr"."employees" "t0" WHERE "t0"."id" = 2

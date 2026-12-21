@@ -1,0 +1,14 @@
+{
+  "name": "a_group_by_of_functions_and_attributes",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.name()]).group_by(lambda r: r.id, f.name())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"lambda","params":["r"],"body":{"kind":"attr","on":{"kind":"param","name":"r"},"name":"id"}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "group_by takes finder attributes, or functions of a row, not both"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

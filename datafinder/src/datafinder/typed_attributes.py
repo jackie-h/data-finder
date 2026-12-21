@@ -1,5 +1,5 @@
 import datetime
-from typing import TYPE_CHECKING, Callable, Generic, TypeVar
+from typing import TYPE_CHECKING, Callable, Generic, TypeVar, cast
 
 from datafinder import Attribute
 import decimal
@@ -7,11 +7,11 @@ import decimal
 from model.relational import DateFunctions, DateTimeFunctions, N, NumericFunctions, StringFunctions, VectorFunctions
 from model.relational import DecimalFunctionOperation, DoubleFunctionOperation, IntegerFunctionOperation, StringFunctionOperation
 
-from model.relational import Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, Operation, ComparisonOperator, \
-    FloatConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
+from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
+    DoubleConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
     BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, \
     AggregateOperation, DecimalAggregateOperation, DoubleAggregateOperation, IntegerAggregateOperation, StringAggregateOperation, ColumnWithJoin, \
-    ScalarFunction, ScalarFunctionOperation, DatePart, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation
+    ScalarFunctionOperation
 
 
 A = TypeVar("A", bound=AggregateOperation)
@@ -45,6 +45,7 @@ def _temporal_constant(value: datetime.datetime | datetime.date):
 
 
 class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attribute, Equatable[str]):
+    _value_kind = "text"
     """A string attribute supporting scalar functions and filter operations.
 
     Scalar functions return a ``ScalarFunctionOperation`` that can be passed as
@@ -63,9 +64,9 @@ class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attrib
     _aggregate_type = StringAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a string attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def __add__(self, other) -> ConcatOperation:
         """Join text: ``first_name() + " " + last_name()``. A NULL part makes the whole NULL."""
@@ -99,7 +100,7 @@ class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attrib
         """Return a prefix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"{escape_like(prefix)}%"))
 
-    def ends_with(self, suffix: str) -> Operation:
+    def ends_with(self, suffix: str) -> Condition:
         """Return a suffix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"%{escape_like(suffix)}"))
 
@@ -123,9 +124,9 @@ class NumericAttribute(NumericFunctions[N], Attribute, Generic[N, A]):
     """
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a numeric attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     if TYPE_CHECKING:  # the aggregate of this type, set by each numeric type
         _aggregate_type: Callable[..., A]
@@ -184,12 +185,12 @@ class DoubleAttribute(NumericAttribute[DoubleFunctionOperation, DoubleAggregateO
     _number_kind = float
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a floating-point attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def _to_constant(self, value):
-        return FloatConstantOperation(value)
+        return DoubleConstantOperation(value)
 
 
 FloatAttribute = DoubleAttribute
@@ -205,21 +206,23 @@ class DecimalAttribute(NumericAttribute[DecimalFunctionOperation, DecimalAggrega
     _number_kind = decimal.Decimal
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a decimal attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def _to_constant(self, value):
         return DecimalConstantOperation(value)
 
 
-class BooleanAttribute(Attribute, Equatable[bool]):
-    """A boolean attribute."""
+class BooleanAttribute(Attribute, Equatable[bool], Condition):
+    _value_kind = "boolean"
+    """A boolean attribute: a column, and so a condition as it stands. As a condition it is ``.is_true()``, which ``as_condition`` makes of it
+    where a filter is taken in. ``~`` negates it, as it does any condition."""
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a boolean attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def _to_constant(self, value):
         return BooleanConstantOperation(value)
@@ -233,6 +236,24 @@ class BooleanAttribute(Attribute, Equatable[bool]):
         return ComparisonOperation(self._column_with_join(),ComparisonOperator.EQUAL, BooleanConstantOperation(False))
 
 
+def as_condition(condition: Condition) -> Condition:
+    """The operation a condition is, taken in where a filter, a ``having``, a join or an ``exists`` is given it: a boolean attribute on
+    its own is ``.is_true()``, also as a side of an ``&``, ``|`` or ``~``, so nothing after this needs to know that an attribute can be one."""
+    return cast(Condition, _as_operation(condition))
+
+
+def _as_operation(element: RelationalOperationElement) -> RelationalOperationElement:
+    if isinstance(element, BooleanAttribute):
+        return element.is_true()
+    if isinstance(element, LogicalOperation):
+        left, right = _as_operation(element.left), _as_operation(element.right)
+        return element if left is element.left and right is element.right else LogicalOperation(left, element.operator, right)
+    if isinstance(element, NotOperation):
+        inner = _as_operation(element.element)
+        return element if inner is element.element else NotOperation(inner)
+    return element
+
+
 class IntegerAttribute(NumericAttribute[IntegerFunctionOperation, IntegerAggregateOperation], Arithmetic[int], Orderable[int]):
     """An integer attribute."""
 
@@ -241,41 +262,26 @@ class IntegerAttribute(NumericAttribute[IntegerFunctionOperation, IntegerAggrega
     _number_kind = int
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create an integer attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def _to_constant(self, value):
         return IntegerConstantOperation(value)
 
 
 class DateAttribute(_MinMax[DateAggregateOperation], DateFunctions, Attribute, Orderable[datetime.date]):
-    """A date attribute (YYYY-MM-DD) supporting extract, arithmetic, and diff operations.
+    """A date attribute (YYYY-MM-DD) supporting extract, arithmetic, and diff operations: ``trade_date.year()``, ``trade_date.add_days(n)``,
+    ``trade_date.diff_days(other)``. They are those of ``DateFunctions`` (``model.relational``), which describes each."""
 
-    Extract methods mirror ``datetime.date`` attributes::
-
-        trade_date.year()   # d.year
-        trade_date.month()  # d.month
-        trade_date.day()    # d.day
-        trade_date.week_of_year()   # d.isocalendar().week
-        trade_date.quarter()  # (d.month - 1) // 3 + 1
-
-    Arithmetic methods mirror ``datetime.timedelta`` addition/subtraction::
-
-        trade_date.add_days(n)       # d + timedelta(days=n)
-        trade_date.subtract_days(n)  # d - timedelta(days=n)
-
-    Diff methods return the integer difference between the column value and ``other``::
-
-        trade_date.diff_days(other)   # (other - d).days
-    """
+    _value_kind = "date or datetime"
 
     _aggregate_type = DateAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a date attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def _to_constant(self, value):
         return DateConstantOperation(value)
@@ -301,26 +307,34 @@ class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, 
         ts.diff_seconds(other)
     """
 
+    _value_kind = "date or datetime"
+
     _aggregate_type = DateTimeAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a datetime attribute."""
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def _to_constant(self, value):
         return _temporal_constant(value)
+
+    def _constants(self, values):
+        """A date in a list to test a datetime against is the datetime at midnight: engines do not compare a timestamp with a date in a list alike (Spark reads it as text)."""
+        return super()._constants([datetime.datetime(v.year, v.month, v.day) if type(v) is datetime.date else v for v in values])
 
 
 class IntervalAttribute(_MinMax[IntervalAggregateOperation], Attribute, Orderable[datetime.timedelta]):
     """A column that holds a length of time, as the difference of two datetimes is: compared with a ``timedelta`` and ordered,
     and its smallest and largest are intervals."""
 
+    _value_kind = "duration"
+
     _aggregate_type = IntervalAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
 
 class VectorAttribute(VectorFunctions, Attribute):
@@ -333,8 +347,8 @@ class VectorAttribute(VectorFunctions, Attribute):
     """
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
-        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional)
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
+        super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
         size = column_db_type[column_db_type.find("(") + 1:column_db_type.find(")")] if "(" in column_db_type else ""
         self._dimension = int(size) if size.isdigit() else None
 

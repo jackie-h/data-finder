@@ -1,0 +1,14 @@
+{
+  "name": "a_vector_of_the_wrong_length",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.embedding().cosine_distance([1.0, 2.0])])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"embedding"},"args":[],"kwargs":{}},"name":"cosine_distance"},"args":[{"kind":"list","items":[1.0,2.0]}],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "The vector given has 2 numbers, but the column \"Embedding\" has vectors of 3"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

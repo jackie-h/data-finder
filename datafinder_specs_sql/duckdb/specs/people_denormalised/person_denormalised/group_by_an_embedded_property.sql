@@ -1,0 +1,1 @@
+SELECT t0.firm_name AS "Firm LegalName", SUM(CASE WHEN t0.home IS NOT NULL AND t0.home LIKE '1%' THEN 1 ELSE 0 END) AS "Sum Expression" FROM main.people AS t0 GROUP BY t0.firm_name ORDER BY t0.firm_name ASC NULLS FIRST

@@ -1,12 +1,11 @@
-import datetime
 import itertools
 import threading
 from typing import Any, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect
+from datafinder.view_ddl import ViewDdl
+from datafinder import DataFrame, QueryRunner
 from datafinder_spark.spark_sql import SparkFixes, spark_transforms
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy, interrupt_after
-from model.relational import Relation
 
 import numpy as np
 import pandas as pd
@@ -15,29 +14,32 @@ from sqlglot.dialects.spark import Spark
 from sqlglot.generators.spark import SparkGenerator
 
 
-class _Spark(Spark):
+class SparkViewDdl(ViewDdl):
+    def literal(self, text):
+        return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"  # a backslash escapes in a Spark string, and so does the quote
+
+    def create(self, name, select, columns, comments):
+        # Spark has no COMMENT ON COLUMN for a view: the comments are in the column list of the CREATE, which then names each column
+        listed = ""
+        if comments:
+            listed = " (" + ", ".join(self.quote(column) + (f" COMMENT {self.literal(comments[column])}" if column in comments else "")
+                                      for column in columns) + ")"
+        return [f"CREATE OR REPLACE VIEW {name}{listed} AS {select}"]
+
+    def comments(self, name, comments):
+        return []
+
+
+class SparkDialect(Spark):
     """Spark as sqlglot writes it, changed where Spark 3.5 gives other rows than Postgres, DuckDB and the other engines (``spark_sql``)."""
+
+    VIEW_DDL = SparkViewDdl
 
     class Generator(SparkFixes, SparkGenerator):
         TRANSFORMS = spark_transforms(SparkGenerator.TRANSFORMS)
 
 
-register_dialect("spark", _Spark)
-
 _JOB_GROUPS = itertools.count(1)
-
-
-def _to_spark_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                  columns: Sequence, table: Relation, op: Operation,
-                  order_by: list | None = None, group_by: list | None = None,
-                  limit: int | None = None, business_date_to: datetime.date | None = None,
-                  distinct: bool = False, offset: int | None = None, having=None,
-                  processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-    generic_sql = to_sql(business_date, processing_datetime, columns, table, op,
-                         order_by, group_by, limit, validate_sqlglot=False,
-                         business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                         processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, 'spark')
 
 
 _ARROW_TYPES = {
@@ -67,52 +69,75 @@ def _arrow_table(frame: Any) -> pa.Table:
     return pa.Table.from_batches(batches) if batches else _arrow_schema(frame.schema).empty_table()
 
 
-class SparkConnect(QueryRunnerBase):
-    """Runs the queries on a Spark session, which ``configure`` is given: a local one for the tests, or the one of a cluster. Like the other
-    QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(SparkConnect)``)."""
+def _as_declared(table: pa.Table, types: list[str]) -> pa.Table:
+    """The table with the columns the finder says are DOUBLE as doubles: Spark's AVG of a DECIMAL is a decimal, where the average of a finder is a double."""
+    for index, kind in enumerate(types):
+        if kind == "DOUBLE" and pa.types.is_decimal(table.schema.field(index).type):
+            table = table.set_column(index, table.schema.field(index).name, table.column(index).cast(pa.float64()))
+    return table
 
-    _session: Any = None
+
+def _quoted(identifier: str) -> str:
+    return "`" + identifier.replace("`", "``") + "`"
+
+
+def _run(session: Any, query: str, timeout_ms: int) -> pa.Table:
+    """The rows of ``query``, run as a job group of its own so that a timeout can cancel the jobs Spark is running for it and not only stop waiting."""
+    group = f"datafinder-{next(_JOB_GROUPS)}"
+    context = session.sparkContext
+    timed_out = threading.Event()
+
+    def cancel() -> None:
+        timed_out.set()
+        context.cancelJobGroup(group)
+
+    context.setJobGroup(group, query[:200], interruptOnCancel=True)
+    try:
+        with interrupt_after(timeout_ms, cancel):
+            return _arrow_table(session.sql(query))
+    except Exception as error:
+        if timed_out.is_set():
+            raise TimeoutError(f"Query exceeded {timeout_ms}ms timeout") from error
+        raise
+    finally:
+        for key in ("spark.jobGroup.id", "spark.job.description", "spark.job.interruptOnCancel"):
+            context.setLocalProperty(key, None)  # the next query is not in this group
+
+
+class SparkEngine(QueryRunner):
+    """Runs the queries on a Spark session: the one it is given (``pyspark.sql.SparkSession``, which the caller keeps and stops), or, for ``spark://``,
+    the session ``SparkSession.Builder().getOrCreate()`` gives when the first query runs. It stops no session: Spark's own is shared by the program."""
+
+    dialect = SparkDialect
+
+    def __init__(self, session: Any = None):
+        self._given = session
 
     @classmethod
-    def configure(cls, session: Any) -> None:
-        """Set the ``pyspark.sql.SparkSession`` that select() runs its queries on."""
-        cls._session = session
+    def from_url(cls, url: str) -> 'SparkEngine':
+        return cls()
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Operation,
-               order_by: list | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = 60_000,
-               business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        session = SparkConnect._session
-        if session is None:
-            raise RuntimeError("SparkConnect.configure(session) must be called before use")
-        query = _to_spark_sql(business_date, processing_datetime, columns, table, op,
-                              order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                              processing_datetime_to=processing_datetime_to)
-        # The query is a job group of its own, so that a timeout can cancel the jobs that Spark is running for it and not only stop waiting.
-        group = f"datafinder-{next(_JOB_GROUPS)}"
-        context = session.sparkContext
-        timed_out = threading.Event()
+    @property
+    def session(self) -> Any:
+        if self._given is None:
+            from pyspark.sql import SparkSession
+            self._given = SparkSession.Builder().getOrCreate()
+        return self._given
 
-        def cancel() -> None:
-            timed_out.set()
-            context.cancelJobGroup(group)
+    def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
+        return SparkOutput(_as_declared(_run(self.session, query, timeout_ms), list(types)))
 
-        context.setJobGroup(group, query[:200], interruptOnCancel=True)
-        try:
-            with interrupt_after(timeout_ms, cancel):
-                table_of_rows = _arrow_table(session.sql(query))
-        except Exception as error:
-            if timed_out.is_set():
-                raise TimeoutError(f"Query exceeded {timeout_ms}ms timeout") from error
-            raise
-        finally:
-            for key in ("spark.jobGroup.id", "spark.job.description", "spark.job.interruptOnCancel"):
-                context.setLocalProperty(key, None)  # the next query is not in this group
-        return SparkOutput(table_of_rows)
+    def quoted(self, identifier: str) -> str:
+        return _quoted(identifier)
+
+    def execute_ddl(self, statements: list[str]) -> None:
+        for statement in statements:
+            self.session.sql(statement)
+
+    def catalog_reader(self):
+        """A catalog reader of the tables of this engine's session."""
+        from datafinder_spark.spark_reader import SparkCatalogReader
+        return SparkCatalogReader(self.session)
 
 
 class SparkOutput(DataFrame):

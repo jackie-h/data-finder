@@ -1,0 +1,12 @@
+{
+  "name": "upper_and_lower_of_non_ascii_letters",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.name().upper().alias(\"upper_name\"), f.category().upper().alias(\"upper_category\"), constant(\"ÀÉÎ Ñ\").lower().alias(\"lower\")], f.id_().eq(7))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"upper"},"args":[],"kwargs":{}},"name":"alias"},"args":["upper_name"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}},"name":"upper"},"args":[],"kwargs":{}},"name":"alias"},"args":["upper_category"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["ÀÉÎ Ñ"],"kwargs":{}},"name":"lower"},"args":[],"kwargs":{}},"name":"alias"},"args":["lower"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[7],"kwargs":{}}],"kwargs":{}},
+  "result": "upper_and_lower_of_non_ascii_letters.csv",
+  "skip": {
+    "clickhouse": "ClickHouse's upper and lower change the letters of ASCII only (upper('café') is 'CAFé'), and it has no function that changes the others",
+    "graphql": "The GraphQL finder has no scalar functions"
+  }
+}

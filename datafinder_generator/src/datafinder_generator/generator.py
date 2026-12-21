@@ -1,7 +1,7 @@
 import os
 import re
 
-from model.m3 import Class, PrimitiveType, Property
+from model.m3 import Class, PrimitiveType, Property, TaggedValue
 from jinja2 import Environment, PackageLoader
 
 from model.m3 import Association
@@ -11,8 +11,8 @@ from model.mapping import Mapping, MilestonePropertyMapping, ProcessingDateMiles
     BiTemporalMilestonePropertyMapping, BusinessDateRangeMilestonePropertyMapping, \
     SingleProcessingDatetimeMilestonePropertyMapping
 from model.relational import (
-    Column, ComparisonOperation, DecimalConstantOperation, query_of, FloatConstantOperation, IntegerConstantOperation,
-    IsNotNullOperation, IsNullOperation, LogicalOperation, NamedRelation, NotOperation, StringConstantOperation, Table, TableAlias,
+    Column, ComparisonOperation, DecimalConstantOperation, query_of, DoubleConstantOperation, IntegerConstantOperation,
+    Database, IsNotNullOperation, IsNullOperation, LogicalOperation, NamedRelation, NotOperation, Schema, StringConstantOperation, Table, TableAlias,
 )
 from model.query_sets import merge_set_navigations
 from model.relational_mapping import Join, RelationalClassMapping, RelationalEmbeddedSetMapping, RelationalUnionMapping
@@ -139,12 +139,37 @@ def _query_constant(alias: TableAlias) -> str:
     return "_QUERY_" + re.sub(r"\W", "_", alias.name).upper()
 
 
+_SCHEMAS: dict[str, Schema] = {}  # the schemas that the tables written so far are in, by data store and name: the mapping's module makes each once
+
+
+def _schema_key(table) -> str | None:
+    """How the mapping's module names the schema of a table, when the table is in a schema of a data store; none otherwise."""
+    schema = getattr(table, "schema", None)
+    if not isinstance(table, Table) or schema is None or schema.datastore is None:
+        return None
+    key = f"{schema.datastore.name}.{schema.name}"
+    _SCHEMAS[key] = schema
+    return key
+
+
+def table_name_code(table) -> str:
+    """The name a generated table is given: its own, when its schema is given as well (the qualified name is both), and otherwise the qualified name."""
+    return table.name if _schema_key(table) is not None else table_qualified_name(table)
+
+
+def schema_kw(table) -> str:
+    """The keyword argument that gives a generated table the schema of the mapping's module that it is in (``, schema=SCHEMAS['finance_db.trading']``), so
+    that the data store of the table is known; none for a table that is in no schema of a data store."""
+    key = _schema_key(table)
+    return "" if key is None else f", schema=SCHEMAS[{key!r}]"
+
+
 def owner_code(table) -> str:
     """Python source for the relation a column or an attribute belongs to: a table of that name, whose columns this finder
     does not need to know; or, for a query a class is mapped to, the query, which has to be known to be written."""
     if (query := query_of(table)) is not None:
         return _query_constant(query)
-    return f"Table('{table_qualified_name(table)}', [])"
+    return f"Table('{table_name_code(table)}', []{schema_kw(table)})"
 
 
 def column_code(column: Column) -> str:
@@ -198,8 +223,8 @@ def table_code(table: NamedRelation) -> str:
     keys = ", ".join(f"'{c.name}'" for c in table.columns if c.primary_key)
     key = f", primary_key=[{keys}]" if keys else ""
     if table.milestoning_scheme is not None:
-        return f"MilestonedTable('{table_qualified_name(table)}', [{columns}], {_scheme_columns_code(table)}{key})"
-    return f"Table('{table_qualified_name(table)}', [{columns}]{key})"
+        return f"MilestonedTable('{table_name_code(table)}', [{columns}], {_scheme_columns_code(table)}{key}{schema_kw(table)})"
+    return f"Table('{table_name_code(table)}', [{columns}]{key}{schema_kw(table)})"
 
 
 def _is_self_join(lhs: Column, rhs: Column) -> bool:
@@ -224,7 +249,7 @@ def condition_code(op, self_join: bool = False) -> str:
             return f"{type(node).__name__}({code(node.element)})"
         if isinstance(node, DecimalConstantOperation):
             return f"DecimalConstantOperation(Decimal('{node.value}'))"
-        if isinstance(node, (StringConstantOperation, IntegerConstantOperation, FloatConstantOperation)):
+        if isinstance(node, (StringConstantOperation, IntegerConstantOperation, DoubleConstantOperation)):
             return f"{type(node).__name__}({node.value!r})"
         raise ValueError(f"A join condition cannot be generated from {node!r}")
 
@@ -328,8 +353,37 @@ def display_name(prop: Property) -> str:
     return prop.name
 
 
+def description_code(prop: Property) -> str:
+    """The Python for the description of a property (its doc in the model), ``None`` when it has none: the text of a view's column comment."""
+    doc = prop.tagged_values.get(TaggedValue.DOC)
+    return repr(doc.value) if doc is not None and doc.value.strip() else "None"
+
+
 def table_qualified_name(table) -> str:
     return table.qualified_name
+
+
+def stores_module_name(mapping_name: str) -> str:
+    """The module of the data stores of a mapping, which its finders import: ``Finance Mapping`` has ``finance_mapping_stores``."""
+    return re.sub(r'\W+', '_', mapping_name.lower()).strip('_') + '_stores'
+
+
+def stores_module_code(mapping_name: str) -> str:
+    """The module that has the mapping and the schemas of its data stores, as the finders written so far use them: the finders hold the mapping, and the schema
+    of each table says which data store it is in, so that a query is run on the connection of that store."""
+    stores = {schema.datastore.name: schema.datastore for schema in _SCHEMAS.values() if schema.datastore is not None}
+    lines = [f'"""The data stores of the mapping {mapping_name!r}, as its finders use them."""',
+             "from model.mapping import Mapping", "from model.relational import DataCatalog, Database, Schema", "",
+             f"MAPPING = Mapping({mapping_name!r}, [])", "", "DATA_STORES = {"]
+    for name, store in stores.items():
+        if isinstance(store, Database):
+            lines.append(f"    {name!r}: Database({name!r}, {store.location!r}),")
+        else:
+            lines.append(f"    {name!r}: DataCatalog({name!r}),")
+    lines += ["}", "", "SCHEMAS = {"]
+    for key, schema in _SCHEMAS.items():
+        lines.append(f"    {key!r}: Schema({schema.name!r}, DATA_STORES[{schema.datastore.name!r}]),")  # pyright: ignore[reportOptionalMemberAccess]
+    return "\n".join(lines + ["}", ""])
 
 
 def _mapping_to_class_name(name: str) -> str:
@@ -396,6 +450,7 @@ def _ensure_package_dirs(base_dir: str, package_name: str) -> str:
 
 
 def generate(mapping: Mapping, output_directory):
+    _SCHEMAS.clear()
     environment = Environment(loader=PackageLoader("datafinder_generator"), trim_blocks=True, lstrip_blocks=True)
     finder_template = environment.get_template("finder_template.txt")
     base_template = environment.get_template("finder_base_template.txt")
@@ -425,6 +480,7 @@ def generate(mapping: Mapping, output_directory):
         has_business_date_range=has_business_date_range,
         has_processing_snapshot=has_processing_snapshot,
         display_name=display_name,
+        description_code=description_code,
         to_python_name=to_python_name,
         table_qualified_name=table_qualified_name,
         to_snake_case=to_snake_case,
@@ -436,6 +492,9 @@ def generate(mapping: Mapping, output_directory):
         query_assignment=query_assignment,
         column_code=column_code,
         owner_code=owner_code,
+        table_name_code=table_name_code,
+        schema_kw=schema_kw,
+        stores_module=stores_module_name(mapping.name),
     )
 
     for rcm in mapping.mappings:
@@ -455,6 +514,11 @@ def generate(mapping: Mapping, output_directory):
         with open(impl_filepath, mode="w", encoding="utf-8") as f:
             f.write(finder_template.render(**render_ctx))
             print(f"... wrote {impl_filename}")
+
+    stores_filename = stores_module_name(mapping.name) + ".py"
+    with open(os.path.join(output_directory, stores_filename), mode="w", encoding="utf-8") as f:
+        f.write(stores_module_code(mapping.name))
+        print(f"... wrote {stores_filename}")
 
     context_filename = _mapping_to_filename(mapping.name)
     context_filepath = os.path.join(output_directory, context_filename)

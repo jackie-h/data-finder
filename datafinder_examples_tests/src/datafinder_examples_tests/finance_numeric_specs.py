@@ -11,6 +11,7 @@ numeric scalar functions and arithmetic.
 """
 
 
+from datafinder import constant
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 FINANCE_MAPPING = "finance_mapping.md"
@@ -21,6 +22,23 @@ TRADE_NUMERIC_FINDER_SPECS = FinderSpec(
     finder_name="TradeFinder",
     mapping_file=FINANCE_MAPPING,
     expectations=[
+        # --- Comparisons and aggregates of a Double column: the prices are AAPL -25.5, GOOG 36.0, MSFT 100.4 and TSLA 9.0 ---
+        TestExpectation(name="price_eq", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price().eq(36.0))),
+        TestExpectation(name="price_eq_operator", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() == 36.0)),
+        TestExpectation(name="price_gt", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() > 36.0).order_by(f.symbol().ascending())),
+        TestExpectation(name="price_lt", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() < 9.0).order_by(f.symbol().ascending())),
+        TestExpectation(name="price_ge", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() >= 36.0).order_by(f.symbol().ascending())),
+        TestExpectation(name="price_le", query=lambda f: f.find_all(None, _AT, [f.symbol()], f.price() <= 9.0).order_by(f.symbol().ascending())),
+        # a condition is a boolean column of a result, and can be tested in a list: the prices above 36.0 are MSFT's 100.4 alone
+        TestExpectation(
+            name="a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list",
+            query=lambda f: (lambda r: r.order_by(r["symbol"].ascending()))(
+                f.find_all(None, _AT, [f.symbol().alias("symbol"), (f.price() > 36.0).alias("big")])
+                 .extend(listed=lambda r: r.big.is_in([True, False]), only_true=lambda r: r.big.is_in([True]))),
+        ),
+        TestExpectation(name="price_min", query=lambda f: f.find_all(None, _AT, [f.price().min()])),
+        TestExpectation(name="price_max", query=lambda f: f.find_all(None, _AT, [f.price().max()])),
+        TestExpectation(name="price_average", query=lambda f: f.find_all(None, _AT, [f.price().average()])),
         TestExpectation(
             name="abs_negative_price",
             query=lambda f: f.find_all(None, _AT, [f.symbol(), f.price().abs()], f.symbol().eq("AAPL")),
@@ -135,6 +153,25 @@ TRADE_ARITHMETIC_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="arithmetic_on_the_length_of_a_string",
             query=lambda f: f.find_all(None, _AT, [f.symbol().length() * 10], f.symbol().eq("GOOG")),
+        ),
+        # --- a column against itself, a constant against a column, and arithmetic of aggregates: GOOG's price is 36.0 ---
+        TestExpectation(
+            name="a_column_divided_by_an_expression_of_itself",
+            query=lambda f: f.find_all(None, _AT, [f.price() / (f.price() * 2)], f.symbol().eq("GOOG")),
+        ),
+        TestExpectation(
+            name="a_column_combined_with_itself_in_a_chain",
+            query=lambda f: f.find_all(None, _AT, [(f.price() - f.price() - 1).alias("minus"), (f.price() / f.price() * 2).alias("ratio"),
+                                                   (f.price() + (f.price() + 1)).alias("plus")], f.symbol().eq("GOOG")),
+        ),
+        TestExpectation(
+            name="a_constant_times_and_divided_by_a_column",
+            query=lambda f: f.find_all(None, _AT, [(constant(1.5) * f.price()).alias("times"), (constant(18) / f.price()).alias("divided")],
+                                       f.symbol().eq("GOOG")),
+        ),
+        TestExpectation(
+            name="arithmetic_of_aggregates",
+            query=lambda f: f.find_all(None, _AT, [(f.price().sum() * 2).alias("double the sum"), (f.price().sum() / f.price().count()).alias("mean")]),
         ),
     ],
 )

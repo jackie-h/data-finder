@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", "t0"."level" - "t0"."band" - 1 AS "left", "t0"."level" - ("t0"."band" - 1) AS "right" FROM "hr"."levels" "t0" WHERE "t0"."in_z" <= '2024-06-01 00:00:00' AND ("t0"."out_z" > '2024-06-01 00:00:00' OR "t0"."out_z" IS NULL) ORDER BY "t0"."id" ASC NULLS FIRST

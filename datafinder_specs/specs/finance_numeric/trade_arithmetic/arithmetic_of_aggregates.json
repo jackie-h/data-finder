@@ -1,0 +1,11 @@
+{
+  "name": "arithmetic_of_aggregates",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, \"2030-01-01 00:00:00\", [(f.price().sum() * 2).alias(\"double the sum\"), (f.price().sum() / f.price().count()).alias(\"mean\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2030-01-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"*","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"right":2},"name":"alias"},"args":["double the sum"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"/","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}}},"name":"alias"},"args":["mean"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "arithmetic_of_aggregates.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no arithmetic between columns"
+  }
+}

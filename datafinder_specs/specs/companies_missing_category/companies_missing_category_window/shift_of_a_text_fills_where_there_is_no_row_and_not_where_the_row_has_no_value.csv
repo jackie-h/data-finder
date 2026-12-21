@@ -1,0 +1,7 @@
+Id,next_name
+Integer,String[0..1]
+1,Beta Corp
+2,Gamma LLC
+3,Delta Ltd
+4,
+5,none

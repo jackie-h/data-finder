@@ -1,0 +1,1 @@
+SELECT t0.employeeName AS "employeeName", CHAR_LENGTH(t0.employeeName) AS "size" FROM (SELECT DISTINCT t1.name AS "employeeName" FROM hr.employees AS t1) AS t0 WHERE CHAR_LENGTH(t0.employeeName) > 4 ORDER BY t0.employeeName ASC NULLS FIRST

@@ -65,6 +65,17 @@ EMBEDDED_TRADE_FINDER_SPECS = FinderSpec(
             ).order_by(f.symbol().ascending()),
         ),
 
+        # --- order_by on an embedded property: the name is the symbol's tie-breaker, as both trades are of one account ---
+        TestExpectation(
+            name="order_by_embedded_account_name_elides_join",
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.symbol()]).order_by(f.symbol().ascending()).order_by(f.account().name().ascending()),
+        ),
+        # a filter on the account id needs the real join, so the name shown is read through it as well
+        TestExpectation(
+            name="filter_on_account_id_with_the_embedded_name_shown_forces_real_join",
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.account().name(), f.symbol()], f.account().id_().eq(1)).order_by(f.symbol().ascending()),
+        ),
+
         # --- group_by on an embedded property ---
         TestExpectation(
             name="group_by_embedded_account_name_elides_join",

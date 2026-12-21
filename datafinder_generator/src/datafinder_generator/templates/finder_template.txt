@@ -6,10 +6,11 @@ from datafinder.typed_attributes import (
     IntervalAttribute, NumericAttribute, StringAttribute, VectorAttribute)
 from datafinder import FinderResult, convert_inputs_and_select, convert_inputs_and_select_for_date_range, convert_inputs_and_select_for_processing_range
 from datafinder.attribute import Attribute
+from {{stores_module}} import MAPPING, SCHEMAS
 from datafinder.finder import RelatedFinder, derived_table, derived_union, display_prefix, keys_join, via_joins
 from decimal import Decimal
 from datafinder.runner import convert_date, convert_date_time
-from model.relational import Column, Table, NoOperation, JoinOperation, JoinKind, JoinTreeNodeOperation, CountAllOperation, Operation, ComparisonOperation, ComparisonOperator, LogicalOperation, LogicalOperator, IsNullOperation, IsNotNullOperation, NotOperation, StringConstantOperation, IntegerConstantOperation, FloatConstantOperation, DecimalConstantOperation
+from model.relational import Column, Table, NoOperation, JoinOperation, JoinKind, JoinTreeNodeOperation, CountAllOperation, Condition, Operation, ComparisonOperation, ComparisonOperator, LogicalOperation, LogicalOperator, IsNullOperation, IsNotNullOperation, NotOperation, StringConstantOperation, IntegerConstantOperation, DoubleConstantOperation, DecimalConstantOperation
 from model.milestoning import ProcessingTemporalColumns, SingleBusinessDateColumn, SingleProcessingDatetimeColumn, BusinessDateAndProcessingTemporalColumns, BiTemporalColumns, BusinessDateRangeColumns, MilestonedTable
 from {{class_module_map_base[rcm.clazz.name]}} import {{rcm.clazz.name}}FinderBase, {{rcm.clazz.name}}RelatedFinderBase
 
@@ -27,7 +28,7 @@ def _embedded_for_{{to_python_name(rpm.property)}}(incoming: dict | None, parent
     on this table, merged with any deeper embedding forwarded by the caller."""
     result: dict = {}
 {% for dotted, leaf_prop, col in flatten_embedded(rpm.target) %}
-    result['{{dotted}}'] = {{leaf_prop.type.name}}Attribute(relation_name.title() + ' {{display_name(leaf_prop)}}', '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ embedded_optional(rpm.target)[dotted] }})
+    result['{{dotted}}'] = {{leaf_prop.type.name}}Attribute(relation_name.title() + ' {{display_name(leaf_prop)}}', '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ embedded_optional(rpm.target)[dotted] }}, description={{ description_code(leaf_prop) }})
 {% endfor %}
     if incoming:
         result.update({k[len('{{rpm.property.id}}.'):]: v for k, v in incoming.items() if k.startswith('{{rpm.property.id}}.')})
@@ -43,7 +44,7 @@ class {{ec.name}}:
     def __init__(self, parent=None, prefix: str = ''):
         self.__parent = parent
 {% for prop, col in ec.columns %}
-        self.__{{to_python_name(prop)}} = {{prop.type.name}}Attribute(f'{prefix} {{ec.label}} {{display_name(prop)}}'.strip(), '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ ec.optional or prop.multiplicity.lower == 0 }})
+        self.__{{to_python_name(prop)}} = {{prop.type.name}}Attribute(f'{prefix} {{ec.label}} {{display_name(prop)}}'.strip(), '{{col.name}}', '{{col.type}}', {{owner_code(col.table)}}, parent, nullable={{col.nullable}}, optional={{ ec.optional or prop.multiplicity.lower == 0 }}, description={{ description_code(prop) }})
 {% endfor %}
 {% for prop, child in ec.children %}
         self.__{{to_python_name(prop)}} = {{child}}(parent, prefix)
@@ -101,9 +102,9 @@ class {{rcm.clazz.name}}RelatedFinder({{rcm.clazz.name}}RelatedFinderBase, Relat
 {% elif has_uni_business_temporal(rcm.milestone_mapping) %}
     __zz_milestoning_columns = SingleBusinessDateColumn(Column('{{rcm.milestone_mapping._date.target.name}}', '{{rcm.milestone_mapping._date.target.type}}'))
 {% endif %}
-    __table = MilestonedTable('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = MilestonedTable('{{table_name_code(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ schema_kw(rcm.property_mappings[0].target.table) }})
 {% else %}
-    __table = Table('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = Table('{{table_name_code(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ schema_kw(rcm.property_mappings[0].target.table) }})
 {% endif %}
 {{query_assignment(rcm)}}
 
@@ -133,7 +134,7 @@ class {{rcm.clazz.name}}RelatedFinder({{rcm.clazz.name}}RelatedFinderBase, Relat
             condition_reverse=condition_reverse, **kwargs)
 {% for rpm in rcm.property_mappings %}
 {% if is_primitive(rpm.property) %}
-        self.__{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute(display_prefix(relation_name, parent_join) + ' {{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, self.__node, embedded=(embedded or {}).get('{{rpm.property.id}}'), nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }})
+        self.__{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute(display_prefix(relation_name, parent_join) + ' {{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, self.__node, embedded=(embedded or {}).get('{{rpm.property.id}}'), nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }}, description={{ description_code(rpm.property) }})
 {% endif %}
 {% endfor %}
 {% for rpm in rcm.property_mappings %}
@@ -234,15 +235,15 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
 {% elif has_uni_business_temporal(rcm.milestone_mapping) %}
     __zz_milestoning_columns = SingleBusinessDateColumn(Column('{{rcm.milestone_mapping._date.target.name}}', '{{rcm.milestone_mapping._date.target.type}}'))
 {% endif %}
-    __table = MilestonedTable('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = MilestonedTable('{{table_name_code(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], __zz_milestoning_columns, primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ schema_kw(rcm.property_mappings[0].target.table) }})
 {% else %}
-    __table = Table('{{table_qualified_name(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}])
+    __table = Table('{{table_name_code(rcm.property_mappings[0].target.table)}}', [{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}('{{rpm.target.name}}', '{{rpm.target.type}}'), {% endif %}{% endfor %}], primary_key=[{% for rpm in rcm.property_mappings %}{% if is_primitive(rpm.property) and rpm.target.primary_key %}'{{rpm.target.name}}', {% endif %}{% endfor %}]{{ schema_kw(rcm.property_mappings[0].target.table) }})
 {% endif %}
 {{query_assignment(rcm)}}
 
 {% for rpm in rcm.property_mappings %}
 {% if is_primitive(rpm.property) %}
-    __{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute('{{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }})
+    __{{to_python_name(rpm.property)}} = {{rpm.property.type.name}}Attribute('{{display_name(rpm.property)}}', '{{rpm.target.name}}', '{{rpm.target.type}}', {{owner_code(rpm.target.table)}}, nullable={{rpm.target.nullable}}, optional={{ rpm.property.multiplicity.lower == 0 }}, description={{ description_code(rpm.property) }})
 {% endif %}
 {% endfor %}
 {% for rpm in rcm.property_mappings %}
@@ -315,29 +316,29 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
 {% if not rcm.milestone_mapping %}
     def find_all(self,
                  display_columns: list[Attribute],
-                 filter_op: Operation = NoOperation()) -> FinderResult:
+                 filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns data matching the optional filter. The class has no milestoning, so a query has no dates: give one to
         the property that reaches a milestoned class, as in ``find_all([f.product(business_date=...).id_()])``."""
-        return convert_inputs_and_select(None, None, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select(None, None, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% else %}
     def find_all(self,
                  business_date: Union[datetime.date, str],
                  processing_time: Union[datetime.datetime, datetime.date, str],
                  display_columns: list[Attribute],
-                 filter_op: Operation = NoOperation()) -> FinderResult:
+                 filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns data matching the optional filter."""
 {% if has_bitemporal(rcm.milestone_mapping) %}
-        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% elif has_business_date_and_processing(rcm.milestone_mapping) %}
-        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% elif has_processing_temporal(rcm.milestone_mapping) %}
-        return convert_inputs_and_select(None, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select(None, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% elif has_processing_snapshot(rcm.milestone_mapping) %}
-        return convert_inputs_and_select(None, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select(None, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% elif has_business_date_range(rcm.milestone_mapping) %}
-        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% elif has_uni_business_temporal(rcm.milestone_mapping) %}
-        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select(business_date, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% endif %}
 {% endif %}
 {% if rcm.milestone_mapping and (has_bitemporal(rcm.milestone_mapping) or has_business_date_and_processing(rcm.milestone_mapping) or has_business_date_range(rcm.milestone_mapping) or has_uni_business_temporal(rcm.milestone_mapping)) %}
@@ -347,7 +348,7 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
                             business_date_to: Union[datetime.date, str],
                             processing_time: Union[datetime.datetime, datetime.date, str],
                             display_columns: list[Attribute],
-                            filter_op: Operation = NoOperation()) -> FinderResult:
+                            filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns data for all records whose business date overlaps the given range.
 
         For bitemporal tables the range uses interval overlap:
@@ -355,7 +356,7 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
         For single-date tables:
             business_date >= business_date_from AND business_date <= business_date_to
         """
-        return convert_inputs_and_select_for_date_range(business_date_from, business_date_to, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select_for_date_range(business_date_from, business_date_to, processing_time, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% endif %}
 {% if rcm.milestone_mapping and has_processing_snapshot(rcm.milestone_mapping) %}
 
@@ -364,12 +365,12 @@ class {{rcm.clazz.name}}Finder({{rcm.clazz.name}}FinderBase):
                                   processing_to: Union[datetime.datetime, datetime.date, str],
                                   business_date: Union[datetime.date, str, None],
                                   display_columns: list[Attribute],
-                                  filter_op: Operation = NoOperation()) -> FinderResult:
+                                  filter_op: Condition = NoOperation()) -> FinderResult:
         """Returns the rows taken at any processing time from ``processing_from`` up to and including ``processing_to``.
 
         The processing snapshot column is compared with both ends of the range. A table joined from this one with a
         processing range is read over the same range, and one with a single snapshot column is read within it.
         """
-        return convert_inputs_and_select_for_processing_range(business_date, processing_from, processing_to, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op)
+        return convert_inputs_and_select_for_processing_range(business_date, processing_from, processing_to, display_columns, {{rcm.clazz.name}}Finder.__table, filter_op, mapping=MAPPING)
 {% endif %}
 

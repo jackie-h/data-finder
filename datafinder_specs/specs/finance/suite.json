@@ -5,6 +5,7 @@
     "ref_data.desk": "finance_desks.csv",
     "ref_data.price": "finance_prices.csv",
     "trading.trades": "finance_trades.csv",
-    "trading.contractualposition": "finance_positions.csv"
+    "trading.contractualposition": "finance_positions.csv",
+    "trading.financialmeasure": "finance_measures.csv"
   }
 }

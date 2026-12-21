@@ -5,6 +5,8 @@ import pytest
 from datafinder_examples_tests import spec_files
 from oracle_harness import finders_of
 
+pytestmark = pytest.mark.oracle  # not run by default: ``pytest -m oracle``
+
 
 def _scenarios():
     """(suite, mapping, [(group, FinderSpec)]) for each set of tables and mapping the specs read."""
@@ -16,12 +18,11 @@ def _scenarios():
 
 
 def _register(suite: str, mapping: str, specs: list) -> None:
-    from datafinder_examples_tests.suite_data import tables
     name = f"{suite}_{mapping.removesuffix('.md')}"
 
     @pytest.fixture(scope="module", name=f"{name}_finders")
     def finders(oracle):
-        with finders_of(oracle, mapping, tables(suite), sorted({spec.finder_name for _, spec in specs})) as found:
+        with finders_of(oracle, mapping, suite, sorted({spec.finder_name for _, spec in specs})) as found:
             yield found
 
     cases = [pytest.param(spec, expectation, id=f"{group}-{expectation.name}") for group, spec in specs for expectation in spec.expectations]

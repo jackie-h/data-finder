@@ -1,0 +1,1 @@
+SELECT CEIL(-1.2) AS "ceil", FLOOR(-1.2) AS "floor", CEIL(-0.5) AS "ceil_to_zero", CEIL(1.0) AS "ceil_of_a_whole_number", FLOOR(-3.0) AS "floor_of_a_whole_number" FROM "main"."companies" AS "t0" WHERE "t0"."id" = 1

@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id", TRIM('   ') AS "strip", LTRIM('   ') AS "lstrip", RTRIM('   ') AS "rstrip", TRIM('') AS "strip_the_empty_string", rightUTF8('', 4) AS "right_of_the_empty_string", REPEAT('', 3) AS "repeat_the_empty_string" FROM main.companies AS t0 WHERE t0.id = 1

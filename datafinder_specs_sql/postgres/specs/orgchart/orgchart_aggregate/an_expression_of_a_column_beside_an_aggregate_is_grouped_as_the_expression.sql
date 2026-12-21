@@ -1,0 +1,1 @@
+SELECT UPPER("t1"."name") AS "manager", AVG("t0"."id") AS "average_id" FROM "hr"."employees" AS "t0" LEFT OUTER JOIN "hr"."employees" AS "t1" ON ("t1"."id" = "t0"."manager_id") GROUP BY UPPER("t1"."name") ORDER BY UPPER("t1"."name") ASC NULLS FIRST

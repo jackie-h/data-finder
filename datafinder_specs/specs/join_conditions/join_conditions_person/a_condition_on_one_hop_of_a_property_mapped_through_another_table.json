@@ -5,9 +5,6 @@
   "query_text": "f.find_all([f.id_(), f.active_firms().legal_name()]).order_by(f.id_().ascending(), f.active_firms().legal_name().ascending())",
   "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"active_firms"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"active_firms"},"args":[],"kwargs":{}},"name":"legal_name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
   "result": "a_condition_on_one_hop_of_a_property_mapped_through_another_table.csv",
-  "sql": {
-    "duckdb": "a_condition_on_one_hop_of_a_property_mapped_through_another_table.duckdb.sql"
-  },
   "skip": {
     "graphql": "The GraphQL finder reads no join conditions"
   }

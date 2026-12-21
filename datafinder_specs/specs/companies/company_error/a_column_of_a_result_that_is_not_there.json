@@ -1,0 +1,14 @@
+{
+  "name": "a_column_of_a_result_that_is_not_there",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.name()])[\"nope\"]",
+  "query": {"kind":"index","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"key":"nope"},
+  "error": {
+    "kind": "value",
+    "message": "No column \"nope\" in this result: its columns are \"name\""
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

@@ -1,0 +1,1 @@
+SELECT CAST('2014-12-04 15:22:23' AS TIMESTAMP) + INTERVAL '1.500000' SECOND(9) AS "Add Microseconds 2014-12-04 15:22:23" FROM "hr"."employees" "t0" WHERE "t0"."id" = 1

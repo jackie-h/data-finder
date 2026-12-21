@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "hr"."employees" "t0" WHERE "t0"."start_date" = TRUNC(CAST(TRUNC(TO_DATE('2020-02-28', 'YYYY-MM-DD')) + INTERVAL '1' DAY(9) AS DATE)) OR ("t0"."start_date" IS NULL AND TRUNC(CAST(TRUNC(TO_DATE('2020-02-28', 'YYYY-MM-DD')) + INTERVAL '1' DAY(9) AS DATE)) IS NULL)

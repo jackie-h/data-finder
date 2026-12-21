@@ -1,0 +1,5 @@
+Customer Key,Name,Address,Phone,Acct Bal,Visible Time Begin
+Integer,String,String,String,Double,Date
+136,Customer#000000136,bCfzh0xVoZjaPJ0o8Z,17-501-210-4726,93707.43,1992-01-30
+136,Customer#000000136,pinto furiously platelets,19-373-295-9779,93707.43,2000-04-16
+136,Customer#000000136,pending pending express,25-926-311-2898,93707.43,2002-07-07

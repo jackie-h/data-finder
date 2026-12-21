@@ -1,0 +1,11 @@
+{
+  "name": "a_datetime_minus_a_second_equals_a_datetime_written_as_text",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], f.logged_in_at().subtract_seconds(1).eq(\"2024-12-31 23:59:58\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"name":"subtract_seconds"},"args":[1],"kwargs":{}},"name":"eq"},"args":["2024-12-31 23:59:58"],"kwargs":{}}],"kwargs":{}},
+  "result": "a_datetime_minus_a_second_equals_a_datetime_written_as_text.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event specs"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "a_constant_that_is_a_list",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([constant([1]).alias(\"x\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"list","items":[1]}],"kwargs":{}},"name":"alias"},"args":["x"],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "A constant column holds a boolean, number, text, date, datetime or interval"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

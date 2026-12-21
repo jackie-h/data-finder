@@ -1,0 +1,11 @@
+{
+  "name": "a_few_microseconds_added_to_and_taken_from_a_datetime_constant",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([(constant(datetime('2016-08-10T08:55:30')) + interval(5)).alias(\"plus\"), (constant(datetime('2016-08-10T08:55:30')) - interval(1500000)).alias(\"minus\"), (constant(datetime('2016-08-10T08:55:30')) + interval(1209600000000)).alias(\"two_weeks\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"datetime","value":"2016-08-10T08:55:30"}],"kwargs":{}},"right":{"kind":"interval","value":5}},"name":"alias"},"args":["plus"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"-","left":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"datetime","value":"2016-08-10T08:55:30"}],"kwargs":{}},"right":{"kind":"interval","value":1500000}},"name":"alias"},"args":["minus"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"datetime","value":"2016-08-10T08:55:30"}],"kwargs":{}},"right":{"kind":"interval","value":1209600000000}},"name":"alias"},"args":["two_weeks"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "a_few_microseconds_added_to_and_taken_from_a_datetime_constant.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no date functions beyond the parts of a date"
+  }
+}

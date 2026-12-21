@@ -1,0 +1,11 @@
+{
+  "name": "abs_of_a_negative_integer_zero_and_a_positive_integer",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([constant(-2).abs().alias(\"negative\"), constant(0).abs().alias(\"zero\"), constant(2).abs().alias(\"positive\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[-2],"kwargs":{}},"name":"abs"},"args":[],"kwargs":{}},"name":"alias"},"args":["negative"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[0],"kwargs":{}},"name":"abs"},"args":[],"kwargs":{}},"name":"alias"},"args":["zero"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[2],"kwargs":{}},"name":"abs"},"args":[],"kwargs":{}},"name":"alias"},"args":["positive"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "abs_of_a_negative_integer_zero_and_a_positive_integer.csv",
+  "skip": {
+    "graphql": "The GraphQL engine does not compute a function of a constant"
+  }
+}

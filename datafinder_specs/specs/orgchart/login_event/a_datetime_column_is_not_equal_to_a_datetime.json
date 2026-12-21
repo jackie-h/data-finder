@@ -1,0 +1,11 @@
+{
+  "name": "a_datetime_column_is_not_equal_to_a_datetime",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], (f.logged_out_at() != datetime('2025-01-01T00:00:01'))).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"!=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_out_at"},"args":[],"kwargs":{}},"right":{"kind":"datetime","value":"2025-01-01T00:00:01"}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_datetime_column_is_not_equal_to_a_datetime.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event specs"
+  }
+}

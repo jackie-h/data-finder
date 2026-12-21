@@ -1,0 +1,15 @@
+BEGIN EXECUTE IMMEDIATE 'DROP USER "main" CASCADE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1918 THEN RAISE; END IF; END;
+
+CREATE USER "main" IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS
+
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE "main"."OrderTable" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
+
+CREATE TABLE "main"."OrderTable" ("id" NUMBER(10), "prodFk" NUMBER(10))
+
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE "main"."ProductTableWithBusinessSnapshotMilestoning" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
+
+CREATE TABLE "main"."ProductTableWithBusinessSnapshotMilestoning" ("id" NUMBER(10), "name" VARCHAR2(4000), "type" VARCHAR2(4000), "snapshotDate" DATE)
+
+BEGIN EXECUTE IMMEDIATE 'DROP TABLE "main"."ProductClassificationTableWithBusinessSnapshotMilestoning" PURGE'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -942 THEN RAISE; END IF; END;
+
+CREATE TABLE "main"."ProductClassificationTableWithBusinessSnapshotMilestoning" ("type" VARCHAR2(4000), "type_description" VARCHAR2(4000), "snapshotDate" DATE)

@@ -1,7 +1,7 @@
 [project]
 name = "data-finder-specs"
 # Kept in step with data-finder: a test fails if the two versions differ.
-version = "0.1.23"
+version = "0.1.27"
 description = "Language neutral specs for data-finder: example models, mappings, data and finder specs"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -11,10 +11,15 @@ classifiers = [
 requires-python = ">=3.11"
 dependencies = []
 
-# Data only: published as an sdist with no Python in it (`uv build --sdist`).
+# Data only: published as an sdist (`uv build --sdist`) with no Python in it but the script that generates the TPC-BiH data.
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.sdist]
 include = ["pyproject.toml", "README.md", "specs"]
+
+# An sdist is what is published, and pip builds a wheel from it: the files go under the name of the distribution, not into a top-level ``specs`` that
+# another project could also have (``datafinder_examples.specs_root`` reads them from there).
+[tool.hatch.build.targets.wheel.force-include]
+"specs" = "data_finder_specs/specs"

@@ -1,0 +1,1 @@
+SELECT t0.code AS "Code", t0.amount AS "Amount", t0.from_z AS "Business From", t0.thru_z AS "Business Thru" FROM mkt.rates AS t0 WHERE t0.from_z <= '2030-01-01' AND (t0.thru_z > '2019-01-01' OR t0.thru_z IS NULL) ORDER BY t0.code ASC NULLS FIRST, t0.amount ASC NULLS FIRST

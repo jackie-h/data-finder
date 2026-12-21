@@ -68,7 +68,7 @@
 | sym        | VARCHAR   |     | Y        | symbol     |
 | price      | DOUBLE    |     | Y        | price      |
 | is_settled | BOOLEAN   |     | Y        | isSettled  |
-| account_id | INT       | FK  | Y        | account    |
+| account_id | INT       | FK  | N        | account    |
 | in_z       | TIMESTAMP |     | Y        | validFrom  |
 | out_z      | TIMESTAMP |     | Y        | validTo    |
 
@@ -91,11 +91,28 @@
 | DATE     | DATE      |     | Y        | businessDate  |
 | QUANTITY | DOUBLE    |     | Y        | quantity      |
 | NPV      | DOUBLE    |     | Y        | npv           |
-| ACCOUNT_ID | INT     | FK  | Y        | account       |
+| ACCOUNT_ID | INT     | FK  | N        | account       |
 | in_z     | TIMESTAMP |     | Y        | validFrom     |
 | out_z    | TIMESTAMP |     | Y        | validTo       |
 
 #### Association: PositionAccount
+
+| Source Column | Target Table   | Target Column |
+|---------------|----------------|---------------|
+| ACCOUNT_ID    | account_master | ID            |
+
+#### Table: financialmeasure → FinancialMeasure (milestoning: business_date_processing)
+
+| Column        | Type          | Key | Nullable | Property ID  |
+|---------------|---------------|-----|----------|--------------|
+| DATE          | DATE          |     | Y        | businessDate |
+| ACCOUNT_ID    | INT           | FK  | N        | account      |
+| MEASURE_TYPE  | VARCHAR       |     | Y        | measureType  |
+| MEASURE_VALUE | DECIMAL(18,2) |     | Y        | measureValue |
+| in_z          | TIMESTAMP     |     | Y        | validFrom    |
+| out_z         | TIMESTAMP     |     | Y        | validTo      |
+
+#### Association: MeasureAccount
 
 | Source Column | Target Table   | Target Column |
 |---------------|----------------|---------------|

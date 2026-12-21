@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import decimal
 import math
 import os
 from dataclasses import dataclass, field
@@ -11,7 +12,9 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
+from datafinder import only_runner
 from datafinder_examples_tests.sql_compare import normalize_sql, sql_equivalent
+from model.view import View
 
 
 def _normalize_missing(values: np.ndarray) -> np.ndarray:
@@ -33,10 +36,39 @@ def _assert_rows_close(actual: np.ndarray, expected: np.ndarray, name: str) -> N
     assert actual.shape == expected.shape, f"[{name}] Result shape mismatch: {actual.shape} actual, {expected.shape} expected"
     for index in np.ndindex(actual.shape):
         a, e = actual[index], expected[index]
-        if isinstance(a, float) and isinstance(e, float):
-            assert math.isclose(a, e, rel_tol=1e-9, abs_tol=1e-9), f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
+        numbers = (float, decimal.Decimal)
+        if isinstance(a, numbers) and isinstance(e, numbers) and (isinstance(a, float) or isinstance(e, float)):
+            # an engine gives a decimal where another gives a double (the square root of a decimal): they are equal when they agree to 1e-9
+            assert math.isclose(float(a), float(e), rel_tol=1e-9, abs_tol=1e-9), f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
         else:
             assert a == e, f"[{name}] Result mismatch at {index}: {a!r} actual, {e!r} expected"
+
+
+def _sql_of(result: Any, comments: bool = False) -> str:
+    """The SQL the registered runner sends for the result (that backend's spelling of it), or the generic SQL when the runner has no spelling of its own.
+    For a view it is each statement the runner runs to create it, one to a line."""
+    if isinstance(result, View):
+        return "\n".join(only_runner().ddl(result, comments))
+    try:
+        return result.runner_sql()
+    except (NotImplementedError, AttributeError):
+        return result.to_sql()
+
+
+def _rows_of(result: Any, checks: "Checks") -> Any:
+    """The rows of the result. A view is created on the registered runner (replacing the view of that name) and then read, ordered as the spec says: a
+    query reads nothing it has not made, and a view is made by the runner, and not by reading it."""
+    if isinstance(result, View):
+        runner = only_runner()
+        runner.create_or_replace(result, checks.comments)
+        return runner.select_view(result, checks.order_by)
+    return result
+
+
+# The kinds of error a spec can expect, by what went wrong and not by the name of a class (each language maps them to its own errors): a value of the wrong
+# type for what it is used as, a value of the right type that is not allowed (out of range, empty, repeated, a name that is not there), and a
+# query that the database or the finder cannot answer.
+ERROR_KINDS: dict[str, type[Exception]] = {"type": TypeError, "value": ValueError, "unsupported": NotImplementedError}
 
 
 @dataclass
@@ -54,6 +86,11 @@ class Checks:
     skip: dict[str, str] = field(default_factory=dict)
     # Compare floats to a relative 1e-9, not exactly: for an aggregate whose last digits depend on the order of the rows.
     approximate: bool = False
+    # The error the query must raise, instead of rows: ``{"kind": "type" | "value" | "unsupported", "message": "its message"}``. Then columns and rows are empty.
+    error: dict[str, str] | None = None
+    # For a query that is a view: the columns its rows are read back in the order of (a view has no order), and whether its columns are commented.
+    order_by: list[str] | None = None
+    comments: bool = False
 
 
 @dataclass
@@ -89,6 +126,9 @@ class TestExpectation:
     # Where the expectation came from, e.g. the legend-engine test file and function it was ported from. An expectation with a source carries
     # what it expects itself, and with no columns and rows it is a SQL-only one: the query is built and its SQL checked, but not executed.
     source: str = ""
+    # For a query that is a view, as in Checks, when the spec is not written as files.
+    order_by: list[str] | None = None
+    comments: bool = False
 
     def checks(self) -> Checks:
         if (self.expected_columns is None or self.expected_result is None) and not self.source:
@@ -96,7 +136,11 @@ class TestExpectation:
             return spec_files.checks(self)
         return Checks(self.expected_columns or [], self.expected_result if self.expected_result is not None else np.empty((0, 0)),
                       sql_contains=self.expected_sql, sql_not_contains=self.unexpected_sql,
-                      skip=self.skip_backends, approximate=self.approximate)
+                      skip=self.skip_backends, approximate=self.approximate, order_by=self.order_by, comments=self.comments)
+
+    def runner_sql(self, finder: Any) -> str:
+        """The SQL the registered runner sends for the query, in its spelling: for a view, each statement that creates it, one to a line."""
+        return _sql_of(self.query(finder), self.checks().comments)
 
     def run(self, finder: Any, backend: str | None = None) -> None:
         checks = self.checks()
@@ -112,16 +156,20 @@ class TestExpectation:
 
     def _check(self, finder: Any, backend: str | None) -> None:
         checks = self.checks()
+        if checks.error is not None:
+            self._assert_error(finder, checks.error)
+            return
         result = self.query(finder)
         if backend and (backend in checks.sql_files or backend in checks.sql_contains or backend in checks.sql_not_contains
                         or backend in self.equivalent_sql):
-            actual_sql = result.to_sql()
+            actual_sql = _sql_of(result, checks.comments)
             if backend in self.equivalent_sql:
                 expected = self.equivalent_sql[backend]
-                assert sql_equivalent(actual_sql, expected), (
+                generic_sql = result.to_sql()
+                assert sql_equivalent(generic_sql, expected), (
                     f"[{self.name}] SQL not equivalent.\n"
                     f"Expected: {expected}\n  normalized: {normalize_sql(expected)}\n"
-                    f"Actual:   {actual_sql}\n  normalized: {normalize_sql(actual_sql)}"
+                    f"Actual:   {generic_sql}\n  normalized: {normalize_sql(generic_sql)}"
                 )
             if backend in checks.sql_files:
                 self._assert_sql(checks.sql_files[backend], actual_sql)
@@ -141,7 +189,7 @@ class TestExpectation:
                 )
         if self.expected_result is None and self.source:
             return
-        df = result.to_pandas()
+        df = _rows_of(result, checks).to_pandas()
         assert list(df.columns) == checks.columns, (
             f"[{self.name}] Column mismatch.\n"
             f"Expected: {checks.columns}\n"
@@ -156,10 +204,20 @@ class TestExpectation:
             err_msg=f"[{self.name}] Result mismatch",
         )
 
+    def _assert_error(self, finder: Any, error: dict[str, str]) -> None:
+        """The query raises the error of the kind the spec says, whose message is the one it gives, whole: whether the query is refused as it is made, or as it is run."""
+        kind = ERROR_KINDS[error["kind"]]
+        with pytest.raises(kind) as raised:
+            _rows_of(self.query(finder), self.checks()).to_pandas()
+        assert str(raised.value) == error["message"], (
+            f"[{self.name}] The error has another message.\nExpected: {error['message']}\nActual: {type(raised.value).__name__}: {raised.value}"
+        )
+
     def _assert_sql(self, expected_file: Path, actual_sql: str) -> None:
         """The SQL the engine writes is the file, whole. With ``DATAFINDER_UPDATE_SQL=1`` the file is written from the engine instead, to be read
         and committed like any change: it is a record of the SQL, so its result is checked by the CSV, never by the SQL."""
         if os.environ.get("DATAFINDER_UPDATE_SQL"):
+            expected_file.parent.mkdir(parents=True, exist_ok=True)
             expected_file.write_text(actual_sql.strip() + "\n", encoding="utf-8")
             return
         assert expected_file.is_file(), f"[{self.name}] {expected_file} is missing: run with DATAFINDER_UPDATE_SQL=1 to write it"

@@ -1,0 +1,1 @@
+SELECT CAST('2016-08-10 08:55:30' AS Nullable(DateTime64(6))) + INTERVAL 5 MICROSECOND AS "plus", CAST('2016-08-10 08:55:30' AS Nullable(DateTime64(6))) - INTERVAL 1500000 MICROSECOND AS "minus", CAST('2016-08-10 08:55:30' AS Nullable(DateTime64(6))) + INTERVAL '14' DAY AS "two_weeks" FROM main.companies AS t0 WHERE t0.id = 1

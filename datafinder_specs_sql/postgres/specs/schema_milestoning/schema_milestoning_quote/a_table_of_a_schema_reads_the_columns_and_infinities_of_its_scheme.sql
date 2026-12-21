@@ -1,0 +1,1 @@
+SELECT "t0"."code" AS "Code", "t0"."amount" AS "Amount" FROM "mkt"."quotes" AS "t0" WHERE "t0"."recorded_from" <= '2021-06-01 00:00:00' AND ("t0"."recorded_to" > '2021-06-01 00:00:00' OR "t0"."recorded_to" IS NULL) AND "t0"."valid_from" <= '2021-06-01' AND "t0"."valid_to" > '2021-06-01' ORDER BY "t0"."code" ASC NULLS FIRST

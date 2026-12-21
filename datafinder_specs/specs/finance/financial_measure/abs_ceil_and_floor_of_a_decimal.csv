@@ -1,0 +1,7 @@
+Measure Value,abs,ceil,floor
+Decimal,Decimal,Decimal,Decimal
+-310.20,310.20,-310,-311
+-2.50,2.50,-2,-3
+0.10,0.10,1,0
+0.20,0.20,1,0
+2.50,2.50,3,2

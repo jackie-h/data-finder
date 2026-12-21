@@ -1,0 +1,14 @@
+{
+  "name": "text_cut_to_the_position_it_starts_at",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.name()[3:3]])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"index","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"key":{"kind":"slice","start":3,"stop":3,"step":null}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "Text cannot be cut from 3 to 3: a range needs a start of 0 or more with a stop after it, a start with no stop, a stop of 0 or more with no start, or a negative start with no stop"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "an_aggregate_over_a_to_one_step_alone_is_one_row",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.manager().id_().count().alias(\"with_a_manager\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"manager"},"args":[],"kwargs":{}},"name":"id_"},"args":[],"kwargs":{}},"name":"count"},"args":[],"kwargs":{}},"name":"alias"},"args":["with_a_manager"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "an_aggregate_over_a_to_one_step_alone_is_one_row.csv"
+}

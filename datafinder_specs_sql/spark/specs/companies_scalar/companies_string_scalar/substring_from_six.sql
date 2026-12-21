@@ -1,0 +1,1 @@
+SELECT SUBSTRING(t0.name, 7) AS `Substring Name` FROM main.companies AS t0 WHERE t0.id = 3

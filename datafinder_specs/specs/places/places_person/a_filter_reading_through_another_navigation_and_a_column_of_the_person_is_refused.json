@@ -1,0 +1,15 @@
+{
+  "name": "a_filter_reading_through_another_navigation_and_a_column_of_the_person_is_refused",
+  "finder": "PersonFinder",
+  "mapping": "places_mapping.md",
+  "query_text": "f.find_all([f.name(), f.locations().filter(lambda each: (each.region().name().eq(\"East\") & (each.visits() > f.id_()))).place()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"locations"},"args":[],"kwargs":{}},"name":"filter"},"args":[{"kind":"lambda","params":["each"],"body":{"kind":"binary","op":"&","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"each"},"name":"region"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["East"],"kwargs":{}},"right":{"kind":"binary","op":">","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"param","name":"each"},"name":"visits"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}}}}],"kwargs":{}},"name":"place"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "result": "a_filter_reading_through_another_navigation_and_a_column_of_the_person_is_refused.csv",
+  "error": {
+    "kind": "unsupported",
+    "message": "A filter of a step that reads through another step reads only that step and the steps below it, not id"
+  },
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the places specs"
+  }
+}

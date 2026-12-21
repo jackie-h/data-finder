@@ -1,0 +1,1 @@
+SELECT CAST((CAST(7 AS DECIMAL) % 3 + 3) AS DECIMAL) % 3 AS "both_positive", CAST((CAST(-7 AS DECIMAL) % 3 + 3) AS DECIMAL) % 3 AS "negative_dividend", CAST((CAST(7 AS DECIMAL) % 3 + 3) AS DECIMAL) % 3 AS "negative_divisor", CAST((CAST(-7 AS DECIMAL) % 3 + 3) AS DECIMAL) % 3 AS "both_negative" FROM "hr"."employees" AS "t0" WHERE "t0"."id" = 1

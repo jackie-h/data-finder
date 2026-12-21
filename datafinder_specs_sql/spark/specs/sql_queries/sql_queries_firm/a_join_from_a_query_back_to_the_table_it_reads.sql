@@ -1,0 +1,1 @@
+SELECT t0.firm_name AS `LegalName`, t1.first_name AS `Employees FirstName` FROM (SELECT DISTINCT t2.firm_id AS `firm_id`, t2.firm_name AS `firm_name` FROM org.people AS t2) AS t0 LEFT OUTER JOIN org.people AS t1 ON (t0.firm_id = t1.firm_id) ORDER BY t0.firm_name ASC, t1.first_name ASC

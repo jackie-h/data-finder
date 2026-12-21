@@ -1,0 +1,11 @@
+{
+  "name": "strip_removes_spaces_and_not_a_tab",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), constant(\"  \\t x \\t  \").strip().alias(\"strip\"), constant(\"  \\t x \\t  \").lstrip().alias(\"lstrip\"), constant(\"  \\t x \\t  \").rstrip().alias(\"rstrip\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["  \t x \t  "],"kwargs":{}},"name":"strip"},"args":[],"kwargs":{}},"name":"alias"},"args":["strip"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["  \t x \t  "],"kwargs":{}},"name":"lstrip"},"args":[],"kwargs":{}},"name":"alias"},"args":["lstrip"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["  \t x \t  "],"kwargs":{}},"name":"rstrip"},"args":[],"kwargs":{}},"name":"alias"},"args":["rstrip"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "strip_removes_spaces_and_not_a_tab.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no scalar functions"
+  }
+}

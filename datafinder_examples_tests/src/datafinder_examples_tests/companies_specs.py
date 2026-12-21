@@ -126,6 +126,41 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.category(), f.name().join(",")]).group_by(f.category())
             .having(f.name().join(",").contains("Gamma")),
         ),
+        # a % or _ in what is looked for in the joined text of a group is that character, not a wildcard (LIKE ... ESCAPE '!'): "d_G" is in 'Delta Ltd_Gamma LLC', and
+        # "a_L" is not (it would match 'a LLC' if the _ were a wildcard)
+        TestExpectation(
+            name="having_on_joined_text_has_an_underscore_as_it_is",
+            query=lambda f: f.find_all([f.category(), f.name().join("_", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("_", order_by=[f.name().ascending()]).contains("d_G")),
+        ),
+        TestExpectation(
+            name="having_on_joined_text_has_an_underscore_that_is_not_a_wildcard",
+            query=lambda f: f.find_all([f.category(), f.name().join("_", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("_", order_by=[f.name().ascending()]).contains("a_L")),
+        ),
+        # the same for a % in the joined names, tested at its end: 'Delta Ltd%Gamma LLC' ends with "td%Gamma LLC", and not with "l%Gamma LLC" (a wildcard would match it)
+        TestExpectation(
+            name="having_on_joined_text_ends_with_a_percent",
+            query=lambda f: f.find_all([f.category(), f.name().join("%", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("%", order_by=[f.name().ascending()]).ends_with("td%Gamma LLC")),
+        ),
+        TestExpectation(
+            name="having_on_joined_text_ends_with_a_percent_that_is_not_a_wildcard",
+            query=lambda f: f.find_all([f.category(), f.name().join("%", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join("%", order_by=[f.name().ascending()]).ends_with("l%Gamma LLC")),
+        ),
+        # a function of the joined text is the tested expression of a HAVING: 'DELTA LTD,GAMMA LLC' ends with "GAMMA LLC" in upper case, and the joined text itself does not
+        TestExpectation(
+            name="having_on_the_upper_case_of_joined_text",
+            query=lambda f: f.find_all([f.category(), f.name().join(",", order_by=[f.name().ascending()])]).group_by(f.category())
+            .having(f.name().join(",", order_by=[f.name().ascending()]).upper().ends_with("GAMMA LLC")),
+        ),
+        TestExpectation(
+            # the same function of the joined text, as a column of the result
+            name="the_upper_case_of_joined_text_in_a_select",
+            query=lambda f: f.find_all([f.category(), f.name().join(",", order_by=[f.name().ascending()]).upper().alias("names")]).group_by(f.category())
+            .order_by(f.category().ascending()),
+        ),
         TestExpectation(
             name="two_counts_compared_in_a_select_are_compared_with_a_plain_equals",
             # a count is never missing, so there is no IS NULL alternative to a plain =
@@ -189,6 +224,19 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all(
                 [f.name().upper() + "/" + f.category().lower()]
             ).order_by(f.name().ascending()).limit(1),
+        ),
+        TestExpectation(
+            name="concat_two_columns_with_nothing_between",
+            query=lambda f: f.find_all([f.id_(), f.name() + f.category()]).order_by(f.id_().ascending()),
+        ),
+        # a sort by an expression: the joined text, or a function of a column (the ids are in the reverse order of the expression)
+        TestExpectation(
+            name="sort_by_a_concat_descending",
+            query=lambda f: f.find_all([f.id_()]).order_by((f.name() + "/" + f.category()).descending()),
+        ),
+        TestExpectation(
+            name="sort_by_a_function_of_a_column_descending",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.name().upper().descending()),
         ),
         # --- Functions chain: the result of one has the functions of its type ---
         TestExpectation(
@@ -383,6 +431,51 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.category()]).distinct()
             .order_by(f.category().ascending()).offset(1).limit(1),
         ),
+        # --- The steps of a query that take rows, in any order: a limit or an offset in front of another step is a select of its own ---
+        TestExpectation(
+            name="a_limit_after_a_larger_limit_keeps_the_smaller",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(5).limit(2),
+        ),
+        TestExpectation(
+            name="a_limit_after_a_smaller_limit_keeps_the_smaller",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(2).limit(5),
+        ),
+        TestExpectation(
+            name="an_offset_after_an_offset_skips_both",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).offset(2).offset(1),
+        ),
+        TestExpectation(
+            name="a_limit_then_an_offset_drops_from_the_rows_taken",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).offset(1),
+        ),
+        TestExpectation(
+            name="a_limit_then_an_order_by_another_column_orders_the_rows_taken",
+            query=lambda f: f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).limit(3).order_by(f.name().descending()),
+        ),
+        TestExpectation(
+            name="an_offset_then_an_order_by_another_column_orders_the_rows_left",
+            query=lambda f: f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).offset(1).order_by(f.name().descending()),
+        ),
+        TestExpectation(
+            name="a_limit_then_distinct_removes_repeats_from_the_rows_taken",
+            query=lambda f: _ascending(f.find_all([f.category()]).order_by(f.category().ascending()).limit(3).distinct(), "category"),
+        ),
+        TestExpectation(
+            name="an_offset_then_distinct_removes_repeats_from_the_rows_left",
+            query=lambda f: _ascending(f.find_all([f.category()]).order_by(f.category().ascending()).offset(1).distinct(), "category"),
+        ),
+        TestExpectation(
+            name="an_order_by_then_distinct",
+            query=lambda f: f.find_all([f.category()]).order_by(f.category().ascending()).distinct(),
+        ),
+        TestExpectation(
+            name="the_highest_three_are_the_first_of_a_descending_order",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().descending()).limit(3),
+        ),
+        TestExpectation(
+            name="the_lowest_three_in_a_descending_order",
+            query=lambda f: f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).order_by(f.id_().descending()),
+        ),
         # --- when / then / otherwise: a value that depends on a condition ---
         TestExpectation(
             name="if_chooses_between_two_values",
@@ -492,6 +585,24 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all(
                 [f.name()]
             ).order_by(f.name().ascending()).order_by(f.name().descending()),
+        ),
+        # sorted by an aggregate: Technology and Finance have two companies each, Manufacturing one
+        TestExpectation(
+            name="chained_order_by_an_aggregate_makes_it_primary",
+            query=lambda f: f.find_all([f.category(), f.id_().count().alias("n")]).group_by(f.category())
+                             .order_by(f.category().ascending()).order_by(f.id_().count().descending()),
+        ),
+        TestExpectation(
+            # two counts made apart are two sorts, the later primary: the count ascending breaks the ties of the count descending (there are none)
+            name="chained_order_by_the_same_aggregate_made_again_adds_a_sort",
+            query=lambda f: f.find_all([f.category(), f.id_().count().alias("n")]).group_by(f.category())
+                             .order_by(f.category().ascending()).order_by(f.id_().count().ascending()).order_by(f.id_().count().descending()),
+        ),
+        TestExpectation(
+            # the very same count sorted again replaces its direction
+            name="chained_order_by_the_same_aggregate_object_replaces_its_direction",
+            query=lambda f: (lambda n: f.find_all([f.category(), n.alias("n")]).group_by(f.category())
+                             .order_by(f.category().ascending()).order_by(n.ascending()).order_by(n.descending()))(f.id_().count()),
         ),
         TestExpectation(
             name="chained_order_by_of_three_calls",
@@ -622,6 +733,22 @@ COMPANY_FINDER_SPECS = FinderSpec(
             name="integer_power_is_an_integer",
             query=lambda f: f.find_all([f.id_(), f.id_().power(2)]).order_by(f.id_().ascending()),
         ),
+        TestExpectation(
+            # an integer to a whole power that is not negative is an integer (cast to BIGINT, as SQL's POWER gives a double), and to any other power a double; abs, mod and a
+            # length are integers, so a power of them is too, and a square root is a double, so a power of it is (the ids 1 and 4 have a square root that a double holds exactly)
+            name="the_type_of_a_power_of_an_integer",
+            query=lambda f: f.find_all([f.id_(), f.id_().power(0).alias("to_zero"), f.id_().power(-1).alias("to_minus_one"), f.id_().power(0.5).alias("to_a_half"),
+                                        f.id_().abs().power(2).alias("abs_squared"), f.id_().mod(3).power(2).alias("mod_squared"),
+                                        f.name().length().power(2).alias("length_squared"), f.id_().sqrt().power(2).alias("sqrt_squared")],
+                                       f.id_().is_in([1, 4])).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # ceil and floor keep an integer an integer, so a power of either is too (the ids 1 and 4 have a ceil and floor equal to the id)
+            name="the_type_of_a_power_of_the_ceil_and_floor_of_an_integer",
+            query=lambda f: f.find_all([f.id_(), f.id_().ceil().alias("ceil"), f.id_().floor().alias("floor"), f.id_().ceil().power(2).alias("ceil_squared"),
+                                        f.id_().floor().power(2).alias("floor_squared")],
+                                       f.id_().is_in([1, 4])).order_by(f.id_().ascending()),
+        ),
         # --- concatenate: UNION and UNION ALL of two results with the same columns, a result like any other ---
         TestExpectation(
             name="concatenate_removes_the_duplicate_rows",
@@ -640,6 +767,13 @@ COMPANY_FINDER_SPECS = FinderSpec(
             query=lambda f: _descending(
                 f.find_all([f.id_()], f.id_().eq(1)).concatenate(f.find_all([f.id_()], f.id_().eq(2)), all=True)
                 .concatenate(f.find_all([f.id_()], f.id_().eq(3)), all=True), "id"),
+        ),
+        TestExpectation(
+            # UNION ALL, then UNION: the second removes the repeats of the whole, so a chain of two kinds is not one list of UNION ALL (1, 2, 2, 3, 3)
+            name="concatenate_all_then_concatenate_removes_the_repeats_of_both",
+            query=lambda f: _ascending(
+                f.find_all([f.id_()], f.id_() < 3).concatenate(f.find_all([f.id_()], (f.id_() > 1) & (f.id_() < 4)), all=True)
+                .concatenate(f.find_all([f.id_()], f.id_().eq(3))), "id"),
         ),
         TestExpectation(
             name="concatenate_more_than_two_results_with_named_columns",

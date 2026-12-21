@@ -1,0 +1,1 @@
+SELECT ((EXTRACT(YEAR FROM CAST('2020-05-29' AS Nullable(Date32))) - EXTRACT(YEAR FROM CAST(t0.start_date AS Nullable(Date32)))) * 12 + EXTRACT(MONTH FROM CAST('2020-05-29' AS Nullable(Date32))) - EXTRACT(MONTH FROM CAST(t0.start_date AS Nullable(Date32)))) AS "Diff Months Start Date" FROM hr.employees AS t0 WHERE t0.id = 2

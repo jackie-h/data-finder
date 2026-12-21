@@ -1,0 +1,14 @@
+{
+  "name": "a_percentile_in_a_window",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_().percentile(0.5).over()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"percentile"},"args":[0.5],"kwargs":{}},"name":"over"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A percentile is worked out over a group of rows, so it cannot be given a window"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

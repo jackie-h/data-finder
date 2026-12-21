@@ -16,7 +16,7 @@ from sqlglot import exp
 from sqlglot.errors import SqlglotError
 
 from model.relational import (
-    ComparisonOperation, ComparisonOperator, Column, DecimalConstantOperation, FloatConstantOperation,
+    ComparisonOperation, ComparisonOperator, Column, DecimalConstantOperation, DoubleConstantOperation,
     IntegerConstantOperation, IsNotNullOperation, IsNullOperation, LogicalOperation, LogicalOperator, NotOperation,
     Operation, RelationalOperationElement, StringConstantOperation, Table, TableAlias, negated,
 )
@@ -79,10 +79,10 @@ def parse_condition(text: str, tables: list[Table], where: str) -> Operation:
             number = decimal.Decimal(node.name)
             if number == number.to_integral_value() and "." not in node.name and "e" not in node.name.lower():
                 return IntegerConstantOperation(int(number))
-            return FloatConstantOperation(float(number)) if "e" in node.name.lower() else DecimalConstantOperation(number)
+            return DoubleConstantOperation(float(number)) if "e" in node.name.lower() else DecimalConstantOperation(number)
         if isinstance(node, exp.Neg) and isinstance(node.this, exp.Literal) and not node.this.is_string:
             inner = operand(node.this)
-            if isinstance(inner, (IntegerConstantOperation, FloatConstantOperation, DecimalConstantOperation)):
+            if isinstance(inner, (IntegerConstantOperation, DoubleConstantOperation, DecimalConstantOperation)):
                 return negated(inner)
         if isinstance(node, exp.Func):
             raise ValueError(f"{where}: a function in a join condition is not supported: {node.sql()!r} in {text!r}")

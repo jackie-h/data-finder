@@ -1,0 +1,1 @@
+SELECT "t1"."name" AS "Manager Name", MIN("t0"."start_date") AS "first" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."employees" "t1" ON ("t1"."id" = "t0"."manager_id") GROUP BY "t1"."name" HAVING MIN("t0"."start_date") > '2020-01-01' ORDER BY "t1"."name" ASC NULLS FIRST

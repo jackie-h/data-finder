@@ -7,7 +7,7 @@ from markdown_it.tree import SyntaxTreeNode
 
 import model.m3 as m3
 from model.m3 import (
-    Class, Package, Property, Association, Multiplicity, ONE_TO_ONE, ZERO_TO_MANY, parse_multiplicity,
+    Class, Package, Property, Association, Multiplicity, parse_multiplicity,
     String, TaggedValue, Type, PrimitiveType,
 )
 
@@ -23,17 +23,38 @@ _ASSOCIATION_COLUMNS = [
 _CLASS_HEADING_RE = re.compile(r"^(.+?)(?:\s+extends\s+(.+))?$")
 
 
-def _parse_ast_table(node: SyntaxTreeNode, expected_headers: list[str]) -> list[dict[str, str]]:
+def table_rows(node: SyntaxTreeNode) -> tuple[list[str], list[dict[str, str]]]:
+    """The header cells of a markdown table and its rows, each a dict of header to cell (a missing cell is empty)."""
     thead, tbody = node.children[0], node.children[1]
     headers = [c.children[0].content for c in thead.children[0].children]
-    if headers != expected_headers:
-        raise ValueError(
-            f"Model table has unexpected headers {headers!r} — expected {expected_headers!r}"
-        )
     rows = []
     for tr in tbody.children:
         cells = [c.children[0].content if c.children else "" for c in tr.children]
         rows.append({headers[i]: cells[i] if i < len(cells) else "" for i in range(len(headers))})
+    return headers, rows
+
+
+def md_table(headers: list[str], rows: list[list[str]]) -> str:
+    """A markdown table, with each column as wide as its widest cell."""
+    col_widths = [len(h) for h in headers]
+    for row in rows:
+        for i, cell in enumerate(row):
+            if i < len(col_widths):
+                col_widths[i] = max(col_widths[i], len(str(cell)))
+
+    def fmt_row(cells: list[str]) -> str:
+        return "| " + " | ".join(str(c).ljust(col_widths[i]) for i, c in enumerate(cells)) + " |"
+
+    separator = "| " + " | ".join("-" * w for w in col_widths) + " |"
+    return "\n".join([fmt_row(headers), separator] + [fmt_row(r) for r in rows])
+
+
+def _parse_ast_table(node: SyntaxTreeNode, expected_headers: list[str]) -> list[dict[str, str]]:
+    headers, rows = table_rows(node)
+    if headers != expected_headers:
+        raise ValueError(
+            f"Model table has unexpected headers {headers!r} — expected {expected_headers!r}"
+        )
     return rows
 
 
@@ -280,7 +301,7 @@ def to_markdown(title: str, packages: list[Package]) -> str:
                 lines.append(heading)
                 lines.append("")
                 description = child.tagged_values.get(TaggedValue.DOC, TaggedValue("", "")).value or ""
-                lines.append(_md_table(["Name", "Description"], [[child.name, description]]))
+                lines.append(md_table(["Name", "Description"], [[child.name, description]]))
                 lines.append("")
 
                 prop_rows = []
@@ -288,14 +309,14 @@ def to_markdown(title: str, packages: list[Package]) -> str:
                     is_key = "Y" if TaggedValue.KEY in prop.tagged_values else ""
                     desc = prop.tagged_values.get(TaggedValue.DOC, TaggedValue("", "")).value or ""
                     prop_rows.append([prop.name, prop.id, _type_to_str(prop.type), str(prop.multiplicity), is_key, desc])
-                lines.append(_md_table(["Property", "Id", "Type", "Multiplicity", "Key", "Description"], prop_rows))
+                lines.append(md_table(["Property", "Id", "Type", "Multiplicity", "Key", "Description"], prop_rows))
                 lines.append("")
 
             elif isinstance(child, Association):
                 lines.append(f"### Association: {child.name}")
                 lines.append("")
                 description = child.tagged_values.get(TaggedValue.DOC, TaggedValue("", "")).value or ""
-                lines.append(_md_table(
+                lines.append(md_table(
                     ["Name", "Source", "Source Property Name", "Source Property ID", "Source Multiplicity",
                      "Target", "Target Property Name", "Target Property ID", "Target Multiplicity", "Description"],
                     [[child.name, child.source,
@@ -311,14 +332,3 @@ def to_markdown(title: str, packages: list[Package]) -> str:
     return "\n".join(lines)
 
 
-def _md_table(headers: list[str], rows: list[list[str]]) -> str:
-    col_widths = [len(h) for h in headers]
-    for row in rows:
-        for i, cell in enumerate(row):
-            col_widths[i] = max(col_widths[i], len(cell))
-
-    def fmt_row(cells: list[str]) -> str:
-        return "| " + " | ".join(c.ljust(col_widths[i]) for i, c in enumerate(cells)) + " |"
-
-    separator = "| " + " | ".join("-" * w for w in col_widths) + " |"
-    return "\n".join([fmt_row(headers), separator] + [fmt_row(r) for r in rows])

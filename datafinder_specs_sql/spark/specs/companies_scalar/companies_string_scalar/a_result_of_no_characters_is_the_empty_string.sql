@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, RIGHT(t0.name, 0) AS `right_of_zero`, RIGHT(t0.name, 4) AS `right_of_a_short_name`, REPEAT(t0.category, 0) AS `repeat_zero_times`, REPEAT(t0.category, -1) AS `repeat_a_negative_number_of_times`, SUBSTRING(t0.name, 6) AS `slice_past_the_end` FROM main.companies AS t0 WHERE t0.id IN (4, 6) ORDER BY t0.id ASC

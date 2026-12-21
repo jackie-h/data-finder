@@ -1,0 +1,1 @@
+SELECT MIN("t0"."c_acctbal") AS "min_balance" FROM "tpch"."customer" AS "t0" WHERE "t0"."c_custkey" = 136 AND "t0"."sys_time_begin" < '2008-01-01 00:00:00' AND "t0"."sys_time_end" IS NOT NULL AND "t0"."sys_time_end" > '2003-01-01 00:00:00' AND "t0"."visible_time_begin" <= '2003-01-01' AND ("t0"."visible_time_end" > '2003-01-01' OR "t0"."visible_time_end" IS NULL)

@@ -6,9 +6,11 @@ of what the spec expects:
 
     <suite>/schema.sql                       the schemas and tables of the suite (see suite_data)
     <suite>/suite.json                       the CSV of the rows each table holds
-    <suite>/<group>/<name>.json              the query (see query_json), the finder and mapping, the file of the result, the SQL files, the skips
+    <suite>/<group>/<name>.json              the query (see query_json), the finder and mapping, the file of the result (or, for a query that is refused, the error it raises), the skips
     <suite>/<group>/<name>.csv               the expected result, with the type of each column (see typed_csv)
-    <suite>/<group>/<name>.<backend>.sql     the full SQL a backend must write for the query
+
+The full SQL that each engine (see ENGINES) sends to its database for the query is not here, but in the project of the engine, which ships on its own as
+``data-finder-specs-sql-<engine>``: ``datafinder_specs_sql/<engine>/specs/<suite>/<group>/<name>.sql``, one for every engine the spec is not skipped for.
 
 A suite is the specs that run against one set of tables, and a group is the specs of one finder that a Python module writes together.
 The query, the finder and the mapping of the JSON come from the Python (``sync`` writes them again, and a test fails when they differ),
@@ -27,11 +29,15 @@ from pathlib import Path
 
 import numpy as np
 
+from datafinder_examples import sql_specs_root
 from datafinder_examples_tests import query_json, typed_csv
 from datafinder_examples_tests.spec import Checks, FinderSpec, TestExpectation
 
 
 SCHEMA = "schema.sql"
+
+# The engines that run the specs against a database: each has the SQL it sends for every spec that it is not skipped for, in its own project (datafinder_specs_sql/<engine>)
+ENGINES = ("duckdb", "spark", "oracle", "postgres", "clickhouse")
 
 
 @dataclass
@@ -39,21 +45,29 @@ class Suite:
     name: str
     specs: list[str]  # the FinderSpecs, as module.NAME in datafinder_examples_tests
     data: dict[str, str]  # the table as the mapping reads it, and the CSV of its rows (in the specs folder's data)
+    generate: str | None = None  # a script, in the specs folder, that writes those CSV files, for data too big to ship (see suite_data)
 
 
 _FINANCE = {"ref_data.account_master": "finance_accounts.csv", "ref_data.branch": "finance_branches.csv", "ref_data.desk": "finance_desks.csv",
-            "ref_data.price": "finance_prices.csv", "trading.trades": "finance_trades.csv", "trading.contractualposition": "finance_positions.csv"}
+            "ref_data.price": "finance_prices.csv", "trading.trades": "finance_trades.csv", "trading.contractualposition": "finance_positions.csv",
+            "trading.financialmeasure": "finance_measures.csv"}
 
 SUITES = [
     Suite("bitemporal_dates", ["bitemporal_dates_specs.BITEMPORAL_DATES_QUOTE_FINDER_SPECS"], {"dated.quotes": "bitemporal_dates_quotes.csv"}),
     Suite("bitemporal_infinity", ["bitemporal_infinity_specs.BITEMPORAL_INFINITY_QUOTE_FINDER_SPECS"],
           {"mkt.quotes": "bitemporal_infinity_quotes.csv"}),
-    Suite("business_range", ["business_range_specs.BUSINESS_RANGE_RATE_FINDER_SPECS"], {"mkt.rates": "business_range_rates.csv"}),
+    Suite("schema_milestoning", ["schema_milestoning_specs.SCHEMA_MILESTONING_QUOTE_FINDER_SPECS", "schema_milestoning_specs.SCHEMA_MILESTONING_RATE_FINDER_SPECS"],
+          {"mkt.quotes": "schema_milestoning_quotes.csv", "ref.rates": "schema_milestoning_rates.csv"}),
+    Suite("table_milestoning", ["table_milestoning_specs.TABLE_MILESTONING_QUOTE_FINDER_SPECS", "table_milestoning_specs.TABLE_MILESTONING_RATE_FINDER_SPECS",
+                                "table_milestoning_specs.TABLE_MILESTONING_FEE_FINDER_SPECS"],
+          {"mkt.quotes": "table_milestoning_quotes.csv", "mkt.rates": "table_milestoning_rates.csv", "mkt.fees": "table_milestoning_fees.csv"}),
+    Suite("business_range",["business_range_specs.BUSINESS_RANGE_RATE_FINDER_SPECS", "error_specs.BUSINESS_RANGE_ERROR_FINDER_SPECS"], {"mkt.rates": "business_range_rates.csv"}),
     Suite("business_range_infinity", ["business_range_infinity_specs.BUSINESS_RANGE_INFINITY_RATE_FINDER_SPECS"],
           {"ranged.rates": "business_range_infinity_rates.csv"}),
-    Suite("companies", ["companies_specs.COMPANY_FINDER_SPECS", "companies_constant_specs.COMPANIES_CONSTANT_SPECS"],
+    Suite("companies", ["companies_specs.COMPANY_FINDER_SPECS", "companies_constant_specs.COMPANIES_CONSTANT_SPECS", "error_specs.COMPANY_ERROR_FINDER_SPECS"],
           {"companies": "companies.csv"}),
-    Suite("companies_missing_category", ["companies_missing_category_specs.COMPANIES_MISSING_CATEGORY_SPECS"],
+    Suite("companies_missing_category", ["companies_missing_category_specs.COMPANIES_MISSING_CATEGORY_SPECS",
+                                       "companies_missing_category_specs.COMPANIES_MISSING_CATEGORY_WINDOW_SPECS"],
           {"companies": "companies_missing_category.csv"}),
     Suite("companies_scalar", ["companies_string_scalar_specs.COMPANIES_STRING_SCALAR_SPECS"], {"companies": "companies_scalar.csv"}),
     Suite("diamond", ["diamond_specs.DIAMOND_FINDER_SPECS"], {"records.items": "diamond_items.csv"}),
@@ -64,8 +78,10 @@ SUITES = [
         "ACCOUNT_FINDER_SPECS", "TRADE_FINDER_SPECS", "TRADE_MULTI_HOP_FINDER_SPECS", "TRADE_EXISTS_FINDER_SPECS", "TRADE_OR_FINDER_SPECS",
         "TRADE_IS_NONE_FINDER_SPECS", "TRADE_VIEW_FINDER_SPECS", "TRADE_NAVIGATION_DATE_FINDER_SPECS", "TRADE_ONE_WAY_ASSOCIATION_FINDER_SPECS",
         "BRANCH_FINDER_SPECS", "BRANCH_EXISTS_FINDER_SPECS", "DESK_EXISTS_FINDER_SPECS", "ACCOUNT_POSITION_EXISTS_FINDER_SPECS",
-        "POSITION_DESK_EXISTS_FINDER_SPECS", "TRADE_TO_MANY_EXISTS_FINDER_SPECS", "CONTRACTUAL_POSITION_FINDER_SPECS")], _FINANCE),
-    Suite("finance_group_by", ["finance_group_by_specs.TRADE_GROUP_BY_FINDER_SPECS"],
+        "POSITION_DESK_EXISTS_FINDER_SPECS", "TRADE_TO_MANY_EXISTS_FINDER_SPECS", "CONTRACTUAL_POSITION_FINDER_SPECS", "FINANCIAL_MEASURE_FINDER_SPECS",
+        "FINANCIAL_MEASURE_WINDOW_FINDER_SPECS", "TRADE_WINDOW_FINDER_SPECS")] + ["error_specs.TRADE_ERROR_FINDER_SPECS"], _FINANCE),
+    Suite("finance_group_by", ["finance_group_by_specs.TRADE_GROUP_BY_FINDER_SPECS", "finance_group_by_specs.TRADE_GROUP_BY_WINDOW_FINDER_SPECS",
+                                 "finance_group_by_specs.TRADE_GROUP_BY_EXPRESSION_AGGREGATE_FINDER_SPECS"],
           {"ref_data.account_master": "finance_accounts_group_by.csv", "ref_data.branch": "finance_branches.csv",
            "trading.trades": "finance_trades_group_by.csv"}),
     Suite("finance_numeric", ["finance_numeric_specs.TRADE_NUMERIC_FINDER_SPECS", "finance_numeric_specs.TRADE_ARITHMETIC_FINDER_SPECS"],
@@ -80,23 +96,30 @@ SUITES = [
           {"OrderTable": "milestoned_union_orders.csv", "ProductTableWithBusinessSnapshotMilestoning": "milestoned_union_products.csv",
            "ProductClassificationTableWithBusinessSnapshotMilestoning": "milestoned_union_classifications.csv"}),
     Suite("null_end_milestoning", ["null_end_milestoning_specs.NULL_END_PRICE_FINDER_SPECS"], {"mkt.prices": "null_end_prices.csv"}),
-    Suite("orgchart", ["orgchart_specs.ORGCHART_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_FINDER_SPECS",
-                       "orgchart_specs.ORGCHART_EXISTS_FINDER_SPECS"], {"hr.employees": "employees.csv"}),
+    Suite("orgchart", ["orgchart_specs.ORGCHART_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_FINDER_SPECS", "orgchart_specs.ORGCHART_KEYLESS_FINDER_SPECS",
+                       "orgchart_specs.ORGCHART_EXISTS_FINDER_SPECS", "orgchart_specs.ORGCHART_DATE_FINDER_SPECS", "orgchart_specs.ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS",
+                       "orgchart_specs.LOGIN_EVENT_FINDER_SPECS", "orgchart_specs.EMPLOYEE_LOGIN_FINDER_SPECS", "orgchart_specs.LEVEL_FINDER_SPECS", "orgchart_specs.ORGCHART_SHIFT_FINDER_SPECS",
+                       "orgchart_specs.SALARY_FINDER_SPECS", "orgchart_specs.REVIEW_FINDER_SPECS",
+                       "error_specs.ORGCHART_ERROR_FINDER_SPECS", "error_specs.LOGIN_EVENT_ERROR_FINDER_SPECS"],
+          {"hr.employees": "employees.csv", "hr.login_events": "login_events.csv", "hr.levels": "levels.csv", "hr.salaries": "salaries.csv", "hr.reviews": "reviews.csv"}),
     Suite("orgchart_inheritance", ["orgchart_inheritance_specs.EMPLOYEE_INHERITANCE_FINDER_SPECS", "orgchart_inheritance_specs.PROJECT_FINDER_SPECS"],
           {"hr.employees": "employees_inheritance.csv", "hr.projects": "projects.csv"}),
     Suite("people_denormalised", ["people_denormalised_specs.PERSON_DENORMALISED_FINDER_SPECS"], {"people": "people_denormalised.csv"}),
     Suite("places", ["places_specs.PLACES_PERSON_FINDER_SPECS", "places_specs.PLACES_LOCATION_FINDER_SPECS"],
           {f"geo.{t}": f"places_{t}.csv" for t in ("people", "regions", "locations")}),
-    Suite("positions", ["positions_specs.POSITION_DATE_FINDER_SPECS"], {"positions": "positions_date.csv"}),
     Suite("processing_snapshot", ["processing_snapshot_specs.PROCESSING_SNAPSHOT_QUOTE_FINDER_SPECS",
                                   "processing_snapshot_specs.PROCESSING_SNAPSHOT_POSITION_FINDER_SPECS"],
           {"mkt.quotes": "processing_snapshot_quotes.csv", "mkt.positions": "processing_snapshot_positions.csv"}),
     Suite("sql_queries", [f"sql_queries_specs.SQL_QUERIES_{name}_FINDER_SPECS" for name in (
-        "FIRM", "POSITION", "FIRM_X_PERSON", "TAG", "SHOUT", "RATE", "QUOTE", "HOLDER", "UNIT")],
+        "FIRM", "POSITION", "FIRM_X_PERSON", "TAG", "FIRM_SIZE", "SHOUT", "RATE", "QUOTE", "HOLDER", "UNIT")],
           {f"org.{t}": f"sql_queries_{t}.csv" for t in ("people", "firms", "trades", "rates", "quotes", "holders", "units")}),
     Suite("sql_query_sets", ["sql_query_sets_specs.SQL_QUERY_SETS_CUSTOMER_FINDER_SPECS", "sql_query_sets_specs.SQL_QUERY_SETS_APPLICATION_FINDER_SPECS"],
           {**{f"org.{t}": f"sql_query_sets_{t}.csv" for t in ("retail_customers", "corporate_customers", "orders")},
            **{f"org.{t}": f"sql_query_sets_embedded_{t}.csv" for t in ("applications_a", "applications_b")}}),
+    Suite("tpch_bih", ["tpch_bih_specs.TPCH_BIH_PARTSUPP_SPECS", "tpch_bih_specs.TPCH_BIH_ORDER_SPECS", "tpch_bih_specs.TPCH_BIH_LINEITEM_SPECS",
+                       "tpch_bih_specs.TPCH_BIH_CUSTOMER_SPECS", "tpch_bih_specs.TPCH_BIH_SUPPLIER_SPECS"],
+          {f"tpch.{t}": f"tpch_bih_benchmark_{t}.csv" for t in ("region", "nation", "supplier", "part", "partsupp", "customer", "orders", "lineitem")},
+          generate="tpch_bih/generate_data.py"),
 ]
 
 
@@ -129,7 +152,8 @@ GENERATED = ("name", "finder", "mapping", "query_text", "query")
 
 def sync(suite: Suite) -> dict[str, str]:
     """The JSON files of a suite, by their path under the specs folder: the query, finder and mapping from the Python, and the rest as the file has it."""
-    files: dict[str, str] = {f"{suite.name}/suite.json": json.dumps({"data": suite.data}, indent=2) + "\n"}
+    entries = {"data": suite.data, **({"generate": suite.generate} if suite.generate else {})}
+    files: dict[str, str] = {f"{suite.name}/suite.json": json.dumps(entries, indent=2) + "\n"}
     root = specs_folder()
     for group, spec in groups(suite).items():
         for expectation in spec.expectations:
@@ -147,6 +171,11 @@ def sync(suite: Suite) -> dict[str, str]:
 
 def sync_all() -> dict[str, str]:
     return {path: text for suite in SUITES for path, text in sync(suite).items()}
+
+
+def sql_folder(engine: str, suite: str, group: str) -> Path:
+    """Where the SQL of an engine is for the specs of a group."""
+    return sql_specs_root(engine) / "specs" / suite / group
 
 
 def specs_folder() -> Path:
@@ -177,10 +206,15 @@ def checks(expectation: TestExpectation) -> Checks:
     if key not in _CHECKS:
         folder = specs_folder() / suite / group
         document = json.loads((folder / f"{expectation.name}.json").read_text(encoding="utf-8"))
+        skip = document.get("skip", {})
+        if "error" in document:  # a query that is refused: it has no rows, and no SQL is sent
+            _CHECKS[key] = Checks([], np.empty((0, 0), dtype=object), skip=skip, error=document["error"])
+            return _CHECKS[key]
         columns, _, rows = typed_csv.read((folder / document["result"]).read_text(encoding="utf-8"))
-        _CHECKS[key] = Checks(columns, np.asarray(rows, dtype=object), sql_files={b: folder / f for b, f in document.get("sql", {}).items()},
+        _CHECKS[key] = Checks(columns, np.asarray(rows, dtype=object), sql_files={b: sql_folder(b, suite, group) / f"{expectation.name}.sql" for b in ENGINES if b not in skip},
                               sql_contains=document.get("sql_contains", {}), sql_not_contains=document.get("sql_not_contains", {}),
-                              skip=document.get("skip", {}), approximate=document.get("approximate", False))
+                              skip=skip, approximate=document.get("approximate", False),
+                              order_by=document.get("order_by"), comments=document.get("comments", False))
     return _CHECKS[key]
 
 

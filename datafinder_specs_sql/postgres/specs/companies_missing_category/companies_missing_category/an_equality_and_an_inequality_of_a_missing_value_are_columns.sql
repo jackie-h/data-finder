@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", CASE WHEN "t0"."category" = 'Finance' THEN TRUE ELSE FALSE END AS "finance", CASE WHEN "t0"."category" <> 'Finance' OR "t0"."category" IS NULL THEN TRUE ELSE FALSE END AS "not finance" FROM "main"."companies" AS "t0" ORDER BY "t0"."id" ASC NULLS FIRST

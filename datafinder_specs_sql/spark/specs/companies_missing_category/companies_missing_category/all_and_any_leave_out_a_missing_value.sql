@@ -1,0 +1,1 @@
+SELECT COALESCE(BOOL_AND(t0.category IN ('Technology', 'Finance')), TRUE) AS `all_known`, COALESCE(BOOL_OR(t0.category = 'Nothing'), FALSE) AS `any_nothing`, COALESCE(BOOL_OR(t0.category = 'Finance'), FALSE) AS `any_finance`, COALESCE(BOOL_AND(t0.category = 'Technology'), TRUE) AS `all_technology` FROM main.companies AS t0

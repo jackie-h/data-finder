@@ -1,0 +1,11 @@
+{
+  "name": "an_interval_is_compared_with_a_timedelta_of_microseconds",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) > interval(500000))).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":">","left":{"kind":"binary","op":"-","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_out_at"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}}},"right":{"kind":"interval","value":500000}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "an_interval_is_compared_with_a_timedelta_of_microseconds.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event specs"
+  }
+}

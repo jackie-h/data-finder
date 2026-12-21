@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id" FROM main.companies AS t0 WHERE REGEXP_MATCHES(UPPER(t0.name), 'AC.*E') ORDER BY t0.id ASC NULLS FIRST

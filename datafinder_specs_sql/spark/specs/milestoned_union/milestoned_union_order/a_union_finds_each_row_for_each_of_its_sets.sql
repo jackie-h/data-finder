@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id` FROM (SELECT t1.id AS `id`, t1.prodFk AS `prodFk`, 'o' AS `_set` FROM main.OrderTable AS t1 UNION ALL SELECT t2.id AS `id`, t2.prodFk AS `prodFk`, 'o2' AS `_set` FROM main.OrderTable AS t2) AS t0 ORDER BY t0.id ASC

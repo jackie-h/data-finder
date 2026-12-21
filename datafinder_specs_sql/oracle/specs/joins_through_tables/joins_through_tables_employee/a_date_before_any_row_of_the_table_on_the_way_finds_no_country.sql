@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name", "t1"."name" AS "Citizenship Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."country_refs" "t2" ON ("t2"."ref" = "t0"."citizen_ref" AND "t2"."valid_from" <= '1990-01-01' AND "t2"."valid_to" > '1990-01-01') LEFT OUTER JOIN "hr"."countries" "t1" ON ("t1"."code" = "t2"."code") ORDER BY "t0"."name" ASC NULLS FIRST

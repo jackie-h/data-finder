@@ -68,6 +68,12 @@ class SparkFixes(Generator):
         if part == "EPOCH" and isinstance(difference, exp.Sub):  # the seconds between two timestamps, which Spark gives as an interval
             return self.sql(exp.Paren(this=exp.Sub(this=exp.func("UNIX_SECONDS", difference.this.copy()),
                                                    expression=exp.func("UNIX_SECONDS", difference.expression.copy()))))
+        if part == "MICROSECOND":  # Spark cannot extract them: its SECOND is an exact DECIMAL(8, 6) with the fraction, so the whole microseconds of it
+            seconds = exp.Extract(this=exp.var("SECOND"), expression=expression.expression.copy())
+            seconds.meta["fraction"] = True  # with its fraction, which is what is wanted
+            return self.sql(exp.cast(exp.Paren(this=exp.Mul(this=seconds, expression=exp.Literal.number(1000000))), "bigint"))
+        if part == "SECOND" and not expression.meta.get("fraction"):  # Spark's SECOND has the fraction (59.5, a DECIMAL(8, 6)): the second of the time is the whole second, as it is elsewhere
+            return self.func("FLOOR", super().extract_sql(expression))
         return super().extract_sql(expression)
 
     @staticmethod
@@ -89,6 +95,8 @@ class SparkFixes(Generator):
     def datatype_sql(self, expression: exp.DataType) -> str:
         if expression.is_type(exp.DType.VECTOR):  # a ``VECTOR(n)`` is an array of floats
             return "ARRAY<FLOAT>"
+        if expression.is_type(exp.DType.TIMESTAMP):  # a datetime has no zone, and Spark's TIMESTAMP is the one of the session's time zone
+            return "TIMESTAMP_NTZ"
         return super().datatype_sql(expression)
 
 

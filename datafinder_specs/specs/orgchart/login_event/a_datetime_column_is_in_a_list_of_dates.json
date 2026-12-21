@@ -1,0 +1,11 @@
+{
+  "name": "a_datetime_column_is_in_a_list_of_dates",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], f.logged_in_at().is_in([date('2025-01-01'), date('2024-12-31')])).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"name":"is_in"},"args":[{"kind":"list","items":[{"kind":"date","value":"2025-01-01"},{"kind":"date","value":"2024-12-31"}]}],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_datetime_column_is_in_a_list_of_dates.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event specs"
+  }
+}

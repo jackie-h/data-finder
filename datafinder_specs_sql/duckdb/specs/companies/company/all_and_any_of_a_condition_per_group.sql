@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", COALESCE(BOOL_AND(CAST(t0.id > 0 AS BOOLEAN)), TRUE) AS "All", COALESCE(BOOL_OR(CAST(t0.id > 3 AS BOOLEAN)), FALSE) AS "Any" FROM main.companies AS t0 GROUP BY t0.category ORDER BY t0.category ASC NULLS FIRST

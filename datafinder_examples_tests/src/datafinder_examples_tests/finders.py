@@ -14,12 +14,27 @@ from datafinder_generator.generator import generate
 from mapping_markdown.markdown_mapping import load
 
 
+def mapping_name(mapping_file: str) -> str:
+    """The name of the mapping in the mapping file: what a ``MappingRuntime`` says it serves."""
+    return load(str(example_path(mapping_file))).name
+
+
 def _module_of(directory: pathlib.Path, class_name: str) -> str:
     """The dotted name of the generated module that defines the class."""
     found = [path for path in directory.rglob("*.py") if re.search(rf"^class {class_name}\b", path.read_text(), re.MULTILINE)]
     if len(found) != 1:
         raise LookupError(f"{class_name} is defined by {len(found)} generated modules, not one")
     return ".".join(found[0].relative_to(directory).with_suffix("").parts)
+
+
+def _imported_from(directory: str) -> list[str]:
+    """The modules in ``sys.modules`` that were imported from the directory (a package that has no file has the directory in its path)."""
+    found = []
+    for name, module in list(sys.modules.items()):
+        places = [getattr(module, "__file__", None) or "", *map(str, getattr(module, "__path__", []) or [])]
+        if any(place.startswith(directory) for place in places):
+            found.append(name)
+    return found
 
 
 @contextlib.contextmanager
@@ -40,5 +55,7 @@ def generated_finders(mapping_file: str, class_names: list[str]) -> Iterator[dic
         if tmp in sys.path:
             sys.path.remove(tmp)
         for name in cleared():
+            sys.modules.pop(name, None)
+        for name in _imported_from(tmp):  # the finders that these import (a related one) are not in ``tops``, and the next mapping must not meet them
             sys.modules.pop(name, None)
         shutil.rmtree(tmp, ignore_errors=True)

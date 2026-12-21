@@ -1,0 +1,5 @@
+DROP SCHEMA IF EXISTS ranged CASCADE
+
+CREATE SCHEMA IF NOT EXISTS ranged
+
+CREATE TABLE ranged.rates (code VARCHAR, amount DOUBLE, from_z DATE, thru_z DATE)

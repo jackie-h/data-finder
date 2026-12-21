@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", TRUNC(CAST(TRUNC("t0"."logged_in_at", 'IW') AS DATE)) AS "week", TRUNC(CAST(TRUNC("t0"."logged_in_at", 'MM') AS DATE)) AS "month", TRUNC(CAST(TRUNC("t0"."logged_in_at", 'Q') AS DATE)) AS "quarter", TRUNC(CAST(TRUNC("t0"."logged_in_at", 'YYYY') AS DATE)) AS "year" FROM "hr"."login_events" "t0" ORDER BY "t0"."id" ASC NULLS FIRST

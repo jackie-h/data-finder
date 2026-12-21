@@ -1,0 +1,11 @@
+{
+  "name": "a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], f.start_date().add_days(1).eq(\"2020-03-01\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"start_date"},"args":[],"kwargs":{}},"name":"add_days"},"args":[1],"kwargs":{}},"name":"eq"},"args":["2020-03-01"],"kwargs":{}}],"kwargs":{}},
+  "result": "a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no date functions beyond the parts of a date"
+  }
+}

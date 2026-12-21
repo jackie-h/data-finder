@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", EXTRACT(HOUR FROM "t0"."logged_in_at") AS "hour", EXTRACT(MINUTE FROM "t0"."logged_in_at") AS "minute", FLOOR(EXTRACT(SECOND FROM "t0"."logged_in_at")) AS "second" FROM "hr"."login_events" "t0" ORDER BY "t0"."id" ASC NULLS FIRST

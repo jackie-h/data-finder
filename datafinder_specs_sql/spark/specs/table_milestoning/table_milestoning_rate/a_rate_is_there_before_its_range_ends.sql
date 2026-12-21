@@ -1,0 +1,1 @@
+SELECT t0.code AS `Code`, t0.rate AS `Rate` FROM mkt.rates AS t0 WHERE t0.in_z <= '2024-06-02' AND t0.out_z > '2024-06-02' AND t0.valid_from <= '2024-04-01' AND t0.valid_to > '2024-04-01' ORDER BY t0.code ASC

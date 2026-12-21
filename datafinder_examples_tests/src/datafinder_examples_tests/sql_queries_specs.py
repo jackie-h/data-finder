@@ -5,6 +5,9 @@ PostgreSQL, and a query over the class is a query over that SQL, written as a de
     org.people — person_id, first_name, age, firm_id, firm_name; org.firms — id, name; org.trades — acc_num, gsn, qty
 """
 
+import decimal
+
+from datafinder.expressions import count_all
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
 
 SQL_QUERIES_MAPPING = "sql_queries_mapping.md"
@@ -17,6 +20,15 @@ SQL_QUERIES_FIRM_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_distinct_query_gives_each_firm_once",
             query=lambda f: f.find_all([f.id_(), f.legal_name()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # the people are four rows and the query gives each firm once: a count is of what the query gives (3), not of the table
+            name="a_count_of_a_query_is_a_count_of_its_rows",
+            query=lambda f: f.find_all([count_all().alias("n")]),
+        ),
+        TestExpectation(
+            name="a_count_of_a_query_by_each_firm_is_one",
+            query=lambda f: f.find_all([f.legal_name(), count_all().alias("n")]).group_by(f.legal_name()).order_by(f.legal_name().ascending()),
         ),
         TestExpectation(
             name="a_join_from_a_query_back_to_the_table_it_reads",
@@ -33,6 +45,15 @@ SQL_QUERIES_POSITION_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_group_by_query_gives_the_sum_of_each_group",
             query=lambda f: f.find_all([f.gsn(), f.quantity()]).order_by(f.gsn().ascending()),
+        ),
+        TestExpectation(
+            # the trades are three rows of two goods (G1 twice): the query gives each once, so the count is 2, as COUNT(DISTINCT gsn)
+            name="a_count_of_a_group_by_query_is_a_count_of_its_groups",
+            query=lambda f: f.find_all([count_all().alias("n")]),
+        ),
+        TestExpectation(
+            name="a_count_of_a_group_by_query_with_a_filter_on_a_computed_column",
+            query=lambda f: f.find_all([count_all().alias("n")], f.quantity() > 5),
         ),
         TestExpectation(
             name="a_filter_on_a_column_the_query_computes",
@@ -53,6 +74,31 @@ SQL_QUERIES_FIRM_X_PERSON_FINDER_SPECS = FinderSpec(
     ],
 )
 
+# The people of each firm are counted by a query in the FROM of the query of the class: Firm X has two (Peter and Mary), Beta and Gamma one each
+SQL_QUERIES_FIRM_SIZE_FINDER_SPECS = FinderSpec(
+    finder_name="FirmSizeFinder",
+    mapping_file=SQL_QUERIES_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals",
+            query=lambda f: f.find_all([f.id_(), f.headcount(), f.is_large(), f.weight()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # Firm X has two people who both name it, once: COUNT(col) counts the rows that have a name, COUNT(DISTINCT col) the names
+            name="a_count_of_a_column_and_a_count_of_its_distinct_values",
+            query=lambda f: f.find_all([f.id_(), f.named(), f.distinct_names()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            name="a_filter_on_a_boolean_that_the_query_computes",
+            query=lambda f: f.find_all([f.id_()], f.is_large().is_true()),
+        ),
+        TestExpectation(
+            name="a_filter_on_a_decimal_that_the_query_computes",
+            query=lambda f: f.find_all([f.id_()], f.weight() > decimal.Decimal("0.5")),
+        ),
+    ],
+)
+
 SQL_QUERIES_TAG_FINDER_SPECS = FinderSpec(
     finder_name="TagFinder",
     mapping_file=SQL_QUERIES_MAPPING,
@@ -60,6 +106,11 @@ SQL_QUERIES_TAG_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="a_property_that_is_an_expression_of_the_querys_columns",
             query=lambda f: f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending()),
+        ),
+        TestExpectation(
+            # a negative literal, CONCAT, TRIM, and a CASE of an OR with a NOT IN, under a WHERE of an IN list and a NOT of a test for null
+            name="properties_that_are_a_negative_literal_a_concat_a_trim_and_a_case_of_or_and_not_in",
+            query=lambda f: f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending()),
         ),
         TestExpectation(
             name="a_filter_on_the_expression",

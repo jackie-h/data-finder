@@ -1,0 +1,1 @@
+SELECT t0.id AS "Id" FROM hr.employees AS t0 WHERE t0.start_date = CAST(CAST('2020-02-28' AS Nullable(Date32)) + INTERVAL '1' DAY AS Nullable(Date32)) OR (t0.start_date IS NULL AND CAST(CAST('2020-02-28' AS Nullable(Date32)) + INTERVAL '1' DAY AS Nullable(Date32)) IS NULL)

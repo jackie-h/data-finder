@@ -15,8 +15,12 @@
     "datafinder_databricks/src",
     "datafinder_spark/src",
     "datafinder_spark/tests",
+    "datafinder_clickhouse/src",
+    "datafinder_clickhouse/tests",
     "datafinder_oracle/src",
     "datafinder_oracle/tests",
+    "datafinder_postgres/src",
+    "datafinder_postgres/tests",
     "datafinder_liquibase/src",
     "datafinder_linkml/src",
     "datafinder_iceberg/src",
@@ -27,7 +31,8 @@
     "datafinder_examples/src",
     "datafinder_examples_tests/src",
     "datafinder_legend_tests/src",
-    "datafinder_legend_tests/tools"
+    "datafinder_legend_tests/tools",
+    "datafinder_specs/specs/tpch_bih"
   ],
   "reportUnnecessaryTypeIgnoreComment": "error",
   "enableTypeIgnoreComments": false

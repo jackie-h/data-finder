@@ -1,0 +1,1 @@
+SELECT SIN(0.5) AS "sin", COS(0.5) AS "cos", TAN(0.5) AS "tan", ASIN(0.5) AS "asin", ACOS(0.5) AS "acos", ATAN(0.5) AS "atan", ATAN2(1.0, 2) AS "atan2", EXP(0.5) AS "exp", LN(0.5) AS "log" FROM "main"."companies" "t0" WHERE "t0"."id" = 1

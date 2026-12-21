@@ -1,0 +1,14 @@
+{
+  "name": "a_datetime_with_an_hour_that_does_not_exist",
+  "finder": "LoginEventFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_()], f.logged_in_at().eq(\"2024-01-15 24:00:00\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"logged_in_at"},"args":[],"kwargs":{}},"name":"eq"},"args":["2024-01-15 24:00:00"],"kwargs":{}}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A datetime written as text must be a day and a time that exist, but '2024-01-15 24:00:00' is not"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the login_event_error specs"
+  }
+}

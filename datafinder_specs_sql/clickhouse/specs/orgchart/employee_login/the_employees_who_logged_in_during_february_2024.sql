@@ -1,0 +1,1 @@
+SELECT t0.name AS "Name" FROM hr.employees AS t0 LEFT OUTER JOIN hr.login_events AS t1 ON (t0.id = t1.employee_id) WHERE CAST(dateTrunc('MONTH', t1.logged_in_at) AS Nullable(Date32)) = '2024-02-01' ORDER BY t0.id ASC NULLS FIRST

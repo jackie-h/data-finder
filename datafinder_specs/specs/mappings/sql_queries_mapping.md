@@ -89,14 +89,39 @@ WHERE f.name = 'Firm X'
 #### Query: TAG_VIEW → Tag
 
 ```sql
-SELECT person_id, 'Mr ' || first_name AS text
+SELECT person_id, 'Mr ' || first_name AS text, age + -5 AS age_less_five, CONCAT(first_name, '/', firm_name) AS pair,
+       TRIM(' ' || first_name || ' ') AS trimmed,
+       CASE WHEN age < 30 OR NOT (firm_id IN (1, 2)) THEN 'edge' ELSE 'middle' END AS band
 FROM people
+WHERE firm_id IN (1, 2, 3) AND NOT (age IS NULL)
 ```
 
-| Column    | Type    | Key | Nullable | Property ID |
-|-----------|---------|-----|----------|-------------|
-| person_id | INT     | PK  | N        | id          |
-| text      | VARCHAR |     | Y        | text        |
+| Column       | Type    | Key | Nullable | Property ID |
+|--------------|---------|-----|----------|-------------|
+| person_id    | INT     | PK  | N        | id          |
+| text         | VARCHAR |     | Y        | text        |
+| age_less_five | INT    |     | Y        | ageLessFive |
+| pair         | VARCHAR |     | Y        | pair        |
+| trimmed      | VARCHAR |     | Y        | trimmed     |
+| band         | VARCHAR |     | Y        | band        |
+
+A query can read a query written in its own FROM, and say the value of a column with a literal (`TRUE`, `0.5`) and `COUNT(*)`.
+
+#### Query: FIRM_SIZE → FirmSize
+
+```sql
+SELECT s.firm_id, s.headcount, s.named, s.distinct_names, CASE WHEN s.headcount > 1 THEN TRUE ELSE FALSE END AS is_large, s.headcount * 0.5 AS weight
+FROM (SELECT firm_id, COUNT(*) AS headcount, COUNT(firm_name) AS named, COUNT(DISTINCT firm_name) AS distinct_names FROM people GROUP BY firm_id) AS s
+```
+
+| Column         | Type          | Key | Nullable | Property ID   |
+|----------------|---------------|-----|----------|---------------|
+| firm_id        | INT           | PK  | N        | id            |
+| headcount      | INT           |     | N        | headcount     |
+| named          | INT           |     | N        | named         |
+| distinct_names | INT           |     | N        | distinctNames |
+| is_large       | BOOLEAN       |     | N        | isLarge       |
+| weight         | DECIMAL(10,1) |     | N        | weight        |
 
 A query can read another query, which is read as a derived table inside it.
 

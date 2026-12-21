@@ -1,0 +1,11 @@
+{
+  "name": "two_integer_columns_compared_as_they_were",
+  "finder": "LevelFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all(None, \"2023-06-01 00:00:00\", [f.id_(), ((v1 := f.level()) < (v2 := f.band())).alias(\"lt\"), (v1 <= v2).alias(\"lte\"), (v1 > v2).alias(\"gt\"), (v1 >= v2).alias(\"gte\"), v1.eq(v2).alias(\"eq\"), v1.ne(v2).alias(\"ne\")]).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2023-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"<","left":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"level"},"args":[],"kwargs":{}}},"right":{"kind":"let","id":2,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"band"},"args":[],"kwargs":{}}}},"name":"alias"},"args":["lt"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"<=","left":{"kind":"ref","id":1},"right":{"kind":"ref","id":2}},"name":"alias"},"args":["lte"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":">","left":{"kind":"ref","id":1},"right":{"kind":"ref","id":2}},"name":"alias"},"args":["gt"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":">=","left":{"kind":"ref","id":1},"right":{"kind":"ref","id":2}},"name":"alias"},"args":["gte"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"ref","id":1},"name":"eq"},"args":[{"kind":"ref","id":2}],"kwargs":{}},"name":"alias"},"args":["eq"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"ref","id":1},"name":"ne"},"args":[{"kind":"ref","id":2}],"kwargs":{}},"name":"alias"},"args":["ne"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "two_integer_columns_compared_as_they_were.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the level specs"
+  }
+}

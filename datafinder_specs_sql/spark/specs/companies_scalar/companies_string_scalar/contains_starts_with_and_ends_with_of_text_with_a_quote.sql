@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, CASE WHEN t0.name LIKE '%\'Br%' THEN TRUE ELSE FALSE END AS `contains`, CASE WHEN t0.name LIKE 'O\'%' THEN TRUE ELSE FALSE END AS `starts_with`, CASE WHEN t0.category IS NOT NULL AND t0.category LIKE '%t\'s' THEN TRUE ELSE FALSE END AS `ends_with` FROM main.companies AS t0 WHERE t0.id IN (4, 8) ORDER BY t0.id ASC

@@ -1,0 +1,4 @@
+Id,right_of_zero,right_of_a_short_name,repeat_zero_times,repeat_a_negative_number_of_times,slice_past_the_end
+Integer,String[0..1],String[0..1],String[0..1],String[0..1],String[0..1]
+4,"",x,"","",""
+6,"",ab,"","",""

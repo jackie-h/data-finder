@@ -104,8 +104,8 @@ def _encode(value: Any) -> Any:
     if isinstance(value, int):
         return value
     if isinstance(value, float):
-        if value != value or value in (float("inf"), float("-inf")):
-            raise ValueError(f"A query cannot hold the float {value}")
+        if value != value or value in (float("inf"), float("-inf")):  # JSON has no such number: it is written as a word, and read as the number again
+            return {"kind": "float", "value": "nan" if value != value else "inf" if value > 0 else "-inf"}
         return value
     if isinstance(value, decimal.Decimal):
         return {"kind": "decimal", "value": str(value)}
@@ -270,6 +270,8 @@ def replay(node: Any, finder: Any, env: dict[str, Any] | None = None, made: dict
             return slice(run(n["start"]), run(n["stop"]), run(n["step"]))
         if kind == "dict":
             return {k: run(v) for k, v in n["items"].items()}
+        if kind == "float":
+            return float(n["value"])
         if kind == "decimal":
             return decimal.Decimal(n["value"])
         if kind == "date":

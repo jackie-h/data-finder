@@ -1,0 +1,11 @@
+{
+  "name": "a_count_of_a_column_and_a_count_of_its_distinct_values",
+  "finder": "FirmSizeFinder",
+  "mapping": "sql_queries_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.named(), f.distinct_names()]).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"named"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"distinct_names"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_count_of_a_column_and_a_count_of_its_distinct_values.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the sql_queries specs"
+  }
+}

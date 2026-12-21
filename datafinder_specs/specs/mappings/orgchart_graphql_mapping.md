@@ -10,6 +10,7 @@
 |-------|-------------|
 | id    | id          |
 | name  | name        |
+| startDate | startDate |
 
 #### Association: EmployeeManager
 

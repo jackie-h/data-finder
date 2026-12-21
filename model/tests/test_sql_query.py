@@ -104,8 +104,40 @@ def test_star_is_every_column():
     ("SELECT ID FROM personTable INTERSECT SELECT ID FROM firmTable", "not a INTERSECT"),
     ("SELECT ID, ID FROM personTable", "names ['ID'] more than once"),
     ("SELECT SQRT(AGE) AS s FROM personTable", "is not something a view can read yet"),
+    ("SELECT p.ID FROM personTable p JOIN personTable p ON p.ID = p.ID", "is read twice in the FROM: name one of them with AS"),
+    ("DELETE FROM personTable", "a query is a SELECT, not"),
+    ("SELECT 1", "the SELECT reads from no table"),
+    ("SELECT ID FROM (SELECT ID FROM personTable)", "a query in a FROM needs a name: (SELECT ...) AS name"),
+    ("SELECT t.x FROM (VALUES (1)) AS t(x)", "in a FROM is not a table or a query"),
+    ("SELECT x FROM UNNEST(ARRAY[1,2]) AS t(x)", "in a FROM is not a table or a query"),
+    ("SELECT x.* FROM personTable p", "in x.* is not a table of the query"),
+    ("SELECT CASE AGE WHEN 1 THEN 'a' ELSE 'b' END AS c FROM personTable", "CASE <value> WHEN is not read: write CASE WHEN <condition>"),
+    ("SELECT ID FROM personTable WHERE AGE BETWEEN 1 AND 2", "is not a condition a view can read: use comparisons"),
+    ("SELECT ID FROM personTable WHERE AGE IN (1, FIRMID)", "IN reads a list of literals"),
+    ("SELECT ID FROM personTable WHERE AGE IN (SELECT ID FROM firmTable)", "IN reads a list of literals"),
 ])
 def test_what_cannot_be_read_is_refused_and_says_why(sql, message):
     with pytest.raises(SqlQueryError) as error:
         _parse(sql)
     assert message in str(error.value) or message == "not part"
+
+
+def test_brackets_around_a_query_a_value_and_a_condition_are_read_through():
+    from model.relational import ArithmeticOperation, NotOperation
+    assert isinstance(_parse("(SELECT ID FROM personTable)"), QuerySpecification)
+    total = _parse("SELECT ID, (AGE) + 1 AS next FROM personTable").columns[1]
+    assert isinstance(total, Alias) and isinstance(total.element, ArithmeticOperation)
+    assert isinstance(_parse("SELECT ID FROM personTable WHERE NOT (AGE > 3)").filter, NotOperation)
+
+
+def test_a_test_for_not_null_that_is_a_not_of_a_test_for_null():
+    from model.relational import IsNotNullOperation
+    assert isinstance(_parse("SELECT ID FROM personTable WHERE NOT AGE IS NULL").filter, IsNotNullOperation)
+
+
+def test_the_names_of_the_columns_of_a_query_that_has_one_with_no_name_are_refused():
+    from model.relational import IntegerConstantOperation
+    query = _parse("SELECT ID FROM personTable")
+    query.columns = [*query.columns, IntegerConstantOperation(1)]  # not what a parsed query holds: a column with neither a name nor an alias
+    with pytest.raises(SqlQueryError, match="has no name: write AS name"):
+        output_names(query)

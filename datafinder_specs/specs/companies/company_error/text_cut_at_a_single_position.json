@@ -1,0 +1,14 @@
+{
+  "name": "text_cut_at_a_single_position",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.name()[1]])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"index","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"key":1}]}],"kwargs":{}},
+  "error": {
+    "kind": "type",
+    "message": "Text can be cut only with a range of characters, not a single position"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

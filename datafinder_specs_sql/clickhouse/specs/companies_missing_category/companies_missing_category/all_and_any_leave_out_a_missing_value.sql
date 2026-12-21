@@ -1,0 +1,1 @@
+SELECT COALESCE(minOrNull(t0.category IN ('Technology', 'Finance') <> 0), TRUE) AS "all_known", COALESCE(maxOrNull((t0.category = 'Nothing') <> 0), FALSE) AS "any_nothing", COALESCE(maxOrNull((t0.category = 'Finance') <> 0), FALSE) AS "any_finance", COALESCE(minOrNull((t0.category = 'Technology') <> 0), TRUE) AS "all_technology" FROM main.companies AS t0

@@ -1,0 +1,14 @@
+{
+  "name": "a_join_of_results_with_a_column_of_the_same_name",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_(), f.name()]).join(f.find_all([f.id_(), f.category()]), lambda a, b: (a.id == b.id), how=\"inner\")",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"join"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}}]}],"kwargs":{}},{"kind":"lambda","params":["a","b"],"body":{"kind":"binary","op":"==","left":{"kind":"attr","on":{"kind":"param","name":"a"},"name":"id"},"right":{"kind":"attr","on":{"kind":"param","name":"b"},"name":"id"}}}],"kwargs":{"how":"inner"}},
+  "error": {
+    "kind": "value",
+    "message": "A join needs the columns of its two sides named differently, but ['id'] are on both: name them with alias(), or extend() then select()"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

@@ -1,0 +1,6 @@
+flag_account,settled,total
+String,Boolean,Double
+Alpha Fund,true,300.0
+Beta Fund,false,400.0
+Beta Fund,true,300.0
+Gamma Fund,true,500.0

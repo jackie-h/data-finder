@@ -42,10 +42,29 @@
 |------|--------------------------------------------------|
 | Tag  | A person's name made into text by an expression |
 
-| Property | Id   | Type    | Multiplicity | Key | Description |
-|----------|------|---------|--------------|-----|-------------|
-| Id       | id   | Integer | 1            | Y   |             |
-| Text     | text | String  | 1            |     |             |
+| Property    | Id          | Type    | Multiplicity | Key | Description |
+|-------------|-------------|---------|--------------|-----|-------------|
+| Id          | id          | Integer | 1            | Y   |             |
+| Text        | text        | String  | 1            |     |             |
+| AgeLessFive | ageLessFive | Integer | 1            |     | The age, less a negative literal added to it |
+| Pair        | pair        | String  | 1            |     | The first name and the firm, joined by CONCAT |
+| Trimmed     | trimmed     | String  | 1            |     | The first name, padded with spaces and trimmed |
+| Band        | band        | String  | 1            |     | edge or middle, by an OR and a NOT IN |
+
+### Class: FirmSize
+
+| Name     | Description                                                              |
+|----------|--------------------------------------------------------------------------|
+| FirmSize | The people of a firm counted by a query over a query in its FROM         |
+
+| Property  | Id        | Type    | Multiplicity | Key | Description                             |
+|-----------|-----------|---------|--------------|-----|-----------------------------------------|
+| Id        | id        | Integer | 1            | Y   |                                         |
+| Headcount | headcount | Integer | 1            |     | How many people the firm has            |
+| Named          | named         | Integer | 1            |     | How many of them have a firm name       |
+| DistinctNames  | distinctNames | Integer | 1            |     | How many different firm names they have |
+| IsLarge   | isLarge   | Boolean | 1            |     | Whether it has more than one person     |
+| Weight    | weight    | Decimal | 1            |     | Half the headcount, a decimal           |
 
 ### Class: FirmXPerson
 

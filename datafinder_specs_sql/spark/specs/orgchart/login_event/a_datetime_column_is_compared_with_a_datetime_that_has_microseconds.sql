@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, t0.logged_in_at > '2024-12-31 23:59:59.750000' AS `after_75`, t0.logged_in_at > '2024-12-31 23:59:59.250000' AS `after_25`, t0.logged_in_at = '2024-12-31 23:59:59.500000' AS `is_50` FROM hr.login_events AS t0 ORDER BY t0.id ASC

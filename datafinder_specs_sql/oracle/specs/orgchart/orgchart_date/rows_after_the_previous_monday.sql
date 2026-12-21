@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "hr"."employees" "t0" WHERE "t0"."start_date" > (TRUNC(CAST(CURRENT_DATE AS DATE)) - CAST((MOD((((TRUNC(TRUNC(CAST(CURRENT_DATE AS DATE))) - TRUNC(TRUNC(TRUNC(CAST(CURRENT_DATE AS DATE))), 'IW')) + 1) - 1 + 6), 7) + 1) AS INT))

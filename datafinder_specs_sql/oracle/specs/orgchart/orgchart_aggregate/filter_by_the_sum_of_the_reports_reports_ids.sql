@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name" FROM "hr"."employees" "t0" WHERE (SELECT SUM("t1"."id") FROM "hr"."employees" "t2" LEFT OUTER JOIN "hr"."employees" "t1" ON ("t2"."id" = "t1"."manager_id") WHERE "t0"."id" = "t2"."manager_id") > 3 ORDER BY "t0"."name" ASC NULLS FIRST

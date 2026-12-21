@@ -1,0 +1,12 @@
+{
+  "name": "quantiles_of_the_integer_ids",
+  "finder": "EmployeeFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all([f.id_().quantile(0.5).alias(\"median\"), f.id_().quantile(0.25).alias(\"lower_quartile\"), f.id_().percentile(0.9).alias(\"p90\"), f.id_().quantile(0.5, method=\"inverted_cdf\").alias(\"nearest_median\")])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"quantile"},"args":[0.5],"kwargs":{}},"name":"alias"},"args":["median"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"quantile"},"args":[0.25],"kwargs":{}},"name":"alias"},"args":["lower_quartile"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"percentile"},"args":[0.9],"kwargs":{}},"name":"alias"},"args":["p90"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"quantile"},"args":[0.5],"kwargs":{"method":"inverted_cdf"}},"name":"alias"},"args":["nearest_median"],"kwargs":{}}]}],"kwargs":{}},
+  "result": "quantiles_of_the_integer_ids.csv",
+  "approximate": true,
+  "skip": {
+    "graphql": "The GraphQL engine has no quantile"
+  }
+}

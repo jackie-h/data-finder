@@ -1,6 +1,10 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "data-finder"
-version = "0.1.23"
+version = "0.1.27"
 description = "Model driven data finders"
 readme = "README.md"
 license = { text = "Apache-2.0" }
@@ -17,11 +21,13 @@ dependencies = [
 
 [project.optional-dependencies]
 test = [
+    "chdb>=4.5.1",
     "databricks-sql-connector>=3.0.0",
     "duckdb>=1.5,<2",
     "linkml-runtime>=1.9.5",
     "markdown-it-py>=4.0.0",
     "oracledb>=26.2.0",
+    "psycopg[binary]>=3.2.0",
     "pyarrow>=24.0.0",
     "pyarrow-hotfix>=0.7",
     "pyiceberg>=0.11.0",
@@ -58,10 +64,24 @@ markdown = [
 oracle = [
     "oracledb>=26.2.0",
 ]
+postgres = [
+    "psycopg[binary]>=3.2.0",
+]
 
+
+# the backends that a connection's URL scheme names: each engine says its own, and ``datafinder.session`` knows none (``Class.from_url(url)`` makes the runner)
+[project.entry-points."datafinder.backends"]
+duckdb = "datafinder_duckdb.duckdb_engine:DuckDbEngine"
+postgresql = "datafinder_postgres.postgres_engine:PostgresEngine"
+postgres = "datafinder_postgres.postgres_engine:PostgresEngine"
+oracle = "datafinder_oracle.oracle_engine:OracleEngine"
+clickhouse = "datafinder_clickhouse.clickhouse_engine:ClickHouseEngine"
+spark = "datafinder_spark.spark_engine:SparkEngine"
+databricks = "datafinder_databricks.databricks_engine:DatabricksEngine"
+graphql = "datafinder_graphql.graphql_engine:GraphQLEngine"
 
 [tool.setuptools.packages.find]
-where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_legend_tests/src"]
+where = ["datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_clickhouse/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_legend_tests/src"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]
@@ -70,6 +90,55 @@ datafinder_legend_tests = ["**/*.md"]
 
 
 [tool.pytest.ini_options]
+# the tests that run on Spark (which needs Java) and on a database in a container are not run by default: ``pytest -m spark``, ``pytest -m oracle`` or ``pytest -m postgres``
+# runs them (in their own CI jobs), and ``pytest -m ""`` runs everything
+addopts = '-m "not spark and not oracle and not postgres"'
+markers = [
+  "spark: runs on a Spark session in the process (needs Java)",
+  "oracle: runs the specs on Oracle XE in a container (needs Docker)",
+  "postgres: runs the specs on PostgreSQL with pgvector in a container (needs Docker)",
+]
 pythonpath = [
-  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src", "datafinder_legend_tests/src"
+  ".", "src", "calc/src", "datafinder/src", "datafinder_generator/src", "model/src", "example", "example/generated", "datafinder_duckdb/src", "datafinder_clickhouse/src", "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src", "datafinder_spark/tests", "datafinder_oracle/tests", "datafinder_clickhouse/tests", "datafinder_postgres/tests", "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src", "mapping_markdown/src", "datafinder_graphql/src", "datafinder_graphql/tests", "datafinder_examples/src", "datafinder_examples_tests/src", "datafinder_legend_tests/src"
+]
+
+
+[tool.coverage.run]
+# the code the report is about: the library, not its tests or the spec files
+source = [
+  "datafinder/src", "datafinder_generator/src", "model/src", "datafinder_duckdb/src", "datafinder_clickhouse/src",
+  "datafinder_databricks/src", "datafinder_spark/src", "datafinder_oracle/src", "datafinder_postgres/src",
+  "datafinder_liquibase/src", "datafinder_linkml/src", "datafinder_iceberg/src", "model_markdown/src",
+  "mapping_markdown/src", "datafinder_graphql/src", "calc/src", "example",
+]
+# the finders in example/generated are written by the generator, not by hand
+omit = ["example/generated/*"]
+relative_files = true
+branch = true
+
+[tool.coverage.report]
+show_missing = false
+skip_empty = true
+
+[tool.coverage.html]
+directory = "htmlcov"
+title = "data-finder coverage"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 160
+extend-exclude = [".claude", "**/node_modules", "datafinder_examples_tests/src/datafinder_examples_tests/tpch_bih_expected.py"]  # generated by build_tpch_bih_cases.py
+
+[tool.ruff.lint]
+# What can be a bug: syntax errors, undefined or unused names, redefinitions. Style rules are not on.
+select = ["E4", "E7", "E9", "F"]
+ignore = ["E741"]  # l is a lineitem in the TPC-H queries, and a line in a few tests
+
+[tool.ruff.lint.per-file-ignores]
+# __init__.py files gather the names of a package: an import there is the package's name for it.
+"__init__.py" = ["F401", "F403"]
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.8",
 ]

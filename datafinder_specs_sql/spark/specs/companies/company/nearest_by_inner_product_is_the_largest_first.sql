@@ -1,0 +1,1 @@
+SELECT t0.name AS `Name` FROM main.companies AS t0 ORDER BY AGGREGATE(ZIP_WITH(t0.embedding, CAST(ARRAY(1.0, 0.2, 0.0) AS ARRAY<FLOAT>), (x, y) -> CAST(x AS DOUBLE) * y), CAST(0 AS DOUBLE), (acc, v) -> acc + v) DESC LIMIT 2

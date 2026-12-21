@@ -403,11 +403,15 @@ This writes one `<classname>_finder.py` file per mapped class, organised into th
 
 ### Refreshing a mapping from a live database
 
-If you have a DuckDB database you can auto-populate the mapping skeleton from the live schema:
+If you have a database or a catalog you can auto-populate the mapping skeleton from the live schema, or refresh an existing mapping from it (a new column is added, a column that is gone is removed, the properties and keys of the rest are kept). The source is a URL whose scheme says the backend (DuckDB, PostgreSQL, Oracle, ClickHouse, Spark or an Iceberg REST catalog):
 
 ```bash
-uv run datafinder_duckdb/src/datafinder_duckdb/refresh_mapping.py path/to/finance.db finance_mapping.md
+uv run mapping_markdown/src/mapping_markdown/refresh_mapping.py duckdb:///path/to/finance.db finance_mapping.md
+uv run mapping_markdown/src/mapping_markdown/refresh_mapping.py postgres://user:password@host:5432/finance finance_mapping.md --include 'trading*'
+uv run mapping_markdown/src/mapping_markdown/refresh_mapping.py iceberg+http://localhost:8181 finance_mapping.md --existing-only
 ```
+
+Every backend reads the same thing, with the types of the specs (`INT`, `VARCHAR`, `DECIMAL(18,2)`, ...): `mapping_markdown.catalog_reader` has the reader that each backend's package (`<engine>_reader.py`) implements.
 
 ### Exporting the model and mappings to JSON
 
@@ -852,7 +856,11 @@ view = (f.find_all(None, None, [f.account().name(), f.symbol(), f.price()], f.is
 
 view.to_sql()                       # CREATE OR REPLACE VIEW reporting.trade_enriched AS ...
 view.to_sql(dialect="databricks")   # transpiled with sqlglot
-view.result().to_pandas()           # create the view on the registered backend and read its rows
+
+runner = only_runner()                                      # the connection of the session's one runtime
+runner.ddl(view)                                            # the statements that create it, in its spelling: a list of str
+runner.create_or_replace(view)                               # create it, or replace the view of that name
+runner.select_view(view, order_by=["symbol"]).to_pandas()   # read its rows (the view must be there: this never creates it)
 ```
 
 The SQL the generator writes is PostgreSQL, which is ANSI SQL wherever ANSI has the construct: intervals use the ANSI units (a week is 7 days, a microsecond a millionth of a second), a regular expression is `~`, and a difference between dates is written with `EXTRACT`, `DATE_TRUNC` and `CAST` and not a function of one database. Each engine translates it with sqlglot to the SQL of its own database, DuckDB and Databricks included, and `to_sql(dialect=…)` does the same for a view.
@@ -864,7 +872,19 @@ columns (e.g. `in_z`, `out_z`) are added. Display names say how a column was rea
 rows with the same validity.
 
 A view has no `ORDER BY` or row limit, so `to_view` rejects a query that has them. To order the rows you read
-back, use `view.result().order_by("symbol")`.
+back, give `select_view` the columns to order by: `runner.select_view(view, order_by=["symbol"])`. Reading never creates the view.
+`runner.ddl(view, comments=True)` and `create_or_replace(view, comments=True)` also comment each column that has a description.
+
+**Materialized views.** `view.materialized(refresh)` is the same view with its rows stored, and refreshed as `refresh` says: `Refresh.manual()` (the default: nothing in the DDL, you refresh it when you want), `Refresh.every(hours=6)` (or `days`, `weeks`), `Refresh.on_cron("0 0 3 * * ?", "UTC")`, `Refresh.on_update(at_most_every=timedelta(minutes=5))` or `Refresh.on_commit()`. It is created and read like a view (`runner.ddl(mv)`, `runner.create_or_replace(mv)`, `runner.select_view(mv)`), and a backend that has no materialized view, or none refreshed so, refuses it (`NotImplementedError`) when the DDL is written:
+
+| Backend | Materialized view | Refresh |
+|---|---|---|
+| PostgreSQL | `CREATE MATERIALIZED VIEW … WITH DATA` | manual |
+| Oracle | `CREATE MATERIALIZED VIEW … BUILD IMMEDIATE REFRESH COMPLETE` | manual, `every` (`START WITH SYSDATE NEXT SYSDATE + n`) |
+| Databricks | `CREATE OR REPLACE MATERIALIZED VIEW …` | manual, `every`, `on_cron`, `on_update` |
+| DuckDB, ClickHouse, Spark | refused | |
+
+Replacing drops the view and builds it again, so its rows are rebuilt each time; reading never does it. PostgreSQL drops a materialized view of that name, and not a plain view of that name: drop it first to change the kind.
 
 **Joined milestoned tables are pinned to the root row.** Each is joined on the version that applied when the root
 row was recorded (`child.in_z <= root.in_z AND child.out_z > root.in_z`), and on the root's business date where
@@ -908,7 +928,7 @@ rollback, so changing a projection redeploys the view without a new id.
 | `datafinder/` | Query engine — `FinderResult`, filter operations, typed attributes |
 | `datafinder_generator/` | Jinja2-based code generator that produces Finder classes |
 | `datafinder_liquibase/` | Liquibase changelog output for milestoned views |
-| `datafinder_duckdb/` | DuckDB engine (`DuckDbConnect`) and schema reader — introspects a live DuckDB database |
+| `datafinder_duckdb/` | DuckDB engine (`DuckDbEngine`) and schema reader — introspects a live DuckDB database |
 | `example/` | End-to-end example with finance model, mapping, and queries |
 
 ---

@@ -6,9 +6,10 @@ from typing import Optional
 from markdown_it import MarkdownIt
 from markdown_it.tree import SyntaxTreeNode
 
-from model.m3 import Class, Property, PrimitiveType, Association
+from model.m3 import Class, Property, Association
 from model.mapping import Mapping
-from mapping_markdown.markdown_mapping import reserved_milestoning_property
+from mapping_markdown.markdown_mapping import load_model_references, reserved_milestoning_property
+from model_markdown.markdown_model import md_table
 from model.graphql_mapping import (
     GraphQLEndpoint,
     GraphQLFilterConvention,
@@ -44,7 +45,7 @@ def load(path: str) -> Mapping:
     with open(path, encoding="utf-8") as f:
         content = f.read()
     base_dir = os.path.dirname(os.path.abspath(path))
-    packages = _load_model_references(content, base_dir)
+    packages = load_model_references(content, base_dir)
     root = SyntaxTreeNode(_md_parser.parse(content))
     return _loads_from_nodes(root.children, packages)
 
@@ -52,26 +53,6 @@ def load(path: str) -> Mapping:
 def loads(content: str, packages: list) -> Mapping:
     root = SyntaxTreeNode(_md_parser.parse(content))
     return _loads_from_nodes(root.children, packages)
-
-
-def _load_model_references(content: str, base_dir: str) -> list:
-    from model_markdown.markdown_model import load as load_model
-    root = SyntaxTreeNode(_md_parser.parse(content))
-    packages = []
-    known_classes: dict = {}
-    for node in root.children:
-        if node.type == "heading" and node.tag == "h2":
-            text = node.children[0].content if node.children else ""
-            if text.startswith("Model:"):
-                model_file = text[len("Model:"):].strip()
-                model_path = os.path.join(base_dir, model_file)
-                new_packages = load_model(model_path, known_classes=known_classes)
-                packages.extend(new_packages)
-                for pkg in new_packages:
-                    for child in pkg.children:
-                        if isinstance(child, Class):
-                            known_classes[child.name] = child
-    return packages
 
 
 def _loads_from_nodes(nodes: list, packages: list) -> Mapping:
@@ -328,7 +309,7 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
                 for pm in cm.property_mappings
                 if isinstance(pm.target, GraphQLField) and not isinstance(pm, GraphQLAssociationMapping)
             ]
-            lines.append(_md_table(["Field", "Property ID"], field_rows))
+            lines.append(md_table(["Field", "Property ID"], field_rows))
             lines.append("")
 
             seen_assocs: dict[str, list[GraphQLAssociationMapping]] = {}
@@ -338,7 +319,7 @@ def to_markdown(title: str, mapping: Mapping, model_paths: list[str] | None = No
             for assoc_name, pms in seen_assocs.items():
                 lines.append(f"#### Association: {assoc_name}")
                 lines.append("")
-                lines.append(_md_table(["GraphQL Field"], [[pm.target.name] for pm in pms]))
+                lines.append(md_table(["GraphQL Field"], [[pm.target.name] for pm in pms]))
                 lines.append("")
 
     return "\n".join(lines)
@@ -354,14 +335,3 @@ def _milestone_suffix(ms) -> str:
     return ""
 
 
-def _md_table(headers: list[str], rows: list[list[str]]) -> str:
-    col_widths = [len(h) for h in headers]
-    for row in rows:
-        for i, cell in enumerate(row):
-            col_widths[i] = max(col_widths[i], len(str(cell)))
-
-    def fmt_row(cells: list[str]) -> str:
-        return "| " + " | ".join(str(c).ljust(col_widths[i]) for i, c in enumerate(cells)) + " |"
-
-    separator = "| " + " | ".join("-" * w for w in col_widths) + " |"
-    return "\n".join([fmt_row(headers), separator] + [fmt_row(r) for r in rows])

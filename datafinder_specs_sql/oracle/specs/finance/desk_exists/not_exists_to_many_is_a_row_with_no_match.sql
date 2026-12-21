@@ -1,0 +1,1 @@
+SELECT "t0"."NAME" AS "Name" FROM "ref_data"."desk" "t0" LEFT OUTER JOIN (SELECT DISTINCT "t2"."DESK_ID" AS "DESK_ID" FROM "ref_data"."account_master" "t2" WHERE "t2"."in_z" <= '2024-09-01 12:00:00' AND ("t2"."out_z" > '2024-09-01 12:00:00' OR "t2"."out_z" IS NULL)) "t1" ON ("t0"."ID" = "t1"."DESK_ID") WHERE "t1"."DESK_ID" IS NULL ORDER BY "t0"."NAME" ASC NULLS FIRST

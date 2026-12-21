@@ -1,0 +1,1 @@
+SELECT "t1"."name" AS "Manager Projects Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."employees" "t2" ON ("t2"."emp_id" = "t0"."manager_id") LEFT OUTER JOIN "hr"."projects" "t1" ON ("t2"."emp_id" = "t1"."assignee_id") WHERE "t2"."first_name" = 'Alice' ORDER BY "t1"."name" ASC NULLS FIRST

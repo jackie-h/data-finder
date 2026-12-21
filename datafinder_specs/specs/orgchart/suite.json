@@ -1,5 +1,9 @@
 {
   "data": {
-    "hr.employees": "employees.csv"
+    "hr.employees": "employees.csv",
+    "hr.login_events": "login_events.csv",
+    "hr.levels": "levels.csv",
+    "hr.salaries": "salaries.csv",
+    "hr.reviews": "reviews.csv"
   }
 }

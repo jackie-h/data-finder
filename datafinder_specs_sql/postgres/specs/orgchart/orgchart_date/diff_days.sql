@@ -1,0 +1,1 @@
+SELECT EXTRACT(DAY FROM (CAST(CAST('2020-01-10' AS DATE) AS TIMESTAMP) - CAST(CAST("t0"."start_date" AS DATE) AS TIMESTAMP))) AS "Diff Days Start Date" FROM "hr"."employees" AS "t0" WHERE "t0"."id" = 1

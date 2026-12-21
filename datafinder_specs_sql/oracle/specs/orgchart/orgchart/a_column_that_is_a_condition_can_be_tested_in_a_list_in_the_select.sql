@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "id", CASE WHEN "t0"."id" > 2 THEN 1 WHEN NOT "t0"."id" > 2 THEN 0 END AS "big", CASE WHEN CASE WHEN "t0"."id" > 2 THEN 1 WHEN NOT "t0"."id" > 2 THEN 0 END IN (1) THEN 1 WHEN NOT CASE WHEN "t0"."id" > 2 THEN 1 WHEN NOT "t0"."id" > 2 THEN 0 END IN (1) THEN 0 END AS "listed" FROM "hr"."employees" "t0" ORDER BY "t0"."id" ASC NULLS FIRST

@@ -1,0 +1,1 @@
+SELECT t0.name AS `Name`, t1.name AS `Employees Name` FROM hr.employees AS t0 LEFT OUTER JOIN hr.employees AS t1 ON (t0.id = t1.manager_id) WHERE t1.manager_id IS NOT NULL ORDER BY t0.id ASC, t1.name ASC

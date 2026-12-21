@@ -1,0 +1,11 @@
+{
+  "name": "an_expression_of_a_column_is_less_than_another_column",
+  "finder": "LevelFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.id_()], ((f.level() * 2) < f.band())).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"<","left":{"kind":"binary","op":"*","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"level"},"args":[],"kwargs":{}},"right":2},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"band"},"args":[],"kwargs":{}}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "an_expression_of_a_column_is_less_than_another_column.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the level specs"
+  }
+}

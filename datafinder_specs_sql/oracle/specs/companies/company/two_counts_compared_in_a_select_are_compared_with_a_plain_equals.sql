@@ -1,0 +1,1 @@
+SELECT "t0"."category" AS "Category", CASE WHEN COUNT(DISTINCT "t0"."name") = COUNT("t0"."name") THEN 1 WHEN NOT COUNT(DISTINCT "t0"."name") = COUNT("t0"."name") THEN 0 END AS "all distinct" FROM "main"."companies" "t0" GROUP BY "t0"."category" ORDER BY "t0"."category" ASC NULLS FIRST

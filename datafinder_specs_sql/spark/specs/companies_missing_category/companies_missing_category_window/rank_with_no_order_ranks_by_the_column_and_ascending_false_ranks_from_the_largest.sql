@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, RANK() OVER (ORDER BY t0.id ASC) AS `id_up`, RANK() OVER (ORDER BY t0.id DESC) AS `id_down`, RANK() OVER (ORDER BY t0.category ASC) AS `category_up`, RANK() OVER (ORDER BY t0.category DESC) AS `category_down` FROM main.companies AS t0 ORDER BY t0.id ASC

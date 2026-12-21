@@ -1,0 +1,1 @@
+SELECT "t1"."name" AS "Manager Name", MAX("t0"."start_date") AS "last" FROM "hr"."employees" AS "t0" LEFT OUTER JOIN "hr"."employees" AS "t1" ON ("t1"."id" = "t0"."manager_id") GROUP BY "t1"."name" HAVING MAX("t0"."start_date") <= '2021-03-01' ORDER BY "t1"."name" ASC NULLS FIRST

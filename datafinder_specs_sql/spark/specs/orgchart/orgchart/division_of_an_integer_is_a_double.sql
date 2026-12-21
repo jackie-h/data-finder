@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, CAST(t0.id AS DOUBLE) / 2 AS `half`, CAST(7 AS DOUBLE) / t0.id AS `seven_over` FROM hr.employees AS t0 ORDER BY t0.id ASC

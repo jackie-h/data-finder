@@ -7,7 +7,8 @@ import urllib.request
 import numpy as np
 import pandas as pd
 
-from datafinder import Attribute, Operation, DataFrame, QueryRunnerBase
+from datafinder import Attribute, DataFrame, QueryRunner
+from model.relational import Condition
 from model.graphql_mapping import (
     parse_field_path,
     plain_field_path,
@@ -136,12 +137,6 @@ _ARITH_TIMEDELTA = {
 }
 
 
-def _round_half_away_from_zero(s: pd.Series, decimals: int) -> pd.Series:
-    """Round like SQL (halves go away from zero), not like pandas (halves go to even)."""
-    scale = 10 ** decimals
-    return np.sign(s) * np.floor(s.abs() * scale + 0.5) / scale
-
-
 def _num(s: pd.Series) -> pd.Series:
     return pd.Series(pd.to_numeric(s))
 
@@ -171,9 +166,9 @@ _SCALAR_FUNCS: dict = {
     ScalarFunction.ATAN2:     lambda s, c: np.arctan2(_num(s), c.second_arg),
     ScalarFunction.EXP:       lambda s, c: np.exp(_num(s)),
     ScalarFunction.LOG:       lambda s, c: np.log(_num(s)),
-    ScalarFunction.MOD:       lambda s, c: np.fmod(_num(s), c.second_arg),
+    ScalarFunction.MOD:       lambda s, c: np.mod(_num(s), abs(c.second_arg)),  # never negative, as the SQL is
     ScalarFunction.POWER:     lambda s, c: np.power(_num(s), c.second_arg),
-    ScalarFunction.ROUND:     lambda s, c: _round_half_away_from_zero(_num(s), c.second_arg or 0),
+    ScalarFunction.ROUND:     lambda s, c: _num(s).round(c.second_arg or 0),  # a half goes to the even number, as the SQL is
     ScalarFunction.UPPER:     lambda s, c: s.str.upper(),
     ScalarFunction.LOWER:     lambda s, c: s.str.lower(),
     ScalarFunction.TRIM:      lambda s, c: s.str.strip(),
@@ -719,11 +714,15 @@ def _fetch_rows(table: GraphQLQuery, fields_str: str,
 # Engine
 # ---------------------------------------------------------------------------
 
-class GraphQLConnect(QueryRunnerBase):
+class GraphQLEngine(QueryRunner):
+    """Runs the queries on the GraphQL servers that its tables (``GraphQLQuery``) name: it holds no connection of its own, as each table has its endpoint."""
 
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Any], table: Relation, op: Operation,
+    @classmethod
+    def from_url(cls, url: str) -> 'GraphQLEngine':
+        return cls()
+
+    def select(self, business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
+               columns: Sequence[Any], table: Relation, op: Condition,
                order_by: list | None = None, group_by: list | None = None, limit: int | None = None,
                timeout_ms: int = 60_000, business_date_to: datetime.date | None = None,
                distinct: bool = False, offset: int | None = None, having=None,

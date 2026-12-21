@@ -1,0 +1,11 @@
+{
+  "name": "a_boolean_column_is_not_equal_to_another_boolean_column",
+  "finder": "ReviewFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.id_()], (f.approved() != f.signed_off())).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"binary","op":"!=","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"approved"},"args":[],"kwargs":{}},"right":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"signed_off"},"args":[],"kwargs":{}}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_boolean_column_is_not_equal_to_another_boolean_column.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the review specs"
+  }
+}

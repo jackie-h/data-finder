@@ -1,0 +1,1 @@
+SELECT t0.name AS `Name` FROM main.companies AS t0 ORDER BY SQRT(AGGREGATE(ZIP_WITH(t0.embedding, CAST(ARRAY(1.0, 0.2, 0.0) AS ARRAY<FLOAT>), (x, y) -> POWER(CAST(x AS DOUBLE) - y, 2)), CAST(0 AS DOUBLE), (acc, v) -> acc + v)) ASC NULLS LAST LIMIT 3

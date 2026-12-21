@@ -7,7 +7,7 @@ from datafinder.typed_attributes import (
     IntervalAttribute, NumericAttribute, StringAttribute, VectorAttribute)
 from datafinder import FinderResult
 from datafinder.attribute import Attribute
-from model.relational import NoOperation, CountAllOperation, Operation
+from model.relational import NoOperation, CountAllOperation, Condition, Operation
 
 {% for rpm in rcm.property_mappings %}
 {% if not is_primitive(rpm.property) and rpm.property.type.name != rcm.clazz.name %}
@@ -65,12 +65,12 @@ class {{rcm.clazz.name}}FinderBase(ABC):
                  business_date: Union[datetime.date, str],
                  processing_time: Union[datetime.datetime, datetime.date, str],
                  display_columns: list[Attribute],
-                 filter_op: Operation = NoOperation()) -> FinderResult: ...
+                 filter_op: Condition = NoOperation()) -> FinderResult: ...
 {% else %}
     @abstractmethod
     def find_all(self,
                  display_columns: list[Attribute],
-                 filter_op: Operation = NoOperation()) -> FinderResult: ...
+                 filter_op: Condition = NoOperation()) -> FinderResult: ...
 {% endif %}
 {% if rcm.milestone_mapping and (has_bitemporal(rcm.milestone_mapping) or has_business_date_and_processing(rcm.milestone_mapping) or has_business_date_range(rcm.milestone_mapping) or has_uni_business_temporal(rcm.milestone_mapping)) %}
 
@@ -80,7 +80,7 @@ class {{rcm.clazz.name}}FinderBase(ABC):
                             business_date_to: Union[datetime.date, str],
                             processing_time: Union[datetime.datetime, datetime.date, str],
                             display_columns: list[Attribute],
-                            filter_op: Operation = NoOperation()) -> FinderResult: ...
+                            filter_op: Condition = NoOperation()) -> FinderResult: ...
 {% endif %}
 {% if rcm.milestone_mapping and has_processing_snapshot(rcm.milestone_mapping) %}
 
@@ -90,6 +90,6 @@ class {{rcm.clazz.name}}FinderBase(ABC):
                                   processing_to: Union[datetime.datetime, datetime.date, str],
                                   business_date: Union[datetime.date, str, None],
                                   display_columns: list[Attribute],
-                                  filter_op: Operation = NoOperation()) -> FinderResult: ...
+                                  filter_op: Condition = NoOperation()) -> FinderResult: ...
 {% endif %}
 

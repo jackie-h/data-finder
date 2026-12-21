@@ -1,0 +1,1 @@
+SELECT (EXTRACT(YEAR FROM CAST('2022-01-01 00:00:00' AS Nullable(Date32))) - EXTRACT(YEAR FROM CAST(t0.in_z AS Nullable(Date32)))) AS "Diff Years Valid From" FROM trading.trades AS t0 WHERE t0.in_z <= '2023-12-01 12:00:00' AND (t0.out_z > '2023-12-01 12:00:00' OR t0.out_z IS NULL)

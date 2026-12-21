@@ -1,0 +1,1 @@
+SELECT "t1"."name" AS "Employee Name", MAX("t0"."logged_in_at") AS "last" FROM "hr"."login_events" "t0" LEFT OUTER JOIN "hr"."employees" "t1" ON ("t1"."id" = "t0"."employee_id") GROUP BY "t1"."name" HAVING MAX("t0"."logged_in_at") >= '2025-01-01 00:00:00' ORDER BY "t1"."name" ASC NULLS FIRST

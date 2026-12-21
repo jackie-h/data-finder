@@ -1,0 +1,44 @@
+# The integration spec tests: the shared specs (and the catalog readers) run against a real engine, Spark in a session (which needs Java) and PostgreSQL with
+# pgvector and Oracle XE in a container (which need Docker, on the runner). They are not run by the default pytest, so they have their own workflow, a job for
+# each engine, on one version of Python.
+
+name: Integration Spec Tests
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  specs:
+    name: ${{ matrix.engine }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [spark, postgres, oracle]
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python 3.11
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Set up Java for Spark
+      if: matrix.engine == 'spark'
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: "17"
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v5
+
+    - name: Install the project
+      run: uv sync --locked --all-extras --dev
+
+    - name: Run the integration specs on ${{ matrix.engine }}
+      run: uv run pytest -m ${{ matrix.engine }} datafinder_${{ matrix.engine }}

@@ -1,0 +1,11 @@
+{
+  "name": "a_row_that_is_not_yet_ended_or_replaced_is_there_at_an_earlier_date",
+  "finder": "QuoteFinder",
+  "mapping": "table_milestoning_mapping.md",
+  "query_text": "f.find_all(\"2024-04-01\", \"2024-02-01\", [f.code(), f.amount()]).order_by(f.code().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":["2024-04-01","2024-02-01",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"amount"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_row_that_is_not_yet_ended_or_replaced_is_there_at_an_earlier_date.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the table_milestoning specs"
+  }
+}

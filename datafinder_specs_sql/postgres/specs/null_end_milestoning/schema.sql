@@ -1,0 +1,5 @@
+DROP SCHEMA IF EXISTS "mkt" CASCADE
+
+CREATE SCHEMA "mkt"
+
+CREATE TABLE "mkt"."prices" ("sym" VARCHAR, "price" DOUBLE PRECISION, "in_z" TIMESTAMP, "out_z" TIMESTAMP)

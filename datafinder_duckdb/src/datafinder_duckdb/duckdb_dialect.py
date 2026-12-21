@@ -5,10 +5,7 @@ from sqlglot import exp
 from sqlglot.dialects.duckdb import DuckDB
 from sqlglot.generators.duckdb import DuckDBGenerator
 
-from datafinder import register_dialect
-
-
-class _DuckDB(DuckDB):
+class DuckDBDialect(DuckDB):
     class Generator(DuckDBGenerator):
         TRANSFORMS = {**DuckDBGenerator.TRANSFORMS,
                       exp.CosineDistance: lambda self, e: f"CAST({self.func('ARRAY_COSINE_DISTANCE', e.this, e.expression)} AS DOUBLE)",
@@ -21,5 +18,3 @@ class _DuckDB(DuckDB):
                 return f"FLOAT[{size}]"
             return super().datatype_sql(expression)
 
-
-register_dialect("duckdb", _DuckDB)

@@ -2,11 +2,10 @@ import datetime
 import decimal
 from typing import Any, Callable, Sequence
 
-from datafinder import Operation, DataFrame, Attribute, to_sql, QueryRunnerBase, sql_for_dialect, register_dialect, column_types
-from datafinder.sql_generator import view_select_to_string
-from model.view import View
+from datafinder import DataFrame, QueryRunner
+from datafinder.pool import ConnectionPool
+from datafinder.view_ddl import ViewDdl
 from datafinder.output import arrow_table_to_pandas, arrow_table_to_numpy
-from model.relational import Relation
 
 import numpy as np
 import pandas as pd
@@ -16,7 +15,7 @@ from sqlglot.dialects.oracle import Oracle
 from sqlglot.generators.oracle import OracleGenerator
 
 
-_PREDICATES = (exp.Predicate, exp.Connector, exp.Not)  # what Oracle takes as a condition and does not take as a value
+_PREDICATES = (exp.Predicate, exp.Escape, exp.Connector, exp.Not)  # what Oracle takes as a condition and does not take as a value
 
 
 def _unwrapped(node: exp.Expr) -> exp.Expr:
@@ -32,12 +31,20 @@ def _is_condition_slot(node: exp.Expr) -> bool:
     parent = node.parent
     if isinstance(parent, (exp.Where, exp.Having, exp.Connector, exp.Not)):
         return True
+    if isinstance(parent, exp.Escape):  # LIKE ... ESCAPE '!': the LIKE stays inside its ESCAPE, and the two together are the condition
+        return parent.this is node
     if isinstance(parent, exp.Join):
         return parent.args.get("on") is node
     if isinstance(parent, exp.If):  # WHEN <condition> in a CASE with no operand, or IF(<condition>, ...)
         case = parent.parent
         return parent.this is node and not (isinstance(case, exp.Case) and case.this is not None)
     return False
+
+
+def _not(condition: exp.Expr) -> exp.Not:
+    """``NOT`` of a copy of the condition: an AND or an OR is in brackets, as NOT would only be of its first part (``NOT a AND b``)."""
+    copy = condition.copy()
+    return exp.Not(this=exp.Paren(this=copy) if isinstance(copy, exp.Connector) else copy)
 
 
 def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
@@ -49,10 +56,10 @@ def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
             number = 1 if node.this else 0
             node.replace(exp.EQ(this=exp.Literal.number(1), expression=exp.Literal.number(number)) if _is_condition_slot(node) else exp.Literal.number(number))
         elif isinstance(node, _PREDICATES) and not isinstance(node.parent, exp.Paren) and not _is_condition_slot(node):
-            node.replace(exp.Case(ifs=[exp.If(this=node.copy(), true=exp.Literal.number(1)), exp.If(this=exp.Not(this=node.copy()), true=exp.Literal.number(0))]))
+            node.replace(exp.Case(ifs=[exp.If(this=node.copy(), true=exp.Literal.number(1)), exp.If(this=_not(node), true=exp.Literal.number(0))]))
         elif isinstance(node, exp.Paren) and isinstance(_unwrapped(node), _PREDICATES) and not _is_condition_slot(node):
             inner = _unwrapped(node)
-            node.replace(exp.Case(ifs=[exp.If(this=inner.copy(), true=exp.Literal.number(1)), exp.If(this=exp.Not(this=inner.copy()), true=exp.Literal.number(0))]))
+            node.replace(exp.Case(ifs=[exp.If(this=inner.copy(), true=exp.Literal.number(1)), exp.If(this=_not(inner), true=exp.Literal.number(0))]))
     for node in list(expression.walk()):
         if not isinstance(node, (exp.Where, exp.Having, exp.Connector, exp.Not, exp.If, exp.Join)):
             continue
@@ -65,15 +72,37 @@ def _booleans_as_numbers(expression: exp.Expr) -> exp.Expr:
     return expression
 
 
-class _Oracle(Oracle):
-    """Oracle as sqlglot writes it, with every identifier quoted: Oracle reads an unquoted name as upper case and a quoted one as it is written, and the SQL we
-    generate quotes the names it gives (``AS "firm_id"``) and not the ones it reads, which DuckDB and Postgres take as one name."""
+class OracleViewDdl(ViewDdl):
+    identify = True
+    refresh_kinds = frozenset({"manual", "every"})
+
+    def materialized_schema(self, schema):
+        # a materialized view is a table that Oracle fills, in the schema it is made in: its owner needs to be allowed to have both
+        return [*self.schema(schema), f"GRANT CREATE TABLE, CREATE MATERIALIZED VIEW TO {self.quote(schema)}"]
+
+    def create_materialized(self, name, select, refresh):
+        # Oracle has no CREATE OR REPLACE for a materialized view: it is dropped when it is there (ORA-12003: it is not), and made again with its data
+        schedule = ""
+        if refresh.period is not None:
+            count, unit = refresh.period
+            days = {"hour": f"{count}/24", "day": f"{count}", "week": f"{count * 7}"}[unit]
+            schedule = f" START WITH SYSDATE NEXT SYSDATE + {days}"
+        return [f"""BEGIN EXECUTE IMMEDIATE 'DROP MATERIALIZED VIEW {name}'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -12003 THEN RAISE; END IF; END;""",
+                f"CREATE MATERIALIZED VIEW {name} BUILD IMMEDIATE REFRESH COMPLETE{schedule if schedule else ' ON DEMAND'} AS {select}"]
+
+    def schema(self, schema):
+        # the schema is a user, made when it is missing (ORA-01920: it is there) and allowed to read the tables of the others
+        user = self.quote(schema)
+        return [f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {user} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""",
+                f"GRANT SELECT ANY TABLE TO {user}"]
+
+
+class OracleDialect(Oracle):
+    """Oracle as sqlglot writes it, with what Oracle 21c lacks written another way: booleans, LEFT, RIGHT, REPEAT, EXTRACT fields, TRUNC and DATE casts."""
+
+    VIEW_DDL = OracleViewDdl
 
     class Generator(OracleGenerator):
-        def __init__(self, **kwargs):
-            kwargs.setdefault("identify", True)
-            super().__init__(**kwargs)
-
         def preprocess(self, expression: exp.Expr) -> exp.Expr:
             return _booleans_as_numbers(super().preprocess(expression))
 
@@ -107,6 +136,13 @@ class _Oracle(Oracle):
                 seconds = exp.Add(this=exp.Add(this=exp.Mul(this=part("DAY"), expression=exp.Literal.number(86400)), expression=exp.Mul(this=part("HOUR"), expression=exp.Literal.number(3600))),
                                   expression=exp.Add(this=exp.Mul(this=part("MINUTE"), expression=exp.Literal.number(60)), expression=part("SECOND")))
                 return self.sql(exp.Paren(this=seconds))
+            # Oracle's SECOND of a time has the fraction (59.5): the second of the time is the whole second. The seconds of an interval (a difference) keep theirs
+            if field == "MICROSECOND":  # Oracle has no such field: its SECOND is an exact number with the fraction, so the whole microseconds of it
+                seconds = exp.Extract(this=exp.var("SECOND"), expression=value.copy())
+                seconds.meta["fraction"] = True  # with its fraction, which is what is wanted
+                return self.func("TRUNC", exp.Mul(this=seconds, expression=exp.Literal.number(1000000)))
+            if field == "SECOND" and not expression.meta.get("fraction") and not isinstance(_unwrapped(value), exp.Sub):
+                return self.func("FLOOR", super().extract_sql(expression))
             return super().extract_sql(expression)
 
         _TRUNC_FORMATS = {"YEAR": "YYYY", "QUARTER": "Q", "MONTH": "MM", "WEEK": "IW", "DAY": "DD", "HOUR": "HH24", "MINUTE": "MI"}
@@ -117,7 +153,9 @@ class _Oracle(Oracle):
             if unit == "SECOND":
                 value = exp.cast(expression.this.copy(), "timestamp")
                 minute = exp.cast(exp.func("TRUNC", value.copy(), exp.Literal.string("MI")), "timestamp")
-                whole = exp.func("FLOOR", exp.Extract(this=exp.var("SECOND"), expression=value.copy()))
+                seconds = exp.Extract(this=exp.var("SECOND"), expression=value.copy())
+                seconds.meta["fraction"] = True  # floored here, not twice
+                whole = exp.func("FLOOR", seconds)
                 return self.sql(exp.Add(this=minute, expression=exp.func("NUMTODSINTERVAL", whole, exp.Literal.string("SECOND"))))
             if unit not in self._TRUNC_FORMATS:
                 raise ValueError(f"Oracle cannot truncate to {unit}")
@@ -140,26 +178,43 @@ class _Oracle(Oracle):
                 return f"INTERVAL {self.sql(expression.this)} {unit}(9)"
             return super().interval_sql(expression)
 
+        # A date plus or minus years or months. Oracle's interval arithmetic is an error when the day does not exist in the month it reaches (31 January
+        # plus a month, 29 February plus a year), and ADD_MONTHS moves the last day of a month to the last day of the other month (28 February 2019 plus
+        # a year is 29 February 2020), where SQL keeps the day and takes the last day of the month only when the month is short. So the day moves by the
+        # number of days between the date and the one that is the same day of the month reached, or the last day of it if that is earlier. Adding that
+        # many days keeps the time of day and the type, which is TIMESTAMP when the value is.
+        _MONTHS_IN = {"YEAR": 12, "QUARTER": 3, "MONTH": 1}
+
+        def _months_of(self, interval: exp.Expr) -> int | None:
+            if not isinstance(interval, exp.Interval) or not isinstance(interval.this, exp.Literal):
+                return None
+            factor = self._MONTHS_IN.get(interval.text("unit").upper())
+            try:
+                return None if factor is None else factor * int(interval.this.name)
+            except ValueError:
+                return None
+
+        def _plus_months(self, value: exp.Expr, months: int) -> str:
+            day = exp.func("TRUNC", value.copy())
+            number = exp.Literal.number(months)
+            same_day = exp.Add(this=exp.func("ADD_MONTHS", exp.func("TRUNC", day.copy(), exp.Literal.string("MM")), number.copy()),
+                               expression=exp.Paren(this=exp.Sub(this=exp.Extract(this=exp.var("DAY"), expression=day.copy()), expression=exp.Literal.number(1))))
+            reached = exp.func("LEAST", exp.func("ADD_MONTHS", day.copy(), number.copy()), same_day)
+            days = exp.func("NUMTODSINTERVAL", exp.Sub(this=reached, expression=day.copy()), exp.Literal.string("DAY"))
+            return self.sql(exp.Add(this=value.copy(), expression=days))
+
+        def add_sql(self, expression: exp.Add) -> str:
+            months = self._months_of(expression.expression)
+            return super().add_sql(expression) if months is None else self._plus_months(expression.this, months)
+
+        def sub_sql(self, expression: exp.Sub) -> str:
+            months = self._months_of(expression.expression)
+            return super().sub_sql(expression) if months is None else self._plus_months(expression.this, -months)
+
         def repeat_sql(self, expression: exp.Repeat) -> str:
             # RPAD cycles the pad string to the length asked for
             length = exp.Mul(this=exp.Length(this=expression.this.copy()), expression=expression.args["times"].copy())
             return self.func("RPAD", expression.this, length, expression.this)
-
-
-register_dialect("oracle", _Oracle)
-
-
-def _to_oracle_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-                   columns: Sequence, table: Relation, op: Operation,
-                   order_by: list | None = None, group_by: list | None = None,
-                   limit: int | None = None, business_date_to: datetime.date | None = None,
-                   distinct: bool = False, offset: int | None = None, having=None,
-                   processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-    generic_sql = to_sql(business_date, processing_datetime, columns, table, op,
-                         order_by, group_by, limit, validate_sqlglot=False,
-                         business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                         processing_datetime_to=processing_datetime_to)
-    return sql_for_dialect(generic_sql, 'oracle')
 
 
 def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ()) -> pa.Table:
@@ -176,67 +231,12 @@ def _arrow_table(names: list[str], rows: list[tuple], types: Sequence[str] = ())
     return pa.table({name: column(i) for i, name in enumerate(names)})
 
 
-_CONNECT: Callable[[], Any] | None = None
-
-
-class OracleConnect(QueryRunnerBase):
-    """Runs the queries on Oracle, through a connection that ``configure`` is given a function for (``oracledb.connect(...)``). Like the other
-    QueryRunnerBase implementations it is used via the class itself (``QueryRunnerBase.register(OracleConnect)``)."""
-
-    @staticmethod
-    def configure(connect: Callable[[], Any]) -> None:
-        """Set the function that gives the connection select() runs its queries on."""
-        global _CONNECT
-        _CONNECT = connect
-
-    @staticmethod
-    def select(business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Operation,
-               order_by: list | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = 60_000,
-               business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        connect = _CONNECT
-        if connect is None:
-            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        query = _to_oracle_sql(business_date, processing_datetime, columns, table, op,
-                               order_by, group_by, limit, business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                               processing_datetime_to=processing_datetime_to)
-        types = column_types(columns)
-        return _run(connect, query, timeout_ms, types)
-
-    @staticmethod
-    def create_view(view: View) -> None:
-        """Create the view, replacing any of that name. Its schema is a user, made when it is missing, and allowed to read the tables of the others."""
-        connect = _CONNECT
-        if connect is None:
-            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        select = sql_for_dialect(view_select_to_string(view), 'oracle')
-        schema = _quoted(view.schema)
-        connection = connect()
-        with connection.cursor() as cursor:
-            cursor.execute(f"""BEGIN EXECUTE IMMEDIATE 'CREATE USER {schema} IDENTIFIED BY "unused_Password1" QUOTA UNLIMITED ON USERS'; EXCEPTION WHEN OTHERS THEN IF SQLCODE != -1920 THEN RAISE; END IF; END;""")
-            cursor.execute(f"GRANT SELECT ANY TABLE TO {schema}")
-            cursor.execute(f"CREATE OR REPLACE VIEW {schema}.{_quoted(view.name)} AS {select}")
-
-    @staticmethod
-    def select_view(view: View, order_by: list[str] | None = None, timeout_ms: int = 60_000) -> DataFrame:
-        connect = _CONNECT
-        if connect is None:
-            raise RuntimeError("OracleConnect.configure(connect) must be called before use")
-        query = f"SELECT * FROM {_quoted(view.schema)}.{_quoted(view.name)}"
-        if order_by:
-            query += " ORDER BY " + ", ".join(_quoted(column) for column in order_by)
-        return _run(connect, query, timeout_ms)
-
-
 def _quoted(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
 
 
-def _run(connect: Callable[[], Any], query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
-    connection = connect()
+def _run_on(connection: Any, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
+    """The rows of ``query`` on this connection, which is left open."""
     connection.call_timeout = timeout_ms
     try:
         with connection.cursor() as cursor:
@@ -251,6 +251,59 @@ def _run(connect: Callable[[], Any], query: str, timeout_ms: int, types: Sequenc
         error.add_note(f"SQL: {query}")
         raise
     return OracleOutput(_arrow_table(names, rows, types if len(types) == len(names) else ()))
+
+
+def connect_for(url: str) -> Callable[[], Any]:
+    """The function that connects to ``oracle://user:password@host:port/service`` (the port is 1521 when there is none; the user and password are
+    percent-decoded). Both the engine and the catalog reader are made from a URL by this."""
+    from urllib.parse import unquote, urlparse
+    parts = urlparse(url)
+    user, password = unquote(parts.username or ""), unquote(parts.password or "")
+    dsn = f"{parts.hostname}:{parts.port or 1521}{parts.path}"
+
+    def connect() -> Any:
+        import oracledb
+        return oracledb.connect(user=user, password=password, dsn=dsn)
+    return connect
+
+
+class OracleEngine(QueryRunner):
+    """Runs the queries on one Oracle database, through a pool of connections that opens none until a query runs and closes those nobody has used for
+    ``idle_timeout`` seconds. ``connection`` is a URL (``oracle://user:password@host:port/service``) or a function that gives a connection
+    (``lambda: oracledb.connect(...)``). A ``MappingRuntime`` holds one for each data store it has a connection for."""
+
+    dialect = OracleDialect
+    identify_names = True  # Oracle reads an unquoted name as upper case
+
+    def __init__(self, connection: Callable[[], Any] | str, max_size: int = 4, idle_timeout: float = 60.0):
+        self._url = connection if isinstance(connection, str) else None
+        self._connect = connect_for(connection) if isinstance(connection, str) else connection
+        self.pool = ConnectionPool(self._connect, max_size, idle_timeout)
+
+    @classmethod
+    def from_url(cls, url: str) -> 'OracleEngine':
+        return cls(url)
+
+    def run(self, query: str, timeout_ms: int, types: Sequence[str] = ()) -> DataFrame:
+        with self.pool.connection() as connection:
+            return _run_on(connection, query, timeout_ms, types)
+
+    def quoted(self, identifier: str) -> str:
+        return _quoted(identifier)
+
+    def execute_ddl(self, statements: list[str]) -> None:
+        with self.pool.connection() as connection:
+            with connection.cursor() as cursor:
+                for statement in statements:
+                    cursor.execute(statement)
+
+    def catalog_reader(self):
+        """A catalog reader of this database, which makes its own connection for each read, as this engine's pool does."""
+        from datafinder_oracle.oracle_reader import OracleCatalogReader
+        return OracleCatalogReader(self._connect)
+
+    def close(self) -> None:
+        self.pool.close()
 
 
 class OracleOutput(DataFrame):

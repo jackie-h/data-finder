@@ -1,0 +1,1 @@
+SELECT COUNT(*) AS "Count" FROM "hr"."employees" AS "t0" LEFT OUTER JOIN (SELECT DISTINCT "t2"."manager_id" AS "manager_id" FROM "hr"."employees" AS "t2") AS "t1" ON ("t0"."id" = "t1"."manager_id") WHERE "t1"."manager_id" IS NOT NULL

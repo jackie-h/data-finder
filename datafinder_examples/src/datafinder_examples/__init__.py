@@ -13,13 +13,24 @@ from pathlib import Path
 
 _CHECKOUT = Path(__file__).resolve().parents[3] / "datafinder_specs"
 _DISTRIBUTION = "data-finder-specs"
+_SQL_CHECKOUT = Path(__file__).resolve().parents[3] / "datafinder_specs_sql"
 
 
 def specs_root() -> Path:
     """The directory that holds the project's files: ``specs`` is inside it."""
     if _CHECKOUT.is_dir():
         return _CHECKOUT
-    return Path(str(metadata.distribution(_DISTRIBUTION).locate_file("")))
+    return Path(str(metadata.distribution(_DISTRIBUTION).locate_file(_DISTRIBUTION.replace("-", "_"))))
+
+
+def sql_specs_root(engine: str) -> Path:
+    """The directory that holds the SQL files of an engine (``specs`` is inside it), which ship as the ``data-finder-specs-sql-<engine>`` distribution:
+    each engine's is a project of its own, so that a user of one engine installs only that one. The same ``<suite>/<group>/<name>`` as the spec, and
+    ``<name>.sql`` in it, is the SQL the engine sends for that spec."""
+    if (_SQL_CHECKOUT / engine).is_dir():
+        return _SQL_CHECKOUT / engine
+    name = f"{_DISTRIBUTION}-sql-{engine}"
+    return Path(str(metadata.distribution(name).locate_file(name.replace("-", "_"))))
 
 
 def example_path(filename: str) -> Path:

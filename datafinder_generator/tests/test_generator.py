@@ -3,9 +3,8 @@ import shutil
 import sys
 import tempfile
 
-import pytest
 from mapping_markdown.markdown_mapping import load
-from model.m3 import Property, String, Class, Package, Association, Multiplicity, ONE_TO_ONE, ZERO_TO_MANY, _name_to_camel_id, ZERO_TO_ONE
+from model.m3 import Property, String, Class, Package, Association, ONE_TO_ONE, ZERO_TO_MANY, ZERO_TO_ONE
 from datafinder_generator.generator import generate, _class_package, _ensure_package_dirs, \
     _mapping_to_class_name, _mapping_to_filename
 
@@ -80,7 +79,7 @@ class TestEnsurePackageDirs:
 class TestGeneratePackageStructure:
 
     def setup_method(self):
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Schema, Table
         self.tmp = tempfile.mkdtemp()
         repo = Database("finance_db", "duckdb://test.db")
         ref_data = Schema("ref_data", repo)
@@ -94,6 +93,8 @@ class TestGeneratePackageStructure:
         Table("contractualposition", [("DATE", "DATE"), ("QUANTITY", "DOUBLE"), ("NPV", "DOUBLE"),
                                           ("ACCOUNT_ID", "INT"), ("in_z", "TIMESTAMP"),
                                           ("out_z", "TIMESTAMP")], trading)
+        Table("financialmeasure", [("DATE", "DATE"), ("ACCOUNT_ID", "INT"), ("MEASURE_TYPE", "VARCHAR"),
+                                   ("MEASURE_VALUE", "DECIMAL(18,2)"), ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trading)
         Table("trades", [("sym", "VARCHAR"), ("price", "DOUBLE"),
                          ("is_settled", "BOOLEAN"), ("account_id", "INT"),
                          ("in_z", "TIMESTAMP"), ("out_z", "TIMESTAMP")], trading)
@@ -132,6 +133,17 @@ class TestGeneratePackageStructure:
         trade_finder_path = os.path.join(self.tmp, "finance", "trade", "trade_finder.py")
         content = open(trade_finder_path).read()
         assert "from finance.reference_data.account_finder import AccountRelatedFinder" in content
+
+    def test_generated_finders_hold_the_mapping_and_their_tables_are_in_the_schemas_of_its_data_stores(self):
+        """So that a query is run on the runtime of its mapping and the connection of its data store (see ``datafinder.session``)."""
+        generate(self.mapping, self.tmp)
+        stores = open(os.path.join(self.tmp, "finance_mapping_stores.py")).read()
+        assert "MAPPING = Mapping('Finance Mapping', [])" in stores
+        assert "'finance_db.trading': Schema('trading', DATA_STORES['finance_db'])" in stores
+        for path in (("finance", "trade", "trade_finder.py"), ("finance", "reference_data", "account_finder.py")):
+            content = open(os.path.join(self.tmp, *path)).read()
+            assert "from finance_mapping_stores import MAPPING, SCHEMAS" in content
+            assert "mapping=MAPPING)" in content and "schema=SCHEMAS['finance_db." in content
 
     def test_generated_finder_imports_own_base(self):
         generate(self.mapping, self.tmp)
@@ -244,7 +256,7 @@ class TestDualAssociationSameTarget:
     def _build_mapping(self):
         from model.m3 import Integer
         from model.mapping import Mapping
-        from model.relational import Database, Schema, Table, Column, ForeignKey
+        from model.relational import Database, Schema, Table
         from model.relational_mapping import RelationalClassMapping, RelationalNavigationPropertyMapping, RelationalPropertyMapping, Join
 
         pkg = Package("org")
@@ -334,7 +346,7 @@ class TestCamelCaseReverseAssocMethodName:
     def _build_mapping(self):
         from model.m3 import Integer
         from model.mapping import Mapping
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Schema, Table
         from model.relational_mapping import RelationalClassMapping, RelationalNavigationPropertyMapping, RelationalPropertyMapping, Join
 
         pkg = Package("org")
@@ -407,7 +419,7 @@ class TestAssociationPropertyDocstring:
     def _build_mapping(self):
         from model.m3 import Integer
         from model.mapping import Mapping
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Table
         from model.relational_mapping import RelationalClassMapping, RelationalNavigationPropertyMapping, RelationalPropertyMapping, Join
 
         pkg = Package("finance")
@@ -458,7 +470,7 @@ class TestProcessingSnapshotFinder:
 
     def setup_method(self):
         from datafinder_examples import example_path
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Schema, Table
         repo = Database("snapshots_db", "duckdb://test.db")
         schema = Schema("mkt", repo)
         Table("quotes", [("id", "INT"), ("symbol", "VARCHAR"), ("price", "DOUBLE"),
@@ -493,7 +505,7 @@ class TestJoinsThroughTablesFinder:
 
     def setup_method(self):
         from datafinder_examples import example_path
-        from model.relational import Database, Schema, Table, Column
+        from model.relational import Database, Schema, Table
         repo = Database("hr_db", "duckdb://test.db")
         schema = Schema("hr", repo)
         Table("employees", [("id", "INT"), ("name", "VARCHAR"), ("street", "VARCHAR"),

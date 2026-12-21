@@ -1,6 +1,6 @@
 from typing import Any, Callable
 
-from model.relational import Aliasable, Column, Relation, Operation, RelationalOperationElement, \
+from model.relational import Aliasable, Column, Condition, Relation, RelationalOperationElement, \
     ColumnWithJoin, _nulls_first, ScalarFunction, ScalarFunctionOperation, UntypedFunctionOperation, SortOperation, SortDirection, IntegerAggregateOperation, AggregateOperator, IsNullOperation, IsNotNullOperation, \
     WindowFunction, WindowFunctionOperation, WindowSpecification
 
@@ -15,22 +15,24 @@ class Attribute(RelationalOperationElement, Aliasable):
     __embedded: Any
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
-                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False):
+                 embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
         """Create a typed attribute for a named column.
 
         ``embedded``, when set, is a fully-built alternate Attribute pointing at a flat column
         that satisfies this same property without the join ``parent`` depends on. The SQL
-        generator decides at query-build time whether to use it (see sql_generator elision).
+        generator decides at query-build time whether to use it (see sql_planner elision).
 
         ``nullable`` is whether the column can hold NULL, and ``optional`` is whether the property can be missing (its
         multiplicity starts at 0, or a navigation to it does). They are not the same fact, and each is used for
         something different: ``is_not_in`` matches NULL rows when the column is nullable, even for a required property,
         and an ordering or pattern comparison is guarded with IS NOT NULL when the property is optional, even over a
         column that is NOT NULL.
+
+        ``description`` is what the property is documented as, kept on the column so a view that includes it can comment its column.
         """
         super().__init__()
         self.__display_name = display_name
-        self.__column = Column(column_name, column_db_type, owner, nullable=nullable)
+        self.__column = Column(column_name, column_db_type, owner, nullable=nullable, description=description)
         self.__owner = owner
         self.__parent = parent
         self.__embedded = embedded
@@ -77,7 +79,13 @@ class Attribute(RelationalOperationElement, Aliasable):
             return list(parts)
         return [parts]
 
-    def _window_spec(self, partition_by=None, order_by=None):
+    def _window_spec(self, partition_by=None, order_by=None, ascending: bool = True):
+        """The window of a ranking or offset function. With no ``order_by`` the rows are ordered by this column itself, as
+        ``ascending`` says: a window with no order ties every row, so ``rank`` would be 1 for all of them."""
+        if order_by is None:
+            order_by = self.ascending() if ascending else self.descending()
+        elif not ascending:
+            raise ValueError("A rank cannot be descending and also have an order of its own: give the direction in the order instead")
         return WindowSpecification(self._normalize_window_parts(partition_by), self._normalize_window_parts(order_by))
 
     def rank(self, method: str = 'min', ascending: bool = True, pct: bool = False,
@@ -95,8 +103,8 @@ class Attribute(RelationalOperationElement, Aliasable):
         - default (``method!='max'``) — cumulative proportion using ``PERCENT_RANK`` semantics.
         - ``method='max'``            — cumulative proportion using ``CUME_DIST`` semantics.
 
-        ``ascending`` is accepted for API symmetry with pandas but does not affect ranking;
-        control sort direction through ``order_by`` instead.
+        Rows are ranked by this column, smallest first, or largest first with ``ascending=False``. ``order_by`` ranks by
+        something else instead, and then carries its own directions (``ascending=False`` with it is an error).
         """
         if pct:
             if method == 'max':
@@ -109,12 +117,13 @@ class Attribute(RelationalOperationElement, Aliasable):
             func, name = WindowFunction.DENSE_RANK, 'Dense Rank'
         else:
             func, name = WindowFunction.RANK, 'Rank'
-        return WindowFunctionOperation(None, func, name, window=self._window_spec(partition_by, order_by))
+        return WindowFunctionOperation(None, func, name, window=self._window_spec(partition_by, order_by, ascending))
 
     def qcut(self, buckets: int, partition_by=None, order_by=None):
         """Divide rows into ``buckets`` equal-sized groups and return each row's bucket number (1-based).
 
-        Named after ``pandas.qcut``, which splits a series into quantile-based bins.
+        Named after ``pandas.qcut``, which splits a series into quantile-based bins. Rows are ordered by this column, smallest
+        first, unless ``order_by`` says otherwise.
         """
         return WindowFunctionOperation(None, WindowFunction.NTILE, 'Quantile',
                                        second_arg=buckets, window=self._window_spec(partition_by, order_by))
@@ -125,6 +134,8 @@ class Attribute(RelationalOperationElement, Aliasable):
         - Positive ``periods`` look *back*: returns the value from ``periods`` rows before the current row.
         - Negative ``periods`` look *ahead*: returns the value from ``abs(periods)`` rows after the current row.
         - ``fill_value`` is returned when the offset row does not exist (at the start or end of the partition).
+
+        Rows are ordered by this column, smallest first, unless ``order_by`` says otherwise.
         """
         extra_args = [] if fill_value is None else [fill_value]
         func = WindowFunction.LAG if periods >= 0 else WindowFunction.LEAD
@@ -168,7 +179,7 @@ class Attribute(RelationalOperationElement, Aliasable):
     def fill_null(self, default: str | int | float | bool) -> ScalarFunctionOperation:
         """Return the value, or ``default`` when it is NULL: ``name().fill_null("N/A")``. Like ``Series.fillna``."""
         if not isinstance(default, (str, int, float, bool)):
-            raise TypeError(f"A fill_null default is a string, number or bool, not {type(default).__name__}")
+            raise TypeError("A default for a missing value must be text, a number or a boolean")
         return self._coalesce_type()(self._column_with_join(), ScalarFunction.COALESCE,
                                      'Fill Null ' + self.__display_name, extra_args=[default])
 
@@ -186,10 +197,10 @@ class Attribute(RelationalOperationElement, Aliasable):
         ``nulls`` is ``"first"``."""
         return SortOperation(self._column_with_join(), SortDirection.DESC, _nulls_first(SortDirection.DESC, nulls))
 
-    def is_none(self) -> Operation:
+    def is_none(self) -> Condition:
         """Return a filter that matches rows where this column is NULL. Equivalent to ``is None`` in Python."""
         return IsNullOperation(self._column_with_join())
 
-    def is_not_none(self) -> Operation:
+    def is_not_none(self) -> Condition:
         """Return a filter that matches rows where this column is not NULL. Equivalent to ``is not None`` in Python."""
         return IsNotNullOperation(self._column_with_join())

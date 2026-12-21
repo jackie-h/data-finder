@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", REPLACE("t0"."name", '''', '''''') AS "doubled", REPLACE("t0"."name", '''', '') AS "removed", REPLACE("t0"."name", 'x', 'it''s') AS "with_a_quote" FROM "main"."companies" AS "t0" WHERE "t0"."id" IN (4, 8) ORDER BY "t0"."id" ASC NULLS FIRST

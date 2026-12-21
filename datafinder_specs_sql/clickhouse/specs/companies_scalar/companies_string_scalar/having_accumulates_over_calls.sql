@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", SUM(t0.id) AS "total" FROM main.companies AS t0 GROUP BY t0.category HAVING SUM(t0.id) > 4 AND (t0.category <> 'Percent' OR t0.category IS NULL) AND MAX(t0.id) < 13 ORDER BY SUM(t0.id) ASC NULLS FIRST

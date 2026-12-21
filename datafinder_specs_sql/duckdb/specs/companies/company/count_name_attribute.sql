@@ -1,0 +1,1 @@
+SELECT COUNT(t0.name) AS "Name Count" FROM main.companies AS t0

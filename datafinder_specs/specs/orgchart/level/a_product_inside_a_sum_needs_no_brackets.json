@@ -1,0 +1,11 @@
+{
+  "name": "a_product_inside_a_sum_needs_no_brackets",
+  "finder": "LevelFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.id_(), (f.level() + (f.band() * 2)).alias(\"sum\")]).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"binary","op":"+","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"level"},"args":[],"kwargs":{}},"right":{"kind":"binary","op":"*","left":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"band"},"args":[],"kwargs":{}},"right":2}},"name":"alias"},"args":["sum"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_product_inside_a_sum_needs_no_brackets.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the level specs"
+  }
+}

@@ -61,7 +61,7 @@ def test_mapping_tables_columns_and_classes(finance):
     assert (finance["dataStore"]["name"], finance["dataStore"]["type"]) == ("finance_db", "Database")
     tables = {(s["name"], t["name"]): t for s in finance["schemas"] for t in s["tables"]}
     assert set(tables) == {("ref_data", "account_master"), ("ref_data", "branch"), ("ref_data", "desk"), ("ref_data", "price"),
-                           ("trading", "trades"), ("trading", "contractualposition")}
+                           ("trading", "trades"), ("trading", "contractualposition"), ("trading", "financialmeasure")}
     account = tables[("ref_data", "account_master")]
     assert account["class"] == "Account"
     columns = {c["name"]: c for c in account["columns"]}
@@ -91,7 +91,7 @@ def sql_queries():
 
 def test_a_query_a_class_is_mapped_to_is_exported_with_its_sql_and_columns(sql_queries):
     queries = {q["name"]: q for q in sql_queries["queries"]}
-    assert set(queries) == {"FIRM_VIEW", "POSITION_VIEW", "FIRM_X_PEOPLE", "TAG_VIEW", "SHOUT_VIEW", "RATE_QUERY", "QUOTE_QUERY", "UNIT_QUERY"}
+    assert set(queries) == {"FIRM_VIEW", "POSITION_VIEW", "FIRM_X_PEOPLE", "TAG_VIEW", "FIRM_SIZE", "SHOUT_VIEW", "RATE_QUERY", "QUOTE_QUERY", "UNIT_QUERY"}
     firm = queries["FIRM_VIEW"]
     assert firm["class"] == "Firm"
     assert firm["sql"] == "SELECT DISTINCT firm_id, firm_name\nFROM people"
@@ -144,12 +144,12 @@ def test_dir_can_name_an_installed_package(tmp_path, monkeypatch):
 def test_export_from_config_includes_models_the_mappings_reference(tmp_path):
     config = tmp_path / "config.json"
     config.write_text(json.dumps({
-        "dir": os.path.relpath(EXAMPLES, tmp_path), "models": ["models/positions_model.md"],
-        "mappings": ["mappings/finance_mapping.md", {"path": "mappings/positions_mapping.md"}],
+        "dir": os.path.relpath(EXAMPLES, tmp_path), "models": ["models/orgchart.md"],
+        "mappings": ["mappings/finance_mapping.md", {"path": "mappings/orgchart_mapping.md"}],
     }))
     data = export_json.export(str(config))
-    assert [m["file"] for m in data["models"]] == ["models/positions_model.md", "models/finance.md", "models/finance_trade.md"]
-    assert [m["file"] for m in data["mappings"]] == ["mappings/finance_mapping.md", "mappings/positions_mapping.md"]
+    assert [m["file"] for m in data["models"]] == ["models/orgchart.md", "models/finance.md", "models/finance_trade.md"]
+    assert [m["file"] for m in data["mappings"]] == ["mappings/finance_mapping.md", "mappings/orgchart_mapping.md"]
 
 
 def test_cli_writes_json(tmp_path):

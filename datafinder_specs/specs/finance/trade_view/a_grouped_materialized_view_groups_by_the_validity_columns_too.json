@@ -1,0 +1,17 @@
+{
+  "name": "a_grouped_materialized_view_groups_by_the_validity_columns_too",
+  "finder": "TradeFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, None, [f.account().name(), f.price().sum()]).group_by(f.account().name()).to_view(\"account_totals_stored\", \"reporting\").materialized()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"account"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"price"},"args":[],"kwargs":{}},"name":"sum"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"group_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"account"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"to_view"},"args":["account_totals_stored","reporting"],"kwargs":{}},"name":"materialized"},"args":[],"kwargs":{}},
+  "result": "a_grouped_materialized_view_groups_by_the_validity_columns_too.csv",
+  "order_by": [
+    "sum_price"
+  ],
+  "skip": {
+    "graphql": "Views are not supported by the GraphQL backend",
+    "duckdb": "DuckDB has no materialized views",
+    "clickhouse": "The ClickHouse engine has no materialized view that is a snapshot of a query (its materialized views are insert triggers)",
+    "spark": "Spark has no materialized views"
+  }
+}

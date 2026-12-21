@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name", "t1"."name" AS "Employees Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."employees" "t1" ON ("t0"."id" = "t1"."manager_id") WHERE "t1"."manager_id" IS NOT NULL ORDER BY "t0"."id" ASC NULLS FIRST, "t1"."name" ASC NULLS FIRST

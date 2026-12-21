@@ -2,11 +2,13 @@
 import datetime
 import decimal
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
 
-from datafinder_examples_tests import spec_files, suite_data, typed_csv
+from datafinder_examples import sql_specs_root
+from datafinder_examples_tests import engine_ddl, spec_files, suite_data, typed_csv
 
 
 def _round_trip(columns, types, rows):
@@ -68,7 +70,7 @@ def test_the_query_of_each_spec_file_is_what_the_python_spec_has():
 
 
 def test_each_spec_has_its_files_and_each_file_a_spec():
-    """The files of a group are, for each spec of the Python, its JSON, the CSV of its result and the SQL files its JSON names: no other."""
+    """The files of a group are, for each spec of the Python, its JSON and the CSV of its result: no other."""
     root = spec_files.specs_folder()
     problems = []
     for suite in spec_files.SUITES:
@@ -77,17 +79,37 @@ def test_each_spec_has_its_files_and_each_file_a_spec():
             for expectation in spec.expectations:
                 folder = f"{suite.name}/{group}"
                 document = json.loads((root / folder / f"{expectation.name}.json").read_text(encoding="utf-8"))
-                expected |= {f"{folder}/{expectation.name}.json", f"{folder}/{document['result']}",
-                             *(f"{folder}/{file}" for file in document.get("sql", {}).values())}
+                expected |= {f"{folder}/{expectation.name}.json"} | ({f"{folder}/{document['result']}"} if "error" not in document else set())
         found = spec_files.files_of(suite)
         problems += [f"missing {path}" for path in sorted(expected - found) if not (root / path).is_file()]
         problems += [f"no spec for {path}" for path in sorted(found - expected)]
     assert problems == []
 
 
+def test_each_engine_has_the_sql_of_each_spec_it_is_not_skipped_for_and_no_other():
+    """The SQL of an engine is in the project of the engine, at the path of the spec: one ``<name>.sql`` for each spec that does not skip the engine, and the
+    ``schema.sql`` of each suite."""
+    problems = []
+    for engine in spec_files.ENGINES:
+        root = sql_specs_root(engine) / "specs"
+        expected = set()
+        for suite in spec_files.SUITES:
+            expected.add(f"{suite.name}/schema.sql")  # the statements that make the suite's tables in the engine
+            for group, spec in spec_files.groups(suite).items():
+                for expectation in spec.expectations:
+                    document = json.loads((spec_files.specs_folder() / suite.name / group / f"{expectation.name}.json").read_text(encoding="utf-8"))
+                    if engine not in document.get("skip", {}) and "error" not in document:  # a query that is refused sends no SQL
+                        expected.add(f"{suite.name}/{group}/{expectation.name}.sql")
+        found = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+        problems += [f"{engine}: missing {path}" for path in sorted(expected - found)]
+        problems += [f"{engine}: no spec for {path}" for path in sorted(found - expected)]
+    assert problems == []
+
+
 def test_every_table_of_a_suite_has_a_data_file():
     root = spec_files.specs_folder()
-    missing = [f"{suite.name}: {csv}" for suite in spec_files.SUITES for csv in suite.data.values() if not (root / "data" / csv).is_file()]
+    missing = [f"{suite.name}: {csv}" for suite in spec_files.SUITES if suite.generate is None
+               for csv in suite.data.values() if not (root / "data" / csv).is_file()]
     assert missing == []
 
 
@@ -104,3 +126,50 @@ def test_the_tables_of_a_suite_are_read_from_its_schema():
     finance = {t.name: t.csv for t in suite_data.tables("finance_group_by")}
     assert finance["ref_data.price"] is None and finance["trading.trades"] == "finance_trades_group_by.csv"
     assert suite_data.statements("finance_group_by")[0] == "DROP SCHEMA IF EXISTS trading CASCADE"
+
+
+def test_a_suite_that_generates_its_data_names_a_script_that_writes_the_csv_of_each_table(tmp_path):
+    import subprocess
+    import sys
+    for suite in spec_files.SUITES:
+        if suite.generate is not None:
+            script = spec_files.specs_folder() / suite.generate
+            assert script.is_file(), f"{suite.name}: {suite.generate} is not a file"
+            subprocess.run([sys.executable, str(script), "--out", str(tmp_path), "--steps", "10"], check=True, capture_output=True)
+            assert {p.name for p in tmp_path.glob("*.csv")} >= set(suite.data.values())
+
+
+def test_the_expected_rows_of_the_tpch_bih_specs_are_those_of_the_report_sql_cases():
+    """The CSV of a TPC-BiH spec is the master of what its finder query returns; it holds the rows the report's SQL gives (tpch_bih_cases.py)."""
+    import numpy as np
+    from datafinder_examples_tests import typed_csv
+    from datafinder_examples_tests.tpch_bih_cases import CASES
+    root = spec_files.specs_folder() / "tpch_bih"
+    checked = 0
+    for path in sorted(root.glob("*/*.csv")):
+        case = CASES[path.stem]
+        _, _, rows = typed_csv.read(path.read_text(encoding="utf-8"))
+        expected = case.expected()
+        assert rows.shape == expected.shape, path.stem
+        for actual, wanted in zip(rows.tolist(), expected.tolist()):
+            for a, w in zip(actual, wanted):
+                assert (a == w) or (isinstance(w, float) and a is not None and np.isclose(a, w, rtol=1e-9)) or (a is None and w is None), path.stem
+        checked += 1
+    assert checked == 62
+
+
+def test_the_schema_of_each_engine_is_the_schema_of_the_suite_in_its_spelling():
+    """Each engine's ``schema.sql`` of a suite is what ``engine_ddl`` writes from the suite's own: run ``uv run datafinder_examples/tools/write_spec_files.py``."""
+    synced = engine_ddl.sync_all()
+    assert [str(path) for path, text in synced.items() if not path.is_file() or path.read_text(encoding="utf-8") != text] == []
+    for engine in spec_files.ENGINES:
+        root = sql_specs_root(engine) / "specs"
+        assert {p.relative_to(root).parts[0] for p in root.glob("*/schema.sql")} == {suite.name for suite in spec_files.SUITES}
+
+
+@pytest.mark.parametrize("engine", spec_files.ENGINES)
+def test_each_engine_runs_every_suite_of_the_specs(engine):
+    """An engine's tests are not a list of the specs it runs, which a new spec could be left out of: they are written from ``SUITES``, as every other engine's are."""
+    tests = Path(__file__).resolve().parents[2] / f"datafinder_{engine}" / "tests"
+    assert any("spec_files.SUITES" in path.read_text(encoding="utf-8") for path in tests.glob("test_*.py")), \
+        f"no test of {engine} reads spec_files.SUITES: it would run only the specs somebody listed for it"

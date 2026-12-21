@@ -1,0 +1,1 @@
+SELECT (TRUNC(CAST("t0"."start_date" AS DATE)) - CAST((MOD((((TRUNC(TRUNC(CAST("t0"."start_date" AS DATE))) - TRUNC(TRUNC(TRUNC(CAST("t0"."start_date" AS DATE))), 'IW')) + 1) - 1 + 7), 7)) AS INT)) AS "Most Recent Day Of Week Start Date" FROM "hr"."employees" "t0" WHERE "t0"."id" = 2

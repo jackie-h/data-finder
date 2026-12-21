@@ -1,0 +1,1 @@
+SELECT t0.name AS "Name", t1.id AS "manager", COALESCE(t1.id, 0) AS "filled", t1.id + 1 AS "next", ABS(t1.id) AS "abs" FROM hr.employees AS t0 LEFT OUTER JOIN hr.employees AS t1 ON (t1.id = t0.manager_id) ORDER BY t0.id ASC NULLS FIRST

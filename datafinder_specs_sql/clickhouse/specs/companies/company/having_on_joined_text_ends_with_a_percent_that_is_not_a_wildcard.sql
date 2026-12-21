@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", arrayStringConcat(arrayMap(t -> t.1, arraySort(t -> t.2, groupArray((t0.name, t0.name)))), '%') AS "Join Name" FROM main.companies AS t0 GROUP BY t0.category HAVING arrayStringConcat(arrayMap(t -> t.1, arraySort(t -> t.2, groupArray((t0.name, t0.name)))), '%') LIKE '%l!%Gamma LLC' ESCAPE '!'

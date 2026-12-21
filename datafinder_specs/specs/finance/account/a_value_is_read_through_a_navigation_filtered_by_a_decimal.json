@@ -1,0 +1,11 @@
+{
+  "name": "a_value_is_read_through_a_navigation_filtered_by_a_decimal",
+  "finder": "AccountFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all(None, \"2024-09-01 12:00:00\", [f.name(), f.measures(measureValue=decimal('0.20')).business_date().alias(\"on\")]).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-09-01 12:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"measures"},"args":[],"kwargs":{"measureValue":{"kind":"decimal","value":"0.20"}}},"name":"business_date"},"args":[],"kwargs":{}},"name":"alias"},"args":["on"],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "a_value_is_read_through_a_navigation_filtered_by_a_decimal.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no navigation from an account to its measures"
+  }
+}

@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name", "t1"."place" AS "Locations Place", "t2"."name" AS "Locations Region Name" FROM "geo"."people" AS "t0" LEFT OUTER JOIN "geo"."locations" AS "t1" ON ("t0"."id" = "t1"."person_id") LEFT OUTER JOIN "geo"."regions" AS "t2" ON ("t2"."id" = "t1"."region_id" AND "t2"."name" = 'East') ORDER BY "t0"."name" ASC NULLS FIRST, "t1"."place" ASC NULLS FIRST

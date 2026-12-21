@@ -1,0 +1,11 @@
+{
+  "name": "an_offset_then_distinct_removes_repeats_from_the_rows_left",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "(v1 := f.find_all([f.category()]).order_by(f.category().ascending()).offset(1).distinct()).order_by(v1[\"category\"].ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"category"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"offset"},"args":[1],"kwargs":{}},"name":"distinct"},"args":[],"kwargs":{}}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"index","on":{"kind":"ref","id":1},"key":"category"},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "an_offset_then_distinct_removes_repeats_from_the_rows_left.csv",
+  "skip": {
+    "graphql": "The GraphQL engine does not run steps over a result"
+  }
+}

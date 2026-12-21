@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", COALESCE(BOOL_AND(CAST(t0.category = 'Technology' AS BOOLEAN)), TRUE) AS "all_technology", COALESCE(BOOL_OR(CAST(t0.category = 'Finance' AS BOOLEAN)), FALSE) AS "any_finance", COALESCE(BOOL_AND(CAST(t0.id > 0 AS BOOLEAN)), TRUE) AS "all_ids" FROM main.companies AS t0 GROUP BY t0.category ORDER BY t0.category ASC NULLS FIRST

@@ -1,0 +1,1 @@
+SELECT CASE WHEN "t0"."id" < 3 THEN 1 WHEN NOT "t0"."id" < 3 THEN 0 END AS "small", SUM("t0"."id") AS "total" FROM "hr"."employees" "t0" WHERE "t0"."name" <> 'Dave' OR "t0"."name" IS NULL GROUP BY CASE WHEN "t0"."id" < 3 THEN 1 WHEN NOT "t0"."id" < 3 THEN 0 END ORDER BY "small" ASC NULLS FIRST

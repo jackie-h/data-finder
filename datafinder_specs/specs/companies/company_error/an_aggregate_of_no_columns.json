@@ -1,0 +1,14 @@
+{
+  "name": "an_aggregate_of_no_columns",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([f.id_()]).aggregate()",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]}],"kwargs":{}},"name":"aggregate"},"args":[],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "An aggregate needs at least one column, each an aggregate of the rows of a group (sum, count, average, min, max, ...)"
+  },
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the company_error specs"
+  }
+}

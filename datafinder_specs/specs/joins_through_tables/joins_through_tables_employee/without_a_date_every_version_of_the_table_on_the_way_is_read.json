@@ -7,5 +7,8 @@
   "result": "without_a_date_every_version_of_the_table_on_the_way_is_read.csv",
   "sql_not_contains": {
     "duckdb": "valid_from"
+  },
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the joins_through_tables specs"
   }
 }

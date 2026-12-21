@@ -1,38 +1,44 @@
+"""Reads the schemas and tables of a DuckDB database (a file, or a connection that is open) to refresh a mapping from it."""
+from __future__ import annotations
+
 import duckdb
 
-from model.relational import Database, Schema, Table
-
-_SYSTEM_SCHEMAS = {"information_schema", "pg_catalog"}
+from mapping_markdown.catalog_reader import ColumnRow, SqlCatalogReader
 
 
-def read_repository_from_duckdb(db_path: str, repo_name: str | None = None) -> Database:
-    """Build a Database by introspecting a DuckDB database schema."""
-    name = repo_name or db_path
-    repo = Database(name, f"duckdb://{db_path}")
+class DuckDBCatalogReader(SqlCatalogReader):
+    system_schemas = frozenset({"information_schema", "pg_catalog"})
 
-    conn = duckdb.connect(db_path, read_only=True)
-    try:
-        rows = conn.execute("""
-            SELECT table_schema, table_name, column_name, data_type
-            FROM information_schema.columns
-            WHERE table_schema NOT IN ('information_schema', 'pg_catalog')
-            ORDER BY table_schema, table_name, ordinal_position
-        """).fetchall()
-    finally:
-        conn.close()
+    def __init__(self, database: str | duckdb.DuckDBPyConnection, name: str | None = None):
+        """``database`` is the path of the file, which is opened read only for each read, or a connection."""
+        is_path = isinstance(database, str)
+        super().__init__(name or (database if is_path else "duckdb"), f"duckdb://{database}" if is_path else None)
+        self._database = database
 
-    schemas: dict[str, Schema] = {}
-    table_cols: dict[tuple, list] = {}
+    @classmethod
+    def from_url(cls, url: str, name: str | None = None, credentials: dict | None = None) -> 'DuckDBCatalogReader':
+        """``duckdb:///path/to/file.db`` (or ``duckdb://path`` as a relative path)."""
+        return cls(url.removeprefix("duckdb://"), name)
 
-    for schema_name, table_name, col_name, data_type in rows:
-        if schema_name not in schemas:
-            schemas[schema_name] = Schema(schema_name, repo)
-        key = (schema_name, table_name)
-        if key not in table_cols:
-            table_cols[key] = []
-        table_cols[key].append((col_name, data_type))
+    def _query(self, sql: str) -> list[tuple]:
+        if not isinstance(self._database, str):
+            return self._database.execute(sql).fetchall()
+        connection = duckdb.connect(self._database, read_only=True)
+        try:
+            return connection.execute(sql).fetchall()
+        finally:
+            connection.close()
 
-    for (schema_name, table_name), cols in table_cols.items():
-        Table(table_name, cols, schemas[schema_name])
+    def columns(self):
+        for schema, table, column, type_, nullable in self._query("""
+                SELECT c.table_schema, c.table_name, c.column_name, c.data_type, c.is_nullable
+                FROM information_schema.columns c
+                JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name AND t.table_type = 'BASE TABLE'
+                ORDER BY c.table_schema, c.table_name, c.ordinal_position"""):
+            yield ColumnRow(schema, table, column, type_, nullable == "YES")
 
-    return repo
+    def primary_keys(self):
+        return {(schema, table, column)
+                for schema, table, columns in self._query(
+                    "SELECT schema_name, table_name, constraint_column_names FROM duckdb_constraints() WHERE constraint_type = 'PRIMARY KEY'")
+                for column in columns}

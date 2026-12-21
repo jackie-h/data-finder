@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id" FROM "hr"."employees" "t0" WHERE "t0"."start_date" < TRUNC(CAST(TRUNC(CURRENT_DATE, 'MM') AS DATE)) AND "t0"."start_date" < TRUNC(CAST(TRUNC(CURRENT_DATE, 'Q') AS DATE)) AND "t0"."start_date" < TRUNC(CAST(TRUNC(CURRENT_DATE, 'YYYY') AS DATE)) ORDER BY "t0"."id" ASC NULLS FIRST

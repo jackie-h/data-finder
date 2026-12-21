@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", SUBSTR(LOWER("t0"."name"), 1, 4) AS "lower_then_left", UPPER(SUBSTR("t0"."name", 2, 3)) AS "substring_then_upper" FROM "main"."companies" "t0" WHERE "t0"."id" IN (2, 3) ORDER BY "t0"."id" ASC NULLS FIRST

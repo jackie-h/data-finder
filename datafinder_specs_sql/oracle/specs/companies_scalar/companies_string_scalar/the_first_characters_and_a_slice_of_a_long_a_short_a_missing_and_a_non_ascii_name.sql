@@ -1,0 +1,1 @@
+SELECT "t0"."id" AS "Id", SUBSTR("t0"."name", 1, 4) AS "left", SUBSTR("t0"."name", 2) AS "from_one", SUBSTR("t0"."name", 2, 3) AS "one_to_four" FROM "main"."companies" "t0" WHERE "t0"."id" IN (2, 3, 5, 6, 7) ORDER BY "t0"."id" ASC NULLS FIRST

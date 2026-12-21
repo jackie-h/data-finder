@@ -1,0 +1,1 @@
+SELECT SUM(t0.price) AS `total`, MAX(t0.price) AS `highest`, SUM(t0.price) / 5.0 AS `average_of_five` FROM trading.trades AS t0 WHERE t0.in_z <= '2030-01-01 00:00:00' AND (t0.out_z > '2030-01-01 00:00:00' OR t0.out_z IS NULL)

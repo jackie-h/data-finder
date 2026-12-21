@@ -12,6 +12,8 @@ before running these specs.  Column ordering matches the tables in finance_mappi
                                account_id INT, in_z TIMESTAMP, out_z TIMESTAMP
     trading.contractualposition — DATE DATE, QUANTITY DOUBLE, NPV DOUBLE, ACCOUNT_ID INT,
                                   in_z TIMESTAMP, out_z TIMESTAMP
+    trading.financialmeasure — DATE DATE, ACCOUNT_ID INT, MEASURE_TYPE VARCHAR, MEASURE_VALUE DECIMAL(18,2),
+                               in_z TIMESTAMP, out_z TIMESTAMP
 
 Trade data:
     AAPL: price=84.11, is_settled=True,  in_z=2020-01-01 00:00:00, out_z=9999-12-31 23:59:59
@@ -30,6 +32,8 @@ Account 2 only becomes live after MSFT does, so for a while MSFT has an account 
 """
 import datetime
 
+
+import decimal
 
 from datafinder.expressions import count_all
 from datafinder_examples_tests.spec import FinderSpec, TestExpectation
@@ -52,6 +56,33 @@ ACCOUNT_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="account_by_id",
             query=lambda f: f.find_all(None, _AT, [f.id_(), f.name()], f.id_().eq(1)),
+        ),
+        # A navigation filtered by the value of a Boolean: the account has an unsettled trade (GOOG) and a settled one (AAPL) at this time
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_boolean_true",
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.name(), f.trades(isSettled=True).symbol().alias("settled")]),
+        ),
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_boolean_false",
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.name(), f.trades(isSettled=False).symbol().alias("unsettled")]),
+        ),
+        # The same, by the value of a Decimal (a measure of an account): at this time both accounts are live, Acme Corp and Beta Inc
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_decimal",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT, [f.name()], f.measures(measureValue=decimal.Decimal("0.10")).exists()),
+        ),
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_decimal_of_sixteen_digits",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT, [f.name()], f.measures(measureValue=decimal.Decimal("12345678901234.56")).exists()),
+        ),
+        TestExpectation(
+            name="a_navigation_is_filtered_by_a_decimal_that_no_measure_has",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT, [f.name()], f.measures(measureValue=decimal.Decimal("0.11")).exists()),
+        ),
+        TestExpectation(
+            name="a_value_is_read_through_a_navigation_filtered_by_a_decimal",
+            query=lambda f: f.find_all(None, _MSFT_WITH_LIVE_ACCOUNT_AT,
+                                       [f.name(), f.measures(measureValue=decimal.Decimal("0.20")).business_date().alias("on")]).order_by(f.id_().ascending()),
         ),
     ],
 )
@@ -87,10 +118,26 @@ TRADE_FINDER_SPECS = FinderSpec(
             # At _AT only AAPL is active; GOOG expired 2022-01-01 and is_settled=False anyway
             query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled().eq(True)),
         ),
+        TestExpectation(
+            name="filter_by_is_settled_bare",
+            # the boolean column itself is the condition, with no .eq(True)
+            query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled()),
+        ),
         # --- BooleanAttribute.is_false() ---
         TestExpectation(
             name="is_settled_is_false",
             query=lambda f: f.find_all(None, _BOTH_AT, [f.symbol()], f.is_settled().is_false()),
+        ),
+        # --- ~ on a boolean column, and on a condition that has one ---
+        TestExpectation(
+            name="filter_by_not_is_settled",
+            # the boolean column negated, with no .is_false()
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.symbol()], ~f.is_settled()),
+        ),
+        TestExpectation(
+            name="filter_by_not_of_a_settled_trade_under_100",
+            # ~ applies to the whole condition: AAPL is settled and under 100, so it is out; GOOG is not settled, so it is in
+            query=lambda f: f.find_all(None, _BOTH_AT, [f.symbol()], ~(f.is_settled() & (f.price() < 100.0))),
         ),
         # --- DateTimeAttribute comparisons (using valid_to; both trades active at _BOTH_AT) ---
         TestExpectation(
@@ -272,7 +319,7 @@ TRADE_FINDER_SPECS = FinderSpec(
         ),
         TestExpectation(
             name="is_settled_eq_operator",
-            query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled() == True),
+            query=lambda f: f.find_all(None, _AT, [f.symbol()], f.is_settled() == True),  # noqa: E712 (the form itself is what is specced)
         ),
         # --- DateTimeAttribute diff ---
         TestExpectation(
@@ -350,6 +397,14 @@ TRADE_MULTI_HOP_FINDER_SPECS = FinderSpec(
             name="ancestor_join_follows_the_query_time",
             query=lambda f: f.find_all(
                 None, _BOTH_AT, [f.symbol(), f.account().branch().city()]
+            ).order_by(f.symbol().ascending()),
+        ),
+        TestExpectation(
+            # the branch of an account is optional (0..1): a pattern on its city is written IS NOT NULL AND ... LIKE in the WHERE, and the dates of the milestoned join to the
+            # account, which the branch is read through, are the dates only. Acme Ltd's branch is London in 2021
+            name="a_pattern_through_an_optional_navigation_of_a_milestoned_join_is_guarded_in_the_where_and_not_in_the_dates",
+            query=lambda f: f.find_all(
+                None, _BOTH_AT, [f.symbol(), f.account().branch().city()], f.account().branch().city().starts_with("Lon")
             ).order_by(f.symbol().ascending()),
         ),
         TestExpectation(
@@ -874,34 +929,64 @@ TRADE_VIEW_FINDER_SPECS = FinderSpec(
         TestExpectation(
             name="view_of_root_columns_adds_the_validity_columns",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.price()])
-            .to_view("trade_prices", "reporting").result().order_by("symbol"),
+            .to_view("trade_prices", "reporting"),
+        ),
+        # the description of each property that is a column of the view becomes the COMMENT of that column, after the view is created
+        TestExpectation(
+            name="a_view_comments_its_columns_with_the_descriptions_of_their_properties",
+            query=lambda f: f.find_all(None, None, [f.symbol(), f.price(), (f.price() * 2).alias("double_price", "The price after the 2x markup")])
+            .to_view("trade_prices_commented", "reporting"),
+        ),
+        # a materialized view stores its rows: it is read as a view is, and made by the backends that have one (PostgreSQL, Oracle)
+        TestExpectation(
+            name="a_materialized_view_is_read_like_a_view",
+            query=lambda f: f.find_all(None, None, [f.symbol(), f.price()])
+            .to_view("trade_prices_stored", "reporting").materialized(),
+        ),
+        # the group by of the view it is made from is kept: the view is still grouped by the validity columns too
+        TestExpectation(
+            name="a_grouped_materialized_view_groups_by_the_validity_columns_too",
+            query=lambda f: f.find_all(None, None, [f.account().name(), f.price().sum()])
+            .group_by(f.account().name()).to_view("account_totals_stored", "reporting").materialized(),
+        ),
+        # the description given to an alias is the comment of its column, and replaces the description of the property it reads
+        TestExpectation(
+            name="the_description_of_an_alias_replaces_that_of_its_property",
+            query=lambda f: f.find_all(None, None, [f.symbol(), f.price().alias("execution_price", "The price the trade was executed at, before fees")])
+            .to_view("trade_prices_described", "reporting"),
         ),
         TestExpectation(
             name="each_trade_sees_the_account_applicable_when_it_was_recorded",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.account().name()])
-            .to_view("trade_account", "reporting").result().order_by("symbol"),
+            .to_view("trade_account", "reporting"),
         ),
         TestExpectation(
             name="an_ancestor_nothing_projects_is_pinned_too",
             query=lambda f: f.find_all(None, None, [f.symbol(), f.account().branch().city()])
-            .to_view("trade_branch", "reporting").result().order_by("symbol"),
+            .to_view("trade_branch", "reporting"),
         ),
         TestExpectation(
             name="filter_on_a_root_column",
             query=lambda f: f.find_all(None, None, [f.account().name()], f.symbol().eq("GOOG"))
-            .to_view("goog_account", "reporting").result(),
+            .to_view("goog_account", "reporting"),
         ),
         TestExpectation(
             name="filter_on_a_joined_column",
             query=lambda f: f.find_all(None, None, [f.symbol()], f.account().name().is_not_none())
-            .to_view("trades_with_account", "reporting").result().order_by("symbol"),
+            .to_view("trades_with_account", "reporting"),
+        ),
+        TestExpectation(
+            # a window function keeps every row, so there is no grouping by the validity columns
+            name="a_view_with_a_window_function_keeps_every_row",
+            query=lambda f: f.find_all(None, None, [f.symbol(), f.symbol().rank(method="first", order_by=[f.symbol().ascending()]).alias("n")])
+            .to_view("numbered", "reporting"),
         ),
         # Aggregates and group_by come from the same builder. A grouped view also groups by the validity columns,
         # so AAPL and GOOG, which are valid over different periods, are separate groups.
         TestExpectation(
             name="grouped_view_groups_by_the_validity_columns_too",
             query=lambda f: f.find_all(None, None, [f.account().name(), f.price().sum()])
-            .group_by(f.account().name()).to_view("account_totals", "reporting").result().order_by("sum_price"),
+            .group_by(f.account().name()).to_view("account_totals", "reporting"),
         ),
     ],
 )
@@ -934,11 +1019,226 @@ CONTRACTUAL_POSITION_FINDER_SPECS = FinderSpec(
                 "2023-01-15", "2023-01-15", _AT, [f.quantity()]
             ),
         ),
+        # The rows: the 15th was 90 until 2023-01-15, then 100; the 16th (200) was recorded on 2023-01-16, the 17th (100) on 2023-01-17.
+        TestExpectation(
+            # at noon on the 12th only the 90 had been recorded: the version that was replaced, and not the 16th, which did not exist yet
+            name="range_jan15_jan16_before_update",
+            query=lambda f: f.find_for_date_range(
+                "2023-01-15", "2023-01-16", "2023-01-12 12:00:00", [f.quantity()]
+            ).order_by(f.quantity().ascending()),
+        ),
+        TestExpectation(
+            # at noon on the 15th the 15th is 100 and the 16th and 17th are not yet recorded
+            name="range_jan15_jan17_after_the_update_and_before_the_next_days",
+            query=lambda f: f.find_for_date_range(
+                "2023-01-15", "2023-01-17", "2023-01-15 12:00:00", [f.quantity()]
+            ).order_by(f.quantity().ascending()),
+        ),
+        TestExpectation(
+            # at noon on the 16th the 15th and the 16th are recorded and the 17th is not
+            name="range_jan15_jan17_before_the_last_day",
+            query=lambda f: f.find_for_date_range(
+                "2023-01-15", "2023-01-17", "2023-01-16 12:00:00", [f.quantity()]
+            ).order_by(f.quantity().ascending()),
+        ),
         TestExpectation(
             name="range_before_data",
             query=lambda f: f.find_for_date_range(
                 "2023-01-01", "2023-01-14", _AT, [f.quantity()]
             ),
+        ),
+    ],
+)
+
+
+_ONE = decimal.Decimal("1")
+
+# The realized profit and loss of an account on a business date, as of a processing time. The rows (the value is a DECIMAL(18,2)):
+#     2023-01-15 account 1   1250.75  (the 1000.50 it was before 2023-01-15 is superseded)
+#     2023-01-16 account 1   -310.20
+#     2023-01-16 account 2      0.10
+#     2023-01-17 account 1      0.20
+#     2023-01-17 account 2  12345678901234.56  (16 digits: more than a double holds exactly)
+#     2023-01-18 account 1      2.50   (a tie of rounding: half to even is 2, half away from zero is 3)
+#     2023-01-18 account 2     -2.50
+#     2023-01-19 account 1   none      (a measure with no value)
+# The specs of the first three dates read up to 2023-01-17 and are not changed by the rows after it.
+FINANCIAL_MEASURE_FINDER_SPECS = FinderSpec(
+    finder_name="FinancialMeasureFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="measure_on_jan15_current",
+            query=lambda f: f.find_all("2023-01-15", _AT, [f.measure_type(), f.measure_value()]),
+        ),
+        TestExpectation(
+            name="measure_on_jan15_before_update",
+            query=lambda f: f.find_all("2023-01-15", "2023-01-12 12:00:00", [f.measure_value()]),
+        ),
+        TestExpectation(
+            name="a_value_with_16_digits_is_exact",
+            query=lambda f: f.find_all("2023-01-17", _AT, [f.measure_value()], f.measure_value() > 1000000),
+        ),
+        # 0.10 + 0.20 is 0.30 as a decimal: as a double it is 0.30000000000000004
+        TestExpectation(
+            name="a_sum_of_decimals_has_no_rounding_error",
+            query=lambda f: f.find_for_date_range("2023-01-16", "2023-01-17", _AT, [f.measure_value().sum()], f.measure_value() < _ONE),
+        ),
+        TestExpectation(
+            name="sum_of_every_measure",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value().sum()]),
+        ),
+        TestExpectation(
+            name="smallest_and_largest_measure",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value().min(), f.measure_value().max()]),
+        ),
+        TestExpectation(
+            name="measures_largest_first",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value()]).order_by(f.measure_value().descending()),
+        ),
+        TestExpectation(
+            name="a_decimal_is_equal_to_a_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value()], f.measure_value().eq(decimal.Decimal("0.10"))),
+        ),
+        TestExpectation(
+            name="a_decimal_is_in_a_list_of_decimals",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value()],
+                                                  f.measure_value().is_in([decimal.Decimal("0.10"), decimal.Decimal("0.20")])).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="a_decimal_is_in_a_list_with_a_missing_value_in_the_data",
+            # 2.50 and -2.50, not the measure that has no value (2023-01-19)
+            query=lambda f: f.find_for_date_range("2023-01-18", "2023-01-19", _AT, [f.measure_value()],
+                                                  f.measure_value().is_in([decimal.Decimal("2.50"), decimal.Decimal("-2.50")])).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="a_decimal_is_not_in_a_list_and_matches_a_missing_value",
+            query=lambda f: f.find_for_date_range("2023-01-18", "2023-01-19", _AT, [f.measure_value()],
+                                                  f.measure_value().is_not_in([decimal.Decimal("2.50")])).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="average_of_every_measure",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [f.measure_value().average()]),
+            approximate=True,
+        ),
+        TestExpectation(
+            name="the_measure_of_each_account",
+            # the name is the account's when the measure was made: account 2 is not in the account master until 2024
+            query=lambda f: f.find_all("2023-01-16", _AT, [f.account().name(), f.measure_value()], f.measure_value() < 0),
+        ),
+        # --- The functions of a Decimal: the rows after 2023-01-17 are the cases that break them (a tie of rounding, a negative, no value) ---
+        TestExpectation(
+            name="abs_ceil_and_floor_of_a_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), f.measure_value().abs().alias("abs"), f.measure_value().ceil().alias("ceil"), f.measure_value().floor().alias("floor"),
+            ], f.measure_value() < 1000).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            # a tie is rounded to the even number (2.50 to 2, -2.50 to -2, 1250.75 to 1250.8); a negative number of places rounds the tens, even for the 16 digit value
+            name="round_of_a_decimal_to_places_that_include_ties_and_tens",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), f.measure_value().round().alias("whole"), f.measure_value().round(1).alias("tenths"), f.measure_value().round(-1).alias("tens"),
+            ], f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="arithmetic_of_a_decimal_with_a_decimal_and_an_integer_is_exact",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), (f.measure_value() + decimal.Decimal("0.05")).alias("plus"), (f.measure_value() - 1).alias("minus"),
+                (f.measure_value() * decimal.Decimal("1.1")).alias("times"), (f.measure_value() + f.measure_value()).alias("twice"),
+            ], f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            # engines give a decimal of their own scale, or a double, for a division: they agree to 1e-9
+            name="division_of_a_decimal_by_an_integer_and_by_a_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), (f.measure_value() / 4).alias("quarter"), (f.measure_value() / decimal.Decimal("0.3")).alias("over_three_tenths"),
+            ], f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            # the modulo is never negative, as in mathematics: -2.50 mod 2 is 1.50
+            name="mod_of_a_decimal_is_never_negative",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [f.measure_value(), f.measure_value().mod(2).alias("rest")],
+                                                  f.measure_value().is_not_none()).order_by(f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="power_square_root_exponential_and_logarithm_of_a_positive_decimal",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value(), f.measure_value().power(2).alias("squared"), f.measure_value().sqrt().alias("root"),
+                f.measure_value().exp().alias("exp"), f.measure_value().log().alias("log"),
+            ], (f.measure_value() > 0).and_(f.measure_value() < 1000)).order_by(f.measure_value().ascending()),
+            approximate=True,
+        ),
+        TestExpectation(
+            # the sample and the population versions, of the six values under 5000 (the 16 digit value would hide the rest)
+            name="standard_deviation_and_variance_of_decimals",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value().std().alias("std"), f.measure_value().var().alias("var"),
+                f.measure_value().std(ddof=0).alias("std_population"), f.measure_value().var(ddof=0).alias("var_population"),
+            ], f.measure_value() < 5000),
+            approximate=True,
+        ),
+        TestExpectation(
+            # the median of an even number of values is between the two in the middle, or the one nearest to it that is there
+            name="quantiles_of_decimals_interpolated_and_nearest",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.measure_value().quantile(0.5).alias("median"), f.measure_value().quantile(0.25).alias("lower_quartile"),
+                f.measure_value().percentile(0.9).alias("p90"), f.measure_value().quantile(0.5, method="inverted_cdf").alias("nearest_median"),
+            ], f.measure_value() < 5000),
+            approximate=True,
+        ),
+        TestExpectation(
+            name="a_missing_decimal_is_filled_and_a_function_of_it_is_missing",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-19", _AT, [
+                f.business_date(), f.measure_value(), f.measure_value().fill_null(0).alias("filled"), f.measure_value().abs().alias("abs"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
+        ),
+    ],
+)
+
+
+# Windows over the measures of an account (see FINANCIAL_MEASURE_FINDER_SPECS for the rows): the running totals are sums of decimals, which a double would not add exactly.
+FINANCIAL_MEASURE_WINDOW_FINDER_SPECS = FinderSpec(
+    finder_name="FinancialMeasureFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        # account 1: 1250.75, then -310.20, then 0.20; account 2 (whose name is not in the account master yet): 0.10, then 12345678901234.56
+        TestExpectation(
+            name="a_running_sum_of_decimals_in_each_account_has_no_rounding_error",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [
+                f.business_date(), f.measure_value(),
+                f.measure_value().sum().over(partition_by=[f.account().name()], order_by=[f.business_date().ascending()]).alias("running"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
+        ),
+        # the measures of two accounts on one date tie in the ordering, so each of them has the running sum of both
+        TestExpectation(
+            name="a_running_sum_of_decimals_gives_rows_that_tie_the_same_sum",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [
+                f.business_date(), f.measure_value(),
+                f.measure_value().sum().over(order_by=[f.business_date().ascending()]).alias("running"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
+        ),
+        TestExpectation(
+            name="a_running_minimum_and_maximum_of_decimals",
+            query=lambda f: f.find_for_date_range("2023-01-15", "2023-01-17", _AT, [
+                f.business_date(), f.measure_value(),
+                f.measure_value().min().over(order_by=[f.business_date().ascending()]).alias("smallest"),
+                f.measure_value().max().over(order_by=[f.business_date().ascending()]).alias("largest"),
+            ]).order_by(f.business_date().ascending(), f.measure_value().ascending()),
+        ),
+    ],
+)
+
+# GOOG is valid for 731 days, AAPL for the rest of time: a running minimum of the interval, from GOOG, is 731 days for both
+TRADE_WINDOW_FINDER_SPECS = FinderSpec(
+    finder_name="TradeFinder",
+    mapping_file=FINANCE_MAPPING,
+    expectations=[
+        TestExpectation(
+            name="a_running_minimum_of_an_interval",
+            query=lambda f: f.find_all(None, _BOTH_AT, [
+                f.symbol(), (f.valid_to() - f.valid_from()).min().over(order_by=[f.symbol().descending()]).alias("shortest"),
+            ]).order_by(f.symbol().ascending()),
         ),
     ],
 )

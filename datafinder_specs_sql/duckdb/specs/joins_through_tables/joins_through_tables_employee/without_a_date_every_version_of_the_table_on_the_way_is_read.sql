@@ -1,0 +1,1 @@
+SELECT t0.name AS "Name", t1.name AS "Citizenship Name" FROM hr.employees AS t0 LEFT OUTER JOIN hr.country_refs AS t2 ON (t2.ref = t0.citizen_ref) LEFT OUTER JOIN hr.countries AS t1 ON (t1.code = t2.code) WHERE t0.name = 'Linus' ORDER BY t1.name ASC NULLS FIRST

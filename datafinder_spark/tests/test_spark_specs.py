@@ -5,6 +5,8 @@ import pytest
 from datafinder_examples_tests import spec_files
 from spark_harness import finders_of
 
+pytestmark = pytest.mark.spark  # not run by default: ``pytest -m spark``
+
 
 def _scenarios():
     """(suite, mapping, [(group, FinderSpec)]) for each set of tables and mapping the specs read."""
@@ -16,12 +18,11 @@ def _scenarios():
 
 
 def _register(suite: str, mapping: str, specs: list) -> None:
-    from datafinder_examples_tests.suite_data import tables
     name = f"{suite}_{mapping.removesuffix('.md')}"
 
     @pytest.fixture(scope="module", name=f"{name}_finders")
     def finders(spark):
-        with finders_of(spark, mapping, tables(suite), sorted({spec.finder_name for _, spec in specs})) as found:
+        with finders_of(spark, mapping, suite, sorted({spec.finder_name for _, spec in specs})) as found:
             yield found
 
     cases = [pytest.param(spec, expectation, id=f"{group}-{expectation.name}") for group, spec in specs for expectation in spec.expectations]

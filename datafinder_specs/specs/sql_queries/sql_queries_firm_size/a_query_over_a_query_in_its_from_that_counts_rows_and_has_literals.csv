@@ -1,0 +1,5 @@
+Id,Headcount,IsLarge,Weight
+Integer,Integer,Boolean,Decimal
+1,2,true,1.0
+2,1,false,0.5
+3,1,false,0.5

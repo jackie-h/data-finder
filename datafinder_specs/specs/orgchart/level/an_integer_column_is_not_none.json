@@ -1,0 +1,11 @@
+{
+  "name": "an_integer_column_is_not_none",
+  "finder": "LevelFinder",
+  "mapping": "orgchart_mapping.md",
+  "query_text": "f.find_all(None, \"2024-06-01 00:00:00\", [f.id_()], f.band().is_not_none()).order_by(f.id_().ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[null,"2024-06-01 00:00:00",{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"band"},"args":[],"kwargs":{}},"name":"is_not_none"},"args":[],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "an_integer_column_is_not_none.csv",
+  "skip": {
+    "graphql": "The GraphQL scenarios do not run the level specs"
+  }
+}

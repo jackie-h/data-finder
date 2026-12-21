@@ -63,6 +63,27 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
     finder_name="CompanyFinder",
     mapping_file=COMPANIES_MAPPING,
     expectations=[
+        # a constant with no alias is a column named Constant, and a whole number is an integer unless it is written as a double
+        TestExpectation(name="a_bare_double_constant", query=lambda f: f.find_all([constant(1.5)], _THE_FIRST(f))),
+        TestExpectation(name="a_whole_number_written_as_a_double_constant", query=lambda f: f.find_all([constant(5.0)], _THE_FIRST(f))),
+        TestExpectation(name="a_bare_integer_constant", query=lambda f: f.find_all([constant(5)], _THE_FIRST(f))),
+        # a fraction of a second is written as the seconds and its fraction: five microseconds, and a second and a half taken away
+        # a length of time that is itself negative (-1.5 seconds) is added, and taken away: the sign is before the seconds, and the fraction has six digits
+        TestExpectation(
+            name="a_negative_interval_added_to_and_taken_from_a_datetime_constant",
+            query=lambda f: f.find_all([
+                (constant(_DT) + datetime.timedelta(microseconds=-1500000)).alias("plus"),
+                (constant(_DT) - datetime.timedelta(microseconds=-1500000)).alias("minus"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
+            name="a_few_microseconds_added_to_and_taken_from_a_datetime_constant",
+            query=lambda f: f.find_all([
+                (constant(_DT) + datetime.timedelta(microseconds=5)).alias("plus"),
+                (constant(_DT) - datetime.timedelta(seconds=1, microseconds=500000)).alias("minus"),
+                (constant(_DT) + datetime.timedelta(weeks=2)).alias("two_weeks"),
+            ], _THE_FIRST(f)),
+        ),
         # --- text ---
         TestExpectation(
             name="text_constant_case_and_trimming",
@@ -131,7 +152,29 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
             query=lambda f: f.find_all([(constant(-3).abs() + f.id_()).alias("sum"), (constant(2) ** 3 * 2).alias("scaled")],
                                        _THE_FIRST(f)),
         ),
-        # --- floating-point numbers ---
+        # --- a rounding up or down of a negative number, and a rounding of one halfway between two numbers: where SQL rounds away from zero and Python to the even number ---
+        TestExpectation(
+            name="ceil_and_floor_of_a_negative_number",
+            query=lambda f: f.find_all([
+                constant(-1.2).ceil().alias("ceil"), constant(-1.2).floor().alias("floor"), constant(-0.5).ceil().alias("ceil_to_zero"),
+                constant(1.0).ceil().alias("ceil_of_a_whole_number"), constant(-3.0).floor().alias("floor_of_a_whole_number"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
+            name="round_of_a_value_halfway_rounds_to_the_even_number",
+            query=lambda f: f.find_all([
+                constant(0.5).round().alias("half"), constant(1.5).round().alias("one_and_a_half"), constant(2.5).round().alias("two_and_a_half"),
+                constant(-2.5).round().alias("negative_two_and_a_half"), constant(2.4).round().alias("below_half"), constant(2.6).round().alias("above_half"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
+            name="round_of_a_decimal_halfway_rounds_to_the_even_number",
+            query=lambda f: f.find_all([
+                constant(decimal.Decimal("0.5")).round().alias("half"), constant(decimal.Decimal("2.5")).round().alias("two_and_a_half"),
+                constant(decimal.Decimal("-2.5")).round().alias("negative_two_and_a_half"), constant(decimal.Decimal("1.25")).round(1).alias("to_a_place"),
+                constant(decimal.Decimal("1.35")).round(1).alias("to_a_place_up"),
+            ], _THE_FIRST(f)),
+        ),
         TestExpectation(
             name="float_constant_functions",
             query=lambda f: f.find_all([
@@ -233,8 +276,38 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.id_()], (~constant("abc").matches("^b")).and_(constant("abc").matches("b")).and_(_THE_FIRST(f))),
         ),
         TestExpectation(
+            # the largest and the smallest microsecond, one with leading zeros, and a time before 1970 (a count of microseconds since then is negative)
+            name="the_microsecond_of_a_datetime_constant",
+            query=lambda f: f.find_all([
+                constant(datetime.datetime(2024, 2, 29, 10, 0, 0, 123456)).microsecond().alias("some"),
+                constant(datetime.datetime(2024, 12, 31, 23, 59, 59, 999999)).microsecond().alias("largest"),
+                constant(datetime.datetime(2024, 1, 1, 0, 0, 0, 1)).microsecond().alias("smallest"),
+                constant(datetime.datetime(2024, 1, 1, 0, 0, 5, 20)).microsecond().alias("leading_zeros"),
+                constant(datetime.datetime(1969, 12, 31, 23, 59, 59, 250000)).microsecond().alias("before_1970"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
             name="a_function_of_a_datetime_constant_is_ordered_like_a_date",
             query=lambda f: f.find_all([f.id_()], (constant(_DT).add_days(1) > _DT).and_(_THE_FIRST(f))),
+        ),
+        # a % or _ in what is looked for is that character and not a wildcard, and so is the escape character: each holds for the text that has it and
+        # fails for the text that a wildcard would also match
+        TestExpectation(
+            name="a_percent_in_a_pattern_is_a_percent_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_()], constant("50% off").contains("50%").and_(~constant("50 percent").contains("50%")).and_(_THE_FIRST(f))),
+        ),
+        TestExpectation(
+            name="an_underscore_in_a_pattern_is_an_underscore_and_not_a_wildcard",
+            query=lambda f: f.find_all([f.id_()], constant("a_c").starts_with("a_").and_(~constant("abc").starts_with("a_")).and_(_THE_FIRST(f))),
+        ),
+        TestExpectation(
+            name="the_escape_character_in_a_pattern_is_itself",
+            query=lambda f: f.find_all([f.id_()], constant("wow!").ends_with("w!").and_(~constant("wow").ends_with("w!")).and_(_THE_FIRST(f))),
+        ),
+        TestExpectation(
+            name="not_over_a_pattern_with_a_percent_in_it",
+            # 100% sure does not start with 1%: unescaped, 1%% would match it
+            query=lambda f: f.find_all([f.id_()], (~constant("100% sure").starts_with("1%")).and_(_THE_FIRST(f))),
         ),
     ],
 )

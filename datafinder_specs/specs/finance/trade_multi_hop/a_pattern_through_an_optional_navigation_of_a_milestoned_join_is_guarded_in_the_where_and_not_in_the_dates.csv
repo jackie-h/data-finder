@@ -1,0 +1,4 @@
+Symbol,Account Branch City
+String,String[0..1]
+AAPL,London
+GOOG,London

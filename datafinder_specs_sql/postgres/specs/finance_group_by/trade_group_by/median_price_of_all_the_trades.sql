@@ -1,0 +1,1 @@
+SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY CAST("t0"."price" AS DOUBLE PRECISION) ASC) AS "median", PERCENTILE_DISC(0.9) WITHIN GROUP (ORDER BY "t0"."price" ASC) AS "p90" FROM "trading"."trades" AS "t0" WHERE "t0"."in_z" <= '2030-01-01 00:00:00' AND ("t0"."out_z" > '2030-01-01 00:00:00' OR "t0"."out_z" IS NULL)

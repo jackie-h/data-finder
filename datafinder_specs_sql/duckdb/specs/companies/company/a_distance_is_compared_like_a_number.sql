@@ -1,0 +1,1 @@
+SELECT t0.name AS "Name" FROM main.companies AS t0 WHERE CAST(ARRAY_COSINE_DISTANCE(t0.embedding, CAST([1.0, 0.2, 0.0] AS FLOAT[3])) AS DOUBLE) < 0.3 ORDER BY t0.name ASC NULLS FIRST

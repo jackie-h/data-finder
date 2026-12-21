@@ -3,8 +3,11 @@ from __future__ import annotations
 import datetime
 import decimal
 import math
+from abc import ABC, abstractmethod
 from enum import Enum
-from typing import TYPE_CHECKING, Any, Callable, Generic, Iterable, Sequence, TypeVar, overload
+from typing import TYPE_CHECKING, Any, Callable, Generic, Iterable, Iterator, Sequence, TypeVar, overload
+
+from model.iso_dates import parse_date, parse_datetime
 
 if TYPE_CHECKING:
     from model.milestoning import AsOf, MilestoningColumns
@@ -26,7 +29,7 @@ class RelationalOperationElement:
 
 
 def _element(mixed_in: object) -> 'RelationalOperationElement':
-    """The expression a mixin (Sortable, Aliasable, BooleanAggregates) is part of: they are only mixed into relational elements."""
+    """The expression a mixin (Sortable, Aliasable) is part of: they are only mixed into relational elements."""
     assert isinstance(mixed_in, RelationalOperationElement), f"{type(mixed_in).__name__} is not a relational element"
     return mixed_in
 
@@ -69,8 +72,9 @@ class Aliasable:
     """Something that can be a column of the result, so can be given a name there: ``f.price().sum().alias("Total")``.
     As in Pure, the name is held by an ``Alias`` that wraps the column."""
 
-    def alias(self, name: str) -> 'Alias':
-        return Alias(_element(self), name)
+    def alias(self, name: str, description: str | None = None) -> 'Alias':
+        """The column under ``name``. ``description`` says what it holds: it is the COMMENT of the column in a view that has comments."""
+        return Alias(_element(self), name, description)
 
 
 class Aggregates(_Operand, Generic[AG]):
@@ -135,16 +139,32 @@ class Extremes(_Operand, Generic[AG]):
         return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MAX, 'Max Expression')
 
 
+def type_name(value) -> str:
+    """The type of a value in words that do not depend on a programming language, for a message."""
+    if value is None:
+        return "nothing"
+    for kind, name in [(bool, "boolean"), (int, "whole number"), (float, "decimal number"), (decimal.Decimal, "decimal number"), (str, "text"),
+                       (datetime.datetime, "date and time"), (datetime.date, "date"), (datetime.timedelta, "duration"), ((list, tuple), "list")]:
+        if isinstance(value, kind):
+            return name
+    return "value of another type"
+
+
+def quoted(names) -> str:
+    """Names for a message: ``"a", "b"``."""
+    return ", ".join(f'"{name}"' for name in names)
+
+
 def _percentile_operation(element: RelationalOperationElement, p: float, ascending: bool, continuous: bool, label: str,
                           discrete_kind: 'Callable[..., AggregateOperation] | None') -> Any:
     """A percentile of ``element``: ``p`` is a fraction between 0 and 1 (0.5 is the median, 0.95 the 95th percentile). A continuous
     percentile interpolates between the two values either side of the position, so it is floating point; a discrete one is the nearest
     value that is there, so it is of the type of ``element``."""
     if isinstance(p, bool) or not isinstance(p, (int, float)) or not 0 <= p <= 1:
-        raise ValueError(f"A percentile is a fraction between 0 and 1 (0.5 is the median, 0.95 the 95th percentile), not {p!r}")
+        raise ValueError(f"A percentile must be a fraction from 0 to 1 (0.5 is the median, 0.95 is the 95th percentile), but {p if isinstance(p, (int, float)) and not isinstance(p, bool) else 'a value of type ' + type_name(p)} was given")
     if continuous:
-        return DoubleAggregateOperation(element, AggregateOperator.PERCENTILE_CONT, label, percentile=float(p), from_largest=not ascending)
-    return (discrete_kind or UntypedAggregateOperation)(element, AggregateOperator.PERCENTILE_DISC, label, percentile=float(p), from_largest=not ascending)
+        return DoubleAggregateOperation(element, AggregateOperator.PERCENTILE_CONT, label, fraction=float(p), from_largest=not ascending)
+    return (discrete_kind or UntypedAggregateOperation)(element, AggregateOperator.PERCENTILE_DISC, label, fraction=float(p), from_largest=not ascending)
 
 
 _QUANTILE_METHODS = {"linear": True, "inverted_cdf": False}
@@ -156,44 +176,68 @@ def _quantile_operation(element: RelationalOperationElement, p: float, method: s
     (a continuous percentile) and ``"inverted_cdf"`` is the smallest value that at least the fraction ``p`` of the group is at or below
     (a discrete percentile). The other methods of numpy and pandas (``lower``, ``higher``, ``nearest``, ``midpoint``, ...) are not in SQL."""
     if method not in _QUANTILE_METHODS:
-        raise ValueError(f"A quantile is 'linear' (interpolated) or 'inverted_cdf' (a value that is there), not {method!r}: "
-                         f"the other methods of numpy and pandas cannot be written in SQL")
+        raise ValueError(f'A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), '
+                         f'but "{method}" was given: other methods cannot be written in SQL')
     return _percentile_operation(element, p, True, _QUANTILE_METHODS[method], label, discrete_kind)
 
 
 def _sample(ddof: int) -> bool:
     if ddof not in (0, 1):
-        raise ValueError(f"ddof is 0 (population) or 1 (sample), not {ddof}")
+        raise ValueError(f"The degrees of freedom adjustment (ddof) must be 0 for a population or 1 for a sample, but {ddof} was given")
     return ddof == 1
 
 
-class BooleanAggregates:
-    """What a condition can do: ``~`` negates it (``~f.name().starts_with("Acme")``, as in pandas, polars and SQLAlchemy, since
-    Python's ``not`` cannot be overloaded), and ``(f.quantity() > 20).all()`` is true for a group where every row holds,
-    ``.any()`` where at least one does."""
-
-    def __invert__(self) -> 'NotOperation':
-        return NotOperation(_element(self))
-
-    def all(self) -> 'BooleanAggregateOperation':
-        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_AND, 'All Expression')
-
-    def any(self) -> 'BooleanAggregateOperation':
-        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_OR, 'Any Expression')
-
-
-class Equatable(_Operand, Generic[T]):
-    """Equality for an expression or a column whose values are ``T``: ``eq``, ``ne``, ``==``, ``!=``, ``is_in`` and
-    ``is_not_in``. The other side is a ``T``, another column or an expression, and each gives a filter.
-
-    ``==`` and ``!=`` build a comparison, as on every column. A type that has an order takes Orderable instead.
-    A boolean or a string is Equatable only."""
+class Membership(_Operand, Generic[T]):
+    """A value tested against a list of values of its type, ``IN (...)``: ``f.name().substring(0, 4).is_in(["beta", "Hell"])``. It is on the
+    expressions and columns that Equatable is on, and on a computed boolean (a comparison, ``&`` or ``|``: ``r.big.is_in([True, False])``),
+    which must not take ``==`` as Equatable does, as conditions are compared and kept in sets as objects."""
 
     def _to_constant(self, value: T) -> 'ConstantOperation':
         """A Python value as the constant this compares with. A column narrows it to its type."""
         return _value_operand(value)
 
+    def _from_text(self, text: str) -> Any:
+        """A value written as text, as the value this column holds: the text as it is, unless the column reads it (a date or a datetime)."""
+        return text
+
+    def _constants(self, values: 'Iterable[T]') -> 'list[ConstantOperation]':
+        read: list[Any] = [self._from_text(v) if isinstance(v, str) else v for v in values]
+        values = read
+        if not values:
+            raise ValueError("A list of values to test against must have at least one value")
+        mine = value_kind(self)
+        for v in values:
+            theirs = value_kind(v)
+            if mine is not None and theirs is not None and mine != theirs:
+                raise TypeError(f"A list of values to test against must be of the type tested, but the value is {mine} and one in the list is {theirs}")
+        if any(v is None for v in values):
+            raise TypeError("A list of values to test against cannot contain a missing value, because a comparison with a missing value is never true: "
+                            "test for a missing value with a null check instead")
+        constants = [self._to_constant(v) for v in values]
+        return constants
+
+    def is_in(self, values: 'Iterable[T]') -> 'InOperation':
+        """The expression is one of ``values``: ``f.name().substring(0, 4).is_in(["beta", "Hell"])``."""
+        return InOperation(self._arithmetic_operand(), self._constants(values))
+
+    def is_not_in(self, values: 'Iterable[T]') -> 'NotInOperation':
+        """The expression is none of ``values``."""
+        return NotInOperation(self._arithmetic_operand(), self._constants(values))
+
+
+class Equatable(Membership[T]):
+    """Equality for an expression or a column whose values are ``T``: ``eq``, ``ne``, ``==`` and ``!=``, and the ``is_in`` and ``is_not_in`` of
+    Membership. The other side is a ``T``, another column or an expression, and each gives a filter.
+
+    ``==`` and ``!=`` build a comparison, as on every column. A type that has an order takes Orderable instead.
+    A boolean or a string is Equatable only."""
+
     def _compared(self, operator: 'ComparisonOperator', other) -> 'ComparisonOperation':
+        if isinstance(other, str):
+            other = self._from_text(other)
+        mine, theirs = value_kind(self), value_kind(other)
+        if mine is not None and theirs is not None and mine != theirs:
+            raise TypeError(f"A comparison needs the same type on each side, but one side is {mine} and the other is {theirs}")
         right = other._arithmetic_operand() if isinstance(other, RelationalOperationElement) else self._to_constant(other)
         return ComparisonOperation(self._arithmetic_operand(), operator, right)
 
@@ -212,20 +256,6 @@ class Equatable(_Operand, Generic[T]):
         return self.ne(other)
 
     __hash__ = object.__hash__  # defining __eq__ would otherwise make an expression unhashable
-
-    def _constants(self, values: 'Iterable[T]') -> 'list[ConstantOperation]':
-        constants = [self._to_constant(v) for v in values]
-        if not constants:
-            raise ValueError("is_in / is_not_in need at least one value")
-        return constants
-
-    def is_in(self, values: 'Iterable[T]') -> 'InOperation':
-        """The expression is one of ``values``: ``f.name().substring(0, 4).is_in(["beta", "Hell"])``."""
-        return InOperation(self._arithmetic_operand(), self._constants(values))
-
-    def is_not_in(self, values: 'Iterable[T]') -> 'NotInOperation':
-        """The expression is none of ``values``."""
-        return NotInOperation(self._arithmetic_operand(), self._constants(values))
 
 
 class Orderable(Equatable[T]):
@@ -257,13 +287,32 @@ class ArithmeticOperator(Enum):
     DIVIDE = '/'
 
 
+def value_kind(value) -> 'str | None':
+    """What a value or an expression is, for a message and for a check that two sides of a comparison are of one type: ``number``, ``text``,
+    ``boolean``, ``date or datetime`` or ``duration``, or None when it is not known (which matches any other)."""
+    explicit = getattr(value, '_value_kind', None)
+    if explicit is not None:
+        return explicit
+    if isinstance(value, (bool, BooleanConstantOperation)):
+        return 'boolean'
+    if _number_kind_of(value) is not None:
+        return 'number'
+    if isinstance(value, (str, StringConstantOperation, ConcatOperation)):
+        return 'text'
+    if isinstance(value, (datetime.date, DateConstantOperation, DateTimeConstantOperation)):
+        return 'date or datetime'
+    if isinstance(value, (datetime.timedelta, IntervalConstantOperation)):
+        return 'duration'
+    return None
+
+
 def _constant_operand(value) -> 'ConstantOperation':
     if isinstance(value, bool) or not isinstance(value, (int, float, decimal.Decimal)):
-        raise TypeError(f"Arithmetic is between numbers and numeric columns, not {type(value).__name__}")
+        raise TypeError(f"Arithmetic needs a number on each side, but one side is of type {type_name(value)}")
     if isinstance(value, int):
         return IntegerConstantOperation(value)
     if isinstance(value, float):
-        return FloatConstantOperation(value)
+        return DoubleConstantOperation(value)
     return DecimalConstantOperation(value)
 
 
@@ -309,8 +358,10 @@ class Arithmetic(_Operand, Generic[K]):
             operand = _constant_operand(other)
         me = self._arithmetic_operand()
         left, right = (operand, me) if reflected else (me, operand)
-        kind = _arithmetic_result_kind(operator, getattr(self, '_number_kind', None), _number_kind_of(other))
-        return _ARITHMETIC_RESULTS[kind](left, operator, right)
+        mine, theirs = getattr(self, '_number_kind', None), _number_kind_of(other)
+        result = _ARITHMETIC_RESULTS[_arithmetic_result_kind(operator, mine, theirs)](left, operator, right)
+        result.integer_operands = mine is int and theirs is int
+        return result
 
     @overload
     def __add__(self: 'Arithmetic[int]', other: 'int | Arithmetic[int]') -> 'IntegerArithmeticOperation': ...  # pyright: ignore[reportOverlappingOverload]
@@ -491,22 +542,49 @@ class Operation(RelationalOperationElement, Aliasable):
     def __init__(self):
         super().__init__()
 
-    def and_(self, other) -> 'LogicalOperation':
+
+class BooleanAggregates:
+    """The aggregates of a boolean: ``(f.quantity() > 20).all()`` is true for a group where every row holds, ``.any()`` where at least one
+    does (``BOOL_AND`` and ``BOOL_OR``). They collapse the rows of a group to one boolean, as ``sum`` does for numbers.
+
+    A row where the condition is unknown (a missing value) is left out, as SQL's aggregates leave it out. A group with no row left, whether it has no rows or
+    only unknown ones, is the identity: ``all()`` is true and ``any()`` is false, as Python's ``all([])`` and ``any([])`` are."""
+
+    def all(self) -> 'BooleanAggregateOperation':
+        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_AND, 'All Expression')
+
+    def any(self) -> 'BooleanAggregateOperation':
+        return BooleanAggregateOperation(_element(self), AggregateOperator.BOOL_OR, 'Any Expression')
+
+
+class Condition(BooleanAggregates, RelationalOperationElement, Aliasable):
+    """An expression whose value is true, false or unknown: a comparison, a test for null, an IN, an EXISTS, ``&``, ``|`` and ``~`` of those,
+    and a boolean column. It is what a filter, a HAVING, a join condition and a ``when`` need, and it is also a value, which can be shown as a
+    column.
+
+    It is closed under boolean logic, which is what makes it one: ``&`` and ``|`` (``and_`` and ``or_``) combine two, and ``~`` negates one
+    (``~f.name().starts_with("Acme")``, as in pandas, polars and SQLAlchemy, since Python's ``and``, ``or`` and ``not`` cannot be overloaded).
+    Bracket each side of ``&`` and ``|``, as they bind more tightly than ``==``: ``(a == b) & (c != d)``.
+
+    It is not an ``Operation``, which is a node with operands: a boolean column is a condition and a leaf. A comparison is both."""
+
+    def and_(self, other: 'Condition') -> 'LogicalOperation':
         return LogicalOperation(self, LogicalOperator.AND, other)
 
-    def or_(self, other) -> 'LogicalOperation':
+    def or_(self, other: 'Condition') -> 'LogicalOperation':
         return LogicalOperation(self, LogicalOperator.OR, other)
 
-    def __and__(self, other: 'Operation') -> 'LogicalOperation':
-        """``a & b``, as ``and_``: Python's ``and`` cannot be overloaded, and gives only ``b``. Bracket each side, as ``&``
-        binds more tightly than ``==``: ``(a == b) & (c != d)``."""
-        return LogicalOperation(self, LogicalOperator.AND, other)
+    def __and__(self, other: 'Condition') -> 'LogicalOperation':
+        return self.and_(other)
 
-    def __or__(self, other: 'Operation') -> 'LogicalOperation':
-        """``a | b``, as ``or_``."""
-        return LogicalOperation(self, LogicalOperator.OR, other)
+    def __or__(self, other: 'Condition') -> 'LogicalOperation':
+        return self.or_(other)
 
-class NoOperation(Operation):
+    def __invert__(self) -> 'NotOperation':
+        return NotOperation(self)
+
+
+class NoOperation(Operation, Condition):
     def __init__(self):
         super().__init__()
 
@@ -534,15 +612,18 @@ class StringFunctions:
         return string_function(self._function_input(), ScalarFunction.LOWER, 'Lower ' + self._function_label())
 
     def strip(self):
-        """Remove leading and trailing whitespace. Equivalent to ``str.strip()``."""
+        """Remove leading and trailing spaces, as SQL's trim does. A tab is not removed, where ``str.strip()`` removes it (and whether a no-break space
+        is removed depends on the database)."""
         return string_function(self._function_input(), ScalarFunction.TRIM, 'Strip ' + self._function_label())
 
     def lstrip(self):
-        """Remove leading whitespace. Equivalent to ``str.lstrip()``."""
+        """Remove leading spaces, as SQL's trim does. A tab is not removed, where ``str.lstrip()`` removes it (and whether a no-break space
+        is removed depends on the database)."""
         return string_function(self._function_input(), ScalarFunction.LTRIM, 'Lstrip ' + self._function_label())
 
     def rstrip(self):
-        """Remove trailing whitespace. Equivalent to ``str.rstrip()``."""
+        """Remove trailing spaces, as SQL's trim does. A tab is not removed, where ``str.rstrip()`` removes it (and whether a no-break space
+        is removed depends on the database)."""
         return string_function(self._function_input(), ScalarFunction.RTRIM, 'Rstrip ' + self._function_label())
 
     def length(self):
@@ -595,12 +676,12 @@ class StringFunctions:
             s[a:b]    → substring(a, b - a)
         """
         if not isinstance(key, slice):
-            raise TypeError("StringAttribute only supports slice indexing")
+            raise TypeError("Text can be cut only with a range of characters, not a single position")
         start, stop, step = key.start, key.stop, key.step
         if step == -1 and start is None and stop is None:
             return self.reverse()
         if step is not None and step != 1:
-            raise ValueError(f"Unsupported slice step: {step}")
+            raise ValueError(f"Text cannot be cut with a step of {step}: only a step of 1, or -1 to reverse the whole text, is supported")
         if start is not None and start < 0 and stop is None:
             return self.right(-start)
         if start is None and stop is not None and stop >= 0:
@@ -610,7 +691,9 @@ class StringFunctions:
                 return self.substring(start)
             if stop > start:
                 return self.substring(start, stop - start)
-        raise ValueError(f"Unsupported slice: [{start}:{stop}:{step}]")
+        where = (f"from {'the start' if start is None else start} to {'the end' if stop is None else stop}")
+        raise ValueError(f"Text cannot be cut {where}: a range needs a start of 0 or more with a stop after it, a start with no stop, "
+                         f"a stop of 0 or more with no start, or a negative start with no stop")
 
 
 class NumericFunctions(Generic[N]):
@@ -680,11 +763,12 @@ class NumericFunctions(Generic[N]):
         return double_function(self._function_input(), ScalarFunction.LOG, 'Log ' + self._function_label())
 
     def mod(self, n: int):
-        """Return the remainder after division by ``n``. Equivalent to ``value % n``."""
+        """Return the modulo by ``n`` as it is defined in mathematics: never negative, and less than ``abs(n)`` (``-7`` mod ``3`` is 2). Equivalent to ``value % n`` in Python
+        for a positive ``n``, and to ``mod`` in Pure; it is not SQL's ``MOD``, which has the sign of the value (``-1``)."""
         return self._same_type(ScalarFunction.MOD, 'Mod ' + self._function_label(), second_arg=n)
 
     def __mod__(self, n: int):
-        """Return the remainder after division by ``n``. Equivalent to ``mod(n)``."""
+        """Return the modulo by ``n``, never negative. Equivalent to ``mod(n)``."""
         return self.mod(n)
 
     def power(self, n: int) -> 'IntegerFunctionOperation | DoubleFunctionOperation':
@@ -702,7 +786,8 @@ class NumericFunctions(Generic[N]):
         return self.power(n)
 
     def round(self, d: int | None = None):
-        """Round to ``d`` decimal places. Equivalent to ``round(value, d)``.
+        """Round to ``d`` decimal places. Equivalent to ``round(value, d)`` in Python: a value halfway between two numbers goes to the even one (``round(2.5)`` is 2,
+        ``round(3.5)`` is 4), as in IEEE 754 and Pure, and not away from zero as SQL's ``ROUND`` does. A negative ``d`` rounds the tens, hundreds and so on.
 
         When ``d`` is omitted, rounds to the nearest integer.
         """
@@ -760,6 +845,10 @@ class DateFunctions(_CalendarFunctions):
 
         trade_date.diff_days(other)   # (other - d).days
     """
+
+    def _from_text(self, text: str) -> Any:
+        """A date written as text, ``YYYY-MM-DD``, is the date."""
+        return parse_date(text)
 
     if TYPE_CHECKING:  # provided by the class this is mixed into; declared here only, so it does not hide the real one
         def _function_input(self) -> Any: ...
@@ -890,6 +979,10 @@ class DateTimeFunctions(_Operand, _CalendarFunctions):
         ts.diff_seconds(other)
     """
 
+    def _from_text(self, text: str) -> Any:
+        """A datetime written as text, ``YYYY-MM-DD HH:MM:SS``, is the datetime, and a date, ``YYYY-MM-DD``, is the datetime at midnight."""
+        return parse_datetime(text)
+
     if TYPE_CHECKING:  # provided by the class this is mixed into; declared here only, so it does not hide the real one
         def _function_input(self) -> Any: ...
         def _function_label(self) -> str: ...
@@ -934,6 +1027,11 @@ class DateTimeFunctions(_Operand, _CalendarFunctions):
         """Extract the second (0–59). Equivalent to ``dt.second``."""
         return DateExtractOperation(self._function_input(), DatePart.SECOND, 'Second ' + self._function_label())
 
+    def microsecond(self) -> DateExtractOperation:
+        """Extract the microseconds of the second (0–999999): the part after the whole second, as ``dt.microsecond`` is in Python. ``second()`` is
+        the whole second, so 23:59:59.5 has second 59 and microsecond 500000. A time held to more than microseconds is cut to them, not rounded."""
+        return DateExtractOperation(self._function_input(), DatePart.MICROSECOND, 'Microsecond ' + self._function_label())
+
     def quarter(self) -> DateExtractOperation:
         """Extract the quarter (1–4). Equivalent to ``(dt.month - 1) // 3 + 1``."""
         return DateExtractOperation(self._function_input(), DatePart.QUARTER, 'Quarter ' + self._function_label())
@@ -948,67 +1046,67 @@ class DateTimeFunctions(_Operand, _CalendarFunctions):
 
     def add_days(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` days. Equivalent to ``dt + timedelta(days=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, True, 'Add Days ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, True, 'Add Days ' + self._function_label(), holds_time=True)
 
     def add_months(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` calendar months."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, True, 'Add Months ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, True, 'Add Months ' + self._function_label(), holds_time=True)
 
     def add_years(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` calendar years."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, True, 'Add Years ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, True, 'Add Years ' + self._function_label(), holds_time=True)
 
     def add_hours(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` hours. Equivalent to ``dt + timedelta(hours=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, True, 'Add Hours ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, True, 'Add Hours ' + self._function_label(), holds_time=True)
 
     def add_minutes(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` minutes. Equivalent to ``dt + timedelta(minutes=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, True, 'Add Minutes ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, True, 'Add Minutes ' + self._function_label(), holds_time=True)
 
     def add_seconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` seconds. Equivalent to ``dt + timedelta(seconds=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, True, 'Add Seconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, True, 'Add Seconds ' + self._function_label(), holds_time=True)
 
     def add_weeks(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` weeks. Equivalent to ``dt + timedelta(weeks=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, True, 'Add Weeks ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, True, 'Add Weeks ' + self._function_label(), holds_time=True)
 
     def add_microseconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Add ``n`` microseconds. Equivalent to ``dt + timedelta(microseconds=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, True, 'Add Microseconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, True, 'Add Microseconds ' + self._function_label(), holds_time=True)
 
     def subtract_weeks(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` weeks."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, False, 'Subtract Weeks ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.WEEK, False, 'Subtract Weeks ' + self._function_label(), holds_time=True)
 
     def subtract_microseconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` microseconds."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, False, 'Subtract Microseconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MICROSECOND, False, 'Subtract Microseconds ' + self._function_label(), holds_time=True)
 
     def subtract_days(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` days. Equivalent to ``dt - timedelta(days=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, False, 'Subtract Days ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.DAY, False, 'Subtract Days ' + self._function_label(), holds_time=True)
 
     def subtract_months(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` calendar months."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, False, 'Subtract Months ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MONTH, False, 'Subtract Months ' + self._function_label(), holds_time=True)
 
     def subtract_years(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` calendar years."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, False, 'Subtract Years ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.YEAR, False, 'Subtract Years ' + self._function_label(), holds_time=True)
 
     def subtract_hours(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` hours. Equivalent to ``dt - timedelta(hours=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, False, 'Subtract Hours ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.HOUR, False, 'Subtract Hours ' + self._function_label(), holds_time=True)
 
     def subtract_minutes(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` minutes. Equivalent to ``dt - timedelta(minutes=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, False, 'Subtract Minutes ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.MINUTE, False, 'Subtract Minutes ' + self._function_label(), holds_time=True)
 
     def subtract_seconds(self, n: int) -> 'DateArithmeticOperation[datetime.datetime]':
         """Subtract ``n`` seconds. Equivalent to ``dt - timedelta(seconds=n)``."""
-        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, False, 'Subtract Seconds ' + self._function_label())
+        return DateArithmeticOperation(self._function_input(), n, DatePart.SECOND, False, 'Subtract Seconds ' + self._function_label(), holds_time=True)
 
     def __add__(self, td: datetime.timedelta):
         """Add a ``timedelta``. Equivalent to ``dt + td``.
@@ -1135,13 +1233,16 @@ class IntegerConstantOperation(ConstantOperation, NumericFunctions['IntegerFunct
         super().__init__()
         self.value = value
 
-class FloatConstantOperation(ConstantOperation, NumericFunctions['DoubleFunctionOperation'], Arithmetic[float],
-                             Orderable[float], Aggregates['DoubleAggregateOperation']):
+class DoubleConstantOperation(ConstantOperation, NumericFunctions['DoubleFunctionOperation'], Arithmetic[float],
+                              Orderable[float], Aggregates['DoubleAggregateOperation']):
+    """A double-precision number: what Python calls a ``float`` is an IEEE 754 double, as SQL's ``DOUBLE PRECISION``."""
     _number_kind = float
     value:float
 
     def __init__(self, value:float):
         super().__init__()
+        if not math.isfinite(value):  # SQL has no literal for NaN or infinity that every database reads
+            raise ValueError("A number in a query must be finite, not NaN or infinity")
         self.value = value
 
 class StringConstantOperation(ConstantOperation, StringFunctions, StringPredicates, Equatable[str],
@@ -1207,6 +1308,8 @@ class DecimalConstantOperation(ConstantOperation, NumericFunctions['DecimalFunct
 
     def __init__(self, value: decimal.Decimal):
         super().__init__()
+        if isinstance(value, decimal.Decimal) and not value.is_finite():
+            raise ValueError("A number in a query must be finite, not NaN or infinity")
         self.value = value
 
 class BooleanConstantOperation(ConstantOperation, Equatable[bool], Aggregates['UntypedAggregateOperation']):
@@ -1221,8 +1324,8 @@ def negated(constant: 'ConstantOperation') -> 'ConstantOperation':
     """A number with the opposite sign, of the same kind."""
     if isinstance(constant, IntegerConstantOperation):
         return IntegerConstantOperation(-constant.value)
-    if isinstance(constant, FloatConstantOperation):
-        return FloatConstantOperation(-constant.value)
+    if isinstance(constant, DoubleConstantOperation):
+        return DoubleConstantOperation(-constant.value)
     if isinstance(constant, DecimalConstantOperation):
         return DecimalConstantOperation(-constant.value)
     raise TypeError(f"{type(constant).__name__} is not a number")
@@ -1246,22 +1349,22 @@ class BinaryOperation(Operation):
         self.right = right
 
 
-class IsNullOperation(UnaryOperation, BooleanAggregates):
+class IsNullOperation(UnaryOperation, Condition):
     pass
 
 
-class IsNotNullOperation(UnaryOperation, BooleanAggregates):
+class IsNotNullOperation(UnaryOperation, Condition):
     pass
 
 
-class NotOperation(UnaryOperation, BooleanAggregates):
+class NotOperation(UnaryOperation, Condition):
     """The condition does not hold: ``NOT (element)``. Negating it again gives the condition."""
 
     def __invert__(self):  # pyright: ignore[reportIncompatibleMethodOverride]
         return self.element
 
 
-class InOperation(UnaryOperation, BooleanAggregates):
+class InOperation(UnaryOperation, Condition):
     """The element is one of ``values`` (``element IN (...)``)."""
     values: list[ConstantOperation]
 
@@ -1270,26 +1373,13 @@ class InOperation(UnaryOperation, BooleanAggregates):
         self.values = values
 
 
-class NotInOperation(UnaryOperation, BooleanAggregates):
+class NotInOperation(UnaryOperation, Condition):
     """The element is none of ``values`` (``element NOT IN (...)``)."""
     values: list[ConstantOperation]
 
     def __init__(self, element: RelationalOperationElement, values: list[ConstantOperation]):
         super().__init__(element)
         self.values = values
-
-
-class BooleanOperation:
-    def __init__(self):
-        pass
-
-    def is_in(self, values: 'Iterable[bool]') -> 'InOperation':
-        """The condition is one of ``values``: ``(f.age() > 50).alias("old")`` then ``r.old.is_in([True, False])``."""
-        return InOperation(self, [_value_operand(v) for v in values])  # pyright: ignore[reportArgumentType]
-
-    def is_not_in(self, values: 'Iterable[bool]') -> 'NotInOperation':
-        """The condition is none of ``values``."""
-        return NotInOperation(self, [_value_operand(v) for v in values])  # pyright: ignore[reportArgumentType]
 
 
 class ComparisonOperator(Enum):
@@ -1314,7 +1404,7 @@ def escape_like(value: str) -> str:
     return value.replace(LIKE_ESCAPE, LIKE_ESCAPE * 2).replace('%', LIKE_ESCAPE + '%').replace('_', LIKE_ESCAPE + '_')
 
 
-class ComparisonOperation(BinaryOperation, BooleanOperation, BooleanAggregates):
+class ComparisonOperation(BinaryOperation, Condition, Membership[bool]):
     operator: ComparisonOperator
 
     def __init__(self, left: RelationalOperationElement, op: ComparisonOperator, right: RelationalOperationElement):
@@ -1327,7 +1417,7 @@ class LogicalOperator(Enum):
     OR = 2
 
 
-class LogicalOperation(BinaryOperation, BooleanOperation, BooleanAggregates):
+class LogicalOperation(BinaryOperation, Condition, Membership[bool]):
     operator: LogicalOperator
 
     def __init__(self, left: RelationalOperationElement, op: LogicalOperator, right: RelationalOperationElement):
@@ -1335,14 +1425,14 @@ class LogicalOperation(BinaryOperation, BooleanOperation, BooleanAggregates):
         self.operator = op
 
 
-def _value_operand(value) -> 'ConstantOperation':
-    """A Python value as the constant it compares with."""
+def constant_of(value) -> 'ConstantOperation | None':
+    """A Python value as the constant that holds it, of the kind its type says, or None for a value that no constant holds."""
     if isinstance(value, bool):  # before int: bool is a subclass of int
         return BooleanConstantOperation(value)
     if isinstance(value, int):
         return IntegerConstantOperation(value)
     if isinstance(value, float):
-        return FloatConstantOperation(value)
+        return DoubleConstantOperation(value)
     if isinstance(value, decimal.Decimal):
         return DecimalConstantOperation(value)
     if isinstance(value, str):
@@ -1353,7 +1443,15 @@ def _value_operand(value) -> 'ConstantOperation':
         return DateConstantOperation(value)
     if isinstance(value, datetime.timedelta):
         return IntervalConstantOperation(value)
-    raise TypeError(f"A value to compare with is a bool, number, string, date, datetime or timedelta, not {type(value).__name__}")
+    return None
+
+
+def _value_operand(value) -> 'ConstantOperation':
+    """A Python value as the constant it compares with."""
+    operand = constant_of(value)
+    if operand is None:
+        raise TypeError("A value to compare with must be a boolean, number, text, date, datetime or interval")
+    return operand
 
 
 class ArithmeticOperation(BinaryOperation, Sortable):
@@ -1361,6 +1459,7 @@ class ArithmeticOperation(BinaryOperation, Sortable):
     depends on the kind of number it gives, so that is a subclass: Integer, Double or Decimal ArithmeticOperation, or
     UntypedArithmeticOperation when the kind of an operand is not known."""
     operator: ArithmeticOperator
+    integer_operands: bool = False  # both operands are integers: a division of them is a double, though some SQL gives an integer
 
     def __init__(self, left: RelationalOperationElement, operator: ArithmeticOperator,
                  right: RelationalOperationElement, display_name: str | None = None):
@@ -1421,7 +1520,7 @@ def concat(left, right) -> ConcatOperation:
             return [StringConstantOperation(value)]
         if isinstance(value, RelationalOperationElement):
             return [value._arithmetic_operand()]
-        raise TypeError(f"Text is joined with text, not {type(value).__name__}")
+        raise TypeError(f"Joining needs text on each side, but one side is of type {type_name(value)}")
     return ConcatOperation([*parts_of(left), *parts_of(right)])
 
 
@@ -1465,8 +1564,11 @@ class AggregateOperator(Enum):
     PERCENTILE_DISC = 15
 
 
-class WindowSpecification:
+class WindowSpecification(RelationalOperationElement):
+    """The ``OVER (PARTITION BY ... ORDER BY ...)`` of a window function: the expressions it partitions by and the sorts it orders by."""
+
     def __init__(self, partition_by=None, order_by=None):
+        super().__init__()
         self.partition_by = partition_by or []
         self.order_by = order_by or []
 
@@ -1479,7 +1581,7 @@ class AggregateOperation(UnaryOperation, Sortable):
 
     def __init__(self, element: RelationalOperationElement, operator: AggregateOperator, display_name: str | None = None,
                  window=None, separator: str | None = None, order_by: list | None = None,
-                 percentile: float | None = None, from_largest: bool = False):
+                 fraction: float | None = None, from_largest: bool = False):
         super().__init__(element)
         self.operator = operator
         self.display_name = display_name
@@ -1489,12 +1591,12 @@ class AggregateOperation(UnaryOperation, Sortable):
         self.order_by = order_by or []
         # for PERCENTILE_CONT and PERCENTILE_DISC: the fraction (0 to 1) of the values that fall below the result, and whether they are
         # read from the smallest value, or from the largest
-        self.percentile = percentile
+        self.fraction = fraction
         self.from_largest = from_largest
 
     def over(self, partition_by=None, order_by=None):
         if self.operator in (AggregateOperator.PERCENTILE_CONT, AggregateOperator.PERCENTILE_DISC):
-            raise ValueError("A percentile is an aggregate of a group, and is not given a window")
+            raise ValueError("A percentile is worked out over a group of rows, so it cannot be given a window")
         return type(self)(self.element, self.operator, self.display_name,
                           WindowSpecification(partition_by, order_by), self.separator, self.order_by)
 
@@ -1519,8 +1621,15 @@ class DecimalAggregateOperation(AggregateOperation, Arithmetic[decimal.Decimal],
     _number_kind = decimal.Decimal
 
 
-class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates, Extremes['StringAggregateOperation']):
-    """Text: the values of a group joined, or the minimum or maximum of text."""
+class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates, StringFunctions, Extremes['StringAggregateOperation']):
+    """Text: the values of a group joined, or the minimum or maximum of text. It has the functions of text, applied to the text of each group:
+    ``f.name().join(",").upper()``."""
+
+    def _function_input(self):
+        return self
+
+    def _function_label(self) -> str:
+        return self.display_name or self.operator.name.title()
 
     def join(self, separator: str = "", order_by: list | None = None) -> 'StringAggregateOperation':
         """The text of each group joined again over the groups of the query, with ``separator`` between them, in the order of ``order_by``:
@@ -1536,10 +1645,20 @@ class BooleanAggregateOperation(AggregateOperation, Equatable[bool]):
 class DateAggregateOperation(AggregateOperation, Orderable[datetime.date], Extremes['DateAggregateOperation']):
     """The earliest or latest date of a group."""
 
+    _value_kind = "date or datetime"
+
+    def _from_text(self, text: str) -> Any:
+        """Text compared with it is read as a date is."""
+        return parse_date(text)
 
 class DateTimeAggregateOperation(AggregateOperation, Orderable[datetime.datetime | datetime.date], Extremes['DateTimeAggregateOperation']):
     """The earliest or latest datetime of a group."""
 
+    _value_kind = "date or datetime"
+
+    def _from_text(self, text: str) -> Any:
+        """Text compared with it is read as a datetime is."""
+        return parse_datetime(text)
 
 class IntervalAggregateOperation(AggregateOperation, Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
     """The shortest or longest interval of a group."""
@@ -1610,7 +1729,7 @@ class WindowFunctionOperation(Operation, Sortable):
     def over(self, partition_by=None, order_by=None):
         return WindowFunctionOperation(self.element, self.function, self.display_name,
                                        second_arg=self.second_arg, extra_args=list(self.extra_args),
-                                       window=WindowSpecification(partition_by, order_by))
+                                       window=WindowSpecification(partition_by, order_by if order_by is not None else (self.window.order_by if self.window else None)))
 
 
 class ScalarFunctionOperation(UnaryOperation, Sortable):
@@ -1668,6 +1787,11 @@ class DateExtractOperation(UnaryOperation, Sortable, Orderable[int]):
 class DateTruncOperation(UnaryOperation, Sortable, Orderable[datetime.date]):
     """The first day of the week, month, quarter or year that the date falls in, as a date."""
 
+    _value_kind = "date or datetime"
+
+    def _from_text(self, text: str) -> Any:
+        return parse_date(text)
+
     def __init__(self, element: RelationalOperationElement, part: DatePart, display_name: str | None = None):
         super().__init__(element)
         self.part = part
@@ -1687,13 +1811,20 @@ class DateArithmeticOperation(UnaryOperation, Sortable, Orderable[T]):
     """A date or datetime moved by an amount of time. It is a ``T``, the type it is moved from: a date stays a date, a
     datetime a datetime."""
 
+    _value_kind = "date or datetime"
+
     def __init__(self, element: RelationalOperationElement, n: int, unit: DatePart,
-                 is_add: bool = True, display_name: str | None = None):
+                 is_add: bool = True, display_name: str | None = None, holds_time: bool = False):
         super().__init__(element)
+        self.holds_time = holds_time
         self.n = n
         self.unit = unit
         self.is_add = is_add
         self.display_name = display_name
+
+    def _from_text(self, text: str) -> Any:
+        """Text compared with a date moved by an amount is a date if it was moved from a date, and a datetime if from a datetime."""
+        return parse_datetime(text) if self.holds_time else parse_date(text)
 
 
 class DateDiffOperation(UnaryOperation, Sortable, Orderable[int]):
@@ -1767,7 +1898,7 @@ class DecimalFunctionOperation(_Result, NumericFunctions['DecimalFunctionOperati
 
 
 IntegerConstantOperation._number_type = IntegerFunctionOperation
-FloatConstantOperation._number_type = DoubleFunctionOperation
+DoubleConstantOperation._number_type = DoubleFunctionOperation
 DecimalConstantOperation._number_type = DecimalFunctionOperation
 
 
@@ -1777,9 +1908,9 @@ class VectorValue:
     def __init__(self, values):
         numbers = [float(value) for value in values]
         if not numbers:
-            raise ValueError("A vector has at least one number")
+            raise ValueError("A vector must have at least one number")
         if not all(math.isfinite(number) for number in numbers):
-            raise ValueError("The numbers of a vector are finite: not nan or infinity")
+            raise ValueError("The numbers of a vector must be finite, not NaN or infinity")
         self.values = tuple(numbers)
 
     def __len__(self) -> int:
@@ -1812,7 +1943,7 @@ class VectorFunctions:
         value = vector if isinstance(vector, VectorValue) else VectorValue(vector)
         dimension = self.dimension()
         if dimension is not None and len(value) != dimension:
-            raise ValueError(f"{self._function_label()} has {dimension} numbers in a vector, and the one given has {len(value)}")
+            raise ValueError(f'The vector given has {len(value)} numbers, but the column "{self._function_label()}" has vectors of {dimension}')
         return double_function(self._function_input(), function, f'{label} {self._function_label()}', extra_args=[value])
 
     def cosine_distance(self, vector) -> 'DoubleFunctionOperation':
@@ -1911,8 +2042,6 @@ class MilestoningScheme:
                          f"business_date_processing, bitemporal, business_date_range or processing_snapshot")
 
 
-from abc import ABC, abstractmethod
-
 
 class DataStore(ABC):
     def __init__(self, name: str):
@@ -1971,7 +2100,7 @@ class Column(RelationalOperationElement):
     owner: 'Relation | None'
 
     def __init__(self, name: str, _type: str, owner: 'Relation | None' = None, primary_key: bool = False,
-                 nullable: bool = True):
+                 nullable: bool = True, description: str | None = None):
         self.table = None
         super().__init__()
         self.name = name
@@ -1981,6 +2110,7 @@ class Column(RelationalOperationElement):
         self.owner = owner
         self.primary_key = primary_key
         self.nullable = nullable and not primary_key  # a primary key is never null
+        self.description = description  # what the column is documented as, for the COMMENT of a view's column
 
     @property
     def owner_relation(self) -> 'Relation':
@@ -2073,6 +2203,22 @@ def tables_read_by(relation: 'Relation | None') -> 'list[Table]':
         for table in [read] if isinstance(read, Table) else tables_read_by(read):
             if not any(table is t for t in found):
                 found.append(table)
+    return found
+
+
+def stores_of(relation: 'Relation | None') -> list[str]:
+    """The names of the data stores a relation reads, in the order they are first met: a table's schema's, the store of what a table alias is an alias of, and
+    the stores of the tables a query reads. A table that is in no schema of a data store (one made by hand) names none."""
+    found: list[str] = []
+    candidates: list = []
+    if isinstance(relation, Table):
+        candidates = [relation]
+    elif isinstance(relation, TableAlias):
+        candidates = [relation.relation] if isinstance(relation.relation, Table) else tables_read_by(relation)
+    for table in candidates:
+        name = table.schema.datastore.name if table.schema is not None and table.schema.datastore is not None else None
+        if name is not None and name not in found:
+            found.append(name)
     return found
 
 
@@ -2260,6 +2406,13 @@ class JoinTreeNodeOperation:
         # True when the property this step follows can be missing (its lower bound is 0)
         self.optional = optional
 
+    def ancestors(self, include_self: bool = False) -> Iterator[JoinTreeNodeOperation]:
+        """The steps this one is reached through, nearest first and ending at the step read from the root: this step first when ``include_self``."""
+        step: JoinTreeNodeOperation | None = self if include_self else self.parent
+        while step is not None:
+            yield step
+            step = step.parent
+
 
 class ColumnWithJoin(RelationalOperationElement):
     def __init__(self, column: Column, join: 'JoinTreeNodeOperation | None', embedded: 'ColumnWithJoin | None' = None,
@@ -2302,44 +2455,34 @@ class CountAllOperation(RelationalOperationElement, Aliasable, Sortable, Orderab
 
 
 class Alias(RelationalOperationElement, Sortable):
-    def __init__(self, element: RelationalOperationElement, name: str):
+    def __init__(self, element: RelationalOperationElement, name: str, description: str | None = None):
         super().__init__()
         self.element = element
         self.name = name
+        self.description = description
 
-    def alias(self, name: str) -> 'Alias':
-        return Alias(self.element, name)
+    def alias(self, name: str, description: str | None = None) -> 'Alias':
+        """The same column under another name, which keeps its description unless it is given another."""
+        return Alias(self.element, name, self.description if description is None else description)
 
 
-class ExistsOperation(RelationalOperationElement, Aliasable):
+class ExistsOperation(Operation, Condition):
     """Returned by RelatedFinder.exists(). Backend translates this to a join-presence check."""
 
     def __init__(self, node):
         super().__init__()
         self.node = node
 
-    def and_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.AND, other)
 
-    def or_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.OR, other)
-
-
-class NotExistsOperation(RelationalOperationElement, Aliasable):
+class NotExistsOperation(Operation, Condition):
     """Returned by RelatedFinder.not_exists(). Backend translates this to a join-absence check."""
 
     def __init__(self, node):
         super().__init__()
         self.node = node
 
-    def and_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.AND, other)
 
-    def or_(self, other) -> 'LogicalOperation':
-        return LogicalOperation(self, LogicalOperator.OR, other)
-
-
-class RelationExistsOperation(Operation, BooleanAggregates):
+class RelationExistsOperation(Operation, Condition):
     """There is a row of ``relation`` for which ``condition`` holds: ANSI SQL's ``EXISTS (SELECT 1 FROM <relation> WHERE
     <condition>)``. The condition reads the columns of the relation and of the row it is asked of (a correlated subquery). It is a
     condition like any other, so it is combined with ``&`` and ``|`` and negated with ``~``, in a
@@ -2364,16 +2507,19 @@ class QueryExpression(Relation):
     It has no ORDER BY or row limit: a table is a set of rows with no order. An OrderedQuerySpecification adds those."""
 
 
-class QuerySpecification(QueryExpression):
+class QuerySpecification(QueryExpression, RelationalOperationElement):
     """A single SELECT over a root table, as ANSI SQL's ``<query specification>`` with its ``<table expression>``: what to
     show, which rows qualify, how they are grouped, which groups qualify (HAVING) and whether duplicates are removed
     (DISTINCT). It is the part of a SELECT that ANSI SQL also allows in a view definition, so it has no ORDER BY or
     row limit; an OrderedQuerySpecification, which is run rather than stored, sets them.
+
+    It is also an expression: a SELECT of one column, in brackets, is a value (a scalar subquery), as in ``(SELECT SUM(x) FROM ...) > 4``.
+    A UnionOperation is not: a scalar subquery is a single SELECT.
     """
 
-    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Operation,
+    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Condition,
                  group_by: list | None = None, table: 'Relation | None' = None, distinct: bool = False,
-                 having: Operation | None = None, joins: 'Sequence[JoinOperation] | None' = None):
+                 having: Condition | None = None, joins: 'Sequence[JoinOperation] | None' = None):
         Relation.__init__(self, columns)  # not super(): a View is also a NamedRelation
         self.filter = filter
         # Relations joined to the table: each is always joined, in this order.
@@ -2385,7 +2531,7 @@ class QuerySpecification(QueryExpression):
         self.having = having
         # ON-clause conditions this query adds to its joins (milestoning, kwargs filters), keyed by id(node).
         # Join objects are shared between queries, so per-query conditions live here and not on the join.
-        self.join_filters: dict[int, Operation] = {}
+        self.join_filters: dict[int, Condition] = {}
         # Steps the query only asks the existence of, each as the query that stands for its table, keyed by id(node):
         # the query joins to that instead of to the table, so a parent is not repeated for each row that matches.
         self.sub_selects: dict[int, 'OrderedQuerySpecification'] = {}
@@ -2407,10 +2553,10 @@ class OrderedQuerySpecification(QuerySpecification):
     part of a ``<query expression>`` and so cannot be in a view definition. (SQL:2008 added the offset and fetch
     first clauses to the same place.)"""
 
-    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Operation,
+    def __init__(self, columns: Sequence[RelationalOperationElement], filter: Condition,
                  order_by: list[SortOperation] | None = None, group_by: list | None = None,
                  limit: int | None = None, table: 'Relation | None' = None, distinct: bool = False,
-                 offset: int | None = None, having: Operation | None = None):
+                 offset: int | None = None, having: Condition | None = None):
         super().__init__(columns, filter, group_by, table, distinct, having)
         self.order_by = order_by or []
         self.limit = limit
@@ -2446,7 +2592,7 @@ IntegerArithmeticOperation._value_aggregate = IntegerAggregateOperation
 DoubleArithmeticOperation._value_aggregate = DoubleAggregateOperation
 DecimalArithmeticOperation._value_aggregate = DecimalAggregateOperation
 IntegerConstantOperation._value_aggregate = IntegerAggregateOperation
-FloatConstantOperation._value_aggregate = DoubleAggregateOperation
+DoubleConstantOperation._value_aggregate = DoubleAggregateOperation
 DecimalConstantOperation._value_aggregate = DecimalAggregateOperation
 IntervalOperation._value_aggregate = IntervalAggregateOperation
 IntegerAggregateOperation._value_aggregate = IntegerAggregateOperation

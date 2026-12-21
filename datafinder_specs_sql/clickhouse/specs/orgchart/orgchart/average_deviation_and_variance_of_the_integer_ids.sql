@@ -1,0 +1,1 @@
+SELECT AVG(t0.id) AS "average", if(isNaN(stddevSamp(t0.id)), NULL, stddevSamp(t0.id)) AS "std", if(isNaN(varSamp(t0.id)), NULL, varSamp(t0.id)) AS "var", STDDEV_POP(t0.id) AS "std_population", varPop(t0.id) AS "var_population" FROM hr.employees AS t0

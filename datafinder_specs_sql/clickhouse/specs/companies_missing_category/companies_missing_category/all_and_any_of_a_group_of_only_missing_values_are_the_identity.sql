@@ -1,0 +1,1 @@
+SELECT t0.category AS "Category", COALESCE(minOrNull((t0.category = 'Technology') <> 0), TRUE) AS "all_technology", COALESCE(maxOrNull((t0.category = 'Finance') <> 0), FALSE) AS "any_finance", COALESCE(minOrNull((t0.id > 0) <> 0), TRUE) AS "all_ids" FROM main.companies AS t0 GROUP BY t0.category ORDER BY t0.category ASC NULLS FIRST

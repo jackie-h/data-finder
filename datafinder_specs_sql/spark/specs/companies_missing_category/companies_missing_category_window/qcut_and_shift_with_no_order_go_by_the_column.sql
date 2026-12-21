@@ -1,0 +1,1 @@
+SELECT t0.id AS `Id`, NTILE(2) OVER (ORDER BY t0.id ASC) AS `half`, LAG(t0.id, 1) OVER (ORDER BY t0.id ASC) AS `id_before`, LAG(t0.name, 1) OVER (ORDER BY t0.name ASC) AS `name_before` FROM main.companies AS t0 ORDER BY t0.id ASC

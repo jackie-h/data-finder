@@ -1,0 +1,14 @@
+{
+  "name": "a_date_range_written_in_another_format",
+  "finder": "RateFinder",
+  "mapping": "business_range_mapping.md",
+  "query_text": "f.find_for_date_range(\"01/01/2024\", \"2024-12-31\", None, [f.code()])",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_for_date_range"},"args":["01/01/2024","2024-12-31",null,{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"code"},"args":[],"kwargs":{}}]}],"kwargs":{}},
+  "error": {
+    "kind": "value",
+    "message": "A business date written as text must be 'YYYY-MM-DD'"
+  },
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the business_range specs"
+  }
+}

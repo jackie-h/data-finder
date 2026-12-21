@@ -1,0 +1,1 @@
+SELECT (EXTRACT(YEAR FROM TRUNC(TO_DATE('2026-03-01', 'YYYY-MM-DD'))) - EXTRACT(YEAR FROM TRUNC(CAST("t0"."start_date" AS DATE)))) AS "Diff Years Start Date" FROM "hr"."employees" "t0" WHERE "t0"."id" = 3
