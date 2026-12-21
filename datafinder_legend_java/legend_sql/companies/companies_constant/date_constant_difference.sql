@@ -1,0 +1,1 @@
+select (Date'2024-02-10' - Date'2024-01-31') as "days", ((DATE_PART('year', Date'2024-04-30') - DATE_PART('year', Date'2024-01-31')) * 12 + (DATE_PART('month', Date'2024-04-30') - DATE_PART('month', Date'2024-01-31'))) as "months", (DATE_PART('year', Date'2026-01-31') - DATE_PART('year', Date'2024-01-31')) as "years" from main.companies as "root" where "root".id = 1

@@ -1,0 +1,1 @@
+select "root".id as "Id", ceiling("root".id) as "ceil", cast(floor("root".id) as INTEGER) as "floor", power(ceiling("root".id), 2) as "ceil_squared", power(cast(floor("root".id) as INTEGER), 2) as "floor_squared" from main.companies as "root" where "root".id in (1, 4) order by "Id"

@@ -26,7 +26,7 @@ public class CompaniesCompanyErrorTest {
     public void t_a_constant_that_is_infinite_is_refused() {}
 
     @Test
-    @Ignore("the function count_all")
+    @Ignore("an aggregate inside an expression")
     public void t_a_count_in_a_filter() {}
 
     @Test
@@ -38,7 +38,7 @@ public class CompaniesCompanyErrorTest {
     public void t_a_default_for_a_missing_value_that_is_a_date() {}
 
     @Test
-    @Ignore("the query function distinct")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_distinct_view() {}
 
     @Test
@@ -55,19 +55,22 @@ public class CompaniesCompanyErrorTest {
     public void t_a_group_by_of_functions_and_attributes() {}
 
     @Test
-    @Ignore("the column function sum")
-    public void t_a_having_after_a_limit() {}
+    public void t_a_having_after_a_limit() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Sum Id': x|$x._1 : y|$y->sum()])->limit(1)->filter(x|($x.'Sum Id' > 1))\n}\n", "value", "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step");
+    }
 
     @Test
-    @Ignore("the column function sum")
-    public void t_a_having_after_an_offset() {}
+    public void t_a_having_after_an_offset() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Sum Id': x|$x._1 : y|$y->sum()])->drop(1)->filter(x|($x.'Sum Id' > 1))\n}\n", "value", "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step");
+    }
 
     @Test
-    @Ignore("the column function sum")
-    public void t_a_having_after_an_order() {}
+    public void t_a_having_after_an_order() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Sum Id': x|$x._1 : y|$y->sum()])->sort([ascending(~Category)])->filter(x|($x.'Sum Id' > 1))\n}\n", "value", "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step");
+    }
 
     @Test
-    @Ignore("the column function sum")
+    @Ignore("the query function having")
     public void t_a_having_after_distinct() {}
 
     @Test
@@ -197,8 +200,9 @@ public class CompaniesCompanyErrorTest {
     public void t_a_rank_with_a_direction_and_an_order() {}
 
     @Test
-    @Ignore("the query function slice")
-    public void t_a_slice_that_ends_before_it_starts() {}
+    public void t_a_slice_that_ends_before_it_starts() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name])->slice(5, 2)\n}\n", "value", "A slice must start at 0 or later and stop at or after its start");
+    }
 
     @Test
     @Ignore("the keywords of std")
@@ -230,35 +234,35 @@ public class CompaniesCompanyErrorTest {
     public void t_a_vector_with_no_numbers() {}
 
     @Test
-    @Ignore("the query function concatenate")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_of_a_union() {}
 
     @Test
-    @Ignore("the column function sum")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_with_a_filter_on_its_groups() {}
 
     @Test
-    @Ignore("the query function to_view")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_with_a_limit() {}
 
     @Test
-    @Ignore("the query function to_view")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_with_a_name_of_a_statement() {}
 
     @Test
-    @Ignore("the query function to_view")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_with_a_name_that_is_not_an_identifier() {}
 
     @Test
-    @Ignore("the query function to_view")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_with_a_schema_that_is_not_an_identifier() {}
 
     @Test
-    @Ignore("the query function to_view")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_with_an_offset() {}
 
     @Test
-    @Ignore("the query function to_view")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_a_view_with_an_order() {}
 
     @Test
@@ -272,12 +276,13 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("the column function sum")
+    @Ignore("an aggregate inside an expression")
     public void t_an_aggregate_in_a_filter() {}
 
     @Test
-    @Ignore("the column function sum")
-    public void t_an_aggregate_in_a_group_by() {}
+    public void t_an_aggregate_in_a_group_by() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Sum Id': x|$x._0 : y|$y->sum()])\n}\n", "value", "A group by must be of columns, not of an aggregate: group by the column, and filter by the aggregate with a having condition");
+    }
 
     @Test
     public void t_an_aggregate_of_no_columns() throws Exception {
@@ -298,11 +303,12 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("the query function concatenate")
-    public void t_concatenate_of_results_with_different_columns() {}
+    public void t_concatenate_of_results_with_different_columns() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name])->concatenate(spec::Company.all()->project(~[Id: x|$x.id]))->distinct()\n}\n", "value", "The results being concatenated need the same columns, but one has \"name\" and the other has \"id\"");
+    }
 
     @Test
-    @Ignore("the query function distinct")
+    @Ignore("a query that is not a relation")
     public void t_group_by_after_distinct() {}
 
     @Test
@@ -320,11 +326,12 @@ public class CompaniesCompanyErrorTest {
     public void t_is_in_with_a_missing_value() {}
 
     @Test
-    @Ignore("the column function is_not_in")
-    public void t_is_not_in_of_no_values() {}
+    public void t_is_not_in_of_no_values() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|!($x.id->in([])))->project(~[Id: x|$x.id])\n}\n", "value", "A list of values to test against must have at least one value");
+    }
 
     @Test
-    @Ignore("the column function is_not_in")
+    @Ignore("the literal None")
     public void t_is_not_in_with_a_missing_value() {}
 
     @Test
@@ -382,7 +389,7 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("the query function to_view")
+    @Ignore("Legend has no equivalent of to_view: it has no views to create and read back")
     public void t_two_columns_of_a_view_with_the_same_name() {}
 
     @Test

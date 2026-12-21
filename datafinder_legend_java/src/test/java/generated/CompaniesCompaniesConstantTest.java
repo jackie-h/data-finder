@@ -27,8 +27,9 @@ public class CompaniesCompaniesConstantTest {
     public void t_a_few_microseconds_added_to_and_taken_from_a_datetime_constant() {}
 
     @Test
-    @Ignore("the column function add_days")
-    public void t_a_function_of_a_datetime_constant_is_ordered_like_a_date() {}
+    public void t_a_function_of_a_datetime_constant_is_ordered_like_a_date() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/a_function_of_a_datetime_constant_is_ordered_like_a_date.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|((%2016-08-10T08:55:30->adjust(1, DurationUnit.DAYS) > %2016-08-10T08:55:30) && ($x.id == 1)))->project(~[Id: x|$x.id])\n}\n", "companies/companies_constant/a_function_of_a_datetime_constant_is_ordered_like_a_date"), false);
+    }
 
     @Test
     @Ignore("a interval node")
@@ -40,12 +41,14 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function matches")
-    public void t_a_regular_expression_matches_anywhere_in_the_text() {}
+    public void t_a_regular_expression_matches_anywhere_in_the_text() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/a_regular_expression_matches_anywhere_in_the_text.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|('Customer X Complaints'->matches('X.*Compl') && ($x.id == 1)))->project(~[Id: x|$x.id])\n}\n", "companies/companies_constant/a_regular_expression_matches_anywhere_in_the_text"), false);
+    }
 
     @Test
-    @Ignore("the column function matches")
-    public void t_a_regular_expression_that_is_anchored_matches_only_there() {}
+    public void t_a_regular_expression_that_is_anchored_matches_only_there() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/a_regular_expression_that_is_anchored_matches_only_there.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|((!('abc'->matches('^b')) && 'abc'->matches('b')) && ($x.id == 1)))->project(~[Id: x|$x.id])\n}\n", "companies/companies_constant/a_regular_expression_that_is_anchored_matches_only_there"), false);
+    }
 
     @Test
     public void t_a_text_constant_function_compares_with_a_column_function() throws Exception {
@@ -63,119 +66,139 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function ceil")
-    public void t_ceil_and_floor_of_a_negative_number() {}
+    public void t_ceil_and_floor_of_a_negative_number() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/ceil_and_floor_of_a_negative_number.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[ceil: x|(-1.2)->ceiling(), floor: x|(-1.2)->floor(), ceil_to_zero: x|(-0.5)->ceiling(), ceil_of_a_whole_number: x|1.0->ceiling(), floor_of_a_whole_number: x|(-3.0)->floor()])\n}\n", "companies/companies_constant/ceil_and_floor_of_a_negative_number"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_days")
-    public void t_date_constant_difference() {}
+    public void t_date_constant_difference() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_constant_difference.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[days: x|dateDiff(%2024-01-31, %2024-02-10, DurationUnit.DAYS), months: x|dateDiff(%2024-01-31, %2024-04-30, DurationUnit.MONTHS), years: x|dateDiff(%2024-01-31, %2026-01-31, DurationUnit.YEARS)])\n}\n", "companies/companies_constant/date_constant_difference"), false);
+    }
 
     @Test
-    @Ignore("the column function first_day_of_week")
+    @Ignore("the column function first_day_of_month")
     public void t_date_constant_first_day_of_a_period() {}
 
     @Test
-    @Ignore("the column function add_days")
+    @Ignore("the column function subtract_days")
     public void t_date_constant_moved() {}
 
     @Test
-    @Ignore("the column function year")
-    public void t_date_constant_part_compares_with_a_number() {}
+    public void t_date_constant_part_compares_with_a_number() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_constant_part_compares_with_a_number.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|((%2024-01-31->year() == 2024) && ($x.id == 1)))->project(~[Id: x|$x.id])\n}\n", "companies/companies_constant/date_constant_part_compares_with_a_number"), false);
+    }
 
     @Test
-    @Ignore("the column function year")
+    @Ignore("the column function quarter")
     public void t_date_constant_parts() {}
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2023_12_31_to_2024_01_01() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2023_12_31_to_2024_01_01() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2023-12-31_to_2024-01-01.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2023-12-31, %2024-01-01, DurationUnit.YEARS), months: x|dateDiff(%2023-12-31, %2024-01-01, DurationUnit.MONTHS), weeks: x|dateDiff(%2023-12-31, %2024-01-01, DurationUnit.WEEKS), days: x|dateDiff(%2023-12-31, %2024-01-01, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2023-12-31_to_2024-01-01"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2024_02_29_to_2025_02_28() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2024_02_29_to_2025_02_28() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2024-02-29_to_2025-02-28.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2024-02-29, %2025-02-28, DurationUnit.YEARS), months: x|dateDiff(%2024-02-29, %2025-02-28, DurationUnit.MONTHS), weeks: x|dateDiff(%2024-02-29, %2025-02-28, DurationUnit.WEEKS), days: x|dateDiff(%2024-02-29, %2025-02-28, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2024-02-29_to_2025-02-28"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2024_03_04_to_2024_03_10() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2024_03_04_to_2024_03_10() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-04_to_2024-03-10.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2024-03-04, %2024-03-10, DurationUnit.YEARS), months: x|dateDiff(%2024-03-04, %2024-03-10, DurationUnit.MONTHS), weeks: x|dateDiff(%2024-03-04, %2024-03-10, DurationUnit.WEEKS), days: x|dateDiff(%2024-03-04, %2024-03-10, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-04_to_2024-03-10"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2024_03_04_to_2024_03_31() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2024_03_04_to_2024_03_31() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-04_to_2024-03-31.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2024-03-04, %2024-03-31, DurationUnit.YEARS), months: x|dateDiff(%2024-03-04, %2024-03-31, DurationUnit.MONTHS), weeks: x|dateDiff(%2024-03-04, %2024-03-31, DurationUnit.WEEKS), days: x|dateDiff(%2024-03-04, %2024-03-31, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-04_to_2024-03-31"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2024_03_11_to_2024_03_10() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2024_03_11_to_2024_03_10() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-11_to_2024-03-10.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2024-03-11, %2024-03-10, DurationUnit.YEARS), months: x|dateDiff(%2024-03-11, %2024-03-10, DurationUnit.MONTHS), weeks: x|dateDiff(%2024-03-11, %2024-03-10, DurationUnit.WEEKS), days: x|dateDiff(%2024-03-11, %2024-03-10, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-11_to_2024-03-10"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2024_03_31_to_2024_03_04() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2024_03_31_to_2024_03_04() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-31_to_2024-03-04.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2024-03-31, %2024-03-04, DurationUnit.YEARS), months: x|dateDiff(%2024-03-31, %2024-03-04, DurationUnit.MONTHS), weeks: x|dateDiff(%2024-03-31, %2024-03-04, DurationUnit.WEEKS), days: x|dateDiff(%2024-03-31, %2024-03-04, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-31_to_2024-03-04"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2024_03_31_to_2024_04_01() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2024_03_31_to_2024_04_01() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-31_to_2024-04-01.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2024-03-31, %2024-04-01, DurationUnit.YEARS), months: x|dateDiff(%2024-03-31, %2024-04-01, DurationUnit.MONTHS), weeks: x|dateDiff(%2024-03-31, %2024-04-01, DurationUnit.WEEKS), days: x|dateDiff(%2024-03-31, %2024-04-01, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2024-03-31_to_2024-04-01"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2024_06_15_to_2024_06_15() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2024_06_15_to_2024_06_15() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2024-06-15_to_2024-06-15.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2024-06-15, %2024-06-15, DurationUnit.YEARS), months: x|dateDiff(%2024-06-15, %2024-06-15, DurationUnit.MONTHS), weeks: x|dateDiff(%2024-06-15, %2024-06-15, DurationUnit.WEEKS), days: x|dateDiff(%2024-06-15, %2024-06-15, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2024-06-15_to_2024-06-15"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_years")
-    public void t_date_difference_counts_the_boundaries_crossed_2025_01_06_to_2025_01_05() {}
+    public void t_date_difference_counts_the_boundaries_crossed_2025_01_06_to_2025_01_05() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/date_difference_counts_the_boundaries_crossed_2025-01-06_to_2025-01-05.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[years: x|dateDiff(%2025-01-06, %2025-01-05, DurationUnit.YEARS), months: x|dateDiff(%2025-01-06, %2025-01-05, DurationUnit.MONTHS), weeks: x|dateDiff(%2025-01-06, %2025-01-05, DurationUnit.WEEKS), days: x|dateDiff(%2025-01-06, %2025-01-05, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/date_difference_counts_the_boundaries_crossed_2025-01-06_to_2025-01-05"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_hours")
-    public void t_datetime_constant_difference() {}
+    public void t_datetime_constant_difference() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/datetime_constant_difference.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[hours: x|dateDiff(%2016-08-10T08:55:30, %2016-08-10T12:00:00, DurationUnit.HOURS), minutes: x|dateDiff(%2016-08-10T08:55:30, %2016-08-10T09:55:30, DurationUnit.MINUTES), seconds: x|dateDiff(%2016-08-10T08:55:30, %2016-08-10T08:56:00, DurationUnit.SECONDS), days: x|dateDiff(%2016-08-10T08:55:30, %2016-08-12T08:55:30, DurationUnit.DAYS)])\n}\n", "companies/companies_constant/datetime_constant_difference"), false);
+    }
 
     @Test
-    @Ignore("the column function add_hours")
+    @Ignore("the column function subtract_hours")
     public void t_datetime_constant_moved() {}
 
     @Test
-    @Ignore("the column function year")
+    @Ignore("the column function hour")
     public void t_datetime_constant_parts() {}
 
     @Test
-    @Ignore("the column function diff_hours")
-    public void t_datetime_difference_counts_the_boundaries_crossed_080000_to_10_085959() {}
+    public void t_datetime_difference_counts_the_boundaries_crossed_080000_to_10_085959() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/datetime_difference_counts_the_boundaries_crossed_080000_to_10_085959.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[hours: x|dateDiff(%2024-03-10T08:00:00, %2024-03-10T08:59:59, DurationUnit.HOURS), minutes: x|dateDiff(%2024-03-10T08:00:00, %2024-03-10T08:59:59, DurationUnit.MINUTES), seconds: x|dateDiff(%2024-03-10T08:00:00, %2024-03-10T08:59:59, DurationUnit.SECONDS), days: x|dateDiff(%2024-03-10T08:00:00, %2024-03-10T08:59:59, DurationUnit.DAYS), weeks: x|dateDiff(%2024-03-10T08:00:00, %2024-03-10T08:59:59, DurationUnit.WEEKS)])\n}\n", "companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_080000_to_10_085959"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_hours")
-    public void t_datetime_difference_counts_the_boundaries_crossed_085959_to_10_090000() {}
+    public void t_datetime_difference_counts_the_boundaries_crossed_085959_to_10_090000() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/datetime_difference_counts_the_boundaries_crossed_085959_to_10_090000.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[hours: x|dateDiff(%2024-03-10T08:59:59, %2024-03-10T09:00:00, DurationUnit.HOURS), minutes: x|dateDiff(%2024-03-10T08:59:59, %2024-03-10T09:00:00, DurationUnit.MINUTES), seconds: x|dateDiff(%2024-03-10T08:59:59, %2024-03-10T09:00:00, DurationUnit.SECONDS), days: x|dateDiff(%2024-03-10T08:59:59, %2024-03-10T09:00:00, DurationUnit.DAYS), weeks: x|dateDiff(%2024-03-10T08:59:59, %2024-03-10T09:00:00, DurationUnit.WEEKS)])\n}\n", "companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_085959_to_10_090000"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_hours")
-    public void t_datetime_difference_counts_the_boundaries_crossed_090100_to_10_085900() {}
+    public void t_datetime_difference_counts_the_boundaries_crossed_090100_to_10_085900() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/datetime_difference_counts_the_boundaries_crossed_090100_to_10_085900.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[hours: x|dateDiff(%2024-03-10T09:01:00, %2024-03-10T08:59:00, DurationUnit.HOURS), minutes: x|dateDiff(%2024-03-10T09:01:00, %2024-03-10T08:59:00, DurationUnit.MINUTES), seconds: x|dateDiff(%2024-03-10T09:01:00, %2024-03-10T08:59:00, DurationUnit.SECONDS), days: x|dateDiff(%2024-03-10T09:01:00, %2024-03-10T08:59:00, DurationUnit.DAYS), weeks: x|dateDiff(%2024-03-10T09:01:00, %2024-03-10T08:59:00, DurationUnit.WEEKS)])\n}\n", "companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_090100_to_10_085900"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_hours")
-    public void t_datetime_difference_counts_the_boundaries_crossed_235959_to_01_000000() {}
+    public void t_datetime_difference_counts_the_boundaries_crossed_235959_to_01_000000() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_01_000000.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[hours: x|dateDiff(%2023-12-31T23:59:59, %2024-01-01T00:00:00, DurationUnit.HOURS), minutes: x|dateDiff(%2023-12-31T23:59:59, %2024-01-01T00:00:00, DurationUnit.MINUTES), seconds: x|dateDiff(%2023-12-31T23:59:59, %2024-01-01T00:00:00, DurationUnit.SECONDS), days: x|dateDiff(%2023-12-31T23:59:59, %2024-01-01T00:00:00, DurationUnit.DAYS), weeks: x|dateDiff(%2023-12-31T23:59:59, %2024-01-01T00:00:00, DurationUnit.WEEKS)])\n}\n", "companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_01_000000"), false);
+    }
 
     @Test
-    @Ignore("the column function diff_hours")
-    public void t_datetime_difference_counts_the_boundaries_crossed_235959_to_11_000000() {}
+    public void t_datetime_difference_counts_the_boundaries_crossed_235959_to_11_000000() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_11_000000.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[hours: x|dateDiff(%2024-03-10T23:59:59, %2024-03-11T00:00:00, DurationUnit.HOURS), minutes: x|dateDiff(%2024-03-10T23:59:59, %2024-03-11T00:00:00, DurationUnit.MINUTES), seconds: x|dateDiff(%2024-03-10T23:59:59, %2024-03-11T00:00:00, DurationUnit.SECONDS), days: x|dateDiff(%2024-03-10T23:59:59, %2024-03-11T00:00:00, DurationUnit.DAYS), weeks: x|dateDiff(%2024-03-10T23:59:59, %2024-03-11T00:00:00, DurationUnit.WEEKS)])\n}\n", "companies/companies_constant/datetime_difference_counts_the_boundaries_crossed_235959_to_11_000000"), false);
+    }
 
     @Test
-    @Ignore("the column function abs")
-    public void t_decimal_constant_functions() {}
+    public void t_decimal_constant_functions() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/decimal_constant_functions.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[abs: x|(-1.5D)->abs(), round: x|1.2345D->round(2)])\n}\n", "companies/companies_constant/decimal_constant_functions"), false);
+    }
 
     @Test
-    @Ignore("the column function ceil")
+    @Ignore("the column function sqrt")
     public void t_float_constant_functions() {}
 
     @Test
-    @Ignore("the column function sin")
+    @Ignore("the column function cos")
     public void t_float_constant_trigonometry() {}
 
     @Test
-    @Ignore("the column function strip")
+    @Ignore("the column function reverse")
     public void t_functions_of_a_text_constant_chain() {}
 
     @Test
-    @Ignore("the column function abs")
-    public void t_integer_constant_function_is_an_integer_in_arithmetic() {}
+    public void t_integer_constant_function_is_an_integer_in_arithmetic() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/integer_constant_function_is_an_integer_in_arithmetic.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[sum: x|((-3)->abs() + $x.id), scaled: x|((2->pow(3)) * 2)])\n}\n", "companies/companies_constant/integer_constant_function_is_an_integer_in_arithmetic"), false);
+    }
 
     @Test
-    @Ignore("the column function abs")
+    @Ignore("the column function round")
     public void t_integer_constant_functions() {}
 
     @Test
@@ -192,12 +215,13 @@ public class CompaniesCompaniesConstantTest {
     public void t_round_of_a_value_halfway_rounds_to_the_even_number() {}
 
     @Test
-    @Ignore("the column function strip")
+    @Ignore("the column function lstrip")
     public void t_text_constant_case_and_trimming() {}
 
     @Test
-    @Ignore("the column function matches")
-    public void t_text_constant_contains_and_matches() {}
+    public void t_text_constant_contains_and_matches() throws Exception {
+        LegendHarness.assertRows("companies/expected/companies_constant/text_constant_contains_and_matches.csv", LegendHarness.run("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|(('Hello'->contains('ell') && 'Hello'->matches('^H.*o$')) && ($x.id == 1)))->project(~[Id: x|$x.id])\n}\n", "companies/companies_constant/text_constant_contains_and_matches"), false);
+    }
 
     @Test
     public void t_text_constant_default_column_name_is_the_function_and_the_value() throws Exception {
@@ -210,7 +234,7 @@ public class CompaniesCompaniesConstantTest {
     }
 
     @Test
-    @Ignore("the column function left")
+    @Ignore("the column function right")
     public void t_text_constant_length_and_pieces() {}
 
     @Test
