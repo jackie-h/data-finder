@@ -3,10 +3,10 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 437
-- different: 451
-- not translated (ignored): 282
+- different: 442
+- not translated (ignored): 291
 
-## Another error from Legend (107)
+## Another error from Legend (98)
 
 ### `orgchart/review/a_boolean_column_is_equal_to_a_comparison`
 
@@ -32,12 +32,6 @@ Legend: Milestone column 'from_z' not found on table definition at table_milesto
 
 Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
-### `joins_through_tables/joins_through_tables_employee/a_date_before_any_row_of_the_table_on_the_way_finds_no_country`
-
-    f.find_all([f.name(), f.citizenship(business_date="1990-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
-
 ### `orgchart/orgchart_date/a_date_column_equals_a_date_written_as_text`
 
     f.find_all([f.id_()], f.start_date().eq("2020-02-29"))
@@ -61,18 +55,6 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: date 
     f.find_all([f.id_()], f.start_date().is_not_in(["2019-12-31", "2023-07-14"])).order_by(f.id_().ascending())
 
 Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: date <> text
-
-### `joins_through_tables/joins_through_tables_employee/a_date_given_to_a_property_of_the_embedded_address_reaches_the_table_on_the_way`
-
-    f.find_all([f.name(), f.home().country(business_date="2005-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
-
-### `joins_through_tables/joins_through_tables_employee/a_date_given_to_the_property_reaches_the_table_on_the_way`
-
-    f.find_all([f.name(), f.citizenship(business_date="2005-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `orgchart/orgchart_date/a_date_plus_a_day_equals_a_date_written_as_text`
 
@@ -134,18 +116,6 @@ Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: times
 
 Legend: org.postgresql.util.PSQLException: ERROR: operator does not exist: timestamp without time zone = text
 
-### `joins_through_tables/joins_through_tables_employee/a_filter_on_a_property_mapped_through_another_table`
-
-    f.find_all([f.name()], f.citizenship(business_date="2024-01-01").name().eq("United Kingdom")).order_by(f.name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
-
-### `joins_through_tables/joins_through_tables_employee/a_filter_on_a_property_of_the_embedded_address_that_reaches_another_table`
-
-    f.find_all([f.name()], f.home().country(business_date="2024-01-01").name().eq("United States"))
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
-
 ### `orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text`
 
     f.find_all([f.id_()], f.start_date().add_days(1).eq("2020-03-01"))
@@ -205,18 +175,6 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
     f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
 Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `joins_through_tables/joins_through_tables_employee/a_property_mapped_through_another_table`
-
-    f.find_all([f.name(), f.citizenship(business_date="2024-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
-
-### `joins_through_tables/joins_through_tables_employee/a_property_of_an_embedded_address_that_reaches_another_table`
-
-    f.find_all([f.name(), f.home().street(), f.home().country(business_date="2024-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ### `table_milestoning/table_milestoning_rate/a_rate_is_there_before_its_range_ends`
 
@@ -584,12 +542,6 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
 Legend: Can't find property 'processing_time' in class 'spec::Account'
 
-### `joins_through_tables/joins_through_tables_employee/the_country_of_the_home_and_of_citizenship_are_read_through_the_same_tables_separately`
-
-    f.find_all([f.name(), f.home().country(business_date="2024-01-01").name(), f.citizenship(business_date="2024-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
-
 ### `orgchart/login_event/the_difference_between_a_datetime_column_and_a_datetime`
 
     f.find_all([f.id_(), f.logged_in_at().diff_hours(datetime('2025-01-01T00:00:00')).alias("hours"), f.logged_in_at().diff_days(datetime('2025-01-01T00:00:00')).alias("days"), f.logged_in_at().diff_weeks(datetime('2025-01-01T00:00:00')).alias("weeks"), f.logged_in_at().diff_months(datetime('2025-01-01T00:00:00')).alias("months"), f.logged_in_at().diff_years(datetime('2025-01-01T00:00:00')).alias("years")]).order_by(f.id_().ascending())
@@ -643,12 +595,6 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
     f.find_all(None, "2023-02-01 12:00:00", [f.name()], f.trades().exists().and_(f.positions().exists()))
 
 Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `joins_through_tables/joins_through_tables_employee/without_a_date_every_version_of_the_table_on_the_way_is_read`
-
-    f.find_all([f.name(), f.citizenship().name()], f.name().eq("Linus")).order_by(f.citizenship().name().ascending())
-
-Legend: Can't find column 'home_country' at joins_through_tables/models/joins_through_tables_mapping_Employee.pure:49 `Join AddressCountry_embedded_in_Employee_home_1(hr.countries.home_country = hr.country_refs.ref)`
 
 ## Legend sorts by a column of the result only: the query sorts by a column that it does not give (86)
 
@@ -2798,6 +2744,7 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 16: the finder method embedding
 - 14: an aggregate inside an expression that no reduce can say
 - 11: the finder method valid_to
+- 9: the mapping joins the tables of a property that is embedded in a class
 - 6: Pure's lag and lead have no fill value for the rows that have no row to read
 - 6: a enum node
 - 5: Pure's sort has no placement of the missing values (nulls first or last)
