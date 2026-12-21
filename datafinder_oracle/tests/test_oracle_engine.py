@@ -88,7 +88,7 @@ def test_basic_authentication_does_not_show_the_password(connects):
 def test_kerberos_loads_the_thick_client_with_the_config_dir_and_connects_with_external_authentication(connects, client):
     connect_for("oracle://db.example.com/SVC", "kerberos", config_dir="/etc/oracle")()
     assert client == [{"config_dir": "/etc/oracle"}]
-    assert connects == [{"dsn": "db.example.com:1521/SVC", "externalauth": True}]
+    assert connects == [{"dsn": "db.example.com:1521/SVC", "externalauth": True, "config_dir": "/etc/oracle"}]
 
 
 def test_kerberos_loads_the_thick_client_once_for_all_the_connections(connects, client):
@@ -112,9 +112,9 @@ def test_kerberos_ignores_the_user_and_password_of_the_url(connects, client):
     assert connects == [{"dsn": "db:1521/SVC", "externalauth": True}]
 
 
-def test_a_config_dir_is_refused_without_kerberos():
-    with pytest.raises(ValueError, match="config_dir is for Kerberos authentication"):
-        connect_for("oracle://scott:tiger@db/SVC", config_dir="/etc/oracle")
+def test_a_config_dir_is_given_to_the_connection_with_basic_authentication_too(connects):
+    connect_for("oracle://scott:tiger@db/SVC", config_dir="/etc/oracle")()
+    assert connects == [{"user": "scott", "password": "tiger", "dsn": "db:1521/SVC", "config_dir": "/etc/oracle"}]
 
 
 def test_an_authentication_that_is_not_known_is_refused():
@@ -136,7 +136,7 @@ def test_a_runtime_gives_its_authentication_and_config_dir_to_the_engine_of_a_ur
     with engine.pool.connection():
         pass
     assert client == [{"config_dir": "/etc/oracle"}]
-    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True}]
+    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True, "config_dir": "/etc/oracle"}]
 
 
 def test_a_function_that_gives_a_connection_is_not_given_an_authentication():
@@ -146,4 +146,4 @@ def test_a_function_that_gives_a_connection_is_not_given_an_authentication():
 
 def test_the_catalog_reader_of_a_url_connects_with_kerberos_too(connects, client):
     OracleCatalogReader.from_url("oracle://db/SVC", authentication="kerberos", config_dir="/etc/oracle")._connect()
-    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True}]
+    assert connects == [{"dsn": "db:1521/SVC", "externalauth": True, "config_dir": "/etc/oracle"}]

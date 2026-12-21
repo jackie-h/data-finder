@@ -261,11 +261,11 @@ def connect_for(url: str, authentication: Authentication | str | None = None, co
     ``authentication`` is a ``BasicAuthentication`` (its user and password take the place of the URL's), or ``"kerberos"`` or ``KerberosAuthentication()``,
     which connects with the Kerberos ticket of the process (from ``kinit``) and no user or password. Kerberos needs the Oracle thick client: the client
     libraries (Instant Client) are loaded once, as the first connection is made, and ``config_dir`` is the folder of the ``sqlnet.ora`` that has
-    ``SQLNET.AUTHENTICATION_SERVICES=(KERBEROS5)`` and the Kerberos settings (the client's default folder when there is none)."""
+    ``SQLNET.AUTHENTICATION_SERVICES=(KERBEROS5)`` and the Kerberos settings (the client's default folder when there is none).
+
+    ``config_dir`` is allowed with any authentication: it is the folder of the client's configuration files (``sqlnet.ora``, ``tnsnames.ora``)."""
     from urllib.parse import unquote, urlparse
     kind = authentication_of(authentication)
-    if config_dir is not None and not isinstance(kind, KerberosAuthentication):
-        raise ValueError("config_dir is for Kerberos authentication: give authentication='kerberos' with it")
     parts = urlparse(url)
     user, password = unquote(parts.username or ""), unquote(parts.password or "")
     if isinstance(kind, BasicAuthentication):
@@ -273,14 +273,15 @@ def connect_for(url: str, authentication: Authentication | str | None = None, co
     elif kind is not None and not isinstance(kind, KerberosAuthentication):
         raise TypeError(f"Oracle does not use {kind!r} authentication: it takes BasicAuthentication or KerberosAuthentication")
     dsn = f"{parts.hostname}:{parts.port or 1521}{parts.path}"
+    folder = {} if config_dir is None else {"config_dir": config_dir}
 
     def connect() -> Any:
         import oracledb
         if isinstance(kind, KerberosAuthentication):
             if oracledb.is_thin_mode():  # the thin mode has no Kerberos: load the client libraries, once for the process
                 oracledb.init_oracle_client(config_dir=config_dir)
-            return oracledb.connect(dsn=dsn, externalauth=True)
-        return oracledb.connect(user=user, password=password, dsn=dsn)
+            return oracledb.connect(dsn=dsn, externalauth=True, **folder)
+        return oracledb.connect(user=user, password=password, dsn=dsn, **folder)
     return connect
 
 
