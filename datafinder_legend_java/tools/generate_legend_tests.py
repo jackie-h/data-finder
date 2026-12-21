@@ -164,7 +164,6 @@ class Col:
     expr: str
     kind: str = "value"  # "value", or "condition" for what is true or false
     prop: str | None = None  # the id of the property, when the column is a plain property
-    optional: bool = False  # a value that can be missing: Legend's + and length refuse one
     label: str | None = None  # what a function of it is named after, when that is not its name (a constant's text)
 
 
@@ -185,13 +184,19 @@ class Literal:
 
 
 @dataclass
+class When:
+    """``when(c).then(v).when(c2).then(v2)...``: the branches so far (a condition and its value), and the condition waiting for its value."""
+    branches: list[tuple[str, object]] = field(default_factory=list)
+    pending: str | None = None
+
+
+@dataclass
 class Rel:
     """A relation: the Pure that makes it, and the names of its columns."""
     pure: str
     columns: list[str]
     ordered: bool = False
     props: list[str | None] = field(default_factory=list)  # the id of the property each column is, or None
-    page: str | None = None  # "limit" or "offset", the last of them: what follows another kind of page has the columns named by id
 
 
 @dataclass
@@ -211,6 +216,8 @@ def _canonical(name: str) -> str:
 def _literal(value) -> str:
     if isinstance(value, Literal):
         return value.pure()
+    if isinstance(value, list):
+        return "[" + ", ".join(_literal(v) for v in value) + "]"
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int):
@@ -251,7 +258,7 @@ class Translator:
         if kind == "unary":
             operand = self.value(node["operand"])
             if node["op"] == "~" and isinstance(operand, Col):
-                return Col(operand.name, f"!({operand.expr})", "condition", optional=operand.optional)
+                return Col(operand.name, f"!({operand.expr})", "condition")
             raise Unsupported(f"the unary operator {node['op']}")
         raise Unsupported(f"a {kind} node")
 
@@ -264,14 +271,11 @@ class Translator:
         lhs, rhs = self.value(node["left"]), self.value(node["right"])
         left = lhs.expr if isinstance(lhs, Col) else _literal(lhs)
         right = rhs.expr if isinstance(rhs, Col) else _literal(rhs)
-        optional = any(isinstance(v, Col) and v.optional for v in (lhs, rhs))
         if op in _COMPARE:
-            return Col("Expression", f"({left} {_COMPARE[op]} {right})", "condition", optional=optional)
+            return Col("Expression", f"({left} {_COMPARE[op]} {right})", "condition")
         if op in ("&", "|"):
-            return Col("Expression", f"({left} {'&&' if op == '&' else '||'} {right})", "condition", optional=optional)
+            return Col("Expression", f"({left} {'&&' if op == '&' else '||'} {right})", "condition")
         if op in _ARITHMETIC:
-            if optional:
-                raise Unsupported(f"Legend's {op} needs each side to be [1]: it refuses a property that can be missing")
             return Col("Expression", f"({left} {_ARITHMETIC[op]} {right})")
         raise Unsupported(f"the operator {op}")
 
@@ -285,6 +289,8 @@ class Translator:
         args = [self.value(a) for a in node["args"]]
         if node["kwargs"]:
             raise Unsupported(f"the keywords of {name}")
+        if isinstance(on, When):
+            return self.when_call(on, name, args)
         if isinstance(on, Finder):
             return self.finder_call(name, args)
         if isinstance(on, Rel):
@@ -296,7 +302,27 @@ class Translator:
     def global_call(self, name: str, args, kwargs):
         if name == "constant" and len(args) == 1 and not kwargs:
             return Col("Constant", self.arg(args[0]), "condition" if isinstance(args[0], bool) else "value", label=str(args[0]))
+        if name == "when" and len(args) == 1 and not kwargs and isinstance(args[0], Col):
+            return When(pending=args[0].expr)
         raise Unsupported(f"the function {name}")
+
+    def when_call(self, when: When, name: str, args):
+        if name == "then" and when.pending is not None and len(args) == 1:
+            return When([*when.branches, (when.pending, args[0])])
+        if name == "when" and when.pending is None and len(args) == 1 and isinstance(args[0], Col):
+            return When(when.branches, args[0].expr)
+        if name == "otherwise" and when.pending is None and len(args) == 1:
+            return self.conditional(when.branches, args[0])
+        raise Unsupported(f"{name} on a when")
+
+    def conditional(self, branches: list[tuple[str, object]], other) -> Col:
+        """The Pure ``if`` of the branches, with ``other`` for what none of them takes (a missing value, when there is none)."""
+        values = [v for _, v in branches] + ([] if other is None else [other])
+        text = "[]" if other is None else self.arg(other)
+        for condition, value in reversed(branches):
+            text = f"if({condition}, |{self.arg(value)}, |{text})"
+        condition = all(isinstance(v, bool) or (isinstance(v, Col) and v.kind == "condition") for v in values)
+        return Col("Expression", text, "condition" if condition else "value")
 
     def finder_call(self, name: str, args):
         if name == "find_all":
@@ -323,17 +349,15 @@ class Translator:
         prop = self.props.get(_canonical(name))
         if prop is None:
             raise Unsupported(f"the finder method {name}")
-        return Col(prop.display, f"$x.{prop.id}", prop=prop.id, optional=prop.multiplicity != "1")
+        return Col(prop.display, f"$x.{prop.id}", prop=prop.id)
 
     def column_call(self, col: Col, name: str, args):
         if name == "alias":
-            return Col(args[0], col.expr, col.kind, col.prop, col.optional)
+            return Col(args[0], col.expr, col.kind, col.prop)
         if name in ("eq", "ne"):
             return Col("Expression", f"({col.expr} {'==' if name == 'eq' else '!='} {self.arg(args[0])})", "condition")
         if name in ("and_", "or_"):
             return Col("Expression", f"({col.expr} {'&&' if name == 'and_' else '||'} {self.arg(args[0])})", "condition")
-        if name == "length" and col.optional:
-            raise Unsupported("Legend's length needs a String[1]: it refuses a property that can be missing")
         if name in _STRING_FUNCTIONS and not args:
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->{_STRING_FUNCTIONS[name]}()")
         if name in _STRING_TESTS:
@@ -349,32 +373,18 @@ class Translator:
         return value.expr if isinstance(value, Col) else _literal(value)
 
     def relation_call(self, rel: Rel, name: str, args):
-        if name in ("order_by", "offset", "limit"):
-            rel = self.by_id(rel, name)
         if name == "order_by":
             keys = []
             for s in args:
                 if not isinstance(s, Sorted):
                     raise Unsupported("order_by of something that is not ascending or descending")
-                column = next((n for n, p in zip(rel.columns, rel.props) if p is not None and p == s.expr.prop), None)
-                column = column or next((n for n in rel.columns if n == s.expr.name), None)
-                if column is None:
-                    raise Unsupported("order_by on a column that is not in the result")
+                # sorted as the query says, by the column it names: when the result has no such column, Legend says so
+                column = next((n for n, p in zip(rel.columns, rel.props) if p is not None and p == s.expr.prop), s.expr.name)
                 keys.append(f"{'descending' if s.descending else 'ascending'}(~{_quote(column)})")
-            return Rel(f"{rel.pure}->sort([{', '.join(keys)}])", rel.columns, True, rel.props, rel.page)
+            return Rel(f"{rel.pure}->sort([{', '.join(keys)}])", rel.columns, True, rel.props)
         if name in ("limit", "offset"):
-            return Rel(f"{rel.pure}->{'limit' if name == 'limit' else 'drop'}({args[0]})", rel.columns, rel.ordered, rel.props, name)
+            return Rel(f"{rel.pure}->{'limit' if name == 'limit' else 'drop'}({args[0]})", rel.columns, rel.ordered, rel.props)
         raise Unsupported(f"the query function {name}")
-
-    @staticmethod
-    def by_id(rel: Rel, name: str) -> Rel:
-        """What follows a page of another kind is a query over the page, whose columns the finder names by the id of the property (``id``, not ``Id``)."""
-        if rel.page is None or name == rel.page or name == "limit":  # a limit after an offset takes the rows of it, and keeps the names
-            return rel
-        if any(p is None for p in rel.props):
-            raise Unsupported("a query over a page whose columns are not all properties: their names are not known")
-        renames = "".join(f"->rename(~{_quote(n)}, ~{_quote(p)})" for n, p in zip(rel.columns, rel.props) if n != p)
-        return Rel(rel.pure + renames, [str(p) for p in rel.props], rel.ordered, rel.props, None)
 
 
 def _quote(name: str) -> str:
