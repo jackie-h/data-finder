@@ -1,0 +1,1 @@
+select "root".firm_id as "Id", "root"."text" as "Text" from (select distinct "people_1".firm_id as firm_id, upper("people_1".firm_name) as "text" from org.people as "people_1") as "root" order by "Id"

@@ -1,0 +1,1 @@
+select "root".sym as "symbol", "root".price > 36.0 as "big", "root".price > 36.0 in (Boolean'true', Boolean'false') as "listed", "root".price > 36.0 = Boolean'true' as "only_true" from trading.trades as "root" where "root".in_z <= Timestamp'2030-01-01 00:00:00' and "root".out_z > Timestamp'2030-01-01 00:00:00' order by "symbol"

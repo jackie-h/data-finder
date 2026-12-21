@@ -1,0 +1,1 @@
+select "root".sym as "Symbol" from trading.trades as "root" where ((Timestamp'2020-02-01 00:00:00' - "root".in_z) is not null and (Timestamp'2020-02-01 00:00:00' - "root".in_z) >= 31) and "root".in_z <= Timestamp'2023-12-01 12:00:00' and "root".out_z > Timestamp'2023-12-01 12:00:00'

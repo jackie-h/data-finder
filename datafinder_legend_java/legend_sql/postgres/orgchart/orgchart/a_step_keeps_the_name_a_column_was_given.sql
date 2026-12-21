@@ -1,0 +1,1 @@
+select "employees_0"."employeeName" as "employeeName", "employees_0"."size" as "size" from (select distinct "root".name as "employeeName", char_length("root".name) as "size" from hr.employees as "root" where char_length("root".name) > 4) as "employees_0" order by "employeeName"

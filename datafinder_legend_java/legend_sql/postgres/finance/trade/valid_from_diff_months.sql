@@ -1,0 +1,1 @@
+select ((DATE_PART('year', Timestamp'2020-04-01 00:00:00') - DATE_PART('year', "root".in_z)) * 12 + (DATE_PART('month', Timestamp'2020-04-01 00:00:00') - DATE_PART('month', "root".in_z))) as "Diff Months Valid From" from trading.trades as "root" where "root".in_z <= Timestamp'2023-12-01 12:00:00' and "root".out_z > Timestamp'2023-12-01 12:00:00'

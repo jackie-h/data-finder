@@ -1,0 +1,1 @@
+select "root".name as "Name" from org.units as "root" left outer join org.units as "units_1" on ("root".parent_id = "units_1".unit_id) where ("units_1".active = 1) and ("root".active = 1) and "units_1".name = Text'Root' order by "Name"

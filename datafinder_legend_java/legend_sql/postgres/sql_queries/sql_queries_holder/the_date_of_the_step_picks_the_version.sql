@@ -1,0 +1,1 @@
+select "root".id as "Id", "rates_0".amount as "Rate Amount" from org.holders as "root" left outer join org.rates as "rates_0" on ("root".rate_code = "rates_0".code and "rates_0".from_z <= Date'2020-07-01' and "rates_0".thru_z > Date'2020-07-01' and ("rates_0".amount > 0)) order by "Id"

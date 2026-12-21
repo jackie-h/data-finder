@@ -1,0 +1,1 @@
+select "root".id as "id", "root".start_date > Date'2020-12-31' as "late", "root".start_date > Date'2020-12-31' in (Boolean'true', Boolean'false') as "listed", "root".start_date > Date'2020-12-31' = Boolean'true' as "only_true" from hr.employees as "root" order by "id"

@@ -1,0 +1,1 @@
+select "root".name as "employeeName", char_length("root".name) as "size" from hr.employees as "root" where (char_length("root".name) > 4 and ("root".name is distinct from Text'Alice')) order by "employeeName"
