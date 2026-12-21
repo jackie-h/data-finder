@@ -52,7 +52,7 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function distinct")
     public void t_a_limit_then_distinct_removes_repeats_from_the_rows_taken() {}
 
     @Test
@@ -111,7 +111,7 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function distinct")
     public void t_an_offset_then_distinct_removes_repeats_from_the_rows_left() {}
 
     @Test
@@ -142,7 +142,7 @@ public class CompaniesCompanyTest {
     public void t_chained_order_by_the_same_aggregate_made_again_adds_a_sort() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the column function count")
     public void t_chained_order_by_the_same_aggregate_object_replaces_its_direction() {}
 
     @Test
@@ -166,47 +166,47 @@ public class CompaniesCompanyTest {
     }
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_a_result_with_its_own_order_and_limit() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_all_keeps_the_duplicate_rows() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_all_then_concatenate_removes_the_repeats_of_both() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_more_than_two_results() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_more_than_two_results_with_named_columns() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_removes_the_duplicate_rows() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_then_drop_then_take_and_drop_again() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_then_offset_and_limit() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_then_take_then_drop() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_then_take_then_slice() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the query function concatenate")
     public void t_concatenate_then_take_then_sort() {}
 
     @Test
@@ -492,7 +492,7 @@ public class CompaniesCompanyTest {
     public void t_nearest_by_l2_distance_is_the_closest_first() {}
 
     @Test
-    @Ignore("a let node")
+    @Ignore("the finder method embedding")
     public void t_nearest_in_each_category_is_a_rank_within_the_category() {}
 
     @Test
@@ -594,7 +594,7 @@ public class CompaniesCompanyTest {
     public void t_slice_is_start_up_to_stop() {}
 
     @Test
-    @Ignore("a index node")
+    @Ignore("a slice node")
     public void t_slice_the_result_of_a_function() {}
 
     @Test

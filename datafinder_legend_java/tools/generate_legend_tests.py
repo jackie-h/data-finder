@@ -184,6 +184,32 @@ class Literal:
 
 
 @dataclass
+class Param:
+    """A parameter of a lambda in the query: ``r`` of ``lambda r: ...``."""
+    name: str
+
+
+@dataclass
+class Lam:
+    params: list[str]
+    body: dict
+
+
+@dataclass
+class Agg:
+    """An aggregate of a column of a row: the Pure that maps a row to the value, and the function of the values."""
+    var: str
+    mapped: str
+    fn: str
+
+
+@dataclass
+class Grouped:
+    rel: "Rel"
+    keys: list[str]
+
+
+@dataclass
 class When:
     """``when(c).then(v).when(c2).then(v2)...``: the branches so far (a condition and its value), and the condition waiting for its value."""
     branches: list[tuple[str, object]] = field(default_factory=list)
@@ -232,6 +258,8 @@ def _literal(value) -> str:
 _COMPARE = {">": ">", ">=": ">=", "<": "<", "<=": "<=", "==": "==", "!=": "!="}
 _ARITHMETIC = {"+": "+", "-": "-", "*": "*"}
 _STRING_FUNCTIONS = {"upper": "toUpper", "lower": "toLower", "length": "length", "trim": "trim"}
+_AGGREGATES = {"count": "count", "sum": "sum", "min": "min", "max": "max", "average": "average"}
+_JOINS = {"inner": "INNER", "left": "LEFT", "right": "RIGHT", "outer": "FULL", "full": "FULL"}
 _STRING_TESTS = {"starts_with": "startsWith", "ends_with": "endsWith", "contains": "contains"}
 
 
@@ -239,6 +267,7 @@ class Translator:
     def __init__(self, props: dict[str, Prop], class_name: str):
         self.props = {_canonical(p.id): p for p in props.values()}
         self.class_name = class_name
+        self.env: dict[str, object] = {}  # the values of the ``let`` nodes: a ``ref`` is the same expression, inlined
 
     # a value of the query: a Finder, a Col, a Rel, a Sorted, or a literal
     def value(self, node):
@@ -247,6 +276,25 @@ class Translator:
         kind = node["kind"]
         if kind == "finder":
             return Finder()
+        if kind == "let":
+            self.env[node["id"]] = found = self.value(node["value"])
+            return found
+        if kind == "ref":
+            return self.env[node["id"]]
+        if kind == "param":
+            return Param(node["name"])
+        if kind == "attr":
+            on = self.value(node["on"])
+            if isinstance(on, Param):
+                return Col(node["name"], f"${on.name}.{node['name']}")
+            raise Unsupported(f"the attribute {node['name']} of a {type(on).__name__}")
+        if kind == "index":
+            on, key = self.value(node["on"]), self.value(node["key"])
+            if isinstance(on, Rel) and isinstance(key, str):
+                return Col(key, key)  # a column of the result, by name
+            raise Unsupported("an index of something that is not a result")
+        if kind == "lambda":
+            return Lam([p if isinstance(p, str) else p["name"] for p in node["params"]], node["body"])
         if kind in ("date", "datetime", "decimal"):
             return Literal(kind, node["value"])
         if kind == "list":
@@ -281,20 +329,21 @@ class Translator:
 
     def call(self, node):
         fn = node["fn"]
+        kwargs = {k: self.value(v) for k, v in node["kwargs"].items()}
         if fn["kind"] == "global":
-            return self.global_call(fn["name"], [self.value(a) for a in node["args"]], node["kwargs"])
+            return self.global_call(fn["name"], [self.value(a) for a in node["args"]], kwargs)
         if fn["kind"] != "attr":
             raise Unsupported(f"a call of a {fn['kind']}")
         name, on = fn["name"], self.value(fn["on"])
         args = [self.value(a) for a in node["args"]]
-        if node["kwargs"]:
-            raise Unsupported(f"the keywords of {name}")
         if isinstance(on, When):
             return self.when_call(on, name, args)
         if isinstance(on, Finder):
             return self.finder_call(name, args)
-        if isinstance(on, Rel):
-            return self.relation_call(on, name, args)
+        if isinstance(on, (Rel, Grouped)):
+            return self.relation_call(on, name, args, kwargs)
+        if kwargs:
+            raise Unsupported(f"the keywords of {name}")
         if isinstance(on, Col):
             return self.column_call(on, name, args)
         raise Unsupported(f"{name} on {type(on).__name__}")
@@ -362,17 +411,66 @@ class Translator:
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->{_STRING_FUNCTIONS[name]}()")
         if name in _STRING_TESTS:
             return Col("Expression", f"{col.expr}->{_STRING_TESTS[name]}({self.arg(args[0])})", "condition")
+        if name in _AGGREGATES and not args and col.expr.startswith("$") and not col.expr.startswith("$x."):
+            var = re.match(r"\$(\w+)\.", col.expr)
+            return Agg(var.group(1) if var else "r", col.expr, _AGGREGATES[name])
         if name in ("ascending", "descending"):
             return Sorted(col, name == "descending")
         if name == "is_in":
             return Col("Expression", f"{col.expr}->in([{', '.join(self.arg(a) for a in args[0])}])", "condition")
         raise Unsupported(f"the column function {name}")
 
+    def aggregate(self, rel: Rel, keys: list[str], kwargs) -> Rel:
+        """``groupBy`` (or ``aggregate``, with no keys) of the aggregates ``name=lambda r: r.column.fn()``: each maps a row to a value, and reduces the values."""
+        specs = []
+        for name, lam in kwargs.items():
+            if not isinstance(lam, Lam):
+                raise Unsupported("an aggregate that is not a lambda")
+            found = self.body(lam)
+            if isinstance(found, Agg):
+                specs.append(f"{_quote(name)}: {found.var}|{found.mapped} : y|$y->{found.fn}()")
+            else:
+                specs.append(f"{_quote(name)}: {lam.params[0]}|{self.arg(found)} : y|$y")  # not an aggregate function: written as it is
+        pure = f"{rel.pure}->groupBy(~[{', '.join(_quote(k) for k in keys)}], ~[{', '.join(specs)}])" if keys \
+            else f"{rel.pure}->aggregate(~[{', '.join(specs)}])"
+        return Rel(pure, [*keys, *kwargs], False, [])
+
     @staticmethod
     def arg(value) -> str:
         return value.expr if isinstance(value, Col) else _literal(value)
 
-    def relation_call(self, rel: Rel, name: str, args):
+    def body(self, lam: Lam):
+        """The value of the body of a lambda, over its parameters."""
+        return self.value(lam.body)
+
+    def relation_call(self, rel, name: str, args, kwargs=None):
+        kwargs = kwargs or {}
+        if isinstance(rel, Grouped):
+            if name == "aggregate":
+                return self.aggregate(rel.rel, rel.keys, kwargs)
+            raise Unsupported(f"{name} on a group_by")
+        if name == "filter" and len(args) == 1 and isinstance(args[0], Lam) and not kwargs:
+            lam = args[0]
+            condition = self.body(lam)
+            return Rel(f"{rel.pure}->filter({lam.params[0]}|{self.arg(condition)})", rel.columns, rel.ordered, rel.props)
+        if name == "join" and len(args) == 2 and isinstance(args[0], Rel) and isinstance(args[1], Lam):
+            kind = _JOINS.get(str(kwargs.get("how", "inner")))
+            if kind is None:
+                raise Unsupported(f"a join of the kind {kwargs.get('how')}")
+            lam = args[1]
+            return Rel(f"{rel.pure}->join({args[0].pure}, JoinKind.{kind}, {{{', '.join(lam.params)}|{self.arg(self.body(lam))}}})",
+                       rel.columns + args[0].columns, False, [])
+        if name == "group_by" and not kwargs:
+            keys = []
+            for key in args:
+                col = self.body(key) if isinstance(key, Lam) else key
+                column = col.name if isinstance(col, Col) and (isinstance(key, Lam) and re.fullmatch(r"\$\w+\.\w+", col.expr) or col.name in rel.columns) else None
+                if column is None:
+                    raise Unsupported("a group_by key that is not a column of the result")
+                keys.append(column)
+            return Grouped(rel, keys)
+        if name == "aggregate":
+            return self.aggregate(rel, [], kwargs)
         if name == "order_by":
             keys = []
             for s in args:
