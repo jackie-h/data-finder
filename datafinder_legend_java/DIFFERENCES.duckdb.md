@@ -2,11 +2,11 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 587
-- different: 519
+- passed: 594
+- different: 512
 - not translated (ignored): 126
 
-## Another error from Legend (106)
+## Another error from Legend (98)
 
 ### `tpch_bih/tpch_bih_partsupp/B5_1`
 
@@ -150,31 +150,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@261cfc79 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
-
-### `milestoned_union/milestoned_union_order/a_milestoned_step_is_found_for_each_pair_of_sets_and_is_missing_where_the_date_has_no_row`
-
-    f.find_all([f.id_(), f.product(business_date="2015-08-26").name()]).order_by(f.id_().ascending())
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
-
-### `milestoned_union/milestoned_union_order/a_milestoned_step_reached_through_another_is_two_joins_when_it_is_filtered_and_read`
-
-    f.find_all([(v1 := f.product(business_date="2015-08-26")).classification().type_()], v1.classification().description().eq("STOCK DESC-V2"))
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
-
-### `milestoned_union/milestoned_union_order/a_milestoned_step_that_is_only_filtered_is_one_join`
-
-    f.find_all([f.id_()], f.product(business_date="2015-08-26").classification().description().eq("STOCK DESC-V2"))
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
-
-### `milestoned_union/milestoned_union_order/a_milestoned_step_that_is_only_read_is_one_join`
-
-    f.find_all([f.id_(), f.product(business_date="2015-08-26").classification().type_()]).order_by(f.id_().ascending())
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2c084d7b (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -228,7 +204,7 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@261cfc79 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2c084d7b (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -296,12 +272,6 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.p
 
 Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
 
-### `milestoned_union/milestoned_union_order/a_step_made_by_another_call_is_another_step_with_joins_of_its_own`
-
-    f.find_all([f.product(business_date="2015-08-26").id_()], f.product(business_date="2015-08-26").name().eq("ProductName1"))
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
-
 ### `finance/account_position_exists/a_step_with_its_own_processing_time_uses_it_inside_the_sub_select`
 
     f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(processing_time="2023-01-12 12:00:00").exists())
@@ -325,12 +295,6 @@ Legend: Milestone column 'recorded_from' not found on table definition at schema
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
 Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:38 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
-
-### `milestoned_union/milestoned_union_order/a_union_finds_each_row_for_each_of_its_sets`
-
-    f.find_all([f.id_()]).order_by(f.id_().ascending())
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
 
 ### `companies_missing_category/companies_missing_category/all_and_any_leave_out_a_missing_value`
 
@@ -379,12 +343,6 @@ Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/p
     f.find_all([constant(datetime('2016-08-10T08:55:30')).year().alias("year"), constant(datetime('2016-08-10T08:55:30')).month().alias("month"), constant(datetime('2016-08-10T08:55:30')).day().alias("day"), constant(datetime('2016-08-10T08:55:30')).hour().alias("hour"), constant(datetime('2016-08-10T08:55:30')).minute().alias("minute"), constant(datetime('2016-08-10T08:55:30')).second().alias("second"), constant(datetime('2016-08-10T08:55:30')).quarter().alias("quarter"), constant(datetime('2016-08-10T08:55:30')).week_of_year().alias("week"), constant(datetime('2016-08-10T08:55:30')).day_of_week().alias("day_of_week")], f.id_().eq(1))
 
 Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
-
-### `milestoned_union/milestoned_union_order/every_column_that_is_read_shares_the_join_of_the_step_that_is_not_the_filter`
-
-    f.find_all([(v1 := f.product(business_date="2015-08-26")).classification().type_(), v1.classification().description()], v1.classification().description().eq("STOCK DESC-V2"))
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
 
 ### `processing_snapshot/processing_snapshot_quote/every_row_taken_in_a_range_of_times`
 
@@ -534,7 +492,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@261cfc79 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2c084d7b (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -559,12 +517,6 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
     f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account(processing_time="2023-12-01 12:00:00").name(), f.instrument().price()]).order_by(f.symbol().ascending())
 
 Legend: Can't find property 'processing_time' in class 'spec::Account'
-
-### `milestoned_union/milestoned_union_order/the_first_milestoned_step_is_one_join_for_the_filter_and_the_columns`
-
-    f.find_all([(v1 := f.product(business_date="2015-08-26")).id_()], v1.name().eq("ProductName1"))
-
-Legend: Class 'spec::ProductClassification' is mapped by 2 set implementations and has 0 roots. There should be exactly one root set implementation for the class, and it should be marked with a '*' at milestoned_union/models/milestoned_union_mapping_Order.pure:60 `Mapping spec::Mapping`
 
 ### `orgchart/login_event/the_microsecond_of_a_datetime_column`
 
@@ -1228,7 +1180,7 @@ Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],Durati
 
 Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
 
-## Legend gives other rows (92)
+## Legend gives other rows (93)
 
 ### `tpch_bih/tpch_bih_customer/Q22`
 
@@ -1343,6 +1295,12 @@ Legend: Rows: expected [[AAA, 1.1], [CCC, 3.0]] but Legend gave []
     f.find_all([f.id_(), f.category().alias("category")]).order_by(f.category().alias("category").ascending(), f.id_().ascending())
 
 Legend: Rows: expected [[2, ], [4, ], [5, ], [3, Finance], [1, Technology]] but Legend gave [[3, Finance], [1, Technology], [2, ], [4, ], [5, ]]
+
+### `milestoned_union/milestoned_union_order/a_step_made_by_another_call_is_another_step_with_joins_of_its_own`
+
+    f.find_all([f.product(business_date="2015-08-26").id_()], f.product(business_date="2015-08-26").name().eq("ProductName1"))
+
+Legend: Rows: expected [[2], [2], [2], [2], [2], [2], [2], [2]] but Legend gave [[2], [2], [2], [2]]
 
 ### `null_end_milestoning/null_end_price/aapl_active_at_future_date`
 

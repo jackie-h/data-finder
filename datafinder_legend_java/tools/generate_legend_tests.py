@@ -152,6 +152,15 @@ class Table:
 
 
 @dataclass
+class _Head:
+    """The heading of a query: its name, its class, the set it is of (a class that is a union) and the scheme that milestones it."""
+    name: str
+    cls: str
+    set_id: str | None
+    scheme: str | None
+
+
+@dataclass
 class Join:
     """One hop of an association: the table it starts from, the columns that are equal, and a condition besides them."""
     name: str  # the association
@@ -164,11 +173,13 @@ class Join:
     condition: str = ""
     set_id: str | None = None  # the set of the class that the association starts from
     raw: str = ""  # the whole condition of a join that a query writes
+    target_set: str | None = None  # the set of the class that the association reaches
 
     @property
     def join_name(self) -> str:
         clean = re.sub(r"\W+", "_", self.name).strip("_")
-        return f"{clean}_{self.set_id}_{self.hop}" if self.set_id else f"{clean}_{self.hop}"
+        sets = "_".join(x for x in (self.set_id, self.target_set) if x)
+        return f"{clean}_{sets}_{self.hop}" if sets else f"{clean}_{self.hop}"
 
 
 @dataclass
@@ -188,6 +199,7 @@ def read_mapping(path: Path) -> Mapping:
     sets: list[Table] = []
     set_aliases: dict[str, dict[str, str]] = {}
     plans: dict[str, Relation] = {}
+    set_queries: dict[str, tuple[str, dict[str, str]]] = {}  # the query of a set: the table it reads, and the column of the table that each of its columns is
     current = [""]  # the table that the next association starts from
     schemes: dict[str, dict[str, str]] = {}
     name = lines[0].lstrip("# ").strip()
@@ -207,9 +219,12 @@ def read_mapping(path: Path) -> Mapping:
         elif line.startswith("### Schema:"):
             schema = line.split(":", 1)[1].strip()
         elif line.startswith("#### Query:"):
-            head = re.match(r"#### Query:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\(set:\s*(\w+)\))?\s*(?:\(milestoning:\s*(\w+)\))?", line)
+            head = re.match(r"#### Query:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\((.*)\))?", line)
             assert head, line
-            if head.group(3) is None:
+            inside = head.group(3) or ""  # ``set: p, milestoning: business_snapshot`` (each is optional)
+            set_of, scheme_of = re.search(r"set:\s*(\w+)", inside), re.search(r"milestoning:\s*(\w+)", inside)
+            head = _Head(head.group(1), head.group(2), set_of.group(1) if set_of else None, scheme_of.group(1) if scheme_of else None)
+            if head.set_id is None:
                 sql, j = "", i + 1
                 end = i + 3
                 while not lines[end].startswith("```"):
@@ -226,11 +241,11 @@ def read_mapping(path: Path) -> Mapping:
                 except Unsupported as why:
                     reason = str(why)
                 columns = [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows]
-                one = Table(schema, relation.base if relation else head.group(1), head.group(2), columns, head.group(4), schemes.get(head.group(4) or "", {}),
-                            None, reason, relation, head.group(1))
+                one = Table(schema, relation.base if relation else head.name, head.cls, columns, head.scheme, schemes.get(head.scheme or "", {}),
+                            None, reason, relation, head.name)
                 sets.append(one)
                 if relation:
-                    plans[head.group(1)] = relation
+                    plans[head.name] = relation
                     current[0] = relation.base
                 continue
             sql, j = "", i + 1
@@ -258,19 +273,20 @@ def read_mapping(path: Path) -> Mapping:
                         reason = f"a query with the expression {item.strip()}"
                         break
                     alias[one.group(2) or one.group(1)] = one.group(1)
-            table = found.group(2) if found else head.group(1)
-            sets.append(Table(schema, table, head.group(2), [Column(alias.get(r[0], r[0]), r[1], r[2] == "PK", r[3] != "N", r[4], literals.get(r[0])) for r in rows],
-                              head.group(4) if False else None, {}, head.group(3), reason))
-            set_aliases[head.group(3)] = alias
+            table = found.group(2) if found else head.name
+            sets.append(Table(schema, table, head.cls, [Column(alias.get(r[0], r[0]), r[1], r[2] == "PK", r[3] != "N", r[4], literals.get(r[0])) for r in rows],
+                              head.scheme, schemes.get(head.scheme or "", {}), head.set_id, reason, None, head.name))
+            set_aliases[head.set_id] = alias
+            set_queries[head.name] = (table, alias)
             continue
         elif line.startswith("#### Association:"):
             j = i + 1
             while not lines[j].startswith("|"):
                 j += 1
             rows, i = _rows(lines, j)
-            named = re.match(r"#### Association:\s*(\w+)\s*(?:\(source set:\s*(\w+)\))?", line)
+            named = re.match(r"#### Association:\s*(\w+)\s*(?:\(source set:\s*(\w+)(?:,\s*target set:\s*(\w+))?\))?", line)
             assert named, line
-            set_id = named.group(2)
+            set_id, target_set = named.group(2), named.group(3)
             chosen = next((t for t in sets if t.set_id == set_id), None) if set_id else None
             source = chosen.name if chosen else current[0] or tables[-1].name
             if not chosen and rows and not any(c.name == rows[0][0] for t in tables if t.name == source for c in t.columns):
@@ -278,7 +294,7 @@ def read_mapping(path: Path) -> Mapping:
                 source = next((t.name for t in reversed(tables) if any(c.name == rows[0][0] for c in t.columns)), source)
             for hop, r in enumerate(rows, 1):  # each row is a hop, from the table the one before reached
                 first = set_aliases.get(set_id or "", {}).get(r[0], r[0]) if hop == 1 else r[0]
-                joins.append(Join(named.group(1) if set_id else line.split(":", 1)[1].strip(), hop, schema, source, first, r[1], r[2], r[3] if len(r) > 3 else "", set_id))
+                joins.append(Join(named.group(1) if set_id else line.split(":", 1)[1].strip(), hop, schema, source, first, r[1], r[2], r[3] if len(r) > 3 else "", set_id, "", target_set))
                 source = r[1]
             continue
         elif line.startswith("#### Table:"):
@@ -307,6 +323,18 @@ def read_mapping(path: Path) -> Mapping:
                             b.key = True
         for n, (joined, (condition, schema_of_joined)) in enumerate(rel.joined.items(), 1):
             joins.append(Join(f"{one.query}", n, schema_of_joined, rel.base, "", joined, "", "", None, _db_text(condition)))
+    for one in sets:  # a set of a milestoned class milestones the table that it reads
+        if one.relation is None and one.milestoning:
+            base = next(t for t in tables if t.name == one.name)
+            base.milestoning, base.scheme = one.milestoning, one.scheme
+            for c in one.columns:
+                for b in base.columns:
+                    if c.key and b.name == c.name:
+                        b.key = True
+    for j in joins:
+        if j.target_table in set_queries:  # a join to the query of a set reads the table the query reads
+            j.target_table, alias = set_queries[j.target_table]
+            j.target_column = alias.get(j.target_column, j.target_column)
     for j in joins:
         if j.target_table in plans:  # a join to a query reads the table it reads
             target = plans[j.target_table]
@@ -333,10 +361,13 @@ def _db_type(text: str) -> str:
     raise Unsupported(f"the column type {text}")
 
 
+_PLAIN: set[str] = set()  # the columns that a milestoning names: Pure finds them by the name as the milestoning writes it, so they are written as they are
+
+
 def _q(name: str) -> str:
     """A column name as the schema spells it: quoted when it has capitals, as the DDL of the suites quotes it. (``DATE`` is a word of Pure's grammar that
     a quoted name cannot be looked up by in a milestoning, so it is written as it is.)"""
-    return name if name == name.lower() or name == "DATE" else f'"{name}"'
+    return name if name == name.lower() or name == "DATE" or name in _PLAIN else f'"{name}"'
 
 
 def _ms(name: str) -> str:
@@ -353,6 +384,8 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
     a target), its Pure name, and the properties of each class."""
     if mapping.embedded_joins:
         raise Unsupported("the mapping joins the tables of a property that is embedded in a class")
+    _PLAIN.clear()
+    _PLAIN.update(v for t in [*mapping.tables, *mapping.sets] if t.milestoning for v in t.scheme.values() if re.fullmatch(r"\w+", v))
     model = Model()
     for path in mapping.models:
         model.merge(read_model(path))
@@ -414,8 +447,9 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             if column.prop and "." not in column.prop and column.prop not in known and column.type in _COLUMN_TYPES:
                 display = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", column.prop).title()
                 prop = Prop(display, column.prop, _COLUMN_TYPES[column.type], "0..1" if column.nullable else "1")
-                extra.setdefault(t.class_name, []).append(prop)
-                scalar[t.class_name].append(prop)
+                if prop.id not in {p.id for p in extra.get(t.class_name, [])}:
+                    extra.setdefault(t.class_name, []).append(prop)
+                    scalar[t.class_name].append(prop)
     out = ["###Pure"]
     temporal = {t.class_name: _temporal_kind(t) for t in mapped_tables if t.milestoning}
     one_way = [a for a in associations if a.target_prop is None]  # a property of its class, not an association: Pure's association has two properties
@@ -475,7 +509,14 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             if rel.group:
                 header.append(f"    ~groupBy({', '.join(_dyna(g, key) for g in rel.group)})")
         lines = [f"    {p.id}: {_dyna(t.relation.defs[by_prop[p.id].name], key) if t.relation else by_prop[p.id].literal or f'[spec::DB]{t.schema}.{t.name}.{_q(by_prop[p.id].name)}'}" for p in mapped]
-        lines += [f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name, t.set_id)}" for a in one_way if a.source in model.ancestors(t.class_name) and _hops(mapping, a.name, t.set_id)]
+        for a in one_way:
+            if a.source not in model.ancestors(t.class_name):
+                continue
+            targets = list(dict.fromkeys(j.target_set for j in mapping.joins if j.name == a.name and j.set_id == t.set_id and j.target_set))
+            if targets:  # the sets of the class that it reaches: a property for each, which Pure writes with the id of the target set
+                lines += [f"    {a.source_prop.id}[{target}]: [spec::DB]{_hops(mapping, a.name, t.set_id, target)}" for target in targets]
+            elif _hops(mapping, a.name, t.set_id):
+                lines.append(f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name, t.set_id)}")
         for first in dict.fromkeys(c.prop.split(".")[0] for c in embedded):
             lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    "))
         out += [*header, ",\n".join(lines), "  }"]
@@ -544,9 +585,9 @@ def _columns_of(node) -> list[tuple]:
     return found
 
 
-def _hops(mapping: Mapping, name: str, set_id: str | None = None) -> str:
+def _hops(mapping: Mapping, name: str, set_id: str | None = None, target_set: str | None = None) -> str:
     """The joins of an association, for the set that it starts from: those the association names for the set, or all of its joins when it names none."""
-    named = [j for j in mapping.joins if j.name == name and j.set_id == set_id]
+    named = [j for j in mapping.joins if j.name == name and j.set_id == set_id and j.target_set == target_set]
     return " > ".join(f"@{j.join_name}" for j in named) if named or set_id is None else _hops(mapping, name) if not any(j.name == name and j.set_id for j in mapping.joins) else ""
 
 
