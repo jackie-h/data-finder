@@ -93,8 +93,9 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the keywords of join")
-    public void t_chain_reads_joined_text_and_boolean_aggregates_by_their_types() {}
+    public void t_chain_reads_joined_text_and_boolean_aggregates_by_their_types() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/chain_reads_joined_text_and_boolean_aggregates_by_their_types.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[symbols: r|$r.sym : y|$y->sort()->joinStrings(','), all_dear: r|($r.price > 250.0) : y|$y, any_dear: r|($r.price > 250.0) : y|$y, trades: r|$r.price : y|$y->count(), different_symbols: r|$r.sym : y|$y->distinct()->count(), average: r|$r.price : y|$y->average()])->sort([ascending(~account)])->limit(3)->filter(r|($r.symbols != 'MSFT,TSLA'))->extend(~[shown: r|if($r.symbols->isEmpty(), |'none', |$r.symbols)])->select(~[account, shown, all_dear, any_dear, trades, different_symbols, average])->sort([ascending(~account)])\n}\n", "finance_group_by/trade_group_by/chain_reads_joined_text_and_boolean_aggregates_by_their_types"), true);
+    }
 
     @Test
     public void t_chain_window_over_all_rows() throws Exception {
