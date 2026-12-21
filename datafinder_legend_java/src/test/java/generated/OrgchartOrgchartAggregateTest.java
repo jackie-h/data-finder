@@ -28,8 +28,9 @@ public class OrgchartOrgchartAggregateTest {
     }
 
     @Test
-    @Ignore("an aggregate inside an expression that no reduce can say")
-    public void t_aggregate_of_an_aggregate_of_an_expression_covers_every_employee() {}
+    public void t_aggregate_of_an_aggregate_of_an_expression_covers_every_employee() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/aggregate_of_an_aggregate_of_an_expression_covers_every_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[_0: x|$x.employees.id->map(v|$v * 2)->sum()])->aggregate(~[total: x|$x._0 : y|$y->sum()])\n}\n", "orgchart/orgchart_aggregate/aggregate_of_an_aggregate_of_an_expression_covers_every_employee"), false);
+    }
 
     @Test
     public void t_aggregate_over_a_to_one_association_groups_by_the_plain_columns() throws Exception {
