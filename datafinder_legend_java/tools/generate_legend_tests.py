@@ -434,8 +434,6 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
             pure = None
             ordered = False
             try:
-                if "error" in spec:
-                    raise Unsupported("a query that must be refused: Legend is not asked")
                 for backend in ("postgres", "legend"):
                     if backend in spec.get("skip", {}):
                         raise Unsupported(f"skipped for {backend}: {spec['skip'][backend]}")
@@ -459,6 +457,11 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
                 tests.append(f'    @Test\n    @Ignore({_java_string(reason)})\n    public void {method}() {{}}\n')
                 continue
             sql_name = f"{suite}/{group_dir.name}/{spec['name']}"
+            if "error" in spec:
+                error = spec["error"]
+                tests.append(f"    @Test\n    public void {method}() throws Exception {{\n"
+                             f"        LegendHarness.assertError({_java_string(pure)}, {_java_string(error['kind'])}, {_java_string(error['message'])});\n    }}\n")
+                continue
             expected = f"{suite}/expected/{group_dir.name}/{spec['name']}.csv"
             (resources / "expected" / group_dir.name).mkdir(exist_ok=True)
             shutil.copy(group_dir / spec["result"], resources / "expected" / group_dir.name / f"{spec['name']}.csv")
