@@ -1,0 +1,1 @@
+select "root".id as "Id", ("root".logged_in_at + (INTERVAL '1 WEEKS' * 1)) as "next_week", ("root".logged_in_at + (INTERVAL '1 WEEKS' * -2)) as "two_weeks_before" from hr.login_events as "root" order by "Id"

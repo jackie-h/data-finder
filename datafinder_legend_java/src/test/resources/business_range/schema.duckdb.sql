@@ -1,0 +1,5 @@
+DROP SCHEMA IF EXISTS mkt CASCADE
+
+CREATE SCHEMA IF NOT EXISTS mkt
+
+CREATE TABLE mkt.rates (code VARCHAR, amount DOUBLE, from_z DATE, thru_z DATE)

@@ -1,0 +1,68 @@
+###Pure
+Class spec::Record extends spec::Trackable, spec::Versioned
+{
+  recordName: String[1];
+}
+
+Class spec::Trackable extends spec::Auditable
+{
+  updatedAt: String[1];
+}
+
+Class spec::Auditable
+{
+  id: Integer[1];
+  createdAt: String[1];
+}
+
+Class spec::Versioned extends spec::Auditable
+{
+  version: Integer[1];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema records
+  (
+    Table items
+    (
+      item_id INTEGER PRIMARY KEY,
+      created_at VARCHAR(200),
+      updated_at VARCHAR(200),
+      version INTEGER,
+      record_name VARCHAR(200)
+    )
+  )
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Record: Relational
+  {
+    id: [spec::DB]records.items.item_id,
+    createdAt: [spec::DB]records.items.created_at,
+    updatedAt: [spec::DB]records.items.updated_at,
+    version: [spec::DB]records.items.version,
+    recordName: [spec::DB]records.items.record_name
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

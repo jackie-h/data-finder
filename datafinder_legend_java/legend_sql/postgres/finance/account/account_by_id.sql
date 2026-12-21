@@ -1,0 +1,1 @@
+select "root".ID as "Id", "root".ACCT_NAME as "Name" from ref_data.account_master as "root" where "root".ID = 1 and "root".in_z <= Timestamp'2023-12-01 12:00:00' and "root".out_z > Timestamp'2023-12-01 12:00:00'

@@ -1,0 +1,1 @@
+select "root".id as "Id", ("root".logged_in_at + (INTERVAL '1 HOURS' * 1)) as "plus_1", ("root".logged_in_at + (INTERVAL '1 HOURS' * -1)) as "minus_1", ("root".logged_in_at + (INTERVAL '1 HOURS' * 24)) as "plus_24" from hr.login_events as "root" order by "Id"

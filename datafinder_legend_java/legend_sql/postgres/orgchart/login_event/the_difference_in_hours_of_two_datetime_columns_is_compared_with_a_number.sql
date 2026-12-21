@@ -1,0 +1,1 @@
+select "root".id as "Id" from hr.login_events as "root" where (((trunc(DATE_PART('EPOCH', ("root".logged_out_at - "root".logged_in_at)) / 3600))::bigint) is not null and ((trunc(DATE_PART('EPOCH', ("root".logged_out_at - "root".logged_in_at)) / 3600))::bigint) > 0) order by "Id"

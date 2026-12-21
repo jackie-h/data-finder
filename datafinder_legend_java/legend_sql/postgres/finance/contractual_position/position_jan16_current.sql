@@ -1,0 +1,1 @@
+select "root".QUANTITY as "Quantity", "root".NPV as "Npv" from trading.contractualposition as "root" where "root".in_z <= Timestamp'2023-12-01 12:00:00' and "root".out_z > Timestamp'2023-12-01 12:00:00' and "root".DATE = Date'2023-01-16'

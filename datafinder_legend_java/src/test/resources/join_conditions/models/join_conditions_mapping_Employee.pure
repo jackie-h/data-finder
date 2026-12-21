@@ -1,0 +1,127 @@
+###Pure
+Class spec::Firm
+{
+  id: Integer[1];
+  legalName: String[1];
+}
+
+Class spec::Employee
+{
+  id: Integer[1];
+  name: String[1];
+}
+
+Class spec::Person
+{
+  id: Integer[1];
+  firstName: String[1];
+  firmIfPeterOrJohn: spec::Firm[0..1];
+  activeFirms: spec::Firm[*];
+}
+
+Association spec::EmployeeManager
+{
+  manager: spec::Employee[0..1];
+  reports: spec::Employee[*];
+}
+
+Association spec::FirmPerson
+{
+  firm: spec::Firm[0..1];
+  employees: spec::Person[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema org
+  (
+    Table firms
+    (
+      id INTEGER PRIMARY KEY,
+      legal_name VARCHAR(200),
+      flag INTEGER
+    )
+    Table staff
+    (
+      id INTEGER PRIMARY KEY,
+      name VARCHAR(200),
+      manager_id INTEGER,
+      active INTEGER
+    )
+    Table persons
+    (
+      id INTEGER PRIMARY KEY,
+      first_name VARCHAR(200),
+      flag INTEGER,
+      firm_id INTEGER
+    )
+    Table memberships
+    (
+      person_id INTEGER,
+      firm_id INTEGER,
+      active INTEGER
+    )
+  )
+  Join EmployeeManager_1(org.staff.manager_id = {target}.id and org.staff.active = 1 and {target}.active = 1)
+  Join FirmPerson_1(org.persons.firm_id = org.firms.id and org.firms.flag is null and org.persons.flag is not null)
+  Join FirmNamedPerson_1(org.persons.firm_id = org.firms.id and (org.persons.first_name = 'Peter' or org.persons.first_name = 'John'))
+  Join PersonMemberFirm_1(org.persons.id = org.memberships.person_id)
+  Join PersonMemberFirm_2(org.memberships.firm_id = org.firms.id and org.memberships.active = 1)
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Firm: Relational
+  {
+    id: [spec::DB]org.firms.id,
+    legalName: [spec::DB]org.firms.legal_name
+  }
+  spec::Employee: Relational
+  {
+    id: [spec::DB]org.staff.id,
+    name: [spec::DB]org.staff.name
+  }
+  spec::Person: Relational
+  {
+    id: [spec::DB]org.persons.id,
+    firstName: [spec::DB]org.persons.first_name,
+    firmIfPeterOrJohn: [spec::DB]@FirmNamedPerson_1,
+    activeFirms: [spec::DB]@PersonMemberFirm_1 > @PersonMemberFirm_2
+  }
+  spec::EmployeeManager: Relational
+  {
+    AssociationMapping
+    (
+      manager: [spec::DB]@EmployeeManager_1,
+      reports: [spec::DB]@EmployeeManager_1
+    )
+  }
+  spec::FirmPerson: Relational
+  {
+    AssociationMapping
+    (
+      firm: [spec::DB]@FirmPerson_1,
+      employees: [spec::DB]@FirmPerson_1
+    )
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

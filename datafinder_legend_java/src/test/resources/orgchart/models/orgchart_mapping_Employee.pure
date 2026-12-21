@@ -1,0 +1,227 @@
+###Pure
+Class spec::Employee
+{
+  id: Integer[1];
+  name: String[1];
+  startDate: StrictDate[1];
+}
+
+Class spec::LoginEvent
+{
+  id: Integer[1];
+  loggedInAt: DateTime[1];
+  loggedOutAt: DateTime[0..1];
+}
+
+Class <<temporal.processingtemporal>> spec::Level
+{
+  id: Integer[1];
+  level: Integer[1];
+  band: Integer[0..1];
+}
+
+Class <<temporal.processingtemporal>> spec::Salary
+{
+  id: Integer[1];
+  salary: Decimal[1];
+  budget: Decimal[0..1];
+}
+
+Class <<temporal.processingtemporal>> spec::Review
+{
+  id: Integer[1];
+  dueDate: StrictDate[1];
+  reviewedOn: StrictDate[0..1];
+  rating: Float[1];
+  targetRating: Float[0..1];
+  approved: Boolean[0..1];
+  signedOff: Boolean[0..1];
+}
+
+Association spec::EmployeeManager
+{
+  manager: spec::Employee[0..1];
+  employees: spec::Employee[*];
+}
+
+Association spec::EmployeeLogin
+{
+  employee: spec::Employee[1];
+  logins: spec::LoginEvent[*];
+}
+
+Association spec::EmployeeLevel
+{
+  employee: spec::Employee[1];
+  levels: spec::Level[*];
+}
+
+Association spec::EmployeeSalary
+{
+  employee: spec::Employee[1];
+  salaries: spec::Salary[*];
+}
+
+Association spec::EmployeeReview
+{
+  employee: spec::Employee[1];
+  reviews: spec::Review[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema hr
+  (
+    Table employees
+    (
+      id INTEGER PRIMARY KEY,
+      name VARCHAR(200),
+      start_date DATE,
+      manager_id INTEGER
+    )
+    Table login_events
+    (
+      id INTEGER PRIMARY KEY,
+      employee_id INTEGER,
+      logged_in_at TIMESTAMP,
+      logged_out_at TIMESTAMP
+    )
+    Table levels
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      id INTEGER PRIMARY KEY,
+      employee_id INTEGER,
+      level INTEGER,
+      band INTEGER,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+    Table salaries
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      id INTEGER PRIMARY KEY,
+      employee_id INTEGER,
+      salary DECIMAL(10,2),
+      budget DECIMAL(10,2),
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+    Table reviews
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      id INTEGER PRIMARY KEY,
+      employee_id INTEGER,
+      due_date DATE,
+      reviewed_on DATE,
+      rating DOUBLE,
+      target_rating DOUBLE,
+      approved BIT,
+      signed_off BIT,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+  )
+  Join EmployeeManager_1(hr.employees.manager_id = {target}.id)
+  Join EmployeeLogin_1(hr.login_events.employee_id = hr.employees.id)
+  Join EmployeeLevel_1(hr.levels.employee_id = hr.employees.id)
+  Join EmployeeSalary_1(hr.salaries.employee_id = hr.employees.id)
+  Join EmployeeReview_1(hr.reviews.employee_id = hr.employees.id)
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Employee: Relational
+  {
+    id: [spec::DB]hr.employees.id,
+    name: [spec::DB]hr.employees.name,
+    startDate: [spec::DB]hr.employees.start_date
+  }
+  spec::LoginEvent: Relational
+  {
+    id: [spec::DB]hr.login_events.id,
+    loggedInAt: [spec::DB]hr.login_events.logged_in_at,
+    loggedOutAt: [spec::DB]hr.login_events.logged_out_at
+  }
+  spec::Level: Relational
+  {
+    id: [spec::DB]hr.levels.id,
+    level: [spec::DB]hr.levels.level,
+    band: [spec::DB]hr.levels.band
+  }
+  spec::Salary: Relational
+  {
+    id: [spec::DB]hr.salaries.id,
+    salary: [spec::DB]hr.salaries.salary,
+    budget: [spec::DB]hr.salaries.budget
+  }
+  spec::Review: Relational
+  {
+    id: [spec::DB]hr.reviews.id,
+    dueDate: [spec::DB]hr.reviews.due_date,
+    reviewedOn: [spec::DB]hr.reviews.reviewed_on,
+    rating: [spec::DB]hr.reviews.rating,
+    targetRating: [spec::DB]hr.reviews.target_rating,
+    approved: [spec::DB]hr.reviews.approved,
+    signedOff: [spec::DB]hr.reviews.signed_off
+  }
+  spec::EmployeeManager: Relational
+  {
+    AssociationMapping
+    (
+      manager: [spec::DB]@EmployeeManager_1,
+      employees: [spec::DB]@EmployeeManager_1
+    )
+  }
+  spec::EmployeeLogin: Relational
+  {
+    AssociationMapping
+    (
+      employee: [spec::DB]@EmployeeLogin_1,
+      logins: [spec::DB]@EmployeeLogin_1
+    )
+  }
+  spec::EmployeeLevel: Relational
+  {
+    AssociationMapping
+    (
+      employee: [spec::DB]@EmployeeLevel_1,
+      levels: [spec::DB]@EmployeeLevel_1
+    )
+  }
+  spec::EmployeeSalary: Relational
+  {
+    AssociationMapping
+    (
+      employee: [spec::DB]@EmployeeSalary_1,
+      salaries: [spec::DB]@EmployeeSalary_1
+    )
+  }
+  spec::EmployeeReview: Relational
+  {
+    AssociationMapping
+    (
+      employee: [spec::DB]@EmployeeReview_1,
+      reviews: [spec::DB]@EmployeeReview_1
+    )
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

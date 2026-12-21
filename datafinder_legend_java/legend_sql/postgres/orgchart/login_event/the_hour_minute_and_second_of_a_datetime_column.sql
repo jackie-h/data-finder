@@ -1,0 +1,1 @@
+select "root".id as "Id", date_part('hour', "root".logged_in_at) as "hour", date_part('minute', "root".logged_in_at) as "minute", date_part('second', "root".logged_in_at) as "second" from hr.login_events as "root" order by "Id"

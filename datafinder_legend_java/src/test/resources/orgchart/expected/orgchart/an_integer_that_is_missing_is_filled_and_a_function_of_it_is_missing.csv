@@ -1,0 +1,6 @@
+Name,manager,filled,next,abs
+String,Integer[0..1],Integer,Integer[0..1],Integer[0..1]
+Alice,,0,,
+Bob,1,1,2,1
+Carol,1,1,2,1
+Dave,2,2,3,2

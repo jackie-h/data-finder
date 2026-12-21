@@ -1,0 +1,1 @@
+select "root".id as "Id" from hr.reviews as "root" where "root".due_date <= Timestamp'2019-12-31 12:00:00' and "root".in_z <= Timestamp'2024-06-01 00:00:00' and "root".out_z > Timestamp'2024-06-01 00:00:00' order by "Id"

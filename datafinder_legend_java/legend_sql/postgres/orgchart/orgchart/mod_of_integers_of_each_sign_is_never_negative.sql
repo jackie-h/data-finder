@@ -1,0 +1,1 @@
+select mod(mod(7, 3) + 3, 3) as "both_positive", mod(mod(-7, 3) + 3, 3) as "negative_dividend", mod(mod(7, -3) + -3, -3) as "negative_divisor", mod(mod(-7, -3) + -3, -3) as "both_negative" from hr.employees as "root" where "root".id = 1

@@ -1,0 +1,50 @@
+###Pure
+Class spec::Company
+{
+  id: Integer[1];
+  name: String[1];
+  category: String[0..1];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema main
+  (
+    Table companies
+    (
+      id INTEGER PRIMARY KEY,
+      name VARCHAR(200),
+      category VARCHAR(200)
+    )
+  )
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Company: Relational
+  {
+    id: [spec::DB]main.companies.id,
+    name: [spec::DB]main.companies.name,
+    category: [spec::DB]main.companies.category
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

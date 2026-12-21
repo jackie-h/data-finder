@@ -1,0 +1,8 @@
+Id,after_75,after_25,is_50
+Integer,Boolean,Boolean,Boolean
+1,false,true,true
+2,true,true,false
+3,false,false,false
+4,false,false,false
+5,false,false,false
+6,false,false,false

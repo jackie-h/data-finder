@@ -1,0 +1,1 @@
+select "root".id as "Id", "root".logged_in_at > Timestamp'2024-12-31 23:59:59.750000' as "after_75", "root".logged_in_at > Timestamp'2024-12-31 23:59:59.250000' as "after_25", "root".logged_in_at = Timestamp'2024-12-31 23:59:59.500000' as "is_50" from hr.login_events as "root" order by "Id"

@@ -1,0 +1,249 @@
+###Pure
+Class <<temporal.processingtemporal>> spec::Account
+{
+  id: Integer[1];
+  name: String[1];
+}
+
+Class spec::Branch
+{
+  id: Integer[1];
+  city: String[0..1];
+}
+
+Class spec::Desk
+{
+  id: Integer[1];
+  name: String[1];
+}
+
+Class <<temporal.processingtemporal>> spec::Instrument
+{
+  symbol: String[1];
+  price: Float[1];
+}
+
+Class <<temporal.processingtemporal>> spec::Trade
+{
+  symbol: String[1];
+  price: Float[1];
+  isSettled: Boolean[1];
+  instrument: spec::Instrument[0..1];
+}
+
+Class <<temporal.bitemporal>> spec::ContractualPosition
+{
+  quantity: Float[1];
+  npv: Float[1];
+}
+
+Class <<temporal.bitemporal>> spec::FinancialMeasure
+{
+  measureType: String[1];
+  measureValue: Decimal[1];
+}
+
+Association spec::AccountBranch
+{
+  branch: spec::Branch[0..1];
+  accounts: spec::Account[*];
+}
+
+Association spec::AccountDesk
+{
+  desk: spec::Desk[0..1];
+  accounts: spec::Account[*];
+}
+
+Association spec::TradeAccount
+{
+  account: spec::Account[1];
+  trades: spec::Trade[*];
+}
+
+Association spec::PositionAccount
+{
+  account: spec::Account[1];
+  positions: spec::ContractualPosition[*];
+}
+
+Association spec::MeasureAccount
+{
+  account: spec::Account[1];
+  measures: spec::FinancialMeasure[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema ref_data
+  (
+    Table account_master
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      ID INTEGER PRIMARY KEY,
+      ACCT_NAME VARCHAR(200),
+      BRANCH_ID INTEGER,
+      DESK_ID INTEGER,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+    Table branch
+    (
+      ID INTEGER PRIMARY KEY,
+      CITY VARCHAR(200)
+    )
+    Table desk
+    (
+      ID INTEGER PRIMARY KEY,
+      NAME VARCHAR(200)
+    )
+    Table price
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      SYM VARCHAR(200) PRIMARY KEY,
+      PRICE DOUBLE,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+  )
+  Schema trading
+  (
+    Table trades
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      sym VARCHAR(200) PRIMARY KEY,
+      price DOUBLE PRIMARY KEY,
+      is_settled BIT PRIMARY KEY,
+      account_id INTEGER PRIMARY KEY,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+    Table contractualposition
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_SNAPSHOT_DATE=DATE))
+      DATE DATE PRIMARY KEY,
+      QUANTITY DOUBLE PRIMARY KEY,
+      NPV DOUBLE PRIMARY KEY,
+      ACCOUNT_ID INTEGER PRIMARY KEY,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+    Table financialmeasure
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_SNAPSHOT_DATE=DATE))
+      DATE DATE PRIMARY KEY,
+      ACCOUNT_ID INTEGER PRIMARY KEY,
+      MEASURE_TYPE VARCHAR(200) PRIMARY KEY,
+      MEASURE_VALUE DECIMAL(18,2) PRIMARY KEY,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+  )
+  Join AccountBranch_1(ref_data.account_master.BRANCH_ID = ref_data.branch.ID)
+  Join AccountDesk_1(ref_data.account_master.DESK_ID = ref_data.desk.ID)
+  Join TradeAccount_1(trading.trades.account_id = ref_data.account_master.ID)
+  Join TradeInstrument_1(trading.trades.sym = ref_data.price.SYM)
+  Join PositionAccount_1(trading.contractualposition.ACCOUNT_ID = ref_data.account_master.ID)
+  Join MeasureAccount_1(trading.financialmeasure.ACCOUNT_ID = ref_data.account_master.ID)
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Account: Relational
+  {
+    id: [spec::DB]ref_data.account_master.ID,
+    name: [spec::DB]ref_data.account_master.ACCT_NAME
+  }
+  spec::Branch: Relational
+  {
+    id: [spec::DB]ref_data.branch.ID,
+    city: [spec::DB]ref_data.branch.CITY
+  }
+  spec::Desk: Relational
+  {
+    id: [spec::DB]ref_data.desk.ID,
+    name: [spec::DB]ref_data.desk.NAME
+  }
+  spec::Instrument: Relational
+  {
+    symbol: [spec::DB]ref_data.price.SYM,
+    price: [spec::DB]ref_data.price.PRICE
+  }
+  spec::Trade: Relational
+  {
+    symbol: [spec::DB]trading.trades.sym,
+    price: [spec::DB]trading.trades.price,
+    isSettled: [spec::DB]trading.trades.is_settled,
+    instrument: [spec::DB]@TradeInstrument_1
+  }
+  spec::ContractualPosition: Relational
+  {
+    quantity: [spec::DB]trading.contractualposition.QUANTITY,
+    npv: [spec::DB]trading.contractualposition.NPV
+  }
+  spec::FinancialMeasure: Relational
+  {
+    measureType: [spec::DB]trading.financialmeasure.MEASURE_TYPE,
+    measureValue: [spec::DB]trading.financialmeasure.MEASURE_VALUE
+  }
+  spec::AccountBranch: Relational
+  {
+    AssociationMapping
+    (
+      branch: [spec::DB]@AccountBranch_1,
+      accounts: [spec::DB]@AccountBranch_1
+    )
+  }
+  spec::AccountDesk: Relational
+  {
+    AssociationMapping
+    (
+      desk: [spec::DB]@AccountDesk_1,
+      accounts: [spec::DB]@AccountDesk_1
+    )
+  }
+  spec::TradeAccount: Relational
+  {
+    AssociationMapping
+    (
+      account: [spec::DB]@TradeAccount_1,
+      trades: [spec::DB]@TradeAccount_1
+    )
+  }
+  spec::PositionAccount: Relational
+  {
+    AssociationMapping
+    (
+      account: [spec::DB]@PositionAccount_1,
+      positions: [spec::DB]@PositionAccount_1
+    )
+  }
+  spec::MeasureAccount: Relational
+  {
+    AssociationMapping
+    (
+      account: [spec::DB]@MeasureAccount_1,
+      measures: [spec::DB]@MeasureAccount_1
+    )
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

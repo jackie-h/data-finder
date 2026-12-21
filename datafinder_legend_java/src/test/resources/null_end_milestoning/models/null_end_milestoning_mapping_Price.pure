@@ -1,0 +1,50 @@
+###Pure
+Class <<temporal.processingtemporal>> spec::Price
+{
+  symbol: String[1];
+  price: Float[1];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema mkt
+  (
+    Table prices
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59))
+      sym VARCHAR(200) PRIMARY KEY,
+      price DOUBLE,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP
+    )
+  )
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Price: Relational
+  {
+    symbol: [spec::DB]mkt.prices.sym,
+    price: [spec::DB]mkt.prices.price
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

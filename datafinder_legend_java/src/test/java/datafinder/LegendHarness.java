@@ -52,28 +52,55 @@ import static org.finos.legend.pure.generated.core_relational_java_platform_bind
 public final class LegendHarness
 {
     private static final DockerImageName IMAGE = DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres");
+    /** The database the queries run on: ``duckdb`` (the default: in the process, no container) or ``postgres`` (a container), by ``-Dlegend.db=``. */
+    public static final String BACKEND = System.getProperty("legend.db", "duckdb");
     private static PostgreSQLContainer<?> container;
+    private static java.nio.file.Path duckdbFile;
     private static String loadedSuite;
     private static PlanExecutor executor;
+    private static final java.util.Map<String, PureModel> MODELS = new java.util.HashMap<>();
 
     private LegendHarness()
     {
     }
 
-    private static synchronized PostgreSQLContainer<?> database()
+    private static synchronized void database() throws IOException
     {
-        if (container == null)
+        if (executor != null)
+        {
+            return;
+        }
+        Properties properties = new Properties();
+        if (BACKEND.equals("postgres"))
         {
             container = new PostgreSQLContainer<>(IMAGE).withDatabaseName("specs").withUsername("test").withPassword("test").withStartupAttempts(3);
             container.start();
-            Properties properties = new Properties();
             properties.put("postgresql.user", "test");
             properties.put("postgresql.password", "test");
-            Vault.INSTANCE.registerImplementation(new PropertiesVaultImplementation(properties));
-            executor = PlanExecutor.newPlanExecutor(Relational.build());
             Runtime.getRuntime().addShutdownHook(new Thread(() -> container.stop()));
         }
-        return container;
+        else if (BACKEND.equals("duckdb"))
+        {
+            duckdbFile = java.nio.file.Files.createTempDirectory("legend-duckdb").resolve("specs.duckdb");
+        }
+        else
+        {
+            throw new IllegalStateException("legend.db must be duckdb or postgres, not " + BACKEND);
+        }
+        Vault.INSTANCE.registerImplementation(new PropertiesVaultImplementation(properties));
+        executor = PlanExecutor.newPlanExecutor(Relational.build());
+    }
+
+    /** The connection of the runtime of the Pure model, on the database that the queries run on. */
+    private static String connection()
+    {
+        if (BACKEND.equals("postgres"))
+        {
+            return "type: Postgres;\n          specification: Static { name: 'specs'; host: '" + container.getHost() + "'; port: "
+                    + container.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT) + "; };\n"
+                    + "          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };";
+        }
+        return "type: DuckDB;\n          specification: DuckDB { path: '" + duckdbFile + "'; };\n          auth: Test;";
     }
 
     private static String resource(String path)
@@ -92,17 +119,18 @@ public final class LegendHarness
         }
     }
 
-    /** Make the tables of the suite afresh and load them: ``<suite>/schema.sql`` (statements apart by a blank line) and ``<suite>/data/<schema>.<table>.csv``. */
+    /** Make the tables of the suite afresh and load them: ``<suite>/schema.<db>.sql`` (statements apart by a blank line) and ``<suite>/data/<schema>.<table>.csv``. */
     public static synchronized void loadSuite(String suite) throws Exception
     {
-        PostgreSQLContainer<?> db = database();
+        database();
         if (suite.equals(loadedSuite))
         {
             return;
         }
-        try (Connection connection = DriverManager.getConnection(db.getJdbcUrl(), db.getUsername(), db.getPassword()))
+        String url = BACKEND.equals("postgres") ? container.getJdbcUrl() : "jdbc:duckdb:" + duckdbFile;
+        try (Connection connection = BACKEND.equals("postgres") ? DriverManager.getConnection(url, container.getUsername(), container.getPassword()) : DriverManager.getConnection(url))
         {
-            for (String statement : resource(suite + "/schema.sql").split("\\n\\s*\\n"))
+            for (String statement : resource(suite + "/schema." + BACKEND + ".sql").split("\\n\\s*\\n"))
             {
                 if (!statement.isBlank())
                 {
@@ -118,22 +146,42 @@ public final class LegendHarness
                 {
                     continue;
                 }
-                String csv = resource(suite + "/data/" + table + ".csv");
                 String quoted = "\"" + String.join("\".\"", table.split("\\.")) + "\"";
-                connection.unwrap(PGConnection.class).getCopyAPI().copyIn("COPY " + quoted + " FROM STDIN WITH (FORMAT csv, HEADER true)", new StringReader(csv));
+                if (BACKEND.equals("postgres"))
+                {
+                    String csv = resource(suite + "/data/" + table + ".csv");
+                    connection.unwrap(PGConnection.class).getCopyAPI().copyIn("COPY " + quoted + " FROM STDIN WITH (FORMAT csv, HEADER true)", new StringReader(csv));
+                }
+                else
+                {
+                    java.nio.file.Path csv = duckdbFile.resolveSibling(suite + "." + table + ".csv");
+                    java.nio.file.Files.writeString(csv, resource(suite + "/data/" + table + ".csv"));
+                    try (Statement s = connection.createStatement())
+                    {
+                        s.execute("COPY " + quoted + " FROM '" + csv + "' (FORMAT csv, HEADER true)");
+                    }
+                }
             }
         }
         loadedSuite = suite;
     }
 
-    /** The CSV that the query gives (its header, then its rows), as Legend writes it. */
-    public static String run(String pure, String sqlName) throws Exception
+    /** The model, parsed and compiled once for all the queries that run on it. */
+    private static synchronized PureModel model(String modelResource)
     {
-        PostgreSQLContainer<?> db = database();
-        String text = pure.replace("${HOST}", db.getHost()).replace("${PORT}", String.valueOf(db.getMappedPort(PostgreSQLContainer.POSTGRESQL_PORT)));
-        PureModelContextData data = PureGrammarParser.newInstance().parseModel(text);
-        PureModel model = Compiler.compile(data, null, Identity.getAnonymousIdentity().getName());
-        Function function = data.getElementsOfType(Function.class).get(0);
+        return MODELS.computeIfAbsent(BACKEND + ":" + modelResource, key ->
+        {
+            PureModelContextData data = PureGrammarParser.newInstance().parseModel(resource(modelResource).replace("${CONNECTION}", connection()));
+            return Compiler.compile(data, null, Identity.getAnonymousIdentity().getName());
+        });
+    }
+
+    /** The CSV that the query gives (its header, then its rows), as Legend writes it. ``functionText`` is the Pure function of the query, over the model. */
+    public static String run(String modelResource, String functionText, String sqlName) throws Exception
+    {
+        database();
+        PureModel model = model(modelResource);
+        Function function = PureGrammarParser.newInstance().parseModel(functionText).getElementsOfType(Function.class).get(0);
         SingleExecutionPlan plan = PlanGenerator.generateExecutionPlan(
                 HelperValueSpecificationBuilder.buildLambda(function.body, Collections.emptyList(), new CompileContext.Builder(model).build()),
                 model.getMapping("spec::Mapping"), model.getRuntime("spec::Runtime"), null, model, "vX_X_X", PlanPlatform.JAVA, null,
@@ -152,12 +200,12 @@ public final class LegendHarness
      * The spec expects the query to be refused, with ``message`` (``kind`` says what went wrong: type, value or unsupported). Legend must refuse it too, as it
      * compiles, plans or runs the query, and say the same: a query that Legend runs and gives rows for, or that it refuses in other words, is a difference.
      */
-    public static void assertError(String pure, String kind, String message) throws Exception
+    public static void assertError(String modelResource, String functionText, String kind, String message) throws Exception
     {
         String rows;
         try
         {
-            rows = run(pure, null);
+            rows = run(modelResource, functionText, null);
         }
         catch (Throwable thrown)
         {
@@ -183,7 +231,7 @@ public final class LegendHarness
         List<String> statements = new ArrayList<>();
         collectSql(new com.fasterxml.jackson.databind.ObjectMapper().readTree(json), statements);
         String actual = String.join("\n", statements) + "\n";
-        java.nio.file.Path file = java.nio.file.Paths.get("legend_sql", sqlName + ".sql");
+        java.nio.file.Path file = java.nio.file.Paths.get("legend_sql", BACKEND, sqlName + ".sql");
         if (System.getenv("DATAFINDER_UPDATE_SQL") != null)
         {
             java.nio.file.Files.createDirectories(file.getParent());
