@@ -3,8 +3,118 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 59
-- different: 25
-- not translated (ignored): 231
+- different: 46
+- not translated (ignored): 210
+
+## The spec expects an error: Legend refuses the query in other words (18)
+
+### `companies/company_error/a_function_of_text_joined_with_a_number`
+
+    f.find_all([(f.name().upper() + 1)])
+
+Legend: Error message: the spec expects the type error "Joining needs text on each side, but one side is of type whole number" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
+
+### `companies/company_error/a_negative_limit`
+
+    f.find_all([f.name()]).limit(-1)
+
+Legend: Error message: the spec expects the value error "A limit cannot be negative" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Invalid type for parameter inside the take/limit function. Expected a value, found operation/function""
+
+### `companies/company_error/a_negative_offset`
+
+    f.find_all([f.name()]).order_by(f.id_().ascending()).offset(-1)
+
+Legend: Error message: the spec expects the value error "An offset cannot be negative" but Legend refuses the query with "The column 'Id' can't be found in the relation (Name:String[1])"
+
+### `companies/company_error/a_number_column_compared_with_a_text_column`
+
+    f.find_all([f.id_()], f.id_().eq(f.name()))
+
+Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is number and the other is text" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: operator does not exist: integer = character varying
+
+### `companies/company_error/a_number_compared_with_text`
+
+    f.find_all([f.id_()], f.id_().eq("x"))
+
+Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is number and the other is text" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: operator does not exist: integer = text
+
+### `companies/company_error/a_number_ordered_against_a_text_column`
+
+    f.find_all([f.id_()], (f.id_() < f.name()))
+
+Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is number and the other is text" but Legend refuses the query with "Can't find a match for function 'lessThan(Integer[1],String[1])'.
+
+### `companies/company_error/a_number_plus_a_boolean`
+
+    f.find_all([(f.id_() + True)])
+
+Legend: Error message: the spec expects the type error "Arithmetic needs a number on each side, but one side is of type boolean" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
+
+### `companies/company_error/a_number_plus_text`
+
+    f.find_all([(f.id_() + "x")])
+
+Legend: Error message: the spec expects the type error "Arithmetic needs a number on each side, but one side is of type text" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
+
+### `companies/company_error/a_query_that_selects_nothing`
+
+    f.find_all([])
+
+Legend: Error message: the spec expects the value error "A query must select at least one column" but Legend refuses the query with "A column specification list (~[...]) must contain at least one column"
+
+### `companies/company_error/a_value_to_compare_with_that_is_a_list`
+
+    f.find_all([f.id_()], f.name().upper().eq([1]))
+
+Legend: Error message: the spec expects the type error "A value to compare with must be a boolean, number, text, date, datetime or interval" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: operator does not exist: text = integer
+
+### `companies/company_error/an_order_by_a_column_the_result_does_not_show_after_a_limit`
+
+    f.find_all([f.id_()]).limit(3).order_by(f.name().ascending())
+
+Legend: Error message: the spec expects the value error "The rows after a limit or an offset are ordered by the columns of the result: ['id'] (result["name"].ascending())" but Legend refuses the query with "The column 'Name' can't be found in the relation (Id:Integer[1])"
+
+### `companies/company_error/is_in_of_a_number_and_text`
+
+    f.find_all([f.id_()], f.id_().is_in([1, "a"]))
+
+Legend: Error message: the spec expects the type error "A list of values to test against must be of the type tested, but the value is number and one in the list is text" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: operator does not exist: integer = text
+
+### `companies/company_error/text_compared_with_a_number`
+
+    f.find_all([f.id_()], f.name().eq(1))
+
+Legend: Error message: the spec expects the type error "A comparison needs the same type on each side, but one side is text and the other is number" but Legend refuses the query with "org.postgresql.util.PSQLException: ERROR: operator does not exist: character varying = integer
+
+### `companies/company_error/text_joined_with_a_number`
+
+    f.find_all([(f.name() + 1)])
+
+Legend: Error message: the spec expects the type error "Joining needs text on each side, but one side is of type whole number" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
+
+### `companies/company_error/when_of_a_column_that_is_not_a_condition`
+
+    f.find_all([when(f.id_()).then(1).otherwise(2)])
+
+Legend: Error message: the spec expects the type error "A condition must be a comparison, a null check, a membership test, an exists test, a boolean column, or an and/or combination of those" but Legend refuses the query with "Can't find a match for function 'if(Integer[1],LambdaFunction<{->Integer[1]}>[1],LambdaFunction<{->Integer[1]}>[1])'.
+
+### `companies/company_error/when_with_a_date_and_a_number`
+
+    f.find_all([when((f.id_() > 1)).then(date('2020-01-01')).otherwise(1)])
+
+Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give date or datetime and number" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
+
+### `companies/company_error/when_with_a_later_branch_of_another_type`
+
+    f.find_all([when((f.id_() > 1)).then(1).when((f.id_() > 3)).then("a").otherwise(2)])
+
+Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give number and text" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
+
+### `companies/company_error/when_with_branches_of_a_number_and_text`
+
+    f.find_all([when((f.id_() > 1)).then(1).otherwise("a")])
+
+Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give number and text" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
 
 ## Legend sorts by a column of the result only: the query sorts by a column that it does not give (16)
 
@@ -170,33 +280,64 @@ Legend: Columns: expected id but Legend gave Id
 
 Legend: the rows are the rows of the spec (compared by position)
 
+## The spec expects an error: Legend runs the query and gives rows (3)
+
+### `companies/company_error/a_constant_that_is_a_list`
+
+    f.find_all([constant([1]).alias("x")])
+
+Legend: Error: the spec expects the type error "A constant column holds a boolean, number, text, date, datetime or interval" but Legend runs the query and gives 5 rows
+
+### `companies/company_error/is_in_of_no_values`
+
+    f.find_all([f.id_()], f.id_().is_in([]))
+
+Legend: Error: the spec expects the value error "A list of values to test against must have at least one value" but Legend runs the query and gives 0 rows
+
+### `companies/company_error/when_with_a_branch_that_is_a_list`
+
+    f.find_all([when((f.id_() > 1)).then([1]).otherwise(2)])
+
+Legend: Error: the spec expects the type error "A branch of a conditional must be a column, an expression or a value, not a list" but Legend runs the query and gives 5 rows
+
 ## Not translated
 
 These specs are not run in Legend yet: the query has no Pure spelling in the generator.
 
-- 93: a query that must be refused: Legend is not asked
+- 15: the finder method embedding
 - 15: a let node
+- 11: the column function sum
+- 10: the keywords of join
 - 10: the column function count
-- 10: the finder method embedding
 - 9: the column function diff_years
-- 9: the keywords of join
+- 9: a index node
+- 8: a lambda node
+- 8: the query function distinct
 - 8: the finder method count
+- 7: the query function to_view
 - 6: the column function diff_hours
-- 6: the query function distinct
+- 6: the column function percentile
+- 6: the keywords of quantile
+- 6: the keywords of rank
 - 5: the column function matches
-- 5: the keywords of rank
+- 4: a float node
 - 4: the column function count_distinct
-- 4: the column function sum
 - 3: the column function abs
 - 3: the column function year
 - 3: the column function ceil
+- 3: the column function is_not_in
+- 3: the function count_all
 - 2: the column function round
 - 2: the column function add_days
 - 2: the column function strip
 - 2: a interval node
+- 2: the query function concatenate
+- 2: the query function select
+- 2: the query function slice
+- 2: the keywords of std
+- 2: the keywords of var
 - 2: the column function power
 - 2: the keywords of shift
-- 2: the function count_all
 - 2: the column function join
 - 1: the column function sin
 - 1: the column function diff_days
@@ -204,19 +345,21 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 1: the column function first_day_of_week
 - 1: the column function microsecond
 - 1: the column function left
-- 1: the query function slice
+- 1: the query function aggregate
+- 1: the query function nearest
+- 1: the literal None
+- 1: find_all without a list of columns
+- 1: the column function quantile
+- 1: the column function fill_null
+- 1: the keywords of aggregate
 - 1: the column function min
 - 1: a column that is not a column
-- 1: a index node
 - 1: the column function is_none
 - 1: the column function replace
 - 1: the column function var
 - 1: a filter that is not a condition
-- 1: the column function is_not_in
 - 1: the keywords of first
-- 1: the keywords of var
 - 1: the column function max
-- 1: the keywords of std
 - 1: the keywords of last
 - 1: the column function all
 - 1: the keywords of qcut

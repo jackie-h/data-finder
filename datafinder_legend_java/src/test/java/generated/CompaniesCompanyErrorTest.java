@@ -13,374 +13,395 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_a_column_of_a_result_that_is_not_there() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_constant_that_is_a_list() {}
+    public void t_a_constant_that_is_a_list() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[x: x|[1]])\n}\n", "type", "A constant column holds a boolean, number, text, date, datetime or interval");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a float node")
     public void t_a_constant_that_is_infinite_is_refused() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the function count_all")
     public void t_a_count_in_a_filter() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("find_all without a list of columns")
     public void t_a_date_given_to_a_class_with_no_milestoning() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function fill_null")
     public void t_a_default_for_a_missing_value_that_is_a_date() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function distinct")
     public void t_a_distinct_view() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_function_of_text_joined_with_a_number() {}
+    public void t_a_function_of_text_joined_with_a_number() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|($x.name->toUpper() + 1)])\n}\n", "type", "Joining needs text on each side, but one side is of type whole number");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_a_group_by_key_that_is_an_expression_with_no_name() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_a_group_by_of_functions_and_attributes() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function sum")
     public void t_a_having_after_a_limit() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function sum")
     public void t_a_having_after_an_offset() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function sum")
     public void t_a_having_after_an_order() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function sum")
     public void t_a_having_after_distinct() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_a_join_condition_that_is_not_a_comparison() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of join")
     public void t_a_join_condition_that_is_not_a_function() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_a_join_of_results_with_a_column_of_the_same_name() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_a_join_that_is_not_one_of_the_kinds() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_negative_limit() {}
+    public void t_a_negative_limit() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name])->limit(-1)\n}\n", "value", "A limit cannot be negative");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_negative_offset() {}
+    public void t_a_negative_offset() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name])->sort([ascending(~Id)])->drop(-1)\n}\n", "value", "An offset cannot be negative");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_number_column_compared_with_a_text_column() {}
+    public void t_a_number_column_compared_with_a_text_column() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == $x.name))->project(~[Id: x|$x.id])\n}\n", "type", "A comparison needs the same type on each side, but one side is number and the other is text");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_number_compared_with_text() {}
+    public void t_a_number_compared_with_text() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 'x'))->project(~[Id: x|$x.id])\n}\n", "type", "A comparison needs the same type on each side, but one side is number and the other is text");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_number_ordered_against_a_text_column() {}
+    public void t_a_number_ordered_against_a_text_column() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < $x.name))->project(~[Id: x|$x.id])\n}\n", "type", "A comparison needs the same type on each side, but one side is number and the other is text");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_number_plus_a_boolean() {}
+    public void t_a_number_plus_a_boolean() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|($x.id + true)])\n}\n", "type", "Arithmetic needs a number on each side, but one side is of type boolean");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_number_plus_text() {}
+    public void t_a_number_plus_text() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|($x.id + 'x')])\n}\n", "type", "Arithmetic needs a number on each side, but one side is of type text");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a float node")
     public void t_a_number_that_is_infinite_is_refused() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a float node")
     public void t_a_number_that_is_not_a_number_is_refused() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function percentile")
     public void t_a_percentile_above_1() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function percentile")
     public void t_a_percentile_below_0() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function percentile")
     public void t_a_percentile_in_a_window() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function percentile")
     public void t_a_percentile_of_95() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function percentile")
     public void t_a_percentile_of_a_boolean() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a float node")
     public void t_a_percentile_of_nan() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function percentile")
     public void t_a_percentile_of_text() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of quantile")
     public void t_a_quantile_method_hazen() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of quantile")
     public void t_a_quantile_method_higher() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of quantile")
     public void t_a_quantile_method_lower() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of quantile")
     public void t_a_quantile_method_median_unbiased() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of quantile")
     public void t_a_quantile_method_midpoint() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of quantile")
     public void t_a_quantile_method_that_is_not_linear_or_inverted_cdf() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function quantile")
     public void t_a_quantile_of_50() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_query_that_selects_nothing() {}
+    public void t_a_query_that_selects_nothing() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[])\n}\n", "value", "A query must select at least one column");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of rank")
     public void t_a_rank_with_a_direction_and_an_order() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function slice")
     public void t_a_slice_that_ends_before_it_starts() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of std")
     public void t_a_standard_deviation_with_ddof_2() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_a_value_to_compare_with_that_is_a_list() {}
+    public void t_a_value_to_compare_with_that_is_a_list() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.name->toUpper() == [1]))->project(~[Id: x|$x.id])\n}\n", "type", "A value to compare with must be a boolean, number, text, date, datetime or interval");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of var")
     public void t_a_variance_with_ddof_below_0() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the finder method embedding")
     public void t_a_vector_of_the_wrong_length() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the finder method embedding")
     public void t_a_vector_with_a_number_that_is_not_a_number() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the finder method embedding")
     public void t_a_vector_with_an_infinite_number() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the finder method embedding")
     public void t_a_vector_with_no_numbers() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function concatenate")
     public void t_a_view_of_a_union() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function sum")
     public void t_a_view_with_a_filter_on_its_groups() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function to_view")
     public void t_a_view_with_a_limit() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function to_view")
     public void t_a_view_with_a_name_of_a_statement() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function to_view")
     public void t_a_view_with_a_name_that_is_not_an_identifier() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function to_view")
     public void t_a_view_with_a_schema_that_is_not_an_identifier() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function to_view")
     public void t_a_view_with_an_offset() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function to_view")
     public void t_a_view_with_an_order() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_an_aggregate_column_named_as_its_key() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the keywords of aggregate")
     public void t_an_aggregate_column_that_is_not_an_aggregate() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function sum")
     public void t_an_aggregate_in_a_filter() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function sum")
     public void t_an_aggregate_in_a_group_by() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function aggregate")
     public void t_an_aggregate_of_no_columns() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_an_exists_of_a_condition_that_is_not_a_comparison() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a lambda node")
     public void t_an_exists_of_a_condition_that_is_not_a_function() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_an_order_by_a_column_the_result_does_not_show_after_a_limit() {}
+    public void t_an_order_by_a_column_the_result_does_not_show_after_a_limit() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->limit(3)->sort([ascending(~Name)])\n}\n", "value", "The rows after a limit or an offset are ordered by the columns of the result: ['id'] (result[\"name\"].ascending())");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function concatenate")
     public void t_concatenate_of_results_with_different_columns() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function distinct")
     public void t_group_by_after_distinct() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_is_in_of_a_number_and_text() {}
+    public void t_is_in_of_a_number_and_text() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([1, 'a']))->project(~[Id: x|$x.id])\n}\n", "type", "A list of values to test against must be of the type tested, but the value is number and one in the list is text");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_is_in_of_no_values() {}
+    public void t_is_in_of_no_values() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([]))->project(~[Id: x|$x.id])\n}\n", "value", "A list of values to test against must have at least one value");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the literal None")
     public void t_is_in_with_a_missing_value() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function is_not_in")
     public void t_is_not_in_of_no_values() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the column function is_not_in")
     public void t_is_not_in_with_a_missing_value() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function nearest")
     public void t_nearest_of_a_column_that_is_not_a_distance() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the finder method embedding")
     public void t_nearest_of_no_rows() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function select")
     public void t_select_of_a_column_named_twice() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function select")
     public void t_select_of_a_column_that_is_not_there() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_text_compared_with_a_number() {}
+    public void t_text_compared_with_a_number() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.name == 1))->project(~[Id: x|$x.id])\n}\n", "type", "A comparison needs the same type on each side, but one side is text and the other is number");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_text_cut_at_a_single_position() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_text_cut_from_a_negative_start_to_a_stop() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_text_cut_to_a_negative_stop() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_text_cut_to_a_stop_before_the_start() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_text_cut_to_the_position_it_starts_at() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_text_cut_with_a_step_of_2() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("a index node")
     public void t_text_cut_with_a_step_of_minus_2() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_text_joined_with_a_number() {}
+    public void t_text_joined_with_a_number() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|($x.name + 1)])\n}\n", "type", "Joining needs text on each side, but one side is of type whole number");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
+    @Ignore("the query function to_view")
     public void t_two_columns_of_a_view_with_the_same_name() {}
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_when_of_a_column_that_is_not_a_condition() {}
+    public void t_when_of_a_column_that_is_not_a_condition() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if($x.id, |1, |2)])\n}\n", "type", "A condition must be a comparison, a null check, a membership test, an exists test, a boolean column, or an and/or combination of those");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_when_with_a_branch_that_is_a_list() {}
+    public void t_when_with_a_branch_that_is_a_list() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id > 1), |[1], |2)])\n}\n", "type", "A branch of a conditional must be a column, an expression or a value, not a list");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_when_with_a_date_and_a_number() {}
+    public void t_when_with_a_date_and_a_number() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id > 1), |%2020-01-01, |1)])\n}\n", "type", "The branches of a conditional must all give the same type, but they give date or datetime and number");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_when_with_a_later_branch_of_another_type() {}
+    public void t_when_with_a_later_branch_of_another_type() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id > 1), |1, |if(($x.id > 3), |'a', |2))])\n}\n", "type", "The branches of a conditional must all give the same type, but they give number and text");
+    }
 
     @Test
-    @Ignore("a query that must be refused: Legend is not asked")
-    public void t_when_with_branches_of_a_number_and_text() {}
+    public void t_when_with_branches_of_a_number_and_text() throws Exception {
+        LegendHarness.assertError("###Pure\nClass spec::Company\n{\n  id: Integer[1];\n  name: String[1];\n  category: String[0..1];\n}\n\n###Relational\nDatabase spec::DB\n(\n  Schema main\n  (\n    Table companies\n    (\n      id INTEGER PRIMARY KEY,\n      name VARCHAR(200),\n      category VARCHAR(200)\n    )\n  )\n)\n\n###Mapping\nMapping spec::Mapping\n(\n  spec::Company: Relational\n  {\n    id: [spec::DB]main.companies.id,\n    name: [spec::DB]main.companies.name,\n    category: [spec::DB]main.companies.category\n  }\n)\n\n###Runtime\nRuntime spec::Runtime\n{\n  mappings: [ spec::Mapping ];\n  connections:\n  [\n    spec::DB:\n    [\n      c1: #{\n        RelationalDatabaseConnection\n        {\n          type: Postgres;\n          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };\n          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };\n        }\n      }#\n    ]\n  ];\n}\n\n###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id > 1), |1, |'a')])\n}\n", "type", "The branches of a conditional must all give the same type, but they give number and text");
+    }
 }

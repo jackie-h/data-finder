@@ -139,10 +139,37 @@ public final class LegendHarness
                 model.getMapping("spec::Mapping"), model.getRuntime("spec::Runtime"), null, model, "vX_X_X", PlanPlatform.JAVA, null,
                 Root_meta_relational_executionPlan_platformBinding_legendJava_relationalExtensionsWithLegendJavaPlatformBinding__Extension_MANY_(model.getExecutionSupport()),
                 LegendPlanTransformers.transformers);
-        recordSql(sqlName, plan);
+        if (sqlName != null)
+        {
+            recordSql(sqlName, plan);
+        }
         Result result = executor.execute(plan, Maps.mutable.empty(), null, Identity.getAnonymousIdentity());
         StreamingResult streaming = (StreamingResult) result;
         return streaming.flush(streaming.getSerializer(SerializationFormat.CSV));
+    }
+
+    /**
+     * The spec expects the query to be refused, with ``message`` (``kind`` says what went wrong: type, value or unsupported). Legend must refuse it too, as it
+     * compiles, plans or runs the query, and say the same: a query that Legend runs and gives rows for, or that it refuses in other words, is a difference.
+     */
+    public static void assertError(String pure, String kind, String message) throws Exception
+    {
+        String rows;
+        try
+        {
+            rows = run(pure, null);
+        }
+        catch (Throwable thrown)
+        {
+            String said = thrown.getMessage() == null ? thrown.getClass().getName() : thrown.getMessage();
+            said = said.replaceAll("(?s)\\s*- Context:.*", "").trim();
+            if (!said.equals(message))
+            {
+                throw new AssertionError("Error message: the spec expects the " + kind + " error \"" + message + "\" but Legend refuses the query with \"" + said + "\"");
+            }
+            return;
+        }
+        throw new AssertionError("Error: the spec expects the " + kind + " error \"" + message + "\" but Legend runs the query and gives " + (rows.split("\\R").length - 1) + " rows");
     }
 
     /**

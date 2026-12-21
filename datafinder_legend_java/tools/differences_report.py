@@ -35,6 +35,10 @@ def _specs() -> dict[tuple[str, str], dict]:
 
 
 def _category(message: str) -> str:
+    if message.startswith("Error:"):
+        return "The spec expects an error: Legend runs the query and gives rows"
+    if message.startswith("Error message:"):
+        return "The spec expects an error: Legend refuses the query in other words"
     if message.startswith("Columns:") or "\nColumns:" in message:
         return "The result has other column names (and its rows, where they can be, are compared too)"
     if "can't be found in the relation" in message:
@@ -76,8 +80,11 @@ def main() -> None:
         out += [f"## {category} ({len(items)})", ""]
         for spec, message in sorted(items, key=lambda i: i[0]["name"]):
             first = message.splitlines()[0] if message else ""
-            out += [f"### `{spec['_group']}/{spec['name']}`", "", f"    {spec['query_text']}", "",
-                    f"Legend: {first[:400]}", ""]
+            out += [f"### `{spec['_group']}/{spec['name']}`", "", f"    {spec['query_text']}", ""]
+            if first.startswith("Error"):
+                out += [f"Legend: {first[:700]}", ""]
+                continue
+            out += [f"Legend: {first[:400]}", ""]
             if first.startswith("Columns") and "Rows:" not in message:
                 out += ["Legend: the rows are the rows of the spec (compared by position)", ""]
             for line in message.splitlines()[1:]:
