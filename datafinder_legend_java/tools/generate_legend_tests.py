@@ -23,7 +23,7 @@ SPECS = ROOT / "datafinder_specs" / "specs"
 POSTGRES_SQL = ROOT / "datafinder_specs_sql" / "postgres" / "specs"
 OUT = ROOT / "datafinder_legend_java" / "src" / "test"
 MODELS = SPECS / "models"
-SUITES = ["companies", "companies_missing_category", "companies_scalar"]  # the suites translated so far
+SUITES = ["companies", "companies_missing_category", "companies_scalar", "diamond", "people_denormalised"]  # the suites translated so far
 
 
 class Unsupported(Exception):
@@ -38,6 +38,7 @@ class Prop:
     id: str       # "id"
     type: str
     multiplicity: str
+    target: str | None = None  # the class that a property of an association has
 
 
 @dataclass
@@ -50,8 +51,48 @@ class Column:
 
 
 @dataclass
+class ClassDef:
+    extends: list[str]
+    props: list[Prop]
+
+
+@dataclass
+class AssocDef:
+    name: str
+    source: str
+    source_prop: Prop  # on the source class, of the target class
+    target: str
+    target_prop: Prop | None  # on the target class, of the source class
+
+
+@dataclass
 class Model:
-    classes: dict[str, list[Prop]] = field(default_factory=dict)
+    classes: dict[str, ClassDef] = field(default_factory=dict)
+    associations: list[AssocDef] = field(default_factory=list)
+
+    def merge(self, other: "Model") -> None:
+        self.classes.update(other.classes)
+        self.associations += other.associations
+
+    def own(self, name: str) -> list[Prop]:
+        """The properties of a class and of the classes it extends, the ones of a class that is extended first."""
+        found: list[Prop] = []
+        for parent in self.classes[name].extends:
+            found += [p for p in self.own(parent) if p.id not in {q.id for q in found}]
+        return found + [p for p in self.classes[name].props if p.id not in {q.id for q in found}]
+
+    def navigations(self, name: str) -> list[Prop]:
+        """The properties that the associations give a class, and the classes it extends."""
+        found = [p for parent in self.classes[name].extends for p in self.navigations(parent)]
+        for a in self.associations:
+            if a.source == name:
+                found.append(a.source_prop)
+            if a.target == name and a.target_prop is not None:
+                found.append(a.target_prop)
+        return found
+
+    def ancestors(self, name: str) -> list[str]:
+        return [name, *(c for parent in self.classes[name].extends for c in self.ancestors(parent))]
 
 
 def _rows(lines: list[str], start: int) -> tuple[list[list[str]], int]:
@@ -69,10 +110,22 @@ def read_model(path: Path) -> Model:
     while i < len(lines):
         line = lines[i]
         if line.startswith("### Class:"):
-            name = line.split(":", 1)[1].strip()
+            head = line.split(":", 1)[1].strip()
+            name, _, parents = head.partition(" extends ")
+            name = name.strip()
+            model.classes[name] = ClassDef([p.strip() for p in parents.split(",")] if parents else [], [])
         elif line.startswith("| Property") and name:
             rows, i = _rows(lines, i)
-            model.classes[name] = [Prop(r[0], r[1], r[2], r[3]) for r in rows]
+            model.classes[name].props = [Prop(r[0], r[1], r[2], r[3]) for r in rows]
+            continue
+        elif line.startswith("### Association:"):
+            j = i + 1
+            while not lines[j].startswith("|"):
+                j += 1
+            rows, i = _rows(lines, j)
+            r = rows[0]  # Name, Source, Source Property Name, Source Property ID, Source Multiplicity, Target, Target Property Name, Target Property ID, Target Multiplicity
+            target_prop = Prop(r[6], r[7], r[1], r[8], target=r[1]) if r[7] else None
+            model.associations.append(AssocDef(r[0], r[1], Prop(r[2], r[3], r[5], r[4], target=r[5]), r[5], target_prop))
             continue
         i += 1
     return model
@@ -88,15 +141,25 @@ class Table:
 
 
 @dataclass
+class Join:
+    name: str
+    schema: str
+    source_table: str
+    source_column: str
+    target_table: str
+    target_column: str
+
+
+@dataclass
 class Mapping:
     name: str
     models: list[Path]
     tables: list[Table]
-    has_association: bool
+    joins: list[Join]
 
 
 def read_mapping(path: Path) -> Mapping:
-    lines, models, tables, schema, assoc = path.read_text(encoding="utf-8").splitlines(), [], [], "main", False
+    lines, models, tables, joins, schema = path.read_text(encoding="utf-8").splitlines(), [], [], [], "main"
     name = lines[0].lstrip("# ").strip()
     i = 0
     while i < len(lines):
@@ -106,7 +169,13 @@ def read_mapping(path: Path) -> Mapping:
         elif line.startswith("### Schema:"):
             schema = line.split(":", 1)[1].strip()
         elif line.startswith("#### Association:"):
-            assoc = True
+            j = i + 1
+            while not lines[j].startswith("|"):
+                j += 1
+            rows, i = _rows(lines, j)
+            for r in rows:
+                joins.append(Join(line.split(":", 1)[1].strip(), schema, tables[-1].name, r[0], r[1], r[2]))
+            continue
         elif line.startswith("#### Table:"):
             head = re.match(r"#### Table:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\(milestoning:\s*(\w+)\))?", line)
             assert head, line
@@ -117,43 +186,114 @@ def read_mapping(path: Path) -> Mapping:
             tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3)))
             continue
         i += 1
-    return Mapping(name, models, tables, assoc)
+    return Mapping(name, models, tables, joins)
 
 
 _PURE_TYPES = {"Integer": "Integer", "String": "String", "Double": "Float", "Float": "Float", "Decimal": "Decimal", "Boolean": "Boolean",
                "Date": "StrictDate", "DateTime": "DateTime"}
-_DB_TYPES = {"INT": "INTEGER", "VARCHAR": "VARCHAR(200)", "DOUBLE": "DOUBLE", "DATE": "DATE", "TIMESTAMP": "TIMESTAMP", "BOOLEAN": "BIT"}
+
+
+def _db_type(text: str) -> str:
+    plain = {"INT": "INTEGER", "VARCHAR": "VARCHAR(200)", "DOUBLE": "DOUBLE", "DATE": "DATE", "TIMESTAMP": "TIMESTAMP", "BOOLEAN": "BIT", "BIGINT": "BIGINT"}
+    if text in plain:
+        return plain[text]
+    if re.fullmatch(r"(DECIMAL|NUMERIC)\(\d+,\s*\d+\)", text) or re.fullmatch(r"VARCHAR\(\d+\)", text):
+        return text.replace(" ", "")
+    raise Unsupported(f"the column type {text}")
 
 
 def _mult(multiplicity: str) -> str:
     return "[1]" if multiplicity == "1" else f"[{multiplicity}]"
 
 
-def pure_text(mapping: Mapping) -> tuple[str, dict[str, Prop], str]:
-    """The Pure of the suite's model, database, mapping and runtime, the properties of the class of the one table, and its Pure name."""
-    if mapping.has_association or any(t.milestoning for t in mapping.tables) or len(mapping.tables) != 1:
-        raise Unsupported("the mapping has milestoning, an association, or more than one table")
+def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, dict[str, dict[str, Prop]]]:
+    """The Pure of the suite's model, database, mapping and runtime, the properties of the class that a finder reads (a navigation is a property with
+    a target), its Pure name, and the properties of each class."""
+    if any(t.milestoning for t in mapping.tables):
+        raise Unsupported("the mapping has milestoning")
     model = Model()
     for path in mapping.models:
-        model.classes.update(read_model(path).classes)
-    table = mapping.tables[0]
-    props = {p.id: p for p in model.classes[table.class_name]}
-    by_column = {c.prop: c for c in table.columns}
-    mapped = [p for p in props.values() if p.type in _PURE_TYPES and p.id in by_column]  # a Vector has no Pure type: it is left out
-    out = ["###Pure", f"Class spec::{table.class_name}", "{"]
-    out += [f"  {p.id}: {_PURE_TYPES[p.type]}{_mult(p.multiplicity)};" for p in mapped]
-    out += ["}", "", "###Relational", "Database spec::DB", "(", f"  Schema {table.schema}", "  ("]
-    columns = [by_column[p.id] for p in mapped]
-    out += [f"    Table {table.name}", "    ("]
-    out += [f"      {c.name} {_DB_TYPES[c.type]}{' PRIMARY KEY' if c.key else ''}{',' if c is not columns[-1] else ''}" for c in columns]
-    out += ["    )", "  )", ")", "", "###Mapping", "Mapping spec::Mapping", "(", f"  spec::{table.class_name}: Relational", "  {"]
-    out += [f"    {p.id}: [spec::DB]{table.schema}.{table.name}.{by_column[p.id].name}{',' if p is not mapped[-1] else ''}" for p in mapped]
-    out += ["  }", ")", "", "###Runtime", "Runtime spec::Runtime", "{", "  mappings: [ spec::Mapping ];", "  connections:", "  [", "    spec::DB:", "    [",
+        model.merge(read_model(path))
+    # the classes that are mapped, the ones they extend, and the ones that an embedded property reads
+    needed: list[str] = []
+
+    def need(name: str) -> None:
+        for c in model.ancestors(name):
+            if c not in needed:
+                needed.append(c)
+
+    for t in mapping.tables:
+        need(t.class_name)
+    navigations = {c: {p.id: p for p in model.navigations(c)} for c in model.classes}
+    for t in mapping.tables:
+        for column in t.columns:
+            klass = t.class_name
+            for step in column.prop.split(".")[:-1]:
+                klass = navigations[klass][step].target
+                need(klass)
+    associations = [a for a in model.associations if a.source in needed and a.target in needed]
+    scalar = {c: [p for p in model.own(c) if p.type in _PURE_TYPES] for c in needed}  # a Vector has no Pure type: it is left out
+    out = ["###Pure"]
+    for c in needed:
+        extends = f" extends {', '.join('spec::' + p for p in model.classes[c].extends)}" if model.classes[c].extends else ""
+        own = [p for p in model.classes[c].props if p.type in _PURE_TYPES]
+        out += [f"Class spec::{c}{extends}", "{", *(f"  {p.id}: {_PURE_TYPES[p.type]}{_mult(p.multiplicity)};" for p in own), "}", ""]
+    for a in associations:
+        out += [f"Association spec::{a.name}", "{", f"  {a.source_prop.id}: spec::{a.target}{_mult(a.source_prop.multiplicity)};"]
+        if a.target_prop is not None:
+            out.append(f"  {a.target_prop.id}: spec::{a.source}{_mult(a.target_prop.multiplicity)};")
+        out += ["}", ""]
+    out += ["###Relational", "Database spec::DB", "("]
+    schemas: dict[str, list[Table]] = {}
+    for t in mapping.tables:
+        schemas.setdefault(t.schema, []).append(t)
+    for schema, tables in schemas.items():
+        out += [f"  Schema {schema}", "  ("]
+        for t in tables:
+            out += [f"    Table {t.name}", "    ("]
+            columns = [c for c in t.columns if not c.type.startswith("VECTOR")]
+            out += [f"      {c.name} {_db_type(c.type)}{' PRIMARY KEY' if c.key else ''}{',' if c is not columns[-1] else ''}" for c in columns]
+            out += ["    )"]
+        out += ["  )"]
+    for j in mapping.joins:
+        out.append(f"  Join {j.name}({j.schema}.{j.source_table}.{j.source_column} = {_schema_of(mapping, j.target_table)}.{j.target_table}.{j.target_column})")
+    out += [")", "", "###Mapping", "Mapping spec::Mapping", "("]
+    for t in mapping.tables:
+        by_prop = {c.prop: c for c in t.columns}
+        mapped = [p for p in scalar[t.class_name] if p.id in by_prop]
+        embedded = [c for c in t.columns if "." in c.prop]
+        out += [f"  spec::{t.class_name}: Relational", "  {"]
+        lines = [f"    {p.id}: [spec::DB]{t.schema}.{t.name}.{by_prop[p.id].name}" for p in mapped]
+        for first in dict.fromkeys(c.prop.split(".")[0] for c in embedded):
+            lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    "))
+        out += [",\n".join(lines), "  }"]
+    for a in associations:
+        names = [a.source_prop.id] + ([a.target_prop.id] if a.target_prop is not None else [])
+        if not any(j.name == a.name for j in mapping.joins):
+            continue  # nothing joins the tables: the properties are read from the row (embedded)
+        out += [f"  spec::{a.name}: Relational", "  {", "    AssociationMapping", "    (",
+                ",\n".join(f"      {n}: [spec::DB]@{a.name}" for n in names), "    )", "  }"]
+    out += [")", "", "###Runtime", "Runtime spec::Runtime", "{", "  mappings: [ spec::Mapping ];", "  connections:", "  [", "    spec::DB:", "    [",
             "      c1: #{", "        RelationalDatabaseConnection", "        {", "          type: Postgres;",
             "          specification: Static { name: 'specs'; host: '${HOST}'; port: ${PORT}; };",
             "          auth: UserNamePassword { baseVaultReference: 'postgresql.'; userNameVaultReference: 'user'; passwordVaultReference: 'password'; };",
             "        }", "      }#", "    ]", "  ];", "}", ""]
-    return "\n".join(out), {p.id: p for p in mapped}, table.class_name
+    classes = {c: {p.id: p for p in [*scalar[c], *navigations[c].values()]} for c in needed}
+    return "\n".join(out), classes[root], root, classes
+
+
+def _schema_of(mapping: Mapping, table: str) -> str:
+    return next(t.schema for t in mapping.tables if t.name == table)
+
+
+def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent: str) -> str:
+    """The mapping of a property that has no table of its own: ``firm ( legalName: [DB]t.c, address ( name: [DB]t.c ) )``."""
+    inner = []
+    for leaf in [c for c in columns if len(c.prop.split(".")) == depth + 2]:
+        inner.append(f"{indent}  {leaf.prop.split('.')[-1]}: [spec::DB]{table.schema}.{table.name}.{leaf.name}")
+    for nxt in dict.fromkeys(c.prop.split(".")[depth + 1] for c in columns if len(c.prop.split(".")) > depth + 2):
+        inner.append(_embedded(nxt, [c for c in columns if len(c.prop.split(".")) > depth + 2 and c.prop.split(".")[depth + 1] == nxt], depth + 1, table, indent + "  "))
+    return f"{indent}{prop}\n{indent}(\n" + ",\n".join(inner) + f"\n{indent})"
 
 
 # --- a query, from its JSON to Pure ---------------------------------------------------------------------------------------------------------
@@ -175,6 +315,13 @@ class Col:
 
 class Finder:
     pass
+
+
+@dataclass
+class Nav:
+    """A navigation of the query (``f.firm().address()``): the class it has reached, and the properties it has gone through."""
+    cls: str
+    path: list[Prop]
 
 
 @dataclass
@@ -311,8 +458,9 @@ _STRING_TESTS = {"starts_with": "startsWith", "ends_with": "endsWith", "contains
 
 
 class Translator:
-    def __init__(self, props: dict[str, Prop], class_name: str):
+    def __init__(self, props: dict[str, Prop], class_name: str, classes: dict[str, dict[str, Prop]]):
         self.props = {_canonical(p.id): p for p in props.values()}
+        self.classes = {c: {_canonical(p.id): p for p in ps.values()} for c, ps in classes.items()}
         self.class_name = class_name
         self.mark_orders: dict[tuple[str, str], list] = {}  # the order that the values of a marked aggregate are reduced in
         self.env: dict[str, object] = {}  # the values of the ``let`` nodes: a ``ref`` is the same expression, inlined
@@ -417,6 +565,8 @@ class Translator:
             return self.when_call(on, name, args)
         if isinstance(on, Finder):
             return self.finder_call(name, args)
+        if isinstance(on, Nav):
+            return self.nav_call(on, name, args)
         if isinstance(on, (Rel, Grouped)):
             return self.relation_call(on, name, args, kwargs)
         if isinstance(on, Col):
@@ -538,7 +688,21 @@ class Translator:
         prop = self.props.get(_canonical(name))
         if prop is None:
             raise Unsupported(f"the finder method {name}")
+        if prop.target:
+            return Nav(prop.target, [prop])
         return Col(prop.display, f"$x.{prop.id}", prop=prop.id)
+
+    def nav_call(self, nav: "Nav", name: str, args):
+        """A property of the class that a navigation reaches: another navigation, or a column named by the whole path."""
+        if args:
+            raise Unsupported(f"{name} with arguments on a navigation")
+        prop = self.classes[nav.cls].get(_canonical(name))
+        if prop is None:
+            raise Unsupported(f"the property {name} of {nav.cls}")
+        path = [*nav.path, prop]
+        if prop.target:
+            return Nav(prop.target, path)
+        return Col(" ".join(p.display for p in path), "$x." + ".".join(p.id for p in path), prop=".".join(p.id for p in path))
 
     @staticmethod
     def reduced(col: Col) -> Col:
@@ -814,7 +978,7 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
         tables.append(table)
     (resources / "tables.txt").write_text("\n".join(tables) + "\n", encoding="utf-8")
 
-    pure_by_mapping: dict[str, tuple[str, dict[str, Prop], str]] = {}
+    pure_by_mapping: dict[tuple[str, str], tuple[str, dict[str, Prop], str, dict[str, dict[str, Prop]]]] = {}
     java_dir = OUT / "java" / "generated"
     java_dir.mkdir(parents=True, exist_ok=True)
     for stale in java_dir.glob(f"{_class_name(suite, '')[:-4]}*"):
@@ -831,12 +995,12 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
                 for backend in ("postgres", "legend"):
                     if backend in spec.get("skip", {}):
                         raise Unsupported(f"skipped for {backend}: {spec['skip'][backend]}")
-                mapping_file = spec["mapping"]
-                if mapping_file not in pure_by_mapping:
+                mapping_file, root = spec["mapping"], spec["finder"].removesuffix("Finder")
+                if (mapping_file, root) not in pure_by_mapping:
                     mapping = read_mapping(MODELS.parent / "mappings" / mapping_file)
-                    pure_by_mapping[mapping_file] = pure_text(mapping)
-                model_pure, props, class_name = pure_by_mapping[mapping_file]
-                rel = Translator(props, class_name).value(spec["query"])
+                    pure_by_mapping[mapping_file, root] = pure_text(mapping, root)
+                model_pure, props, class_name, classes = pure_by_mapping[mapping_file, root]
+                rel = Translator(props, class_name, classes).value(spec["query"])
                 if isinstance(rel, Grouped):
                     rel = Rel(f"{rel.rel.pure}->groupBy(~[{', '.join(_quote(k) for k in rel.keys)}], ~[])", rel.keys, False, [None] * len(rel.keys))
                 if isinstance(rel, Col) and rel.of is not None:
