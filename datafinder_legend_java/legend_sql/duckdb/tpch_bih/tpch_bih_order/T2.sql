@@ -1,0 +1,1 @@
+select sum("root".o_totalprice) as "revenue", count(1) as "count" from tpch.orders as "root" where "root".o_orderstatus = 'O' and "root".sys_time_begin <= TIMESTAMP '2005-06-01 00:00:00' and "root".sys_time_end > TIMESTAMP '2005-06-01 00:00:00' and "root".active_time_begin <= DATE '1996-06-01' and "root".active_time_end > DATE '1996-06-01'

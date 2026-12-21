@@ -14,6 +14,8 @@ import dataclasses
 import json
 import re
 import shutil
+import subprocess
+import tempfile
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,7 +28,7 @@ OUT = ROOT / "datafinder_legend_java" / "src" / "test"
 MODELS = SPECS / "models"
 SUITES = ["companies", "companies_missing_category", "companies_scalar", "diamond", "people_denormalised", "join_conditions", "orgchart_inheritance", "places", "sql_query_sets",
           "finance", "finance_group_by", "finance_numeric", "orgchart", "embedded", "bitemporal_dates", "bitemporal_infinity", "business_range", "business_range_infinity",
-          "null_end_milestoning", "processing_snapshot", "schema_milestoning", "table_milestoning", "joins_through_tables", "milestoned_union", "sql_queries"]  # the suites translated so far
+          "null_end_milestoning", "processing_snapshot", "schema_milestoning", "table_milestoning", "joins_through_tables", "milestoned_union", "sql_queries", "tpch_bih"]  # the suites translated so far
 
 
 class Unsupported(Exception):
@@ -1166,6 +1168,24 @@ def _quote(name: str) -> str:
 
 # --- the files -------------------------------------------------------------------------------------------------------------------------------
 
+_GENERATED: dict[str, Path] = {}
+
+
+def _data_file(suite: str, csv: str) -> Path:
+    """The CSV of a table: in the specs' data, or made by the script that the suite names (``generate`` in its suite.json, as the data is not checked in)."""
+    shipped = SPECS / "data" / csv
+    if shipped.exists():
+        return shipped
+    script = json.loads((SPECS / suite / "suite.json").read_text(encoding="utf-8")).get("generate")
+    if script is None:
+        raise FileNotFoundError(shipped)
+    if suite not in _GENERATED:
+        out = Path(tempfile.mkdtemp(prefix=f"{suite}-"))
+        subprocess.run([sys.executable, "-I", str(SPECS / script), "--out", str(out)], check=True, capture_output=True)
+        _GENERATED[suite] = out
+    return _GENERATED[suite] / csv
+
+
 def _postgres_table_files(suite: str) -> list[str]:
     suite_json = json.loads((SPECS / suite / "suite.json").read_text(encoding="utf-8"))
     return [f"{key if '.' in key else 'main.' + key}={csv}" for key, csv in suite_json["data"].items()]
@@ -1191,7 +1211,7 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
     tables = []
     for entry in _postgres_table_files(suite):
         table, csv = entry.split("=")
-        shutil.copy(SPECS / "data" / csv, resources / "data" / f"{table}.csv")
+        shutil.copy(_data_file(suite, csv), resources / "data" / f"{table}.csv")
         tables.append(table)
     (resources / "tables.txt").write_text("\n".join(tables) + "\n", encoding="utf-8")
 

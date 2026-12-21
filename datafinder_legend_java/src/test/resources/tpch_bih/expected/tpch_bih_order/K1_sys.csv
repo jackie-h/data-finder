@@ -1,0 +1,4 @@
+Order Key,Order Status,Total Price,Order Date,Order Priority,Ship Priority,Sys Time Begin
+Integer,String,Double,Date,String,Integer,DateTime
+6052,O,119355.45,2001-11-28,2-HIGH,0,2001-11-28T12:46:04
+6052,O,119355.45,2001-11-28,2-HIGH,0,2005-09-16T07:00:28

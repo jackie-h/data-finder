@@ -1,0 +1,8 @@
+tpch.region
+tpch.nation
+tpch.supplier
+tpch.part
+tpch.partsupp
+tpch.customer
+tpch.orders
+tpch.lineitem

@@ -1,0 +1,1 @@
+select avg(1.0 * "root".ps_supplycost) as "avg_supplycost", count(1) as "count" from tpch.partsupp as "root" where "root".sys_time_begin <= TIMESTAMP '2005-06-01 00:00:00' and "root".sys_time_end > TIMESTAMP '2005-06-01 00:00:00' and "root".validity_time_begin <= DATE '1996-06-01' and "root".validity_time_end > DATE '1996-06-01'
