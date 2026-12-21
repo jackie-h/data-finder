@@ -104,7 +104,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_join_of_the_joined_names_of_the_reports() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/join_of_the_joined_names_of_the_reports.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.employees->isNotEmpty())->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.name->joinStrings('*')])->groupBy(~['Manager Name'], ~['Join Expression': x|$x._1 : y|$y->joinStrings('-')])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/join_of_the_joined_names_of_the_reports"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/join_of_the_joined_names_of_the_reports.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.employees->isNotEmpty())->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.name->sort()->joinStrings('*')])->groupBy(~['Manager Name'], ~['Join Expression': x|$x._1 : y|$y->joinStrings('-')])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/join_of_the_joined_names_of_the_reports"), true);
     }
 
     @Test

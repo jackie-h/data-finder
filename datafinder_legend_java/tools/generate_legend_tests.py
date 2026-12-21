@@ -1623,9 +1623,15 @@ class Translator:
             grouped = self.column_call(dataclasses.replace(col, many=False), name, args, kwargs)
             return Col(f"{name.title()} {col.name}", f"{col.expr}->{_AGGREGATES[name]}()", many=False, alt=grouped if isinstance(grouped, Col) else None)
         if col.many and name == "join" and len(args) == 1 and set(kwargs) <= {"order_by"}:
-            # the join of the values of a to-many navigation, of each row. Pure's joinStrings takes no order: the order_by of the finder is not written
-            # (the values are joined in the order Legend reads them, and the result shows it when that differs)
-            return Col("Expression", f"{col.expr}->joinStrings({self.arg(args[0])})", many=False)
+            # the join of the values of a to-many navigation, of each row. The values are put in order first, when the finder says so: Pure sorts a collection
+            # of values (``sort()``, and ``reverse()`` for a descending order); an order by another column is not said
+            text = col.expr
+            orders = self.sorts(kwargs.get("order_by"))
+            if len(orders) > 1 or any(o.expr.expr != col.expr for o in orders):
+                raise Unsupported("a join of the values of a to-many navigation, in the order of another column")
+            if orders:
+                text += "->sort()" + ("->reverse()" if orders[0].descending else "")
+            return Col("Expression", f"{text}->joinStrings({self.arg(args[0])})", many=False)
         if name in _STATISTICS and self.row_expression(col) and set(kwargs) <= {"ddof"} and not args:
             sample = kwargs.get("ddof", 1) == 1
             fn = _STATISTICS[name] + ("Sample" if sample else "Population")
