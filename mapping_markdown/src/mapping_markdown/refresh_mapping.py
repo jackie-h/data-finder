@@ -7,7 +7,7 @@ Usage:
 ``source`` is a URL whose scheme says the backend:
 
     duckdb:///path/to/file.db            postgres://user:password@host:5432/db     oracle://user:password@host:1521/service
-    clickhouse://path/to/chdb/folder     spark://                                   iceberg+http://host:8181  (iceberg+https://...)
+    clickhouse://user:password@host:8123/db   spark://                                   iceberg+http://host:8181  (iceberg+https://...)
 
 If --out is omitted the mapping file is updated in place.
 """

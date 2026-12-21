@@ -1,28 +1,31 @@
-"""Reads the databases and tables of ClickHouse (chDB, in the process) to refresh a mapping from it."""
+"""Reads the databases and tables of ClickHouse (a server, or chDB in the process) to refresh a mapping from it."""
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING
 
 from mapping_markdown.catalog_reader import ColumnRow, SqlCatalogReader
+
+if TYPE_CHECKING:
+    from datafinder_clickhouse.clickhouse_engine import ClickHouseEngine
 
 
 class ClickHouseCatalogReader(SqlCatalogReader):
     """A schema is a database. A column can be missing when its type is ``Nullable``; the primary key is the ``ORDER BY`` of a MergeTree table (a Memory table has none)."""
     system_schemas = frozenset({"system", "INFORMATION_SCHEMA", "information_schema"})
 
-    def __init__(self, session: Any, name: str | None = None):
-        """``session`` is a chDB session (chDB keeps one data path for the whole process, so this is the session the engine runs its queries in)."""
+    def __init__(self, engine: 'ClickHouseEngine', name: str | None = None):
+        """``engine`` is the ClickHouse engine that runs the queries that read the catalog: a server, or chDB (which keeps one data path for the whole process)."""
         super().__init__(name or "clickhouse")
-        self._session = session
+        self._engine = engine
 
     @classmethod
     def from_url(cls, url: str, name: str | None = None, credentials: dict | None = None) -> 'ClickHouseCatalogReader':
-        """``clickhouse://path`` reads the chDB files in that folder."""
-        from chdb import session
-        return cls(session.Session(url.removeprefix("clickhouse://") or None), name)
+        """``clickhouse://user:password@host:8123/database`` reads a server, and ``clickhouse:///folder`` the chDB files in that folder (see ``ClickHouseEngine``)."""
+        from datafinder_clickhouse.clickhouse_engine import ClickHouseEngine
+        return cls(ClickHouseEngine.from_url(url), name)
 
     def _query(self, sql: str) -> list[tuple]:
-        table = self._session.query(sql, "ArrowTable")
+        table = self._engine.query_arrow(sql)
         return list(zip(*[column.to_pylist() for column in table.columns])) if table.num_rows else []
 
     def columns(self):
