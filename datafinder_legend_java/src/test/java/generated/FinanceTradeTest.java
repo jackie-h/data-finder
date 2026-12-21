@@ -43,24 +43,29 @@ public class FinanceTradeTest {
     }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_filter_on_a_difference() {}
+    public void t_filter_on_a_difference() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/filter_on_a_difference.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|(dateDiff($x.validFrom, %2020-02-01T00:00:00, DurationUnit.DAYS) >= 31))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/filter_on_a_difference"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_filter_on_a_month_in_a_list() {}
+    public void t_filter_on_a_month_in_a_list() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/filter_on_a_month_in_a_list.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|$x.validFrom->month()->in([1, 2]))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/filter_on_a_month_in_a_list"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_filter_on_a_moved_datetime() {}
+    public void t_filter_on_a_moved_datetime() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/filter_on_a_moved_datetime.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|($x.validFrom->adjust(1, DurationUnit.DAYS) > %2020-01-01T00:00:00))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/filter_on_a_moved_datetime"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_filter_on_a_year() {}
+    public void t_filter_on_a_year() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/filter_on_a_year.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|($x.validFrom->year() == 2020))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/filter_on_a_year"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_filter_on_the_first_day_of_the_month() {}
+    public void t_filter_on_the_first_day_of_the_month() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/filter_on_the_first_day_of_the_month.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|($x.validFrom->firstDayOfMonth() == %2020-01-01))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/filter_on_the_first_day_of_the_month"), false);
+    }
 
     @Test
     public void t_goog_expired() throws Exception {
@@ -68,24 +73,29 @@ public class FinanceTradeTest {
     }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_interval_against_a_datetime() {}
+    public void t_interval_against_a_datetime() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/interval_against_a_datetime.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.symbol == 'GOOG'))->project(~[_0: x|($x.validTo - %2021-01-01T00:00:00)])->aggregate(~[longest: x|$x._0 : y|$y->max()])\n}\n", "finance/trade/interval_against_a_datetime"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_interval_between_two_datetimes() {}
+    public void t_interval_between_two_datetimes() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/interval_between_two_datetimes.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.symbol == 'GOOG'))->project(~[Symbol: x|$x.symbol, length: x|($x.validTo - $x.validFrom)])\n}\n", "finance/trade/interval_between_two_datetimes"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_interval_compared_with_a_timedelta() {}
+    public void t_interval_compared_with_a_timedelta() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/interval_compared_with_a_timedelta.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|(dateDiff($x.validFrom, $x.validTo, DurationUnit.MICROSECONDS) > 63158400000000))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/interval_compared_with_a_timedelta"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_interval_compared_with_a_timedelta_that_none_exceeds() {}
+    public void t_interval_compared_with_a_timedelta_that_none_exceeds() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/interval_compared_with_a_timedelta_that_none_exceeds.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|(dateDiff($x.validFrom, $x.validTo, DurationUnit.MICROSECONDS) < 63158400000000))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/interval_compared_with_a_timedelta_that_none_exceeds"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_interval_smallest() {}
+    public void t_interval_smallest() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/interval_smallest.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->project(~[_0: x|($x.validTo - $x.validFrom)])->aggregate(~[shortest: x|$x._0 : y|$y->min()])\n}\n", "finance/trade/interval_smallest"), false);
+    }
 
     @Test
     public void t_is_settled_eq_operator() throws Exception {
@@ -93,12 +103,14 @@ public class FinanceTradeTest {
     }
 
     @Test
-    @Ignore("the column function is_false")
-    public void t_is_settled_is_false() {}
+    public void t_is_settled_is_false() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/is_settled_is_false.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.isSettled == false))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/is_settled_is_false"), false);
+    }
 
     @Test
-    @Ignore("the column function is_true")
-    public void t_is_settled_is_true() {}
+    public void t_is_settled_is_true() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/is_settled_is_true.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|($x.isSettled == true))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/is_settled_is_true"), false);
+    }
 
     @Test
     public void t_price_sum_single_active_trade() throws Exception {
@@ -106,154 +118,192 @@ public class FinanceTradeTest {
     }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_days() {}
+    public void t_valid_from_add_days() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_days.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Days Valid From': x|$x.validFrom->adjust(1, DurationUnit.DAYS)])\n}\n", "finance/trade/valid_from_add_days"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_hours() {}
+    public void t_valid_from_add_hours() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_hours.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Hours Valid From': x|$x.validFrom->adjust(2, DurationUnit.HOURS)])\n}\n", "finance/trade/valid_from_add_hours"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_minutes() {}
+    public void t_valid_from_add_minutes() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_minutes.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Minutes Valid From': x|$x.validFrom->adjust(30, DurationUnit.MINUTES)])\n}\n", "finance/trade/valid_from_add_minutes"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_months() {}
+    public void t_valid_from_add_months() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_months.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Months Valid From': x|$x.validFrom->adjust(2, DurationUnit.MONTHS)])\n}\n", "finance/trade/valid_from_add_months"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_seconds() {}
+    public void t_valid_from_add_seconds() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_seconds.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Seconds Valid From': x|$x.validFrom->adjust(60, DurationUnit.SECONDS)])\n}\n", "finance/trade/valid_from_add_seconds"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_timedelta() {}
+    public void t_valid_from_add_timedelta() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(7200000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_timedelta_days() {}
+    public void t_valid_from_add_timedelta_days() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_days.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(86400000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_days"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_timedelta_minutes() {}
+    public void t_valid_from_add_timedelta_minutes() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_minutes.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(1800000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_minutes"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_timedelta_seconds() {}
+    public void t_valid_from_add_timedelta_seconds() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_seconds.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(30000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_seconds"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_add_years() {}
+    public void t_valid_from_add_years() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_years.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Years Valid From': x|$x.validFrom->adjust(1, DurationUnit.YEARS)])\n}\n", "finance/trade/valid_from_add_years"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_day() {}
+    public void t_valid_from_day() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_day.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Day Valid From': x|$x.validFrom->dayOfMonth()])\n}\n", "finance/trade/valid_from_day"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_day_of_week() {}
+    public void t_valid_from_day_of_week() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_day_of_week.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Day Of Week Valid From': x|$x.validFrom->dayOfWeekNumber()])\n}\n", "finance/trade/valid_from_day_of_week"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_diff_days() {}
+    public void t_valid_from_diff_days() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_diff_days.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Diff Days Valid From': x|dateDiff($x.validFrom, %2020-02-01T00:00:00, DurationUnit.DAYS)])\n}\n", "finance/trade/valid_from_diff_days"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_diff_hours() {}
+    public void t_valid_from_diff_hours() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_diff_hours.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Diff Hours Valid From': x|dateDiff($x.validFrom, %2020-01-02T00:00:00, DurationUnit.HOURS)])\n}\n", "finance/trade/valid_from_diff_hours"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_diff_minutes() {}
+    public void t_valid_from_diff_minutes() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_diff_minutes.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Diff Minutes Valid From': x|dateDiff($x.validFrom, %2020-01-01T02:00:00, DurationUnit.MINUTES)])\n}\n", "finance/trade/valid_from_diff_minutes"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_diff_months() {}
+    public void t_valid_from_diff_months() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_diff_months.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Diff Months Valid From': x|dateDiff($x.validFrom, %2020-04-01T00:00:00, DurationUnit.MONTHS)])\n}\n", "finance/trade/valid_from_diff_months"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_diff_seconds() {}
+    public void t_valid_from_diff_seconds() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_diff_seconds.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Diff Seconds Valid From': x|dateDiff($x.validFrom, %2020-01-01T00:01:00, DurationUnit.SECONDS)])\n}\n", "finance/trade/valid_from_diff_seconds"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_diff_years() {}
+    public void t_valid_from_diff_years() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_diff_years.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Diff Years Valid From': x|dateDiff($x.validFrom, %2022-01-01T00:00:00, DurationUnit.YEARS)])\n}\n", "finance/trade/valid_from_diff_years"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_eq_operator() {}
+    public void t_valid_from_eq_operator() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_eq_operator.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|($x.validFrom == %2020-01-01T00:00:00))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/valid_from_eq_operator"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_hour() {}
+    public void t_valid_from_hour() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_hour.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Hour Valid From': x|$x.validFrom->hour()])\n}\n", "finance/trade/valid_from_hour"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_minute() {}
+    public void t_valid_from_minute() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_minute.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Minute Valid From': x|$x.validFrom->minute()])\n}\n", "finance/trade/valid_from_minute"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_month() {}
+    public void t_valid_from_month() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_month.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Month Valid From': x|$x.validFrom->month()])\n}\n", "finance/trade/valid_from_month"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_quarter() {}
+    public void t_valid_from_quarter() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_quarter.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Quarter Valid From': x|$x.validFrom->quarter()])\n}\n", "finance/trade/valid_from_quarter"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_second() {}
+    public void t_valid_from_second() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_second.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Second Valid From': x|$x.validFrom->second()])\n}\n", "finance/trade/valid_from_second"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_sub_timedelta() {}
+    public void t_valid_from_sub_timedelta() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_sub_timedelta.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust((-3600000000), DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_sub_timedelta"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_subtract_days() {}
+    public void t_valid_from_subtract_days() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_subtract_days.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Subtract Days Valid From': x|$x.validFrom->adjust(-1, DurationUnit.DAYS)])\n}\n", "finance/trade/valid_from_subtract_days"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_subtract_hours() {}
+    public void t_valid_from_subtract_hours() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_subtract_hours.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Subtract Hours Valid From': x|$x.validFrom->adjust(-1, DurationUnit.HOURS)])\n}\n", "finance/trade/valid_from_subtract_hours"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_subtract_minutes() {}
+    public void t_valid_from_subtract_minutes() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_subtract_minutes.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Subtract Minutes Valid From': x|$x.validFrom->adjust(-5, DurationUnit.MINUTES)])\n}\n", "finance/trade/valid_from_subtract_minutes"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_subtract_months() {}
+    public void t_valid_from_subtract_months() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_subtract_months.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Subtract Months Valid From': x|$x.validFrom->adjust(-1, DurationUnit.MONTHS)])\n}\n", "finance/trade/valid_from_subtract_months"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_subtract_seconds() {}
+    public void t_valid_from_subtract_seconds() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_subtract_seconds.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Subtract Seconds Valid From': x|$x.validFrom->adjust(-30, DurationUnit.SECONDS)])\n}\n", "finance/trade/valid_from_subtract_seconds"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_subtract_years() {}
+    public void t_valid_from_subtract_years() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_subtract_years.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Subtract Years Valid From': x|$x.validFrom->adjust(-1, DurationUnit.YEARS)])\n}\n", "finance/trade/valid_from_subtract_years"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_week() {}
+    public void t_valid_from_week() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_week.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Week Of Year Valid From': x|$x.validFrom->weekOfYear()])\n}\n", "finance/trade/valid_from_week"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_from")
-    public void t_valid_from_year() {}
+    public void t_valid_from_year() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_from_year.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Year Valid From': x|$x.validFrom->year()])\n}\n", "finance/trade/valid_from_year"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_valid_to_eq() {}
+    public void t_valid_to_eq() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_to_eq.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.validTo == %2022-01-01T00:00:00))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/valid_to_eq"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_valid_to_ge() {}
+    public void t_valid_to_ge() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_to_ge.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.validTo >= %2022-01-01T00:00:00))->project(~[Symbol: x|$x.symbol])->sort([ascending(~Symbol)])\n}\n", "finance/trade/valid_to_ge"), true);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_valid_to_gt() {}
+    public void t_valid_to_gt() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_to_gt.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.validTo > %2022-06-01T00:00:00))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/valid_to_gt"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_valid_to_le() {}
+    public void t_valid_to_le() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_to_le.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.validTo <= %2022-01-01T00:00:00))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/valid_to_le"), false);
+    }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_valid_to_lt() {}
+    public void t_valid_to_lt() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade/valid_to_lt.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->filter(x|($x.validTo < %2022-06-01T00:00:00))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/valid_to_lt"), false);
+    }
 }

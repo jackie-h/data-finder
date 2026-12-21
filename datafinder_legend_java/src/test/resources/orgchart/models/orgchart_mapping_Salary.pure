@@ -18,6 +18,8 @@ Class <<temporal.processingtemporal>> spec::Level
   id: Integer[1];
   level: Integer[1];
   band: Integer[0..1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 Class <<temporal.processingtemporal>> spec::Salary
@@ -25,6 +27,8 @@ Class <<temporal.processingtemporal>> spec::Salary
   id: Integer[1];
   salary: Decimal[1];
   budget: Decimal[0..1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 Class <<temporal.processingtemporal>> spec::Review
@@ -36,6 +40,8 @@ Class <<temporal.processingtemporal>> spec::Review
   targetRating: Float[0..1];
   approved: Boolean[0..1];
   signedOff: Boolean[0..1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 Association spec::EmployeeManager
@@ -148,13 +154,17 @@ Mapping spec::Mapping
   {
     id: [spec::DB]hr.levels.id,
     level: [spec::DB]hr.levels.level,
-    band: [spec::DB]hr.levels.band
+    band: [spec::DB]hr.levels.band,
+    validFrom: [spec::DB]hr.levels.in_z,
+    validTo: [spec::DB]hr.levels.out_z
   }
   spec::Salary: Relational
   {
     id: [spec::DB]hr.salaries.id,
     salary: [spec::DB]hr.salaries.salary,
-    budget: [spec::DB]hr.salaries.budget
+    budget: [spec::DB]hr.salaries.budget,
+    validFrom: [spec::DB]hr.salaries.in_z,
+    validTo: [spec::DB]hr.salaries.out_z
   }
   spec::Review: Relational
   {
@@ -164,7 +174,9 @@ Mapping spec::Mapping
     rating: [spec::DB]hr.reviews.rating,
     targetRating: [spec::DB]hr.reviews.target_rating,
     approved: [spec::DB]hr.reviews.approved,
-    signedOff: [spec::DB]hr.reviews.signed_off
+    signedOff: [spec::DB]hr.reviews.signed_off,
+    validFrom: [spec::DB]hr.reviews.in_z,
+    validTo: [spec::DB]hr.reviews.out_z
   }
   spec::EmployeeManager: Relational
   {

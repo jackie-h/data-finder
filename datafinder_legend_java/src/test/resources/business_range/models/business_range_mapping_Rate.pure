@@ -3,6 +3,8 @@ Class <<temporal.businesstemporal>> spec::Rate
 {
   code: String[1];
   amount: Float[1];
+  businessFrom: StrictDate[0..1];
+  businessThru: StrictDate[0..1];
 }
 
 ###Relational
@@ -27,7 +29,9 @@ Mapping spec::Mapping
   spec::Rate: Relational
   {
     code: [spec::DB]mkt.rates.code,
-    amount: [spec::DB]mkt.rates.amount
+    amount: [spec::DB]mkt.rates.amount,
+    businessFrom: [spec::DB]mkt.rates.from_z,
+    businessThru: [spec::DB]mkt.rates.thru_z
   }
 )
 

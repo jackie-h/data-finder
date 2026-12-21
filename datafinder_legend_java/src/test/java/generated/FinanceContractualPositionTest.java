@@ -28,26 +28,26 @@ public class FinanceContractualPositionTest {
     }
 
     @Test
-    @Ignore("the finder method find_for_date_range")
+    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
     public void t_range_before_data() {}
 
     @Test
-    @Ignore("the finder method find_for_date_range")
+    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
     public void t_range_jan15_jan16() {}
 
     @Test
-    @Ignore("the finder method find_for_date_range")
+    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
     public void t_range_jan15_jan16_before_update() {}
 
     @Test
-    @Ignore("the finder method find_for_date_range")
+    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
     public void t_range_jan15_jan17_after_the_update_and_before_the_next_days() {}
 
     @Test
-    @Ignore("the finder method find_for_date_range")
+    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
     public void t_range_jan15_jan17_before_the_last_day() {}
 
     @Test
-    @Ignore("the finder method find_for_date_range")
+    @Ignore("find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis")
     public void t_range_jan15_only() {}
 }

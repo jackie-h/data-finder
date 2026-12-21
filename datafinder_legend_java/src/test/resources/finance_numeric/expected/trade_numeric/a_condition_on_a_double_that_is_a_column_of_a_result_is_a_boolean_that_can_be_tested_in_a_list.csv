@@ -1,0 +1,6 @@
+symbol,big,listed,only_true
+String,Boolean,Boolean,Boolean
+AAPL,false,true,false
+GOOG,false,true,false
+MSFT,true,true,true
+TSLA,false,true,false

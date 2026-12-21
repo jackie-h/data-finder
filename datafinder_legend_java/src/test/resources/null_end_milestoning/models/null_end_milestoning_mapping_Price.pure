@@ -3,6 +3,8 @@ Class <<temporal.processingtemporal>> spec::Price
 {
   symbol: String[1];
   price: Float[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 ###Relational
@@ -27,7 +29,9 @@ Mapping spec::Mapping
   spec::Price: Relational
   {
     symbol: [spec::DB]mkt.prices.sym,
-    price: [spec::DB]mkt.prices.price
+    price: [spec::DB]mkt.prices.price,
+    validFrom: [spec::DB]mkt.prices.in_z,
+    validTo: [spec::DB]mkt.prices.out_z
   }
 )
 

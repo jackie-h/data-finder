@@ -1,0 +1,1 @@
+select datediff('year',"root".in_z,TIMESTAMP '2022-01-01 00:00:00') as "Diff Years Valid From" from trading.trades as "root" where "root".in_z <= TIMESTAMP '2023-12-01 12:00:00' and "root".out_z > TIMESTAMP '2023-12-01 12:00:00'

@@ -119,17 +119,17 @@ public class OrgchartLoginEventTest {
 
     @Test
     public void t_an_interval_in_a_when() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/an_interval_in_a_when.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~[Id: x|$x.id, length: x|if((($x.loggedOutAt - $x.loggedInAt) > ), |'long', |'short')])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/an_interval_in_a_when"), true);
+        LegendHarness.assertRows("orgchart/expected/login_event/an_interval_in_a_when.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~[Id: x|$x.id, length: x|if((dateDiff($x.loggedInAt, $x.loggedOutAt, DurationUnit.MICROSECONDS) > 500000), |'long', |'short')])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/an_interval_in_a_when"), true);
     }
 
     @Test
     public void t_an_interval_is_compared_with_a_timedelta_of_microseconds() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|(($x.loggedOutAt - $x.loggedInAt) > ))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds"), true);
+        LegendHarness.assertRows("orgchart/expected/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|(dateDiff($x.loggedInAt, $x.loggedOutAt, DurationUnit.MICROSECONDS) > 500000))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds"), true);
     }
 
     @Test
     public void t_an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|(($x.loggedOutAt - $x.loggedInAt) < ))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta"), true);
+        LegendHarness.assertRows("orgchart/expected/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|(dateDiff($x.loggedInAt, $x.loggedOutAt, DurationUnit.MICROSECONDS) < 0))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta"), true);
     }
 
     @Test
@@ -143,8 +143,9 @@ public class OrgchartLoginEventTest {
     }
 
     @Test
-    @Ignore("the column function add_microseconds")
-    public void t_microseconds_added_to_and_subtracted_from_a_datetime_column() {}
+    public void t_microseconds_added_to_and_subtracted_from_a_datetime_column() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/login_event/microseconds_added_to_and_subtracted_from_a_datetime_column.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~[Id: x|$x.id, plus: x|$x.loggedInAt->adjust(750000, DurationUnit.MICROSECONDS), minus_one: x|$x.loggedInAt->adjust(-1, DurationUnit.MICROSECONDS), minus_half_a_second: x|$x.loggedInAt->adjust(-500000, DurationUnit.MICROSECONDS)])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/microseconds_added_to_and_subtracted_from_a_datetime_column"), true);
+    }
 
     @Test
     public void t_minutes_and_seconds_added_to_and_subtracted_from_a_datetime_column() throws Exception {
@@ -157,8 +158,9 @@ public class OrgchartLoginEventTest {
     }
 
     @Test
-    @Ignore("the column function day_of_week_name")
-    public void t_the_day_of_the_year_the_day_of_the_week_and_its_name_of_a_datetime_column() {}
+    public void t_the_day_of_the_year_the_day_of_the_week_and_its_name_of_a_datetime_column() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/login_event/the_day_of_the_year_the_day_of_the_week_and_its_name_of_a_datetime_column.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~[Id: x|$x.id, day_of_year: x|$x.loggedInAt->dayOfYear(), day_of_week: x|$x.loggedInAt->dayOfWeekNumber(), name_of_the_day: x|$x.loggedInAt->dayOfWeek()->toString()])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/the_day_of_the_year_the_day_of_the_week_and_its_name_of_a_datetime_column"), true);
+    }
 
     @Test
     public void t_the_difference_between_a_datetime_column_and_a_datetime() throws Exception {
@@ -216,8 +218,9 @@ public class OrgchartLoginEventTest {
     }
 
     @Test
-    @Ignore("a enum node")
-    public void t_the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column() {}
+    public void t_the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/login_event/the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~[Id: x|$x.id, recent_monday: x|$x.loggedInAt->mostRecentDayOfWeek(DayOfWeek.Monday), recent_sunday: x|$x.loggedInAt->mostRecentDayOfWeek(DayOfWeek.Sunday), previous_sunday: x|$x.loggedInAt->previousDayOfWeek(DayOfWeek.Sunday), previous_wednesday: x|$x.loggedInAt->previousDayOfWeek(DayOfWeek.Wednesday)])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column"), true);
+    }
 
     @Test
     public void t_two_datetime_columns_compared() throws Exception {

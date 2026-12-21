@@ -1,0 +1,7 @@
+Symbol,all_settled,any_dear
+String,Boolean,Boolean
+AAPL,true,false
+GOOG,true,false
+MSFT,true,true
+TSLA,false,true
+GS,true,true

@@ -18,8 +18,9 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_a_join_then_filter_group_and_order() {}
+    public void t_a_join_then_filter_group_and_order() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/a_join_then_filter_group_and_order.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total]), JoinKind.INNER, {t, a|($t.account == $a.total_account)})->filter(r|($r.price > 150.0))->groupBy(~[total_account], ~[n: r|$r.price : y|$y->count(), spent: r|$r.price : y|$y->sum()])->sort([descending(~spent)])\n}\n", "finance_group_by/trade_group_by/a_join_then_filter_group_and_order"), true);
+    }
 
     @Test
     public void t_average_price_per_account() throws Exception {
@@ -32,20 +33,24 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the column function is_true")
-    public void t_average_price_settled_only() {}
+    public void t_average_price_settled_only() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/average_price_settled_only.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->filter(x|($x.isSettled == true))->project(~['Account Name': x|$x.account.name, _1: x|$x.price])->groupBy(~['Account Name'], ~['Average Price': x|$x._1 : y|$y->average()])->sort([ascending(~'Account Name')])\n}\n", "finance_group_by/trade_group_by/average_price_settled_only"), true);
+    }
 
     @Test
-    @Ignore("the literal Agg(var='r', mapped='$r.price', fn='sum')")
-    public void t_chain_aggregate_the_whole_relation() {}
+    public void t_chain_aggregate_the_whole_relation() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/chain_aggregate_the_whole_relation.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->aggregate(~[total: r|$r.price : y|$y->sum(), highest: r|$r.price : y|$y->max(), average_of_five: r|$r.price : y|($y->sum() / 5.0)])\n}\n", "finance_group_by/trade_group_by/chain_aggregate_the_whole_relation"), false);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_chain_extend_an_expression_and_select() {}
+    public void t_chain_extend_an_expression_and_select() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/chain_extend_an_expression_and_select.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->extend(~[double: r|($r.price * 2.0)])->select(~[sym, double])->sort([descending(~double)])->limit(2)\n}\n", "finance_group_by/trade_group_by/chain_extend_an_expression_and_select"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_chain_filter_on_a_boolean_column() {}
+    public void t_chain_filter_on_a_boolean_column() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/chain_filter_on_a_boolean_column.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->extend(~[expensive: r|($r.price > 250.0)])->filter(r|$r.expensive)->select(~[account, sym, price])->sort([ascending(~price)])\n}\n", "finance_group_by/trade_group_by/chain_filter_on_a_boolean_column"), true);
+    }
 
     @Test
     public void t_chain_filter_on_a_column() throws Exception {
@@ -68,8 +73,9 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the query function filter")
-    public void t_chain_filter_with_two_conditions() {}
+    public void t_chain_filter_with_two_conditions() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/chain_filter_with_two_conditions.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|(($r.price > 150.0)) && (($r.price < 450.0)))->sort([ascending(~price)])\n}\n", "finance_group_by/trade_group_by/chain_filter_with_two_conditions"), true);
+    }
 
     @Test
     public void t_chain_group_by_a_column_and_aggregate() throws Exception {
@@ -77,8 +83,9 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("a group_by key that is not a column of the result")
-    public void t_chain_group_by_an_expression_with_a_name() {}
+    public void t_chain_group_by_an_expression_with_a_name() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/chain_group_by_an_expression_with_a_name.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->extend(~size: r|$r.sym->length())->groupBy(~[size], ~[n: r|$r.price : y|$y->count(), total: r|$r.price : y|$y->sum()])->sort([ascending(~size)])\n}\n", "finance_group_by/trade_group_by/chain_group_by_an_expression_with_a_name"), true);
+    }
 
     @Test
     @Ignore("a group_by key that is not a column of the result")
@@ -89,11 +96,11 @@ public class FinanceGroupByTradeGroupByTest {
     public void t_chain_reads_joined_text_and_boolean_aggregates_by_their_types() {}
 
     @Test
-    @Ignore("the query function extend")
+    @Ignore("over on Agg")
     public void t_chain_window_over_all_rows() {}
 
     @Test
-    @Ignore("the query function extend")
+    @Ignore("the keywords of over")
     public void t_chain_window_then_filter_on_it() {}
 
     @Test
@@ -102,36 +109,44 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_and_a_condition_on_the_row() {}
+    public void t_exists_and_a_condition_on_the_row() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_and_a_condition_on_the_row.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account, total])->filter(r|(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|($t.dear_account == $r.total_account)) && ($r.total > 600.0)))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_and_a_condition_on_the_row"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_and_not_exists_of_the_same_row() {}
+    public void t_exists_and_not_exists_of_the_same_row() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_and_not_exists_of_the_same_row.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->filter(r|(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|($t.dear_account == $r.total_account)) && !(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 450.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|($t.dear_account == $r.total_account)))))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_and_not_exists_of_the_same_row"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_in_the_condition_of_an_exists() {}
+    public void t_exists_in_the_condition_of_an_exists() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_in_the_condition_of_an_exists.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->filter(r|spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|(($t.dear_account == $r.total_account) && spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 450.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(u|($u.dear_sym == $t.dear_sym)))))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_in_the_condition_of_an_exists"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_keeps_the_rows_that_have_a_match() {}
+    public void t_exists_keeps_the_rows_that_have_a_match() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_keeps_the_rows_that_have_a_match.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->filter(r|spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|($t.dear_account == $r.total_account)))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_keeps_the_rows_that_have_a_match"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_of_a_bare_boolean_that_no_row_has() {}
+    public void t_exists_of_a_bare_boolean_that_no_row_has() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_of_a_bare_boolean_that_no_row_has.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->filter(r|spec::Trade.all(%2030-01-01T00:00:00)->project(~[flag_account: x|$x.account.name, flag_sym: x|$x.symbol, flag_price: x|$x.price, settled: x|$x.isSettled])->filter(r|(($r.flag_price > 350.0) && ($r.flag_price < 450.0)))->exists(s|$s.settled))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_of_a_bare_boolean_that_no_row_has"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_of_a_result_against_itself() {}
+    public void t_exists_of_a_result_against_itself() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_of_a_result_against_itself.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->filter(r|spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->exists(s|($s.total > $r.total)))->select(~[total_account, total])->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_of_a_result_against_itself"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_or_a_condition_on_the_row() {}
+    public void t_exists_or_a_condition_on_the_row() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_or_a_condition_on_the_row.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->filter(r|(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 450.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|($t.dear_account == $r.total_account)) || ($r.total_account == 'Alpha Fund')))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_or_a_condition_on_the_row"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_exists_with_a_bare_boolean_in_its_condition() {}
+    public void t_exists_with_a_bare_boolean_in_its_condition() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/exists_with_a_bare_boolean_in_its_condition.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->filter(r|spec::Trade.all(%2030-01-01T00:00:00)->project(~[flag_account: x|$x.account.name, flag_sym: x|$x.symbol, flag_price: x|$x.price, settled: x|$x.isSettled])->exists(s|((($s.flag_account == $r.total_account) && $s.settled) && ($s.flag_price > 350.0))))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/exists_with_a_bare_boolean_in_its_condition"), true);
+    }
 
     @Test
     public void t_group_count_per_account() throws Exception {
@@ -144,36 +159,44 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_full_keeps_the_rows_of_both_that_find_no_match() {}
+    public void t_join_full_keeps_the_rows_of_both_that_find_no_match() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_full_keeps_the_rows_of_both_that_find_no_match.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->filter(r|($r.total_account != 'Gamma Fund'))->select(~[total_account])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym]), JoinKind.FULL, {a, t|($a.total_account == $t.dear_account)})->select(~[total_account, dear_sym])->sort([ascending(~total_account), ascending(~dear_sym)])\n}\n", "finance_group_by/trade_group_by/join_full_keeps_the_rows_of_both_that_find_no_match"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_inner_on_a_column_of_each() {}
+    public void t_join_inner_on_a_column_of_each() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_inner_on_a_column_of_each.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total]), JoinKind.INNER, {t, a|($t.account == $a.total_account)})->select(~[sym, price, total])->sort([ascending(~price)])\n}\n", "finance_group_by/trade_group_by/join_inner_on_a_column_of_each"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_left_keeps_the_rows_that_find_no_match() {}
+    public void t_join_left_keeps_the_rows_that_find_no_match() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_left_keeps_the_rows_that_find_no_match.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym]), JoinKind.LEFT, {a, t|($a.total_account == $t.dear_account)})->select(~[total_account, dear_sym])->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/join_left_keeps_the_rows_that_find_no_match"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_of_a_join_then_a_filter_on_the_right_side() {}
+    public void t_join_of_a_join_then_a_filter_on_the_right_side() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_of_a_join_then_a_filter_on_the_right_side.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym]), JoinKind.LEFT, {a, t|($a.total_account == $t.dear_account)})->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[flag_account: x|$x.account.name, flag_sym: x|$x.symbol, flag_price: x|$x.price, settled: x|$x.isSettled]), JoinKind.INNER, {r, t|($r.total_account == $t.flag_account)})->filter(r|$r.dear_sym->isNotEmpty())->select(~[total_account, dear_sym, flag_sym])->sort([ascending(~total_account), ascending(~flag_sym)])\n}\n", "finance_group_by/trade_group_by/join_of_a_join_then_a_filter_on_the_right_side"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_on_a_bare_boolean() {}
+    public void t_join_on_a_bare_boolean() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_on_a_bare_boolean.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[flag_account: x|$x.account.name, flag_sym: x|$x.symbol, flag_price: x|$x.price, settled: x|$x.isSettled])->filter(r|($r.flag_price > 350.0)), JoinKind.INNER, {a, t|$t.settled})->select(~[total_account, flag_sym])->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/join_on_a_bare_boolean"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_on_comparisons_combined_with_and_and_or() {}
+    public void t_join_on_comparisons_combined_with_and_and_or() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_on_comparisons_combined_with_and_and_or.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price]), JoinKind.INNER, {a, t|((($a.total_account == $t.account) && ($a.total != $t.price)) || ($t.price > 450.0))})->select(~[total_account, sym])->sort([ascending(~total_account), ascending(~sym)])\n}\n", "finance_group_by/trade_group_by/join_on_comparisons_combined_with_and_and_or"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_on_two_comparisons_one_of_them_not_equal() {}
+    public void t_join_on_two_comparisons_one_of_them_not_equal() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_on_two_comparisons_one_of_them_not_equal.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price]), JoinKind.INNER, {a, t|(($a.total_account != $t.account) && ($a.total == $t.price))})->select(~[total_account, sym])\n}\n", "finance_group_by/trade_group_by/join_on_two_comparisons_one_of_them_not_equal"), false);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_join_right_keeps_every_row_of_the_right() {}
+    public void t_join_right_keeps_every_row_of_the_right() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/join_right_keeps_every_row_of_the_right.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->join(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account]), JoinKind.RIGHT, {t, a|($t.dear_account == $a.total_account)})->select(~[total_account, dear_sym])->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/join_right_keeps_every_row_of_the_right"), true);
+    }
 
     @Test
     public void t_median_price_of_all_the_trades() throws Exception {
@@ -186,12 +209,14 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_not_exists_keeps_the_rows_that_have_none() {}
+    public void t_not_exists_keeps_the_rows_that_have_none() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/not_exists_keeps_the_rows_that_have_none.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->filter(r|!(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|($t.dear_account == $r.total_account))))->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/not_exists_keeps_the_rows_that_have_none"), true);
+    }
 
     @Test
-    @Ignore("the column function percentile")
-    public void t_percentile_of_an_expression() {}
+    public void t_percentile_of_an_expression() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/percentile_of_an_expression.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~['Account Name': x|$x.account.name, _1: x|($x.price * 2)])->groupBy(~['Account Name'], ~['Percentile Expression': x|$x._1 : y|$y->percentile(0.5, true, true)])->sort([ascending(~'Account Name')])\n}\n", "finance_group_by/trade_group_by/percentile_of_an_expression"), true);
+    }
 
     @Test
     public void t_percentile_price_from_the_largest_value() throws Exception {
@@ -214,10 +239,12 @@ public class FinanceGroupByTradeGroupByTest {
     }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_when_of_a_bare_boolean() {}
+    public void t_when_of_a_bare_boolean() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/when_of_a_bare_boolean.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[flag_account: x|$x.account.name, flag_sym: x|$x.symbol, flag_price: x|$x.price, settled: x|$x.isSettled])->extend(~[label: r|if($r.settled, |'settled', |'open')])->select(~[flag_sym, flag_price, label])->sort([ascending(~flag_price)])\n}\n", "finance_group_by/trade_group_by/when_of_a_bare_boolean"), true);
+    }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_when_of_an_exists() {}
+    public void t_when_of_an_exists() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by/when_of_an_exists.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->groupBy(~[account], ~[total: r|$r.price : y|$y->sum()])->extend(~[total_account: r|$r.account])->select(~[total_account, total])->select(~[total_account])->extend(~[has_a_dear_trade: r|if(spec::Trade.all(%2030-01-01T00:00:00)->project(~[account: x|$x.account.name, sym: x|$x.symbol, price: x|$x.price])->filter(r|($r.price > 350.0))->extend(~[dear_account: r|$r.account, dear_sym: r|$r.sym])->select(~[dear_account, dear_sym])->exists(t|($t.dear_account == $r.total_account)), |'yes', |'no')])->sort([ascending(~total_account)])\n}\n", "finance_group_by/trade_group_by/when_of_an_exists"), true);
+    }
 }

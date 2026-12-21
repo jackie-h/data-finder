@@ -13,8 +13,9 @@ public class FinanceGroupByTradeGroupByWindowTest {
     }
 
     @Test
-    @Ignore("the column function is_true")
-    public void t_a_running_all_and_any_of_booleans_in_each_account() {}
+    public void t_a_running_all_and_any_of_booleans_in_each_account() throws Exception {
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by_window/a_running_all_and_any_of_booleans_in_each_account.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~[Symbol: x|$x.symbol])->extend(over(~['Account Name'], [ascending(~Price)]), ~all_settled: {p, w, r|$r.'All Expression'} : y|$y->forAll(v|$v))->extend(over(~['Account Name'], [descending(~Price)]), ~any_dear: {p, w, r|$r.'Any Expression'} : y|$y->exists(v|$v))->sort([ascending(~Price)])\n}\n", "finance_group_by/trade_group_by_window/a_running_all_and_any_of_booleans_in_each_account"), true);
+    }
 
     @Test
     public void t_a_running_average_minimum_maximum_and_count_in_each_account() throws Exception {

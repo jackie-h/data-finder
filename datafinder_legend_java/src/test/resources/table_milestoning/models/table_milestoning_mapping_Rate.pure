@@ -3,18 +3,29 @@ Class <<temporal.bitemporal>> spec::Quote
 {
   code: String[1];
   amount: Float[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
+  businessFrom: StrictDate[0..1];
+  businessThru: StrictDate[0..1];
 }
 
 Class spec::Rate
 {
   code: String[1];
   rate: Float[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
+  businessFrom: StrictDate[0..1];
+  businessThru: StrictDate[0..1];
 }
 
 Class <<temporal.bitemporal>> spec::Fee
 {
   code: String[1];
   amount: Float[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
+  businessDate: StrictDate[0..1];
 }
 
 ###Relational
@@ -59,17 +70,28 @@ Mapping spec::Mapping
   spec::Quote: Relational
   {
     code: [spec::DB]mkt.quotes.code,
-    amount: [spec::DB]mkt.quotes.amount
+    amount: [spec::DB]mkt.quotes.amount,
+    validFrom: [spec::DB]mkt.quotes.in_z,
+    validTo: [spec::DB]mkt.quotes.out_z,
+    businessFrom: [spec::DB]mkt.quotes.from_z,
+    businessThru: [spec::DB]mkt.quotes.thru_z
   }
   spec::Rate: Relational
   {
     code: [spec::DB]mkt.rates.code,
-    rate: [spec::DB]mkt.rates.rate
+    rate: [spec::DB]mkt.rates.rate,
+    validFrom: [spec::DB]mkt.rates.in_z,
+    validTo: [spec::DB]mkt.rates.out_z,
+    businessFrom: [spec::DB]mkt.rates.valid_from,
+    businessThru: [spec::DB]mkt.rates.valid_to
   }
   spec::Fee: Relational
   {
     code: [spec::DB]mkt.fees.code,
-    amount: [spec::DB]mkt.fees.amount
+    amount: [spec::DB]mkt.fees.amount,
+    validFrom: [spec::DB]mkt.fees.in_z,
+    validTo: [spec::DB]mkt.fees.out_z,
+    businessDate: [spec::DB]mkt.fees.fee_date
   }
 )
 
