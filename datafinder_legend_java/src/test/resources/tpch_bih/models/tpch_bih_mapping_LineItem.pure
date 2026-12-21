@@ -1,28 +1,43 @@
 ###Pure
-Class spec::Region
+Class <<temporal.bitemporal>> spec::LineItem
 {
-  regionKey: Integer[1];
-  name: String[1];
+  lineNumber: Integer[1];
+  quantity: Float[1];
+  extendedPrice: Float[1];
+  discount: Float[1];
+  tax: Float[1];
+  returnFlag: String[1];
+  lineStatus: String[1];
+  shipDate: StrictDate[1];
+  commitDate: StrictDate[1];
+  receiptDate: StrictDate[1];
+  shipMode: String[1];
+  shipInstruct: String[1];
   comment: String[1];
-}
-
-Class spec::Nation
-{
-  nationKey: Integer[1];
-  name: String[1];
-  comment: String[1];
-}
-
-Class <<temporal.processingtemporal>> spec::Supplier
-{
-  supplierKey: Integer[1];
-  name: String[1];
-  acctBal: Float[1];
-  address: String[1];
-  phone: String[1];
-  comment: String[1];
+  activeTimeBegin: StrictDate[1];
+  activeTimeEnd: StrictDate[1];
   sysTimeBegin: DateTime[1];
   sysTimeEnd: DateTime[1];
+}
+
+Class <<temporal.bitemporal>> spec::Order
+{
+  orderKey: Integer[1];
+  orderStatus: String[1];
+  totalPrice: Float[1];
+  orderDate: StrictDate[1];
+  orderPriority: String[1];
+  clerk: String[1];
+  shipPriority: Integer[1];
+  receivableTimeBegin: StrictDate[1];
+  receivableTimeEnd: StrictDate[1];
+  comment: String[1];
+  activeTimeBegin: StrictDate[1];
+  activeTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+  otherVersion: spec::Order[0..1];
+  customerVersions: spec::Customer[*];
 }
 
 Class <<temporal.bitemporal>> spec::Part
@@ -38,6 +53,18 @@ Class <<temporal.bitemporal>> spec::Part
   comment: String[1];
   availabilityTimeBegin: StrictDate[1];
   availabilityTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+}
+
+Class <<temporal.processingtemporal>> spec::Supplier
+{
+  supplierKey: Integer[1];
+  name: String[1];
+  acctBal: Float[1];
+  address: String[1];
+  phone: String[1];
+  comment: String[1];
   sysTimeBegin: DateTime[1];
   sysTimeEnd: DateTime[1];
 }
@@ -70,45 +97,18 @@ Class <<temporal.bitemporal>> spec::Customer
   otherVersion: spec::Customer[0..1];
 }
 
-Class <<temporal.bitemporal>> spec::Order
+Class spec::Nation
 {
-  orderKey: Integer[1];
-  orderStatus: String[1];
-  totalPrice: Float[1];
-  orderDate: StrictDate[1];
-  orderPriority: String[1];
-  clerk: String[1];
-  shipPriority: Integer[1];
-  receivableTimeBegin: StrictDate[1];
-  receivableTimeEnd: StrictDate[1];
+  nationKey: Integer[1];
+  name: String[1];
   comment: String[1];
-  activeTimeBegin: StrictDate[1];
-  activeTimeEnd: StrictDate[1];
-  sysTimeBegin: DateTime[1];
-  sysTimeEnd: DateTime[1];
-  otherVersion: spec::Order[0..1];
-  customerVersions: spec::Customer[*];
 }
 
-Class <<temporal.bitemporal>> spec::LineItem
+Class spec::Region
 {
-  lineNumber: Integer[1];
-  quantity: Float[1];
-  extendedPrice: Float[1];
-  discount: Float[1];
-  tax: Float[1];
-  returnFlag: String[1];
-  lineStatus: String[1];
-  shipDate: StrictDate[1];
-  commitDate: StrictDate[1];
-  receiptDate: StrictDate[1];
-  shipMode: String[1];
-  shipInstruct: String[1];
+  regionKey: Integer[1];
+  name: String[1];
   comment: String[1];
-  activeTimeBegin: StrictDate[1];
-  activeTimeEnd: StrictDate[1];
-  sysTimeBegin: DateTime[1];
-  sysTimeEnd: DateTime[1];
 }
 
 Association spec::NationRegion

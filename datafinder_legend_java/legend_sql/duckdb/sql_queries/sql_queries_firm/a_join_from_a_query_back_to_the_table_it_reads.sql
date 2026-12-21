@@ -1,0 +1,1 @@
+select "root".firm_name as "LegalName", "people_2".first_name as "Employees FirstName" from (select distinct "people_1".firm_id as firm_id, "people_1".firm_name as firm_name from org.people as "people_1") as "root" left outer join org.people as "people_2" on ("root".firm_id = "people_2".firm_id) order by "LegalName","Employees FirstName"

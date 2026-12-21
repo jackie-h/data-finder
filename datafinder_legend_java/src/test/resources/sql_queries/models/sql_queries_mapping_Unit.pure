@@ -1,0 +1,112 @@
+###Pure
+Class spec::Unit
+{
+  id: Integer[1];
+  name: String[1];
+}
+
+Association spec::UnitParent
+{
+  parent: spec::Unit[0..1];
+  children: spec::Unit[*];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema org
+  (
+    Table people
+    (
+      person_id INTEGER PRIMARY KEY,
+      first_name VARCHAR(200),
+      age INTEGER,
+      firm_id INTEGER,
+      firm_name VARCHAR(200)
+    )
+    Table firms
+    (
+      id INTEGER PRIMARY KEY,
+      name VARCHAR(200)
+    )
+    Table trades
+    (
+      acc_num INTEGER,
+      gsn VARCHAR(200),
+      qty INTEGER
+    )
+    Table rates
+    (
+      milestoning(business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      code VARCHAR(200) PRIMARY KEY,
+      amount DOUBLE,
+      from_z DATE,
+      thru_z DATE
+    )
+    Table quotes
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      code VARCHAR(200) PRIMARY KEY,
+      amount DOUBLE,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP,
+      from_z DATE,
+      thru_z DATE
+    )
+    Table holders
+    (
+      id INTEGER PRIMARY KEY,
+      rate_code VARCHAR(200)
+    )
+    Table units
+    (
+      unit_id INTEGER PRIMARY KEY,
+      name VARCHAR(200),
+      parent_id INTEGER,
+      active INTEGER
+    )
+  )
+  Join FirmPerson_1(org.people.firm_id = {target}.firm_id)
+  Join HolderRate_1(org.holders.rate_code = org.rates.code)
+  Join UnitParent_1(org.units.parent_id = {target}.unit_id)
+  Join FIRM_X_PEOPLE_1((org.firms.id = org.people.firm_id))
+  Join UnitParent_1_back(org.units.unit_id = {target}.parent_id)
+  Filter UNIT_QUERY_filter((org.units.active = 1))
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Unit: Relational
+  {
+    ~filter [spec::DB]UNIT_QUERY_filter
+    id: [spec::DB]org.units.unit_id,
+    name: [spec::DB]org.units.name
+  }
+  spec::UnitParent: Relational
+  {
+    AssociationMapping
+    (
+      parent: [spec::DB]@UnitParent_1,
+      children: [spec::DB]@UnitParent_1_back
+    )
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

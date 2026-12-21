@@ -13,6 +13,31 @@ Class spec::LoginEvent
   loggedOutAt: DateTime[0..1];
 }
 
+Class spec::Level
+{
+  id: Integer[1];
+  level: Integer[1];
+  band: Integer[0..1];
+}
+
+Class spec::Salary
+{
+  id: Integer[1];
+  salary: Decimal[1];
+  budget: Decimal[0..1];
+}
+
+Class spec::Review
+{
+  id: Integer[1];
+  dueDate: StrictDate[1];
+  reviewedOn: StrictDate[0..1];
+  rating: Float[1];
+  targetRating: Float[0..1];
+  approved: Boolean[0..1];
+  signedOff: Boolean[0..1];
+}
+
 Association spec::EmployeeManager
 {
   manager: spec::Employee[0..1];
@@ -23,6 +48,24 @@ Association spec::EmployeeLogin
 {
   employee: spec::Employee[1];
   logins: spec::LoginEvent[*];
+}
+
+Association spec::EmployeeLevel
+{
+  employee: spec::Employee[1];
+  levels: spec::Level[*];
+}
+
+Association spec::EmployeeSalary
+{
+  employee: spec::Employee[1];
+  salaries: spec::Salary[*];
+}
+
+Association spec::EmployeeReview
+{
+  employee: spec::Employee[1];
+  reviews: spec::Review[*];
 }
 
 ###Relational
@@ -47,6 +90,7 @@ Database spec::DB
   )
   Join EmployeeManager_1(hr.employees.manager_id = {target}.id)
   Join EmployeeLogin_1(hr.login_events.employee_id = hr.employees.id)
+  Join EmployeeManager_1_back(hr.employees.id = {target}.manager_id)
 )
 
 ###Mapping
@@ -69,7 +113,7 @@ Mapping spec::Mapping
     AssociationMapping
     (
       manager: [spec::DB]@EmployeeManager_1,
-      employees: [spec::DB]@EmployeeManager_1
+      employees: [spec::DB]@EmployeeManager_1_back
     )
   }
   spec::EmployeeLogin: Relational

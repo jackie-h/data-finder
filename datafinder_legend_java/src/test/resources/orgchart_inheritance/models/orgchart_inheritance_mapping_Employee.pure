@@ -59,6 +59,7 @@ Database spec::DB
   )
   Join EmployeeManager_1(hr.employees.manager_id = {target}.emp_id)
   Join EmployeeProject_1(hr.projects.assignee_id = hr.employees.emp_id)
+  Join EmployeeManager_1_back(hr.employees.emp_id = {target}.manager_id)
 )
 
 ###Mapping
@@ -83,7 +84,7 @@ Mapping spec::Mapping
     AssociationMapping
     (
       manager: [spec::DB]@EmployeeManager_1,
-      employees: [spec::DB]@EmployeeManager_1
+      employees: [spec::DB]@EmployeeManager_1_back
     )
   }
   spec::EmployeeProject: Relational

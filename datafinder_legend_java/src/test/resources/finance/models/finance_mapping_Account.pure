@@ -19,14 +19,6 @@ Class spec::Desk
   name: String[1];
 }
 
-Class <<temporal.processingtemporal>> spec::Instrument
-{
-  symbol: String[1];
-  price: Float[1];
-  validFrom: DateTime[0..1];
-  validTo: DateTime[0..1];
-}
-
 Class <<temporal.processingtemporal>> spec::Trade
 {
   symbol: String[1];
@@ -51,6 +43,14 @@ Class <<temporal.bitemporal>> spec::FinancialMeasure
   measureType: String[1];
   measureValue: Decimal[1];
   businessDate: StrictDate[0..1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
+}
+
+Class <<temporal.processingtemporal>> spec::Instrument
+{
+  symbol: String[1];
+  price: Float[1];
   validFrom: DateTime[0..1];
   validTo: DateTime[0..1];
 }

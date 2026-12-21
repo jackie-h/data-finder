@@ -13,10 +13,12 @@ public class SqlQueriesSqlQueriesQuoteTest {
     }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_a_query_with_a_processing_and_a_business_range_is_given_both_dates() {}
+    public void t_a_query_with_a_processing_and_a_business_range_is_given_both_dates() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_quote/a_query_with_a_processing_and_a_business_range_is_given_both_dates.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Quote.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Quote.all(%2021-06-01T00:00:00, %2021-06-01)->project(~[Code: x|$x.code, Amount: x|$x.amount])->sort([ascending(~Code)])\n}\n", "sql_queries/sql_queries_quote/a_query_with_a_processing_and_a_business_range_is_given_both_dates"), true);
+    }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_an_earlier_processing_time_gets_the_version_known_then() {}
+    public void t_an_earlier_processing_time_gets_the_version_known_then() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_quote/an_earlier_processing_time_gets_the_version_known_then.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Quote.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Quote.all(%2020-06-01T00:00:00, %2021-06-01)->project(~[Code: x|$x.code, Amount: x|$x.amount])->sort([ascending(~Code)])\n}\n", "sql_queries/sql_queries_quote/an_earlier_processing_time_gets_the_version_known_then"), true);
+    }
 }

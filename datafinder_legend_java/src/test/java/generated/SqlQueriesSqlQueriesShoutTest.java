@@ -13,6 +13,7 @@ public class SqlQueriesSqlQueriesShoutTest {
     }
 
     @Test
-    @Ignore("the mapping reads a class from a query that is not one of the sets of a union")
-    public void t_a_query_that_reads_another_query() {}
+    public void t_a_query_that_reads_another_query() throws Exception {
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_shout/a_query_that_reads_another_query.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Shout.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Shout.all()->project(~[Id: x|$x.id, Text: x|$x.text])->sort([ascending(~Id)])\n}\n", "sql_queries/sql_queries_shout/a_query_that_reads_another_query"), true);
+    }
 }

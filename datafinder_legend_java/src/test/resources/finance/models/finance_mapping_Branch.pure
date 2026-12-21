@@ -1,4 +1,10 @@
 ###Pure
+Class spec::Branch
+{
+  id: Integer[1];
+  city: String[0..1];
+}
+
 Class <<temporal.processingtemporal>> spec::Account
 {
   id: Integer[1];
@@ -7,24 +13,10 @@ Class <<temporal.processingtemporal>> spec::Account
   validTo: DateTime[0..1];
 }
 
-Class spec::Branch
-{
-  id: Integer[1];
-  city: String[0..1];
-}
-
 Class spec::Desk
 {
   id: Integer[1];
   name: String[1];
-}
-
-Class <<temporal.processingtemporal>> spec::Instrument
-{
-  symbol: String[1];
-  price: Float[1];
-  validFrom: DateTime[0..1];
-  validTo: DateTime[0..1];
 }
 
 Class <<temporal.processingtemporal>> spec::Trade
@@ -51,6 +43,14 @@ Class <<temporal.bitemporal>> spec::FinancialMeasure
   measureType: String[1];
   measureValue: Decimal[1];
   businessDate: StrictDate[0..1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
+}
+
+Class <<temporal.processingtemporal>> spec::Instrument
+{
+  symbol: String[1];
+  price: Float[1];
   validFrom: DateTime[0..1];
   validTo: DateTime[0..1];
 }

@@ -1,16 +1,16 @@
 ###Pure
+Class spec::Position
+{
+  id: Integer[1];
+  quotes: spec::Quote[*];
+}
+
 Class <<temporal.processingtemporal>> spec::Quote
 {
   id: Integer[1];
   symbol: String[1];
   price: Float[1];
   takenAt: DateTime[0..1];
-}
-
-Class spec::Position
-{
-  id: Integer[1];
-  quotes: spec::Quote[*];
 }
 
 ###Relational

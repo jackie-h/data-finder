@@ -1,14 +1,4 @@
 ###Pure
-Class <<temporal.bitemporal>> spec::Quote
-{
-  code: String[1];
-  amount: Float[1];
-  validFrom: DateTime[0..1];
-  validTo: DateTime[0..1];
-  businessFrom: StrictDate[0..1];
-  businessThru: StrictDate[0..1];
-}
-
 Class <<temporal.bitemporal>> spec::Rate
 {
   code: String[1];
@@ -53,15 +43,6 @@ Database spec::DB
 ###Mapping
 Mapping spec::Mapping
 (
-  spec::Quote: Relational
-  {
-    code: [spec::DB]mkt.quotes.code,
-    amount: [spec::DB]mkt.quotes.amount,
-    validFrom: [spec::DB]mkt.quotes.recorded_from,
-    validTo: [spec::DB]mkt.quotes.recorded_to,
-    businessFrom: [spec::DB]mkt.quotes.valid_from,
-    businessThru: [spec::DB]mkt.quotes.valid_to
-  }
   spec::Rate: Relational
   {
     code: [spec::DB]ref.rates.code,

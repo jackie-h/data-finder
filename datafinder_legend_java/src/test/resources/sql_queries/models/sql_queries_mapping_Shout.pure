@@ -1,0 +1,96 @@
+###Pure
+Class spec::Shout
+{
+  id: Integer[1];
+  text: String[1];
+}
+
+###Relational
+Database spec::DB
+(
+  Schema org
+  (
+    Table people
+    (
+      person_id INTEGER PRIMARY KEY,
+      first_name VARCHAR(200),
+      age INTEGER,
+      firm_id INTEGER,
+      firm_name VARCHAR(200)
+    )
+    Table firms
+    (
+      id INTEGER PRIMARY KEY,
+      name VARCHAR(200)
+    )
+    Table trades
+    (
+      acc_num INTEGER,
+      gsn VARCHAR(200),
+      qty INTEGER
+    )
+    Table rates
+    (
+      milestoning(business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      code VARCHAR(200) PRIMARY KEY,
+      amount DOUBLE,
+      from_z DATE,
+      thru_z DATE
+    )
+    Table quotes
+    (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      code VARCHAR(200) PRIMARY KEY,
+      amount DOUBLE,
+      in_z TIMESTAMP,
+      out_z TIMESTAMP,
+      from_z DATE,
+      thru_z DATE
+    )
+    Table holders
+    (
+      id INTEGER PRIMARY KEY,
+      rate_code VARCHAR(200)
+    )
+    Table units
+    (
+      unit_id INTEGER PRIMARY KEY,
+      name VARCHAR(200),
+      parent_id INTEGER,
+      active INTEGER
+    )
+  )
+  Join FirmPerson_1(org.people.firm_id = {target}.firm_id)
+  Join HolderRate_1(org.holders.rate_code = org.rates.code)
+  Join UnitParent_1(org.units.parent_id = {target}.unit_id)
+  Join FIRM_X_PEOPLE_1((org.firms.id = org.people.firm_id))
+)
+
+###Mapping
+Mapping spec::Mapping
+(
+  spec::Shout: Relational
+  {
+    ~distinct
+    id: [spec::DB]org.people.firm_id,
+    text: toUpper([spec::DB]org.people.firm_name)
+  }
+)
+
+###Runtime
+Runtime spec::Runtime
+{
+  mappings: [ spec::Mapping ];
+  connections:
+  [
+    spec::DB:
+    [
+      c1: #{
+        RelationalDatabaseConnection
+        {
+          ${CONNECTION}
+        }
+      }#
+    ]
+  ];
+}

@@ -1,4 +1,11 @@
 ###Pure
+Class spec::Project
+{
+  id: Integer[1];
+  name: String[1];
+  code: String[1];
+}
+
 Class spec::Employee extends spec::Person, spec::Contactable
 {
   department: String[0..1];
@@ -14,13 +21,6 @@ Class spec::Person
 Class spec::Contactable
 {
   email: String[0..1];
-}
-
-Class spec::Project
-{
-  id: Integer[1];
-  name: String[1];
-  code: String[1];
 }
 
 Association spec::EmployeeManager
@@ -59,6 +59,7 @@ Database spec::DB
   )
   Join EmployeeManager_1(hr.employees.manager_id = {target}.emp_id)
   Join EmployeeProject_1(hr.projects.assignee_id = hr.employees.emp_id)
+  Join EmployeeManager_1_back(hr.employees.emp_id = {target}.manager_id)
 )
 
 ###Mapping
@@ -83,7 +84,7 @@ Mapping spec::Mapping
     AssociationMapping
     (
       manager: [spec::DB]@EmployeeManager_1,
-      employees: [spec::DB]@EmployeeManager_1
+      employees: [spec::DB]@EmployeeManager_1_back
     )
   }
   spec::EmployeeProject: Relational

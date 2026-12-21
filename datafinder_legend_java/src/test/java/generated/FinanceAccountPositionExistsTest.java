@@ -29,12 +29,12 @@ public class FinanceAccountPositionExistsTest {
 
     @Test
     public void t_a_step_with_a_business_date_with_no_position_is_no_row() throws Exception {
-        LegendHarness.assertRows("finance/expected/account_position_exists/a_step_with_a_business_date_with_no_position_is_no_row.csv", LegendHarness.run("finance/models/finance_mapping_Account.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Account.all(%2024-09-01T12:00:00)->filter(x|$x.positions->filter(e|$e.business_date == %2023-02-01)->isNotEmpty())->project(~[Name: x|$x.name])\n}\n", "finance/account_position_exists/a_step_with_a_business_date_with_no_position_is_no_row"), false);
+        LegendHarness.assertRows("finance/expected/account_position_exists/a_step_with_a_business_date_with_no_position_is_no_row.csv", LegendHarness.run("finance/models/finance_mapping_Account.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Account.all(%2024-09-01T12:00:00)->filter(x|$x.positions(%2023-02-01)->isNotEmpty())->project(~[Name: x|$x.name])\n}\n", "finance/account_position_exists/a_step_with_a_business_date_with_no_position_is_no_row"), false);
     }
 
     @Test
     public void t_a_step_with_its_own_business_date_uses_it_inside_the_sub_select() throws Exception {
-        LegendHarness.assertRows("finance/expected/account_position_exists/a_step_with_its_own_business_date_uses_it_inside_the_sub_select.csv", LegendHarness.run("finance/models/finance_mapping_Account.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Account.all(%2024-09-01T12:00:00)->filter(x|$x.positions->filter(e|$e.business_date == %2023-01-16)->isNotEmpty())->project(~[Name: x|$x.name])\n}\n", "finance/account_position_exists/a_step_with_its_own_business_date_uses_it_inside_the_sub_select"), false);
+        LegendHarness.assertRows("finance/expected/account_position_exists/a_step_with_its_own_business_date_uses_it_inside_the_sub_select.csv", LegendHarness.run("finance/models/finance_mapping_Account.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Account.all(%2024-09-01T12:00:00)->filter(x|$x.positions(%2023-01-16)->isNotEmpty())->project(~[Name: x|$x.name])\n}\n", "finance/account_position_exists/a_step_with_its_own_business_date_uses_it_inside_the_sub_select"), false);
     }
 
     @Test

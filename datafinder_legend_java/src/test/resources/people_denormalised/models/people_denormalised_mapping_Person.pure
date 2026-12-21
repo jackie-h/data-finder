@@ -5,14 +5,14 @@ Class spec::Person
   firstName: String[1];
 }
 
-Class spec::Address
-{
-  name: String[0..1];
-}
-
 Class spec::Firm
 {
   legalName: String[1];
+}
+
+Class spec::Address
+{
+  name: String[0..1];
 }
 
 Association spec::PersonFirm

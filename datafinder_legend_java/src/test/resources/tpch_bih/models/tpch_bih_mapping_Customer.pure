@@ -1,59 +1,4 @@
 ###Pure
-Class spec::Region
-{
-  regionKey: Integer[1];
-  name: String[1];
-  comment: String[1];
-}
-
-Class spec::Nation
-{
-  nationKey: Integer[1];
-  name: String[1];
-  comment: String[1];
-}
-
-Class <<temporal.processingtemporal>> spec::Supplier
-{
-  supplierKey: Integer[1];
-  name: String[1];
-  acctBal: Float[1];
-  address: String[1];
-  phone: String[1];
-  comment: String[1];
-  sysTimeBegin: DateTime[1];
-  sysTimeEnd: DateTime[1];
-}
-
-Class <<temporal.bitemporal>> spec::Part
-{
-  partKey: Integer[1];
-  name: String[1];
-  mfgr: String[1];
-  brand: String[1];
-  type: String[1];
-  size: Integer[1];
-  container: String[1];
-  retailPrice: Float[1];
-  comment: String[1];
-  availabilityTimeBegin: StrictDate[1];
-  availabilityTimeEnd: StrictDate[1];
-  sysTimeBegin: DateTime[1];
-  sysTimeEnd: DateTime[1];
-}
-
-Class <<temporal.bitemporal>> spec::PartSupp
-{
-  availQty: Integer[1];
-  supplyCost: Float[1];
-  comment: String[1];
-  validityTimeBegin: StrictDate[1];
-  validityTimeEnd: StrictDate[1];
-  sysTimeBegin: DateTime[1];
-  sysTimeEnd: DateTime[1];
-  samePart: spec::PartSupp[0..1];
-}
-
 Class <<temporal.bitemporal>> spec::Customer
 {
   customerKey: Integer[1];
@@ -68,6 +13,13 @@ Class <<temporal.bitemporal>> spec::Customer
   sysTimeBegin: DateTime[1];
   sysTimeEnd: DateTime[1];
   otherVersion: spec::Customer[0..1];
+}
+
+Class spec::Nation
+{
+  nationKey: Integer[1];
+  name: String[1];
+  comment: String[1];
 }
 
 Class <<temporal.bitemporal>> spec::Order
@@ -90,6 +42,25 @@ Class <<temporal.bitemporal>> spec::Order
   customerVersions: spec::Customer[*];
 }
 
+Class spec::Region
+{
+  regionKey: Integer[1];
+  name: String[1];
+  comment: String[1];
+}
+
+Class <<temporal.processingtemporal>> spec::Supplier
+{
+  supplierKey: Integer[1];
+  name: String[1];
+  acctBal: Float[1];
+  address: String[1];
+  phone: String[1];
+  comment: String[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+}
+
 Class <<temporal.bitemporal>> spec::LineItem
 {
   lineNumber: Integer[1];
@@ -107,6 +78,35 @@ Class <<temporal.bitemporal>> spec::LineItem
   comment: String[1];
   activeTimeBegin: StrictDate[1];
   activeTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+}
+
+Class <<temporal.bitemporal>> spec::PartSupp
+{
+  availQty: Integer[1];
+  supplyCost: Float[1];
+  comment: String[1];
+  validityTimeBegin: StrictDate[1];
+  validityTimeEnd: StrictDate[1];
+  sysTimeBegin: DateTime[1];
+  sysTimeEnd: DateTime[1];
+  samePart: spec::PartSupp[0..1];
+}
+
+Class <<temporal.bitemporal>> spec::Part
+{
+  partKey: Integer[1];
+  name: String[1];
+  mfgr: String[1];
+  brand: String[1];
+  type: String[1];
+  size: Integer[1];
+  container: String[1];
+  retailPrice: Float[1];
+  comment: String[1];
+  availabilityTimeBegin: StrictDate[1];
+  availabilityTimeEnd: StrictDate[1];
   sysTimeBegin: DateTime[1];
   sysTimeEnd: DateTime[1];
 }

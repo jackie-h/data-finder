@@ -133,6 +133,7 @@ Database spec::DB
   Join EmployeeLevel_1(hr.levels.employee_id = hr.employees.id)
   Join EmployeeSalary_1(hr.salaries.employee_id = hr.employees.id)
   Join EmployeeReview_1(hr.reviews.employee_id = hr.employees.id)
+  Join EmployeeManager_1_back(hr.employees.id = {target}.manager_id)
 )
 
 ###Mapping
@@ -183,7 +184,7 @@ Mapping spec::Mapping
     AssociationMapping
     (
       manager: [spec::DB]@EmployeeManager_1,
-      employees: [spec::DB]@EmployeeManager_1
+      employees: [spec::DB]@EmployeeManager_1_back
     )
   }
   spec::EmployeeLogin: Relational
