@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "data-finder"
-version = "0.1.26"
+version = "0.1.27"
 description = "Model driven data finders"
 readme = "README.md"
 license = { text = "Apache-2.0" }
