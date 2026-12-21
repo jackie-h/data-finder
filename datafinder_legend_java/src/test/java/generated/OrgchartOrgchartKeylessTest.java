@@ -13,16 +13,17 @@ public class OrgchartOrgchartKeylessTest {
     }
 
     @Test
-    @Ignore("an aggregate inside an expression that no reduce can say")
-    public void t_an_aggregate_of_an_aggregate_of_a_table_with_no_key_is_refused() {}
+    public void t_an_aggregate_of_an_aggregate_of_a_table_with_no_key_is_refused() throws Exception {
+        LegendHarness.assertError("orgchart/models/orgchart_keyless_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[_0: x|$x.employees.id->sum()])->aggregate(~['Sum Sum Employees Id': x|$x._0 : y|$y->sum()])\n}\n", "unsupported", "An aggregate of an aggregate is read for each row of a table with one primary key column");
+    }
 
     @Test
     public void t_an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee.csv", LegendHarness.run("orgchart/models/orgchart_keyless_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[_0: x|$x.employees.id])->aggregate(~[reports: x|$x._0 : y|$y->count()])\n}\n", "orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee.csv", LegendHarness.run("orgchart/models/orgchart_keyless_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[reports: x|$x.employees.id->count()])\n}\n", "orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_alone_covers_every_employee"), false);
     }
 
     @Test
     public void t_an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns.csv", LegendHarness.run("orgchart/models/orgchart_keyless_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, _1: x|$x.employees.id])->groupBy(~[Name], ~[reports: x|$x._1 : y|$y->count()])->sort([ascending(~Name)])\n}\n", "orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns.csv", LegendHarness.run("orgchart/models/orgchart_keyless_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, reports: x|$x.employees.id->count()])->sort([ascending(~Name)])\n}\n", "orgchart/orgchart_keyless/an_aggregate_of_the_reports_of_a_table_with_no_key_is_grouped_by_the_plain_columns"), true);
     }
 }

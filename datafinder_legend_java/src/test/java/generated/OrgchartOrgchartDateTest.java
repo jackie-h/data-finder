@@ -13,8 +13,9 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("the query function extend")
-    public void t_a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list() {}
+    public void t_a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[id: x|$x.id, late: x|($x.startDate > %2020-12-31)])->extend(~[listed: r|$r.late->in([true, false]), only_true: r|$r.late->in([true])])->sort([ascending(~id)])\n}\n", "orgchart/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list"), true);
+    }
 
     @Test
     public void t_a_date_column_equals_a_date_written_as_text() throws Exception {
@@ -82,8 +83,9 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("the column function day_of_week_name")
-    public void t_a_filter_on_the_name_of_the_day() {}
+    public void t_a_filter_on_the_name_of_the_day() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_filter_on_the_name_of_the_day.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->dayOfWeek()->toString() == 'Saturday'))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_filter_on_the_name_of_the_day"), false);
+    }
 
     @Test
     public void t_a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text() throws Exception {
@@ -106,8 +108,9 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("the column function add_microseconds")
-    public void t_add_microseconds_to_a_datetime() {}
+    public void t_add_microseconds_to_a_datetime() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_microseconds_to_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Microseconds Literal(kind=\\'datetime\\', value=\\'2014-12-04T15:22:23\\')': x|%2014-12-04T15:22:23->adjust(123456, DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/add_microseconds_to_a_datetime"), false);
+    }
 
     @Test
     public void t_add_months_one() throws Exception {
@@ -160,8 +163,9 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("the column function day_of_week_name")
-    public void t_day_of_week_name() {}
+    public void t_day_of_week_name() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/day_of_week_name.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 2))->project(~['Day Of Week Name Start Date': x|$x.startDate->dayOfWeek()->toString()])\n}\n", "orgchart/orgchart_date/day_of_week_name"), false);
+    }
 
     @Test
     public void t_day_of_year_extract() throws Exception {
@@ -244,12 +248,14 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("a enum node")
-    public void t_most_recent_monday() {}
+    public void t_most_recent_monday() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/most_recent_monday.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 2))->project(~['Most Recent Day Of Week Start Date': x|$x.startDate->mostRecentDayOfWeek(DayOfWeek.Monday)])\n}\n", "orgchart/orgchart_date/most_recent_monday"), false);
+    }
 
     @Test
-    @Ignore("the function today")
-    public void t_no_row_is_today() {}
+    public void t_no_row_is_today() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/no_row_is_today.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate == today()))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/no_row_is_today"), false);
+    }
 
     @Test
     public void t_quarter_extract() throws Exception {
@@ -257,20 +263,23 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("a enum node")
+    @Ignore("the function previous_day_of_week")
     public void t_rows_after_the_previous_monday() {}
 
     @Test
-    @Ignore("the function now")
-    public void t_rows_before_now() {}
+    public void t_rows_before_now() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/rows_before_now.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate < now()))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/rows_before_now"), true);
+    }
 
     @Test
-    @Ignore("the function first_day_of_this_month")
-    public void t_rows_before_the_first_day_of_this_month_quarter_and_year() {}
+    public void t_rows_before_the_first_day_of_this_month_quarter_and_year() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/rows_before_the_first_day_of_this_month_quarter_and_year.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|((($x.startDate < firstDayOfThisMonth()) && ($x.startDate < firstDayOfThisQuarter())) && ($x.startDate < firstDayOfThisYear())))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/rows_before_the_first_day_of_this_month_quarter_and_year"), true);
+    }
 
     @Test
-    @Ignore("the function today")
-    public void t_rows_before_today() {}
+    public void t_rows_before_today() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/rows_before_today.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate < today()))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/rows_before_today"), true);
+    }
 
     @Test
     public void t_start_date_eq() throws Exception {
@@ -328,8 +337,9 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("the column function date")
-    public void t_the_date_of_a_datetime() {}
+    public void t_the_date_of_a_datetime() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_date_of_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Date Literal(kind=\\'datetime\\', value=\\'2024-03-15T13:45:10\\')': x|%2024-03-15T13:45:10->datePart()])\n}\n", "orgchart/orgchart_date/the_date_of_a_datetime"), false);
+    }
 
     @Test
     public void t_the_first_day_of_the_month_equals_a_date_written_as_text() throws Exception {
@@ -337,12 +347,14 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("a enum node")
-    public void t_the_most_recent_friday_of_a_friday_is_that_day() {}
+    public void t_the_most_recent_friday_of_a_friday_is_that_day() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_most_recent_friday_of_a_friday_is_that_day.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 4))->project(~['Most Recent Day Of Week Start Date': x|$x.startDate->mostRecentDayOfWeek(DayOfWeek.Friday)])\n}\n", "orgchart/orgchart_date/the_most_recent_friday_of_a_friday_is_that_day"), false);
+    }
 
     @Test
-    @Ignore("the column function day_of_week_name")
-    public void t_the_name_of_each_day_of_the_week() {}
+    public void t_the_name_of_each_day_of_the_week() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_name_of_each_day_of_the_week.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['2024-03-04': x|%2024-03-04->dayOfWeek()->toString(), '2024-03-05': x|%2024-03-05->dayOfWeek()->toString(), '2024-03-06': x|%2024-03-06->dayOfWeek()->toString(), '2024-03-07': x|%2024-03-07->dayOfWeek()->toString(), '2024-03-08': x|%2024-03-08->dayOfWeek()->toString(), '2024-03-09': x|%2024-03-09->dayOfWeek()->toString(), '2024-03-10': x|%2024-03-10->dayOfWeek()->toString()])\n}\n", "orgchart/orgchart_date/the_name_of_each_day_of_the_week"), false);
+    }
 
     @Test
     public void t_the_number_of_each_day_of_the_week_is_the_iso_number() throws Exception {
@@ -350,12 +362,14 @@ public class OrgchartOrgchartDateTest {
     }
 
     @Test
-    @Ignore("a enum node")
-    public void t_the_previous_friday_of_a_friday_is_a_week_before() {}
+    public void t_the_previous_friday_of_a_friday_is_a_week_before() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_previous_friday_of_a_friday_is_a_week_before.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 4))->project(~['Previous Day Of Week Start Date': x|$x.startDate->previousDayOfWeek(DayOfWeek.Friday)])\n}\n", "orgchart/orgchart_date/the_previous_friday_of_a_friday_is_a_week_before"), false);
+    }
 
     @Test
-    @Ignore("a enum node")
-    public void t_the_previous_sunday() {}
+    public void t_the_previous_sunday() throws Exception {
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_previous_sunday.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 2))->project(~['Previous Day Of Week Start Date': x|$x.startDate->previousDayOfWeek(DayOfWeek.Sunday)])\n}\n", "orgchart/orgchart_date/the_previous_sunday"), false);
+    }
 
     @Test
     public void t_week_extract() throws Exception {

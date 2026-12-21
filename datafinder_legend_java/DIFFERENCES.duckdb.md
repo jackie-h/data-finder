@@ -2,11 +2,11 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec. A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 465
-- different: 414
-- not translated (ignored): 291
+- passed: 529
+- different: 489
+- not translated (ignored): 152
 
-## Legend gives other rows (87)
+## Legend gives other rows (101)
 
 ### `companies_scalar/companies_string_scalar/a_concatenation_with_a_quote_in_a_part`
 
@@ -170,6 +170,12 @@ Legend: Rows: expected [[9, 50% off]] but Legend gave []
 
 Legend: Rows: expected [[11, a_b]] but Legend gave []
 
+### `orgchart/orgchart_aggregate_statistics/count_and_deviation_of_the_sums_of_the_reports_ids_by_manager`
+
+    f.find_all([f.manager().name(), f.employees().id_().sum().count().alias("n"), f.employees().id_().sum().std().alias("std")]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
+
+Legend: Rows: expected [[, 1, ], [Alice, 1, ], [Bob, 0, ]] but Legend gave [[Alice, 2, 0.0], [Bob, 1, ], [, 0, ]]
+
 ### `companies/companies_constant/date_constant_first_day_of_a_period`
 
     f.find_all([constant(date('2024-01-31')).first_day_of_week().alias("week"), constant(date('2024-01-31')).first_day_of_month().alias("month"), constant(date('2024-01-31')).first_day_of_quarter().alias("quarter"), constant(date('2024-01-31')).first_day_of_year().alias("year")], f.id_().eq(1))
@@ -260,6 +266,36 @@ Legend: Rows: expected [[2], [3]] but Legend gave []
 
 Legend: Rows: expected [[1], [4], [5], [6], [7], [8], [9], [10], [11], [12], [13], [14], [15], [16], [17], [18]] but Legend gave [[1], [2], [3], [4], [5], [6], [7], [8], [9], [10], [11], [12], [13], [14], [15], [16], [17], [18]]
 
+### `orgchart/orgchart_aggregate/filter_by_the_count_of_the_reports_with_another_condition`
+
+    f.find_all([f.name()], (f.employees().id_().count() >= 1).and_(f.name().ne("Alice"))).order_by(f.name().ascending())
+
+Legend: Rows: expected [[Bob]] but Legend gave [[Bob], [Carol], [Dave]]
+
+### `orgchart/orgchart_aggregate/filter_by_the_sum_of_the_reports_ids`
+
+    f.find_all([f.name()], (f.employees().id_().sum() > 4)).order_by(f.name().ascending())
+
+Legend: Rows: expected [[Alice]] but Legend gave []
+
+### `orgchart/orgchart_aggregate/filter_by_the_sum_of_the_reports_ids_against_the_employees_own_id`
+
+    f.find_all([f.name()], ((f.id_() * 2) <= (f.employees().id_().sum() * 1))).order_by(f.name().ascending())
+
+Legend: Rows: expected [[Alice], [Bob]] but Legend gave []
+
+### `orgchart/orgchart_aggregate/filter_by_the_sum_of_the_reports_ids_below_a_bound_leaves_out_who_has_none`
+
+    f.find_all([f.name()], (f.employees().id_().sum() < 100)).order_by(f.name().ascending())
+
+Legend: Rows: expected [[Alice], [Bob]] but Legend gave [[Bob], [Carol], [Dave]]
+
+### `orgchart/orgchart_aggregate/filter_by_the_sum_of_the_reports_reports_ids`
+
+    f.find_all([f.name()], (f.employees().employees().id_().sum() > 3)).order_by(f.name().ascending())
+
+Legend: Rows: expected [[Alice]] but Legend gave []
+
 ### `orgchart/login_event/first_day_of_the_week_month_quarter_and_year_of_a_datetime_column`
 
     f.find_all([f.id_(), f.logged_in_at().first_day_of_week().alias("week"), f.logged_in_at().first_day_of_month().alias("month"), f.logged_in_at().first_day_of_quarter().alias("quarter"), f.logged_in_at().first_day_of_year().alias("year")]).order_by(f.id_().ascending())
@@ -296,11 +332,23 @@ Legend: Rows: expected [[Finance, Delta Ltd_Gamma LLC]] but Legend gave []
 
 Legend: Rows: expected [[1, 2025-01-01T00:59:59.500000, 2024-12-31T22:59:59.500000, 2025-01-01T23:59:59.500000], [2, 2025-01-01T01:00:00, 2024-12-31T23:00:00, 2025-01-02T00:00:00], [3, 2024-03-10T09:55:30.250000, 2024-03-10T07:55:30.250000, 2024-03-11T08:55:30.250000], [4, 2024-02-29T11:00:00, 2024-02-29T09:00:00, 2024-03-01T10:00:00], [5, 2025-01-01T00:59:59, 2024-12-31T22:59:59, 2025-01-01T23:59:59], [6
 
+### `finance_group_by/trade_group_by/join_full_keeps_the_rows_of_both_that_find_no_match`
+
+    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").filter(lambda r: (r.total_account != "Gamma Fund")).select("total_account").join(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).filter(lambda r: (r.price > 350.0)).extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym"), lambda a, t: (a.total_account == t.dear_account), how="full").select("total_account", "dear_sym")).order_by(v1["total_account"].ascending(), v1["dear_sym"].ascending())
+
+Legend: Rows: expected [[, GS], [Alpha Fund, ], [Beta Fund, TSLA]] but Legend gave [[Alpha Fund, ], [Beta Fund, TSLA], [, GS]]
+
 ### `companies_scalar/companies_string_scalar/left_four`
 
     f.find_all([f.name().left(4)], f.id_().eq(2))
 
 Legend: Rows: expected [[beta]] but Legend gave [[bet]]
+
+### `orgchart/login_event/microseconds_added_to_and_subtracted_from_a_datetime_column`
+
+    f.find_all([f.id_(), f.logged_in_at().add_microseconds(750000).alias("plus"), f.logged_in_at().subtract_microseconds(1).alias("minus_one"), f.logged_in_at().subtract_microseconds(500000).alias("minus_half_a_second")]).order_by(f.id_().ascending())
+
+Legend: Rows: expected [[1, 2025-01-01T00:00:00.250000, 2024-12-31T23:59:59.499999, 2024-12-31T23:59:59], [2, 2025-01-01T00:00:00.750000, 2024-12-31T23:59:59.999999, 2024-12-31T23:59:59.500000], [3, 2024-03-10T08:55:31, 2024-03-10T08:55:30.249999, 2024-03-10T08:55:29.750000], [4, 2024-02-29T10:00:00.750000, 2024-02-29T09:59:59.999999, 2024-02-29T09:59:59.500000], [5, 2024-12-31T23:59:59.750000, 2024-12-31
 
 ### `orgchart/login_event/minutes_and_seconds_added_to_and_subtracted_from_a_datetime_column`
 
@@ -368,6 +416,24 @@ Legend: Rows: expected [[AAPL], [MSFT]] but Legend gave []
 
 Legend: Rows: expected [[AAA, 1.1], [BBB, 2.0], [CCC, 3.0]] but Legend gave [[BBB, 2.0]]
 
+### `orgchart/orgchart_aggregate/percentiles_of_the_sums_of_the_reports_ids`
+
+    f.find_all([f.employees().id_().sum().percentile(0.25).alias("p25"), f.employees().id_().sum().percentile(0.75, continuous=False).alias("p75_discrete")])
+
+Legend: Rows: expected [[4.25, 5]] but Legend gave [[1.0, 2]]
+
+### `orgchart/orgchart_aggregate_statistics/quantiles_of_the_counts_of_the_reports`
+
+    f.find_all([f.employees().id_().count().quantile(0.5).alias("median"), f.employees().id_().count().quantile(0.5, method="inverted_cdf").alias("median_that_is_there"), f.employees().id_().count().percentile(0.25, ascending=False).alias("p25_from_the_largest")])
+
+Legend: Rows: expected [[0.5, 0, 1.25]] but Legend gave [[1.0, 1, 1.0]]
+
+### `orgchart/orgchart_aggregate_statistics/quantiles_of_the_sums_of_the_reports_ids`
+
+    f.find_all([f.employees().id_().sum().quantile(0.25).alias("q25"), f.employees().id_().sum().quantile(0.25, method="inverted_cdf").alias("q25_that_is_there"), f.employees().id_().sum().percentile(0.25, ascending=False).alias("p25_from_the_largest")])
+
+Legend: Rows: expected [[4.25, 4, 4.75]] but Legend gave [[1.0, 1, 1.5]]
+
 ### `companies_scalar/companies_string_scalar/right_four`
 
     f.find_all([f.name().right(4)], f.id_().eq(2))
@@ -404,6 +470,18 @@ Legend: Rows: expected [[9, 50% off]] but Legend gave []
 
 Legend: Rows: expected [[11, a_b]] but Legend gave []
 
+### `orgchart/orgchart_aggregate_statistics/statistics_of_the_counts_of_the_reports`
+
+    f.find_all([f.employees().id_().count().count().alias("n"), f.employees().id_().count().min().alias("smallest"), f.employees().id_().count().std().alias("std"), f.employees().id_().count().var().alias("var")])
+
+Legend: Rows: expected [[4, 0, 0.9574271077563381, 0.9166666666666666]] but Legend gave [[4, 0, 0.5, 0.25000000000000006]]
+
+### `orgchart/orgchart_aggregate_statistics/statistics_of_the_sums_of_the_reports_ids`
+
+    f.find_all([f.employees().id_().sum().count().alias("n"), f.employees().id_().sum().min().alias("smallest"), f.employees().id_().sum().std().alias("std"), f.employees().id_().sum().var().alias("var"), f.employees().id_().sum().std(ddof=0).alias("std0"), f.employees().id_().sum().var(ddof=0).alias("var0")])
+
+Legend: Rows: expected [[2, 4, 0.7071067811865476, 0.5, 0.5, 0.25]] but Legend gave [[3, 1, 0.5773502691896258, 0.33333333333333337, 0.4714045207910317, 0.22222222222222224]]
+
 ### `companies_scalar/companies_string_scalar/substring_from_six`
 
     f.find_all([f.name().substring(6)], f.id_().eq(3))
@@ -439,6 +517,12 @@ Legend: Rows: expected [[2019-12-17]] but Legend gave [[2019-12-17 00:00:00.0]]
     f.find_all([f.start_date().subtract_years(1)], f.id_().eq(2))
 
 Legend: Rows: expected [[2019-02-28]] but Legend gave [[2019-02-28 00:00:00.0]]
+
+### `orgchart/login_event/the_day_of_the_year_the_day_of_the_week_and_its_name_of_a_datetime_column`
+
+    f.find_all([f.id_(), f.logged_in_at().day_of_year().alias("day_of_year"), f.logged_in_at().day_of_week().alias("day_of_week"), f.logged_in_at().day_of_week_name().alias("name_of_the_day")]).order_by(f.id_().ascending())
+
+Legend: Rows: expected [[1, 366, 2, Tuesday], [2, 1, 3, Wednesday], [3, 70, 7, Sunday], [4, 60, 4, Thursday], [5, 366, 2, Tuesday], [6, 162, 1, Monday]] but Legend gave [[1, 31, 3, Tuesday], [2, 1, 4, Wednesday], [3, 10, 1, Sunday], [4, 29, 5, Thursday], [5, 31, 3, Tuesday], [6, 10, 2, Monday]]
 
 ### `orgchart/login_event/the_difference_between_a_datetime_column_and_a_datetime`
 
@@ -530,7 +614,7 @@ Legend: Rows: expected [[1, false, false, true, true, false, true], [2, true, tr
 
 Legend: Rows: expected [[1, 2025-01-07T23:59:59.500000, 2024-12-17T23:59:59.500000], [2, 2025-01-08T00:00:00, 2024-12-18T00:00:00], [3, 2024-03-17T08:55:30.250000, 2024-02-25T08:55:30.250000], [4, 2024-03-07T10:00:00, 2024-02-15T10:00:00], [5, 2025-01-07T23:59:59, 2024-12-17T23:59:59], [6, 2024-06-17T10:30:15, 2024-05-27T10:30:15]] but Legend gave [[1, 2025-01-07 23:59:59.5, 2024-12-17 23:59:59.5], [2, 20
 
-## Legend sorts by a column of the result only: the query sorts by a column that it does not give (86)
+## Legend sorts by a column of the result only: the query sorts by a column that it does not give (89)
 
 ### `companies/company/a_comparison_as_a_column`
 
@@ -622,6 +706,12 @@ Legend: The column 'Id' can't be found in the relation (Name:String[1], login:In
 
 Legend: The column 'Id' can't be found in the relation (Expression:Boolean[1])
 
+### `finance_group_by/trade_group_by_window/a_running_all_and_any_of_booleans_in_each_account`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.is_settled().is_true().all().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("all_settled"), (f.price() > 350.0).any().over(partition_by=[f.account().name()], order_by=[f.price().descending()]).alias("any_dear")]).order_by(f.price().ascending())
+
+Legend: The column 'Account Name' can't be found in the relation (Symbol:String[1])
+
 ### `finance_group_by/trade_group_by_window/a_running_average_minimum_maximum_and_count_in_each_account`
 
     f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().average().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("average"), f.price().min().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("smallest"), f.price().max().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("largest"), f.price().count().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("trades")]).order_by(f.price().ascending())
@@ -640,6 +730,12 @@ Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
 
 Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
 
+### `finance/trade_window/a_running_minimum_of_an_interval`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), (f.valid_to() - f.valid_from()).min().over(order_by=[f.symbol().descending()]).alias("shortest")]).order_by(f.symbol().ascending())
+
+Legend: The column 'Min Expression' can't be found in the relation (Symbol:String[1])
+
 ### `finance_group_by/trade_group_by_window/a_running_sum_in_each_account_ordered_by_price`
 
     f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().sum().over(partition_by=[f.account().name()], order_by=[f.price().ascending()]).alias("running")]).order_by(f.price().ascending())
@@ -657,6 +753,12 @@ Legend: The column 'Account Name' can't be found in the relation (Symbol:String[
     f.find_all([f.name().upper().replace("ACME", "X")]).order_by(f.name().ascending()).limit(1)
 
 Legend: The column 'Name' can't be found in the relation (Replace Upper Name:String[1])
+
+### `finance/account/a_value_is_read_through_a_navigation_filtered_by_a_decimal`
+
+    f.find_all(None, "2024-09-01 12:00:00", [f.name(), f.measures(measureValue=decimal('0.20')).business_date().alias("on")]).order_by(f.id_().ascending())
+
+Legend: The column 'Id' can't be found in the relation (Name:String[1], on:Date)
 
 ### `companies_missing_category/companies_missing_category_window/a_window_function_is_given_its_window_with_over`
 
@@ -1048,7 +1150,531 @@ Legend: The column 'Id' can't be found in the relation (Name:String[1])
 
 Legend: The column 'Id' can't be found in the relation (Name:String[1])
 
-## Another error from Legend (68)
+## Legend refuses a function of a property that can be missing, which the finder accepts (87)
+
+### `companies_scalar/companies_string_scalar/a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is`
+
+    f.find_all([f.id_(), ((f.name() + "-") + (f.category() + "-")).alias("nested")], (f.id_() > 1)).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart_date/a_date_column_is_after_a_date_written_as_text`
+
+    f.find_all([f.id_()], (f.start_date() > "2020-02-29")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'greaterThan(StrictDate[1],String[1])'.
+
+### `orgchart/orgchart_date/a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text`
+
+    f.find_all([f.id_()], (f.start_date() <= "2019-12-31"))
+
+Legend: Can't find a match for function 'lessThanEqual(StrictDate[1],String[1])'.
+
+### `orgchart/orgchart_date/a_date_minus_a_day_is_after_a_date_written_as_text`
+
+    f.find_all([f.id_()], (f.start_date().subtract_days(1) > "2021-02-28")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'greaterThan(Date[1],String[1])'.
+
+### `orgchart/login_event/a_datetime_column_is_after_a_date_written_as_text`
+
+    f.find_all([f.id_()], (f.logged_in_at() > "2024-12-31")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'greaterThan(DateTime[1],String[1])'.
+
+### `orgchart/login_event/a_datetime_column_is_before_a_datetime_written_with_a_fraction`
+
+    f.find_all([f.id_()], (f.logged_in_at() < "2024-03-10 08:55:30.25")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'lessThan(DateTime[1],String[1])'.
+
+### `orgchart/login_event/a_datetime_plus_a_day_is_after_a_date_written_as_text`
+
+    f.find_all([f.id_()], (f.logged_in_at().add_days(1) > "2025-01-01")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'greaterThan(Date[1],String[1])'.
+
+### `orgchart/salary/a_decimal_column_is_greater_than_an_expression_of_another`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.salary() > (f.budget() + 1000))).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/level/a_difference_of_a_difference_takes_its_brackets_where_they_are`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), ((f.level() - f.band()) - 1).alias("left"), (f.level() - (f.band() - 1)).alias("right")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/review/a_double_column_is_greater_than_an_expression_of_another`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.rating() > (f.target_rating() * 1.5))).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/level/a_product_inside_a_sum_needs_no_brackets`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() + (f.band() * 2)).alias("sum")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/level/a_sum_inside_a_product_needs_brackets`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() * (f.band() + 1)).alias("product")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart_aggregate/an_expression_of_a_column_beside_an_aggregate_is_grouped_as_the_expression`
+
+    f.find_all([f.manager().name().upper().alias("manager"), f.id_().average().alias("average_id")]).order_by(f.manager().name().upper().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `orgchart/salary/an_expression_of_a_decimal_column_is_less_than_another_column`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], ((f.budget() - 1000) < f.salary())).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing`
+
+    f.find_all([f.name(), f.manager().id_().alias("manager"), f.manager().id_().fill_null(0).alias("filled"), (f.manager().id_() + 1).alias("next"), f.manager().id_().abs().alias("abs")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/login_event/an_interval_in_a_when`
+
+    f.find_all([f.id_(), when(((f.logged_out_at() - f.logged_in_at()) > interval(500000))).then("long").otherwise("short").alias("length")]).order_by(f.id_().ascending())
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `orgchart/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds`
+
+    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) > interval(500000))).order_by(f.id_().ascending())
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `orgchart/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta`
+
+    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) < interval(0))).order_by(f.id_().ascending())
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `companies/company/concat_a_function_of_a_column`
+
+    f.find_all([((f.name().upper() + "/") + f.category().lower())]).order_by(f.name().ascending()).limit(1)
+
+Legend: Can't find a match for function 'toLower(String[0..1])'.
+
+### `companies/company/concat_columns_and_text`
+
+    f.find_all([(((f.name() + " (") + f.category()) + ")")]).order_by(f.name().ascending()).limit(2)
+
+Legend: Collection element must have a multiplicity [1]
+
+### `companies/company/concat_two_columns_with_nothing_between`
+
+    f.find_all([f.id_(), (f.name() + f.category())]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart/concat_with_a_missing_part_is_missing`
+
+    f.find_all([((f.name() + " reports to ") + f.manager().name())]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/review/either_of_two_boolean_columns_is_true`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() | f.signed_off())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'or(Boolean[0..1],Boolean[0..1])'.
+
+### `companies_missing_category/companies_missing_category/every_kind_of_condition_on_a_missing_value_is_false_as_a_column`
+
+    f.find_all([f.id_(), (f.category().length() > 7).alias("longer"), (f.category().upper() == "FINANCE").alias("function"), f.category().is_in(["Finance"]).alias("in"), f.category().contains("Tech").alias("like"), ~(f.category() == "Finance").alias("not")]).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies/company/filter_comparing_two_expressions`
+
+    f.find_all([f.id_()], (f.name().length() > (f.category().length() + 1))).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `orgchart/orgchart/filter_on_a_function_of_a_related_column`
+
+    f.find_all([f.name()], f.manager().name().upper().eq("ALICE")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `finance/trade/filter_on_a_month_in_a_list`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], f.valid_from().month().is_in([1, 2]))
+
+Legend: Can't find a match for function 'month(DateTime[0..1])'.
+
+### `finance/trade/filter_on_a_moved_datetime`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], (f.valid_from().add_days(1) > datetime('2020-01-01T00:00:00')))
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `people_denormalised/person_denormalised/filter_on_a_nested_embedded_property`
+
+    f.find_all([f.first_name()], f.firm().address().name().ends_with("west"))
+
+Legend: Can't find a match for function 'endsWith(String[*],String[1])'.
+
+### `companies/company/filter_on_joined_text`
+
+    f.find_all([f.id_()], (((f.name() + "/") + f.category()) == "Beta Corp/Technology"))
+
+Legend: Collection element must have a multiplicity [1]
+
+### `finance/trade/filter_on_the_first_day_of_the_month`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], f.valid_from().first_day_of_month().eq(date('2020-01-01')))
+
+Legend: Can't find a match for function 'firstDayOfMonth(DateTime[0..1])'.
+
+### `companies_missing_category/companies_missing_category/greater_than_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() > 7)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/greater_than_or_equal_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() >= 7)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `people_denormalised/person_denormalised/group_by_an_embedded_property`
+
+    f.find_all([f.firm().legal_name(), when(f.address().name().starts_with("1")).then(1).otherwise(0).sum()]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending())
+
+Legend: Can't find a match for function 'startsWith(String[*],String[1])'.
+
+### `companies/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails`
+
+    f.find_all([f.name()], when(f.category().eq("Finance")).then(True)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'filter(Company[*],LambdaFunction<{Company[1]->Boolean[0..1]}>[1])'.
+
+### `finance/trade/interval_against_a_datetime`
+
+    f.find_all(None, "2021-06-01 12:00:00", [(f.valid_to() - datetime('2021-01-01T00:00:00')).max().alias("longest")], f.symbol().eq("GOOG"))
+
+Legend: Collection element must have a multiplicity [1]
+
+### `finance/trade/interval_between_two_datetimes`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), (f.valid_to() - f.valid_from()).alias("length")], f.symbol().eq("GOOG"))
+
+Legend: Collection element must have a multiplicity [1]
+
+### `finance/trade/interval_compared_with_a_timedelta`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], ((f.valid_to() - f.valid_from()) > interval(63158400000000)))
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `finance/trade/interval_compared_with_a_timedelta_that_none_exceeds`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], ((f.valid_to() - f.valid_from()) < interval(63158400000000)))
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `finance/trade/interval_smallest`
+
+    f.find_all(None, "2021-06-01 12:00:00", [(f.valid_to() - f.valid_from()).min().alias("shortest")])
+
+Legend: Collection element must have a multiplicity [1]
+
+### `companies_missing_category/companies_missing_category/is_not_in_on_a_function_matches_a_missing_value`
+
+    f.find_all([f.id_()], f.category().upper().is_not_in(["FINANCE"])).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/less_than_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() < 8)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/less_than_or_equal_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() <= 10)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `finance_numeric/trade_numeric/mod_operator`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), (f.price() % 10)], f.symbol().eq("GOOG"))
+
+Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+
+### `finance_numeric/trade_numeric/mod_price_by_10`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().mod(10)], f.symbol().eq("GOOG"))
+
+Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+
+### `companies_scalar/companies_string_scalar/mul_operator`
+
+    f.find_all([(f.name() * 2)], f.id_().eq(2))
+
+Legend: Can't find a match for function 'times(Any[2])'.
+
+### `companies_missing_category/companies_missing_category/not_equal_on_a_function_matches_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().upper() != "FINANCE")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/not_equal_on_an_expression_matches_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() != 7)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/not_over_an_ordering_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], ~(f.category().length() < 8)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/not_over_an_ordering_of_two_expressions_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], ~(f.category().length() > f.name().length())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/ordering_two_expressions_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() < f.name().length())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category_window/qcut_and_shift_with_no_order_go_by_the_column`
+
+    f.find_all([f.id_(), f.id_().qcut(2).alias("half"), f.id_().shift(1).alias("id_before"), f.name().shift(1).alias("name_before")]).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'over()'.
+
+### `orgchart/orgchart/round_of_an_integer_to_the_tens`
+
+    f.find_all([constant(5).round(-1).alias("five"), constant(15).round(-1).alias("fifteen"), constant(14).round(-1).alias("fourteen"), constant(-5).round(-1).alias("minus_five"), constant(-15).round(-1).alias("minus_fifteen")], f.id_().eq(1))
+
+Legend: Can't find a match for function 'round(Integer[1],Integer[1])'.
+
+### `companies/companies_constant/text_constant_length_and_pieces`
+
+    f.find_all([constant("Hello").length().alias("length"), constant("Hello").left(2).alias("left"), constant("Hello").right(2).alias("right"), constant("ab").repeat(2).alias("repeat"), (constant("ab") * 3).alias("times"), constant("Hello").replace("l", "L").alias("replace"), constant("Hello").substring(1, 3).alias("substring"), constant("Hello")[1:3].alias("slice"), constant("Hello")[::-1].alias("backwards")], f.id_().eq(1))
+
+Legend: Can't find a match for function 'times(Any[2])'.
+
+### `orgchart/orgchart_aggregate/the_earliest_date_of_each_manager_is_after_a_date_written_as_text`
+
+    f.find_all([f.manager().name(), f.start_date().min().alias("first")]).group_by(f.manager().name()).having((f.start_date().min() > "2020-01-01")).order_by(f.manager().name().ascending())
+
+Legend: Can't find a match for function 'greaterThan(StrictDate[0..1],String[1])'.
+
+### `orgchart/login_event/the_earliest_login_of_each_employee_is_before_a_date_written_as_text`
+
+    f.find_all([f.employee().name(), f.logged_in_at().min().alias("first")]).group_by(f.employee().name()).having((f.logged_in_at().min() < "2024-12-31")).order_by(f.employee().name().ascending())
+
+Legend: Can't find a match for function 'lessThan(DateTime[0..1],String[1])'.
+
+### `orgchart/employee_login/the_employees_who_logged_in_during_february_2024`
+
+    f.find_all([f.name()], f.logins().logged_in_at().first_day_of_month().eq(date('2024-02-01'))).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'firstDayOfMonth(DateTime[*])'.
+
+### `orgchart/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text`
+
+    f.find_all([f.manager().name(), f.start_date().max().alias("last")]).group_by(f.manager().name()).having((f.start_date().max() <= "2021-03-01")).order_by(f.manager().name().ascending())
+
+Legend: Can't find a match for function 'lessThanEqual(StrictDate[0..1],String[1])'.
+
+### `orgchart/login_event/the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text`
+
+    f.find_all([f.employee().name(), f.logged_in_at().max().alias("last")]).group_by(f.employee().name()).having((f.logged_in_at().max() >= "2025-01-01 00:00:00")).order_by(f.employee().name().ascending())
+
+Legend: Can't find a match for function 'greaterThanEqual(DateTime[0..1],String[1])'.
+
+### `places/places_person/the_same_condition_in_the_query_drops_the_person_with_no_location`
+
+    f.find_all([f.name(), f.locations().place()], f.locations().place().is_in(["Hoboken", "New York"])).order_by(f.name().ascending(), f.locations().place().ascending())
+
+Legend: Can't find a match for function 'in(String[*],String[2])'.
+
+### `finance_numeric/trade_numeric/trigonometric_and_exponential_functions`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.price().sin(), f.price().cos(), f.price().tan(), f.price().mod(1).asin(), f.price().mod(1).acos(), f.price().atan(), f.price().atan2(2), f.price().exp(), f.price().log()], f.symbol().eq("TSLA"))
+
+Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+
+### `orgchart/review/two_boolean_columns_are_both_true`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() & f.signed_off())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'and(Boolean[0..1],Boolean[0..1])'.
+
+### `companies_scalar/companies_string_scalar/upper_and_lower_of_non_ascii_letters`
+
+    f.find_all([f.id_(), f.name().upper().alias("upper_name"), f.category().upper().alias("upper_category"), constant("ÀÉÎ Ñ").lower().alias("lower")], f.id_().eq(7))
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `finance/trade/valid_from_add_days`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_days(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_hours`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_hours(2)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_minutes`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_minutes(30)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_months`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_months(2)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_seconds`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_seconds(60)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(7200000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta_days`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(86400000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta_minutes`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(1800000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta_seconds`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(30000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_years`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_years(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_day`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().day()])
+
+Legend: Can't find a match for function 'dayOfMonth(DateTime[0..1])'.
+
+### `finance/trade/valid_from_day_of_week`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().day_of_week()])
+
+Legend: Can't find a match for function 'dayOfWeekNumber(DateTime[0..1])'.
+
+### `finance/trade/valid_from_hour`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().hour()])
+
+Legend: Can't find a match for function 'hour(DateTime[0..1])'.
+
+### `finance/trade/valid_from_minute`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().minute()])
+
+Legend: Can't find a match for function 'minute(DateTime[0..1])'.
+
+### `finance/trade/valid_from_month`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().month()])
+
+Legend: Can't find a match for function 'month(DateTime[0..1])'.
+
+### `finance/trade/valid_from_quarter`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().quarter()])
+
+Legend: Can't find a match for function 'quarter(DateTime[0..1])'.
+
+### `finance/trade/valid_from_second`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().second()])
+
+Legend: Can't find a match for function 'second(DateTime[0..1])'.
+
+### `finance/trade/valid_from_sub_timedelta`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() - interval(3600000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_days`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_days(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_hours`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_hours(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_minutes`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_minutes(5)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_months`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_months(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_seconds`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_seconds(30)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_years`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_years(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+## Another error from Legend (80)
 
 ### `orgchart/review/a_boolean_column_is_equal_to_a_comparison`
 
@@ -1060,19 +1686,37 @@ Legend: java.sql.SQLException: Parser Error: syntax error at or near ">"
 
     f.find_all("2024-06-02", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:57 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_fee/a_business_date_takes_the_place_of_a_business_range`
 
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Fee.pure:57 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_rate/a_business_infinity_of_the_table_ends_the_range_in_that_date`
 
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:57 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `orgchart/orgchart/a_column_that_is_a_condition_can_be_tested_in_a_list_in_the_select`
+
+    (v1 := f.find_all([f.id_().alias("id"), (f.id_() > 2).alias("big")]).extend(listed=lambda r: r.big.is_in([True]))).order_by(v1["id"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
+
+### `finance_numeric/trade_numeric/a_condition_on_a_double_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list`
+
+    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.symbol().alias("symbol"), (f.price() > 36.0).alias("big")]).extend(listed=lambda r: r.big.is_in([True, False]), only_true=lambda r: r.big.is_in([True]))).order_by(v1["symbol"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
+
+### `orgchart/orgchart_date/a_condition_that_is_a_column_of_a_result_is_a_boolean_that_can_be_tested_in_a_list`
+
+    (v1 := f.find_all([f.id_().alias("id"), (f.start_date() > date('2020-12-31')).alias("late")]).extend(listed=lambda r: r.late.is_in([True, False]), only_true=lambda r: r.late.is_in([True]))).order_by(v1["id"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "="
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -1114,37 +1758,43 @@ Legend: java.sql.SQLException: Parser Error: syntax error at end of input
 
     f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:42 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version`
 
     f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:42 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+
+### `processing_snapshot/processing_snapshot_quote/a_range_leaves_out_rows_taken_after_it`
+
+    f.find_for_processing_range(datetime('2024-01-01T00:00:00'), datetime('2024-01-01T23:59:59'), None, [f.symbol()]).order_by(f.symbol().ascending())
+
+Legend: .allVersionsInRange(%2024-01-01T00:00:00,%2024-01-01T23:59:59) is not supported
 
 ### `table_milestoning/table_milestoning_rate/a_rate_is_there_before_its_range_ends`
 
     f.find_all("2024-04-01", "2024-06-02", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Rate.pure:57 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_quote/a_row_that_is_not_yet_ended_or_replaced_is_there_at_an_earlier_date`
 
     f.find_all("2024-04-01", "2024-02-01", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:57 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_quote/a_row_whose_business_range_has_ended_is_left_out`
 
     f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:42 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out`
 
     f.find_all("2023-01-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:42 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `finance/account_position_exists/a_step_given_a_value_filters_inside_the_sub_select`
 
@@ -1198,19 +1848,19 @@ Legend: Can't find property 'processing_time' in class 'spec::ContractualPositio
 
     f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Quote.pure:42 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `schema_milestoning/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores`
 
     f.find_all("2021-06-01", "2021-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:34 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'recorded_from' not found on table definition at schema_milestoning/models/schema_milestoning_mapping_Rate.pure:42 `milestoning(processing(PROCESSING_IN=recorded_from, PROCESSING_OUT=recorded_to, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T23:59:59), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `table_milestoning/table_milestoning_quote/a_table_that_names_its_scheme_and_no_more_has_the_scheme_as_it_is`
 
     f.find_all("2024-06-01", "2024-06-02", [f.code(), f.amount()]).order_by(f.code().ascending())
 
-Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:46 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
+Legend: Milestone column 'from_z' not found on table definition at table_milestoning/models/table_milestoning_mapping_Quote.pure:57 `milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))`
 
 ### `companies_missing_category/companies_missing_category/all_and_any_leave_out_a_missing_value`
 
@@ -1248,24 +1898,6 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
 Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature"
 
-### `orgchart/login_event/an_interval_in_a_when`
-
-    f.find_all([f.id_(), when(((f.logged_out_at() - f.logged_in_at()) > interval(500000))).then("long").otherwise("short").alias("length")]).order_by(f.id_().ascending())
-
-Legend: Unexpected token
-
-### `orgchart/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds`
-
-    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) > interval(500000))).order_by(f.id_().ascending())
-
-Legend: Unexpected token
-
-### `orgchart/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta`
-
-    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) < interval(0))).order_by(f.id_().ascending())
-
-Legend: Unexpected token
-
 ### `companies/companies_constant/date_constant_parts`
 
     f.find_all([constant(date('2024-01-31')).year().alias("year"), constant(date('2024-01-31')).month().alias("month"), constant(date('2024-01-31')).day().alias("day"), constant(date('2024-01-31')).quarter().alias("quarter"), constant(date('2024-01-31')).week_of_year().alias("week"), constant(date('2024-01-31')).day_of_week().alias("day_of_week")], f.id_().eq(1))
@@ -1277,6 +1909,18 @@ Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/p
     f.find_all([constant(datetime('2016-08-10T08:55:30')).year().alias("year"), constant(datetime('2016-08-10T08:55:30')).month().alias("month"), constant(datetime('2016-08-10T08:55:30')).day().alias("day"), constant(datetime('2016-08-10T08:55:30')).hour().alias("hour"), constant(datetime('2016-08-10T08:55:30')).minute().alias("minute"), constant(datetime('2016-08-10T08:55:30')).second().alias("second"), constant(datetime('2016-08-10T08:55:30')).quarter().alias("quarter"), constant(datetime('2016-08-10T08:55:30')).week_of_year().alias("week"), constant(datetime('2016-08-10T08:55:30')).day_of_week().alias("day_of_week")], f.id_().eq(1))
 
 Legend: Assert failure at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:4124 column:4), "->at(...) function is supported only after direct access of 1->MANY properties. Current expression: Enumeration Quarter -> enumValues() -> at([$number, 1] -> minus())"
+
+### `processing_snapshot/processing_snapshot_quote/every_row_taken_in_a_range_of_times`
+
+    f.find_for_processing_range(datetime('2024-01-01T09:00:00'), datetime('2024-01-02T09:00:00'), None, [f.symbol(), f.price()]).order_by(f.symbol().ascending(), f.price().ascending())
+
+Legend: .allVersionsInRange(%2024-01-01T09:00:00,%2024-01-02T09:00:00) is not supported
+
+### `business_range/business_range_rate/every_version_overlapping_a_range`
+
+    f.find_for_date_range("2020-12-01", "2021-02-01", None, [f.code(), f.amount()]).order_by(f.code().ascending(), f.amount().ascending())
+
+Legend: .allVersionsInRange(%2020-12-01,%2021-02-01) is not supported
 
 ### `finance/branch_exists/exists_and_not_exists_on_one_step_cover_every_row_once`
 
@@ -1330,19 +1974,31 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
     f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), f.account().id_()], f.account().name().eq("Acme Corp")).order_by(f.symbol().ascending())
 
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:113 col:1)"
 
 ### `embedded/embedded_trade/filter_on_account_id_with_the_embedded_name_shown_forces_real_join`
 
     f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.symbol()], f.account().id_().eq(1)).order_by(f.symbol().ascending())
 
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:113 col:1)"
 
 ### `embedded/embedded_trade/group_by_mixed_with_account_id_forces_real_join`
 
     f.find_all(None, "2021-06-01 12:00:00", [f.account().name(), f.account().id_(), f.count()]).group_by(f.account().name(), f.account().id_())
 
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:113 col:1)"
+
+### `finance_group_by/trade_group_by/join_on_a_bare_boolean`
+
+    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").select("total_account").join(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("flag_account"), f.symbol().alias("flag_sym"), f.price().alias("flag_price"), f.is_settled().alias("settled")]).filter(lambda r: (r.flag_price > 350.0)), lambda a, t: t.settled, how="inner").select("total_account", "flag_sym")).order_by(v1["total_account"].ascending())
+
+Legend: Execution error at (resource:/core_relational/relational/pureToSQLQuery/pureToSQLQuery.pure line:8834 column:9), "Cast exception: TableAliasColumn cannot be cast to Operation"
+
+### `orgchart/orgchart_date/most_recent_monday`
+
+    f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.MONDAY)], f.id_().eq(2))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
 
 ### `finance/trade_navigation_date/navigation_given_its_own_processing_time_uses_it`
 
@@ -1396,7 +2052,7 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
     f.find_all(None, "2023-12-01 12:00:00", [f.account().name(), f.account().id_(), f.symbol()], f.symbol().eq("AAPL"))
 
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:106 col:1)"
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Account in the mapping spec::Mapping (source: line:113 col:1)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -1434,6 +2090,42 @@ Legend: Function does not exist 'microsecond(DateTime[1])'
 
 Legend: Function does not exist 'microsecond(DateTime[1])'
 
+### `orgchart/login_event/the_most_recent_and_the_previous_day_of_the_week_of_a_datetime_column`
+
+    f.find_all([f.id_(), f.logged_in_at().most_recent_day_of_week(DayOfWeek.MONDAY).alias("recent_monday"), f.logged_in_at().most_recent_day_of_week(DayOfWeek.SUNDAY).alias("recent_sunday"), f.logged_in_at().previous_day_of_week(DayOfWeek.SUNDAY).alias("previous_sunday"), f.logged_in_at().previous_day_of_week(DayOfWeek.WEDNESDAY).alias("previous_wednesday")]).order_by(f.id_().ascending())
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `orgchart/orgchart_date/the_most_recent_friday_of_a_friday_is_that_day`
+
+    f.find_all([f.start_date().most_recent_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'mostRecentDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `orgchart/orgchart_date/the_previous_friday_of_a_friday_is_a_week_before`
+
+    f.find_all([f.start_date().previous_day_of_week(DayOfWeek.FRIDAY)], f.id_().eq(4))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'previousDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `orgchart/orgchart_date/the_previous_sunday`
+
+    f.find_all([f.start_date().previous_day_of_week(DayOfWeek.SUNDAY)], f.id_().eq(2))
+
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assertEq.pure line:34 column:5), "[unsupported-api] The function 'previousDayOfWeek' (state: [Select, false]) is not supported yet"
+
+### `business_range/business_range_rate/the_range_can_be_filtered_on`
+
+    f.find_for_date_range("2019-01-01", "2030-01-01", None, [f.code(), f.amount()], (f.business_thru() > date('2021-06-01')))
+
+Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
+
+### `business_range/business_range_rate/the_range_of_a_version_is_read_from_its_columns`
+
+    f.find_for_date_range("2019-01-01", "2030-01-01", None, [f.code(), f.amount(), f.business_from(), f.business_thru()]).order_by(f.code().ascending(), f.amount().ascending())
+
+Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
+
 ### `finance/desk_exists/the_step_is_milestoned_inside_the_sub_select`
 
     f.find_all([f.name()], f.accounts(processing_time="2021-06-01 12:00:00").exists())
@@ -1450,7 +2142,7 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
     f.find_all(None, "2023-12-01 12:00:00", [f.account().branch().city(), f.account().branch().id_(), f.symbol()], f.symbol().eq("AAPL"))
 
-Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Branch in the mapping spec::Mapping (source: line:106 col:1)"
+Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "Cannot find a mapping for property 'id' in an embedded mapping for class spec::Branch in the mapping spec::Mapping (source: line:113 col:1)"
 
 ### `finance/account_position_exists/two_to_many_steps_do_not_multiply_each_other`
 
@@ -1458,7 +2150,13 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
 Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
 
-## The spec expects an error: Legend refuses the query in other words (58)
+### `finance_group_by/trade_group_by/when_of_an_exists`
+
+    (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").select("total_account").extend(has_a_dear_trade=lambda r: when(exists(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).filter(lambda r: (r.price > 350.0)).extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym"), lambda t: (t.dear_account == r.total_account))).then("yes").otherwise("no"))).order_by(v1["total_account"].ascending())
+
+Legend: java.sql.SQLException: Parser Error: syntax error at or near "as"
+
+## The spec expects an error: Legend refuses the query in other words (61)
 
 ### `business_range/business_range_error/a_business_date_that_is_a_number`
 
@@ -1489,6 +2187,12 @@ Legend: Error message: the spec expects the value error "A date written as text 
     f.find_all([f.id_()], f.start_date().is_in(["2024-01-15", "15/01/2024"]))
 
 Legend: Error message: the spec expects the value error "A date written as text must be YYYY-MM-DD, such as 2024-01-15, but '15/01/2024' is not" but Legend refuses the query with "java.sql.SQLException: Conversion Error: invalid date field format: "15/01/2024", expected format is (YYYY-MM-DD)
+
+### `business_range/business_range_error/a_date_range_written_in_another_format`
+
+    f.find_for_date_range("01/01/2024", "2024-12-31", None, [f.code()])
+
+Legend: Error message: the spec expects the value error "A business date written as text must be 'YYYY-MM-DD'" but Legend refuses the query with "Can't find a match for function 'divide(DateTime[1],Integer[1])'.
 
 ### `orgchart/orgchart_error/a_date_without_dashes`
 
@@ -1537,6 +2241,12 @@ Legend: Error message: the spec expects the type error "A default for a missing 
     f.find_all([(f.name().upper() + 1)])
 
 Legend: Error message: the spec expects the type error "Joining needs text on each side, but one side is of type whole number" but Legend refuses the query with "Can't find a match for function 'plus(Any[2])'.
+
+### `companies/company_error/a_group_by_key_that_is_an_expression_with_no_name`
+
+    f.find_all([f.id_(), f.name()]).group_by(lambda r: r.name.upper())
+
+Legend: Error message: the spec expects the value error "A group_by key is a column, or an expression named with alias(), such as the year of a date named "year"" but Legend refuses the query with "The column 'name' can't be found in the relation (Id:Integer[1], Name:String[1])"
 
 ### `companies/company_error/a_group_by_of_functions_and_attributes`
 
@@ -1700,6 +2410,12 @@ Legend: Error message: the spec expects the value error "The column 'id' is name
 
 Legend: Error message: the spec expects the type error "The column 'total' is not an aggregate of the rows of a group (sum, count, average, min, max, ...), so it has no one value for the group" but Legend refuses the query with "The column 'id' can't be found in the relation (Id:Integer[1])"
 
+### `orgchart/orgchart_keyless/an_aggregate_of_an_aggregate_of_a_table_with_no_key_is_refused`
+
+    f.find_all([f.employees().id_().sum().sum()])
+
+Legend: Error message: the spec expects the unsupported error "An aggregate of an aggregate is read for each row of a table with one primary key column" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "There is no primary key defined on the table employees. A primary key must be defined in the table definition in PURE to use this feature""
+
 ### `companies/company_error/an_aggregate_of_no_columns`
 
     f.find_all([f.id_()]).aggregate()
@@ -1808,313 +2524,303 @@ Legend: Error message: the spec expects the type error "The branches of a condit
 
 Legend: Error message: the spec expects the type error "The branches of a conditional must all give the same type, but they give number and text" but Legend refuses the query with "Assert failure at (resource:/platform/pure/essential/tests/assert.pure line:26 column:5), "All the paths provided to project need to end with a DataType, problems: Expression (Any)""
 
-## Legend refuses a function of a property that can be missing, which the finder accepts (51)
+## The result has other column names (and its rows, where they can be, are compared too) (37)
 
-### `companies_scalar/companies_string_scalar/a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is`
+### `companies/company/a_limit_then_an_offset_drops_from_the_rows_taken`
 
-    f.find_all([f.id_(), ((f.name() + "-") + (f.category() + "-")).alias("nested")], (f.id_() > 1)).order_by(f.id_().ascending())
+    f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).offset(1)
 
-Legend: Collection element must have a multiplicity [1]
+Legend: Columns: expected id but Legend gave Id
 
-### `orgchart/orgchart_date/a_date_column_is_after_a_date_written_as_text`
+Legend: the rows are the rows of the spec (compared by position)
 
-    f.find_all([f.id_()], (f.start_date() > "2020-02-29")).order_by(f.id_().ascending())
+### `companies/company/a_limit_then_an_order_by_another_column_orders_the_rows_taken`
 
-Legend: Can't find a match for function 'greaterThan(StrictDate[1],String[1])'.
+    f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).limit(3).order_by(f.name().descending())
 
-### `orgchart/orgchart_date/a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text`
+Legend: Columns: expected id,name but Legend gave Id,Name
 
-    f.find_all([f.id_()], (f.start_date() <= "2019-12-31"))
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Can't find a match for function 'lessThanEqual(StrictDate[1],String[1])'.
+### `orgchart/orgchart_date/a_timedelta_with_microseconds_is_added_to_a_datetime`
 
-### `orgchart/orgchart_date/a_date_minus_a_day_is_after_a_date_written_as_text`
+    f.find_all([(constant(datetime('2014-12-04T15:22:23')) + interval(1500000))], f.id_().eq(1))
 
-    f.find_all([f.id_()], (f.start_date().subtract_days(1) > "2021-02-28")).order_by(f.id_().ascending())
+Legend: Columns: expected Add Microseconds 2014-12-04 15:22:23 but Legend gave Expression
 
-Legend: Can't find a match for function 'greaterThan(Date[1],String[1])'.
+Legend: Rows: expected [[2014-12-04T15:22:24.500000]] but Legend gave [[2014-12-04 15:22:24.5]]
 
-### `orgchart/login_event/a_datetime_column_is_after_a_date_written_as_text`
+### `orgchart/orgchart_date/add_microseconds_to_a_datetime`
 
-    f.find_all([f.id_()], (f.logged_in_at() > "2024-12-31")).order_by(f.id_().ascending())
+    f.find_all([constant(datetime('2014-12-04T15:22:23')).add_microseconds(123456)], f.id_().eq(1))
 
-Legend: Can't find a match for function 'greaterThan(DateTime[1],String[1])'.
+Legend: Columns: expected Add Microseconds 2014-12-04 15:22:23 but Legend gave Add Microseconds Literal(kind='datetime', value='2014-12-04T15:22:23')
 
-### `orgchart/login_event/a_datetime_column_is_before_a_datetime_written_with_a_fraction`
+Legend: Rows: expected [[2014-12-04T15:22:23.123456]] but Legend gave [[2014-12-04 15:22:23.123456]]
 
-    f.find_all([f.id_()], (f.logged_in_at() < "2024-03-10 08:55:30.25")).order_by(f.id_().ascending())
+### `orgchart/orgchart_date/add_months_to_the_last_day_of_a_month_keeps_the_day`
 
-Legend: Can't find a match for function 'lessThan(DateTime[1],String[1])'.
+    f.find_all([constant(date('2021-04-30')).add_months(1)], f.id_().eq(1))
 
-### `orgchart/login_event/a_datetime_plus_a_day_is_after_a_date_written_as_text`
+Legend: Columns: expected Add Months 2021-04-30 but Legend gave Add Months Literal(kind='date', value='2021-04-30')
 
-    f.find_all([f.id_()], (f.logged_in_at().add_days(1) > "2025-01-01")).order_by(f.id_().ascending())
+Legend: Rows: expected [[2021-05-30]] but Legend gave [[2021-05-30 00:00:00.0]]
 
-Legend: Can't find a match for function 'greaterThan(Date[1],String[1])'.
+### `orgchart/orgchart_date/add_timedelta_days`
 
-### `orgchart/salary/a_decimal_column_is_greater_than_an_expression_of_another`
+    f.find_all([(f.start_date() + interval(432000000000))], f.id_().eq(1))
 
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.salary() > (f.budget() + 1000))).order_by(f.id_().ascending())
+Legend: Columns: expected Add Days Start Date but Legend gave Expression
 
-Legend: Collection element must have a multiplicity [1]
+Legend: Rows: expected [[2020-01-05]] but Legend gave [[2020-01-05 00:00:00.0]]
 
-### `orgchart/level/a_difference_of_a_difference_takes_its_brackets_where_they_are`
+### `orgchart/orgchart_date/add_years_to_the_last_day_of_february_keeps_the_day`
 
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), ((f.level() - f.band()) - 1).alias("left"), (f.level() - (f.band() - 1)).alias("right")]).order_by(f.id_().ascending())
+    f.find_all([constant(date('2019-02-28')).add_years(1)], f.id_().eq(1))
 
-Legend: Collection element must have a multiplicity [1]
+Legend: Columns: expected Add Years 2019-02-28 but Legend gave Add Years Literal(kind='date', value='2019-02-28')
 
-### `orgchart/review/a_double_column_is_greater_than_an_expression_of_another`
+Legend: Rows: expected [[2020-02-28]] but Legend gave [[2020-02-28 00:00:00.0]]
 
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.rating() > (f.target_rating() * 1.5))).order_by(f.id_().ascending())
+### `orgchart/orgchart_aggregate/aggregate_of_an_aggregate_alone_covers_every_employee`
 
-Legend: Collection element must have a multiplicity [1]
+    f.find_all([f.employees().id_().sum().sum()])
 
-### `orgchart/level/a_product_inside_a_sum_needs_no_brackets`
+Legend: Columns: expected Sum Expression but Legend gave Sum Sum Employees Id
 
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() + (f.band() * 2)).alias("sum")]).order_by(f.id_().ascending())
+Legend: Rows: expected [[9]] but Legend gave [[4]]
 
-Legend: Collection element must have a multiplicity [1]
+### `orgchart/orgchart_aggregate/aggregate_over_a_to_one_association_groups_by_the_plain_columns`
 
-### `orgchart/level/a_sum_inside_a_product_needs_brackets`
+    f.find_all([f.manager().name(), f.id_().count()]).order_by(f.manager().name().ascending())
 
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() * (f.band() + 1)).alias("product")]).order_by(f.id_().ascending())
+Legend: Columns: expected Manager Name,Id Count but Legend gave Manager Name,Count Id
 
-Legend: Collection element must have a multiplicity [1]
+Legend: Rows: expected [[, 1], [Alice, 2], [Bob, 1]] but Legend gave [[Alice, 2], [Bob, 1], [, 1]]
 
-### `orgchart/orgchart_aggregate/an_expression_of_a_column_beside_an_aggregate_is_grouped_as_the_expression`
+### `orgchart/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them`
 
-    f.find_all([f.manager().name().upper().alias("manager"), f.id_().average().alias("average_id")]).order_by(f.manager().name().upper().ascending())
+    f.find_all([f.manager().name(), f.employees().id_().count(), f.employees().id_().sum().max()]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
 
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
+Legend: Columns: expected Manager Name,Employees Id Count,Max Expression but Legend gave Manager Name,Count Employees Id,Max Sum Employees Id
 
-### `orgchart/salary/an_expression_of_a_decimal_column_is_less_than_another_column`
+Legend: Rows: expected [[, 2, 5], [Alice, 1, 4], [Bob, 0, ]] but Legend gave [[Alice, 1, 1], [Bob, 1, 2], [, 0, ]]
 
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], ((f.budget() - 1000) < f.salary())).order_by(f.id_().ascending())
+### `companies/company/an_offset_then_an_order_by_another_column_orders_the_rows_left`
 
-Legend: Collection element must have a multiplicity [1]
+    f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).offset(1).order_by(f.name().descending())
 
-### `orgchart/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing`
+Legend: Columns: expected id,name but Legend gave Id,Name
 
-    f.find_all([f.name(), f.manager().id_().alias("manager"), f.manager().id_().fill_null(0).alias("filled"), (f.manager().id_() + 1).alias("next"), f.manager().id_().abs().alias("abs")]).order_by(f.id_().ascending())
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Collection element must have a multiplicity [1]
+### `orgchart/orgchart_aggregate/average_of_the_counts_of_the_reports_by_manager`
 
-### `companies/company/concat_a_function_of_a_column`
+    f.find_all([f.manager().name(), f.employees().id_().count().average()]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
 
-    f.find_all([((f.name().upper() + "/") + f.category().lower())]).order_by(f.name().ascending()).limit(1)
+Legend: Columns: expected Manager Name,Average Expression but Legend gave Manager Name,Average Count Employees Id
 
-Legend: Can't find a match for function 'toLower(String[0..1])'.
+Legend: Rows: expected [[, 2.0], [Alice, 0.5], [Bob, 0.0]] but Legend gave [[Alice, 1.0], [Bob, 1.0], [, 0.0]]
 
-### `companies/company/concat_columns_and_text`
+### `companies/company/count_distinct_is_less_than_count_where_values_repeat`
 
-    f.find_all([(((f.name() + " (") + f.category()) + ")")]).order_by(f.name().ascending()).limit(2)
+    f.find_all([f.category().count(), f.category().count_distinct()])
 
-Legend: Collection element must have a multiplicity [1]
+Legend: Columns: expected Category Count,Category Count Distinct but Legend gave Count Category,Count Distinct Category
 
-### `companies/company/concat_two_columns_with_nothing_between`
+Legend: the rows are the rows of the spec (compared by position)
 
-    f.find_all([f.id_(), (f.name() + f.category())]).order_by(f.id_().ascending())
+### `companies/company/count_distinct_of_the_whole_result`
 
-Legend: Collection element must have a multiplicity [1]
+    f.find_all([f.category().count_distinct()])
 
-### `orgchart/orgchart/concat_with_a_missing_part_is_missing`
+Legend: Columns: expected Category Count Distinct but Legend gave Count Distinct Category
 
-    f.find_all([((f.name() + " reports to ") + f.manager().name())]).order_by(f.id_().ascending())
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Collection element must have a multiplicity [1]
+### `companies/company/count_distinct_per_group`
 
-### `orgchart/review/either_of_two_boolean_columns_is_true`
+    f.find_all([f.category(), f.name().count_distinct()]).group_by(f.category()).order_by(f.category().ascending())
 
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() | f.signed_off())).order_by(f.id_().ascending())
+Legend: Columns: expected Category,Name Count Distinct but Legend gave Category,Count Distinct Name
 
-Legend: Can't find a match for function 'or(Boolean[0..1],Boolean[0..1])'.
+Legend: the rows are the rows of the spec (compared by position)
 
-### `companies_missing_category/companies_missing_category/every_kind_of_condition_on_a_missing_value_is_false_as_a_column`
+### `companies/company/count_distinct_with_a_filter`
 
-    f.find_all([f.id_(), (f.category().length() > 7).alias("longer"), (f.category().upper() == "FINANCE").alias("function"), f.category().is_in(["Finance"]).alias("in"), f.category().contains("Tech").alias("like"), ~(f.category() == "Finance").alias("not")]).order_by(f.id_().ascending())
+    f.find_all([f.category().count_distinct()], f.name().starts_with("Acme"))
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+Legend: Columns: expected Category Count Distinct but Legend gave Count Distinct Category
 
-### `companies/company/filter_comparing_two_expressions`
+Legend: the rows are the rows of the spec (compared by position)
 
-    f.find_all([f.id_()], (f.name().length() > (f.category().length() + 1))).order_by(f.id_().ascending())
+### `companies/company/count_id_attribute`
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+    f.find_all([f.id_().count()])
 
-### `orgchart/orgchart/filter_on_a_function_of_a_related_column`
+Legend: Columns: expected Id Count but Legend gave Count Id
 
-    f.find_all([f.name()], f.manager().name().upper().eq("ALICE")).order_by(f.id_().ascending())
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
+### `companies/company/count_name_attribute`
 
-### `people_denormalised/person_denormalised/filter_on_a_nested_embedded_property`
+    f.find_all([f.name().count()])
 
-    f.find_all([f.first_name()], f.firm().address().name().ends_with("west"))
+Legend: Columns: expected Name Count but Legend gave Count Name
 
-Legend: Can't find a match for function 'endsWith(String[*],String[1])'.
+Legend: the rows are the rows of the spec (compared by position)
 
-### `companies/company/filter_on_joined_text`
+### `companies/company/count_name_ne_technology`
 
-    f.find_all([f.id_()], (((f.name() + "/") + f.category()) == "Beta Corp/Technology"))
+    f.find_all([f.name().count()], f.category().ne("Technology"))
 
-Legend: Collection element must have a multiplicity [1]
+Legend: Columns: expected Name Count but Legend gave Count Name
 
-### `companies_missing_category/companies_missing_category/greater_than_does_not_match_a_missing_value`
+Legend: the rows are the rows of the spec (compared by position)
 
-    f.find_all([f.id_()], (f.category().length() > 7)).order_by(f.id_().ascending())
+### `companies/company/count_name_technology_filter`
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+    f.find_all([f.name().count()], f.category().eq("Technology"))
 
-### `companies_missing_category/companies_missing_category/greater_than_or_equal_does_not_match_a_missing_value`
+Legend: Columns: expected Name Count but Legend gave Count Name
 
-    f.find_all([f.id_()], (f.category().length() >= 7)).order_by(f.id_().ascending())
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+### `orgchart/orgchart_aggregate/count_of_reports_for_each_employee`
 
-### `people_denormalised/person_denormalised/group_by_an_embedded_property`
+    f.find_all([f.name(), f.employees().id_().count()]).order_by(f.name().ascending())
 
-    f.find_all([f.firm().legal_name(), when(f.address().name().starts_with("1")).then(1).otherwise(0).sum()]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending())
+Legend: Columns: expected Name,Employees Id Count but Legend gave Name,Count Employees Id
 
-Legend: Can't find a match for function 'startsWith(String[*],String[1])'.
+Legend: Rows: expected [[Alice, 2], [Bob, 1], [Carol, 0], [Dave, 0]] but Legend gave [[Alice, 0], [Bob, 1], [Carol, 1], [Dave, 1]]
 
-### `companies/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails`
+### `orgchart/orgchart_aggregate/explicit_group_by_is_used_as_given`
 
-    f.find_all([f.name()], when(f.category().eq("Finance")).then(True)).order_by(f.id_().ascending())
+    f.find_all([f.manager().name(), f.id_().count()]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
 
-Legend: Can't find a match for function 'filter(Company[*],LambdaFunction<{Company[1]->Boolean[0..1]}>[1])'.
+Legend: Columns: expected Manager Name,Id Count but Legend gave Manager Name,Count Id
 
-### `companies_missing_category/companies_missing_category/is_not_in_on_a_function_matches_a_missing_value`
+Legend: Rows: expected [[, 1], [Alice, 2], [Bob, 1]] but Legend gave [[Alice, 2], [Bob, 1], [, 1]]
 
-    f.find_all([f.id_()], f.category().upper().is_not_in(["FINANCE"])).order_by(f.id_().ascending())
+### `finance_group_by/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol`
 
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
+    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().min()]).group_by(f.account().name()).order_by(f.account().name().ascending())
 
-### `companies_missing_category/companies_missing_category/less_than_does_not_match_a_missing_value`
+Legend: Columns: expected Account Name,Min Expression but Legend gave Account Name,Min Length Symbol
 
-    f.find_all([f.id_()], (f.category().length() < 8)).order_by(f.id_().ascending())
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+### `orgchart/orgchart_aggregate/percentile_of_the_sums_of_the_reports_ids_by_manager`
 
-### `companies_missing_category/companies_missing_category/less_than_or_equal_does_not_match_a_missing_value`
+    f.find_all([f.manager().name(), f.employees().id_().sum().percentile(0.5)]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
 
-    f.find_all([f.id_()], (f.category().length() <= 10)).order_by(f.id_().ascending())
+Legend: Columns: expected Manager Name,Percentile Expression but Legend gave Manager Name,Percentile Sum Employees Id
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+Legend: Rows: expected [[, 5.0], [Alice, 4.0], [Bob, ]] but Legend gave [[Alice, 1.0], [Bob, 2.0], [, ]]
 
-### `finance_numeric/trade_numeric/mod_price_by_10`
+### `finance_numeric/trade_numeric/pow_operator`
 
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().mod(10)], f.symbol().eq("GOOG"))
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), (f.price() ** 2)], f.symbol().eq("TSLA"))
 
-Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+Legend: Columns: expected Symbol,Power Price but Legend gave Symbol,Expression
 
-### `companies_scalar/companies_string_scalar/mul_operator`
+Legend: the rows are the rows of the spec (compared by position)
 
-    f.find_all([(f.name() * 2)], f.id_().eq(2))
+### `companies_scalar/companies_string_scalar/slice_negative_start`
 
-Legend: Can't find a match for function 'times(Any[2])'.
+    f.find_all([f.name()[-4]], f.id_().eq(2))
 
-### `companies_missing_category/companies_missing_category/not_equal_on_a_function_matches_a_missing_value`
+Legend: Columns: expected Right Name but Legend gave Substring Name
 
-    f.find_all([f.id_()], (f.category().upper() != "FINANCE")).order_by(f.id_().ascending())
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
+### `companies_scalar/companies_string_scalar/slice_reverse`
 
-### `companies_missing_category/companies_missing_category/not_equal_on_an_expression_matches_a_missing_value`
+    f.find_all([f.name()[::-1]], f.id_().eq(2))
 
-    f.find_all([f.id_()], (f.category().length() != 7)).order_by(f.id_().ascending())
+Legend: Columns: expected Reverse Name but Legend gave Substring Name
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+Legend: the rows are the rows of the spec (compared by position)
 
-### `companies_missing_category/companies_missing_category/not_over_an_ordering_does_not_match_a_missing_value`
+### `companies_scalar/companies_string_scalar/slice_stop_only`
 
-    f.find_all([f.id_()], ~(f.category().length() < 8)).order_by(f.id_().ascending())
+    f.find_all([f.name()[:4]], f.id_().eq(2))
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+Legend: Columns: expected Left Name but Legend gave Substring Name
 
-### `companies_missing_category/companies_missing_category/not_over_an_ordering_of_two_expressions_does_not_match_a_missing_value`
+Legend: Rows: expected [[beta]] but Legend gave [[bet]]
 
-    f.find_all([f.id_()], ~(f.category().length() > f.name().length())).order_by(f.id_().ascending())
+### `companies/company/sort_by_an_aggregate_ascending`
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+    f.find_all([f.category(), f.id_().count()]).group_by(f.category()).order_by(f.id_().count().ascending(), f.category().descending())
 
-### `companies_missing_category/companies_missing_category/ordering_two_expressions_does_not_match_a_missing_value`
+Legend: Columns: expected Category,Id Count but Legend gave Category,Count Id
 
-    f.find_all([f.id_()], (f.category().length() < f.name().length())).order_by(f.id_().ascending())
+Legend: the rows are the rows of the spec (compared by position)
 
-Legend: Can't find a match for function 'length(String[0..1])'.
+### `companies/company/sort_by_an_aggregate_descending_then_a_column`
 
-### `companies_missing_category/companies_missing_category_window/qcut_and_shift_with_no_order_go_by_the_column`
+    f.find_all([f.category(), f.id_().count()]).group_by(f.category()).order_by(f.id_().count().descending(), f.category().ascending())
 
-    f.find_all([f.id_(), f.id_().qcut(2).alias("half"), f.id_().shift(1).alias("id_before"), f.name().shift(1).alias("name_before")]).order_by(f.id_().ascending())
+Legend: Columns: expected Category,Id Count but Legend gave Category,Count Id
 
-Legend: Can't find a match for function 'over()'.
+Legend: the rows are the rows of the spec (compared by position)
 
-### `orgchart/orgchart/round_of_an_integer_to_the_tens`
+### `finance_group_by/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol`
 
-    f.find_all([constant(5).round(-1).alias("five"), constant(15).round(-1).alias("fifteen"), constant(14).round(-1).alias("fourteen"), constant(-5).round(-1).alias("minus_five"), constant(-15).round(-1).alias("minus_fifteen")], f.id_().eq(1))
+    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().std()]).group_by(f.account().name()).order_by(f.account().name().ascending())
 
-Legend: Can't find a match for function 'round(Integer[1],Integer[1])'.
+Legend: Columns: expected Account Name,Std Expression but Legend gave Account Name,Std Length Symbol
 
-### `companies/companies_constant/text_constant_length_and_pieces`
+Legend: the rows are the rows of the spec (compared by position)
 
-    f.find_all([constant("Hello").length().alias("length"), constant("Hello").left(2).alias("left"), constant("Hello").right(2).alias("right"), constant("ab").repeat(2).alias("repeat"), (constant("ab") * 3).alias("times"), constant("Hello").replace("l", "L").alias("replace"), constant("Hello").substring(1, 3).alias("substring"), constant("Hello")[1:3].alias("slice"), constant("Hello")[::-1].alias("backwards")], f.id_().eq(1))
+### `orgchart/orgchart_date/sub_timedelta_days`
 
-Legend: Can't find a match for function 'times(Any[2])'.
+    f.find_all([(f.start_date() - interval(432000000000))], f.id_().eq(3))
 
-### `orgchart/orgchart_aggregate/the_earliest_date_of_each_manager_is_after_a_date_written_as_text`
+Legend: Columns: expected Subtract Days Start Date but Legend gave Expression
 
-    f.find_all([f.manager().name(), f.start_date().min().alias("first")]).group_by(f.manager().name()).having((f.start_date().min() > "2020-01-01")).order_by(f.manager().name().ascending())
+Legend: Rows: expected [[2021-02-24]] but Legend gave [[2021-02-24 00:00:00.0]]
 
-Legend: Can't find a match for function 'greaterThan(StrictDate[0..1],String[1])'.
+### `orgchart/orgchart_date/subtract_months_takes_the_last_day_of_a_short_month`
 
-### `orgchart/login_event/the_earliest_login_of_each_employee_is_before_a_date_written_as_text`
+    f.find_all([constant(date('2020-03-31')).subtract_months(1)], f.id_().eq(1))
 
-    f.find_all([f.employee().name(), f.logged_in_at().min().alias("first")]).group_by(f.employee().name()).having((f.logged_in_at().min() < "2024-12-31")).order_by(f.employee().name().ascending())
+Legend: Columns: expected Subtract Months 2020-03-31 but Legend gave Subtract Months Literal(kind='date', value='2020-03-31')
 
-Legend: Can't find a match for function 'lessThan(DateTime[0..1],String[1])'.
+Legend: Rows: expected [[2020-02-29]] but Legend gave [[2020-02-29 00:00:00.0]]
 
-### `orgchart/employee_login/the_employees_who_logged_in_during_february_2024`
+### `companies/company/sum_of_a_constant_counts_the_rows`
 
-    f.find_all([f.name()], f.logins().logged_in_at().first_day_of_month().eq(date('2024-02-01'))).order_by(f.id_().ascending())
+    f.find_all([constant(1).sum()])
 
-Legend: Can't find a match for function 'firstDayOfMonth(DateTime[*])'.
+Legend: Columns: expected Sum Expression but Legend gave Sum 1
 
-### `orgchart/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text`
+Legend: the rows are the rows of the spec (compared by position)
 
-    f.find_all([f.manager().name(), f.start_date().max().alias("last")]).group_by(f.manager().name()).having((f.start_date().max() <= "2021-03-01")).order_by(f.manager().name().ascending())
+### `orgchart/orgchart_aggregate/sum_of_the_sums_of_the_reports_ids_by_manager`
 
-Legend: Can't find a match for function 'lessThanEqual(StrictDate[0..1],String[1])'.
+    f.find_all([f.manager().name(), f.employees().id_().sum().sum()]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
 
-### `orgchart/login_event/the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text`
+Legend: Columns: expected Manager Name,Sum Expression but Legend gave Manager Name,Sum Sum Employees Id
 
-    f.find_all([f.employee().name(), f.logged_in_at().max().alias("last")]).group_by(f.employee().name()).having((f.logged_in_at().max() >= "2025-01-01 00:00:00")).order_by(f.employee().name().ascending())
+Legend: Rows: expected [[, 5], [Alice, 4], [Bob, ]] but Legend gave [[Alice, 2], [Bob, 2], [, ]]
 
-Legend: Can't find a match for function 'greaterThanEqual(DateTime[0..1],String[1])'.
+### `orgchart/orgchart_date/the_date_of_a_datetime`
 
-### `places/places_person/the_same_condition_in_the_query_drops_the_person_with_no_location`
+    f.find_all([constant(datetime('2024-03-15T13:45:10')).date()], f.id_().eq(1))
 
-    f.find_all([f.name(), f.locations().place()], f.locations().place().is_in(["Hoboken", "New York"])).order_by(f.name().ascending(), f.locations().place().ascending())
+Legend: Columns: expected Date 2024-03-15 13:45:10 but Legend gave Date Literal(kind='datetime', value='2024-03-15T13:45:10')
 
-Legend: Can't find a match for function 'in(String[*],String[2])'.
+Legend: the rows are the rows of the spec (compared by position)
 
-### `finance_numeric/trade_numeric/trigonometric_and_exponential_functions`
+### `companies/company/the_lowest_three_in_a_descending_order`
 
-    f.find_all(None, "2030-01-01 00:00:00", [f.price().sin(), f.price().cos(), f.price().tan(), f.price().mod(1).asin(), f.price().mod(1).acos(), f.price().atan(), f.price().atan2(2), f.price().exp(), f.price().log()], f.symbol().eq("TSLA"))
+    f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).order_by(f.id_().descending())
 
-Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+Legend: Columns: expected id but Legend gave Id
 
-### `orgchart/review/two_boolean_columns_are_both_true`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() & f.signed_off())).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'and(Boolean[0..1],Boolean[0..1])'.
-
-### `companies_scalar/companies_string_scalar/upper_and_lower_of_non_ascii_letters`
-
-    f.find_all([f.id_(), f.name().upper().alias("upper_name"), f.category().upper().alias("upper_category"), constant("ÀÉÎ Ñ").lower().alias("lower")], f.id_().eq(7))
-
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
+Legend: the rows are the rows of the spec (compared by position)
 
 ## The spec expects an error: Legend runs the query and gives rows (34)
 
@@ -2322,295 +3028,27 @@ Legend: Error: the spec expects the value error "Text cannot be cut from 3 to 3:
 
 Legend: Error: the spec expects the type error "A branch of a conditional must be a column, an expression or a value, not a list" but Legend runs the query and gives 5 rows
 
-## The result has other column names (and its rows, where they can be, are compared too) (30)
-
-### `companies/company/a_limit_then_an_offset_drops_from_the_rows_taken`
-
-    f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).offset(1)
-
-Legend: Columns: expected id but Legend gave Id
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/a_limit_then_an_order_by_another_column_orders_the_rows_taken`
-
-    f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).limit(3).order_by(f.name().descending())
-
-Legend: Columns: expected id,name but Legend gave Id,Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `orgchart/orgchart_date/a_timedelta_with_microseconds_is_added_to_a_datetime`
-
-    f.find_all([(constant(datetime('2014-12-04T15:22:23')) + interval(1500000))], f.id_().eq(1))
-
-Legend: Columns: expected Add Microseconds 2014-12-04 15:22:23 but Legend gave Expression
-
-Legend: Rows: expected [[2014-12-04T15:22:24.500000]] but Legend gave [[2014-12-04 15:22:24.5]]
-
-### `orgchart/orgchart_date/add_months_to_the_last_day_of_a_month_keeps_the_day`
-
-    f.find_all([constant(date('2021-04-30')).add_months(1)], f.id_().eq(1))
-
-Legend: Columns: expected Add Months 2021-04-30 but Legend gave Add Months Literal(kind='date', value='2021-04-30')
-
-Legend: Rows: expected [[2021-05-30]] but Legend gave [[2021-05-30 00:00:00.0]]
-
-### `orgchart/orgchart_date/add_timedelta_days`
-
-    f.find_all([(f.start_date() + interval(432000000000))], f.id_().eq(1))
-
-Legend: Columns: expected Add Days Start Date but Legend gave Expression
-
-Legend: Rows: expected [[2020-01-05]] but Legend gave [[2020-01-05 00:00:00.0]]
-
-### `orgchart/orgchart_date/add_years_to_the_last_day_of_february_keeps_the_day`
-
-    f.find_all([constant(date('2019-02-28')).add_years(1)], f.id_().eq(1))
-
-Legend: Columns: expected Add Years 2019-02-28 but Legend gave Add Years Literal(kind='date', value='2019-02-28')
-
-Legend: Rows: expected [[2020-02-28]] but Legend gave [[2020-02-28 00:00:00.0]]
-
-### `orgchart/orgchart_aggregate/aggregate_over_a_to_one_association_groups_by_the_plain_columns`
-
-    f.find_all([f.manager().name(), f.id_().count()]).order_by(f.manager().name().ascending())
-
-Legend: Columns: expected Manager Name,Id Count but Legend gave Manager Name,Count Id
-
-Legend: Rows: expected [[, 1], [Alice, 2], [Bob, 1]] but Legend gave [[Alice, 2], [Bob, 1], [, 1]]
-
-### `companies/company/an_offset_then_an_order_by_another_column_orders_the_rows_left`
-
-    f.find_all([f.id_(), f.name()]).order_by(f.id_().ascending()).offset(1).order_by(f.name().descending())
-
-Legend: Columns: expected id,name but Legend gave Id,Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_distinct_is_less_than_count_where_values_repeat`
-
-    f.find_all([f.category().count(), f.category().count_distinct()])
-
-Legend: Columns: expected Category Count,Category Count Distinct but Legend gave Count Category,Count Distinct Category
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_distinct_of_the_whole_result`
-
-    f.find_all([f.category().count_distinct()])
-
-Legend: Columns: expected Category Count Distinct but Legend gave Count Distinct Category
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_distinct_per_group`
-
-    f.find_all([f.category(), f.name().count_distinct()]).group_by(f.category()).order_by(f.category().ascending())
-
-Legend: Columns: expected Category,Name Count Distinct but Legend gave Category,Count Distinct Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_distinct_with_a_filter`
-
-    f.find_all([f.category().count_distinct()], f.name().starts_with("Acme"))
-
-Legend: Columns: expected Category Count Distinct but Legend gave Count Distinct Category
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_id_attribute`
-
-    f.find_all([f.id_().count()])
-
-Legend: Columns: expected Id Count but Legend gave Count Id
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_name_attribute`
-
-    f.find_all([f.name().count()])
-
-Legend: Columns: expected Name Count but Legend gave Count Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_name_ne_technology`
-
-    f.find_all([f.name().count()], f.category().ne("Technology"))
-
-Legend: Columns: expected Name Count but Legend gave Count Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/count_name_technology_filter`
-
-    f.find_all([f.name().count()], f.category().eq("Technology"))
-
-Legend: Columns: expected Name Count but Legend gave Count Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `orgchart/orgchart_aggregate/count_of_reports_for_each_employee`
-
-    f.find_all([f.name(), f.employees().id_().count()]).order_by(f.name().ascending())
-
-Legend: Columns: expected Name,Employees Id Count but Legend gave Name,Count Employees Id
-
-Legend: Rows: expected [[Alice, 2], [Bob, 1], [Carol, 0], [Dave, 0]] but Legend gave [[Alice, 0], [Bob, 1], [Carol, 1], [Dave, 1]]
-
-### `orgchart/orgchart_aggregate/explicit_group_by_is_used_as_given`
-
-    f.find_all([f.manager().name(), f.id_().count()]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
-
-Legend: Columns: expected Manager Name,Id Count but Legend gave Manager Name,Count Id
-
-Legend: Rows: expected [[, 1], [Alice, 2], [Bob, 1]] but Legend gave [[Alice, 2], [Bob, 1], [, 1]]
-
-### `finance_group_by/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().min()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: Columns: expected Account Name,Min Expression but Legend gave Account Name,Min Length Symbol
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `finance_numeric/trade_numeric/pow_operator`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), (f.price() ** 2)], f.symbol().eq("TSLA"))
-
-Legend: Columns: expected Symbol,Power Price but Legend gave Symbol,Expression
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies_scalar/companies_string_scalar/slice_negative_start`
-
-    f.find_all([f.name()[-4]], f.id_().eq(2))
-
-Legend: Columns: expected Right Name but Legend gave Substring Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies_scalar/companies_string_scalar/slice_reverse`
-
-    f.find_all([f.name()[::-1]], f.id_().eq(2))
-
-Legend: Columns: expected Reverse Name but Legend gave Substring Name
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies_scalar/companies_string_scalar/slice_stop_only`
-
-    f.find_all([f.name()[:4]], f.id_().eq(2))
-
-Legend: Columns: expected Left Name but Legend gave Substring Name
-
-Legend: Rows: expected [[beta]] but Legend gave [[bet]]
-
-### `companies/company/sort_by_an_aggregate_ascending`
-
-    f.find_all([f.category(), f.id_().count()]).group_by(f.category()).order_by(f.id_().count().ascending(), f.category().descending())
-
-Legend: Columns: expected Category,Id Count but Legend gave Category,Count Id
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/sort_by_an_aggregate_descending_then_a_column`
-
-    f.find_all([f.category(), f.id_().count()]).group_by(f.category()).order_by(f.id_().count().descending(), f.category().ascending())
-
-Legend: Columns: expected Category,Id Count but Legend gave Category,Count Id
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `finance_group_by/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.account().name(), f.symbol().length().std()]).group_by(f.account().name()).order_by(f.account().name().ascending())
-
-Legend: Columns: expected Account Name,Std Expression but Legend gave Account Name,Std Length Symbol
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `orgchart/orgchart_date/sub_timedelta_days`
-
-    f.find_all([(f.start_date() - interval(432000000000))], f.id_().eq(3))
-
-Legend: Columns: expected Subtract Days Start Date but Legend gave Expression
-
-Legend: Rows: expected [[2021-02-24]] but Legend gave [[2021-02-24 00:00:00.0]]
-
-### `orgchart/orgchart_date/subtract_months_takes_the_last_day_of_a_short_month`
-
-    f.find_all([constant(date('2020-03-31')).subtract_months(1)], f.id_().eq(1))
-
-Legend: Columns: expected Subtract Months 2020-03-31 but Legend gave Subtract Months Literal(kind='date', value='2020-03-31')
-
-Legend: Rows: expected [[2020-02-29]] but Legend gave [[2020-02-29 00:00:00.0]]
-
-### `companies/company/sum_of_a_constant_counts_the_rows`
-
-    f.find_all([constant(1).sum()])
-
-Legend: Columns: expected Sum Expression but Legend gave Sum 1
-
-Legend: the rows are the rows of the spec (compared by position)
-
-### `companies/company/the_lowest_three_in_a_descending_order`
-
-    f.find_all([f.id_()]).order_by(f.id_().ascending()).limit(3).order_by(f.id_().descending())
-
-Legend: Columns: expected id but Legend gave Id
-
-Legend: the rows are the rows of the spec (compared by position)
-
 ## Not translated
 
 These specs are not run in Legend yet: the query has no Pure spelling in the generator.
 
 - 43: the mapping puts the queries of a class together as sets of a union
-- 38: the finder method valid_from
-- 33: the query function extend
-- 29: the finder method find_for_date_range
-- 23: Legend has no equivalent of to_view: it has no views to create and read back
+- 27: find_for_date_range with the date of the other axis: Pure's allVersionsInRange is of one axis
+- 24: Legend has no equivalent of to_view: it has no views to create and read back
 - 16: the finder method embedding
-- 14: an aggregate inside an expression that no reduce can say
-- 11: the finder method valid_to
 - 9: the mapping joins the tables of a property that is embedded in a class
 - 6: Pure's lag and lead have no fill value for the rows that have no row to read
-- 6: a enum node
 - 5: Pure's sort has no placement of the missing values (nulls first or last)
-- 5: the column function std
-- 4: the finder method business_date
-- 4: the column function day_of_week_name
-- 3: a group_by key that is not a column of the result
-- 3: the column function quantile
-- 3: the column function percentile
-- 3: the column function is_true
+- 4: an aggregate inside an expression that no reduce can say
+- 3: a range with no start or no end: Pure's allVersionsInRange takes both dates
 - 3: windows beside aggregates
 - 2: a cut of text with a step: Pure's substring has none
-- 2: the column function add_microseconds
-- 2: the function today
-- 2: the finder method find_for_processing_range
-- 1: the finder method business_from
-- 1: the finder method business_thru
+- 2: over on Agg
 - 1: vector search (nearest): Legend has no vector type or distance functions, so it is left with the embedding specs
 - 1: a rank with a direction of its own: Legend's window is ordered by its order
 - 1: a having on an aggregate that the result does not give
-- 1: the property business_date of FinancialMeasure
-- 1: min on a when
-- 1: std on a when
-- 1: the column function var
-- 1: count on a when
-- 1: the keywords of quantile
-- 1: the keywords of std
-- 1: the keywords of var
-- 1: the keywords of percentile
+- 1: a group_by key that is not a column of the result
+- 1: the keywords of over
 - 1: the keywords of join
-- 1: the query function filter
-- 1: the literal Agg(var='r', mapped='$r.price', fn='sum')
-- 1: the operator %
-- 1: the column function is_false
-- 1: the function first_day_of_this_month
-- 1: the function now
-- 1: the column function date
+- 1: the function previous_day_of_week
+- 1: having on a group_by

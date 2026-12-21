@@ -1,0 +1,1 @@
+select "root".id as "Id", date_add("root".logged_in_at,to_microseconds(750000)) as "plus", date_add("root".logged_in_at,to_microseconds(-1)) as "minus_one", date_add("root".logged_in_at,to_microseconds(-500000)) as "minus_half_a_second" from hr.login_events as "root" order by "Id"

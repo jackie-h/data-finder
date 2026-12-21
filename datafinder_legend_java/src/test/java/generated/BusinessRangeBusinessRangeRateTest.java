@@ -28,8 +28,9 @@ public class BusinessRangeBusinessRangeRateTest {
     }
 
     @Test
-    @Ignore("the finder method find_for_date_range")
-    public void t_every_version_overlapping_a_range() {}
+    public void t_every_version_overlapping_a_range() throws Exception {
+        LegendHarness.assertRows("business_range/expected/business_range_rate/every_version_overlapping_a_range.csv", LegendHarness.run("business_range/models/business_range_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.allVersionsInRange(%2020-12-01, %2021-02-01)->project(~[Code: x|$x.code, Amount: x|$x.amount])->sort([ascending(~Code), ascending(~Amount)])\n}\n", "business_range/business_range_rate/every_version_overlapping_a_range"), true);
+    }
 
     @Test
     public void t_the_end_date_is_not_in_the_range() throws Exception {
@@ -37,12 +38,14 @@ public class BusinessRangeBusinessRangeRateTest {
     }
 
     @Test
-    @Ignore("the finder method business_thru")
-    public void t_the_range_can_be_filtered_on() {}
+    public void t_the_range_can_be_filtered_on() throws Exception {
+        LegendHarness.assertRows("business_range/expected/business_range_rate/the_range_can_be_filtered_on.csv", LegendHarness.run("business_range/models/business_range_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.allVersionsInRange(%2019-01-01, %2030-01-01)->filter(x|($x.businessThru > %2021-06-01))->project(~[Code: x|$x.code, Amount: x|$x.amount])\n}\n", "business_range/business_range_rate/the_range_can_be_filtered_on"), false);
+    }
 
     @Test
-    @Ignore("the finder method business_from")
-    public void t_the_range_of_a_version_is_read_from_its_columns() {}
+    public void t_the_range_of_a_version_is_read_from_its_columns() throws Exception {
+        LegendHarness.assertRows("business_range/expected/business_range_rate/the_range_of_a_version_is_read_from_its_columns.csv", LegendHarness.run("business_range/models/business_range_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.allVersionsInRange(%2019-01-01, %2030-01-01)->project(~[Code: x|$x.code, Amount: x|$x.amount, 'Business From': x|$x.businessFrom, 'Business Thru': x|$x.businessThru])->sort([ascending(~Code), ascending(~Amount)])\n}\n", "business_range/business_range_rate/the_range_of_a_version_is_read_from_its_columns"), true);
+    }
 
     @Test
     public void t_the_version_in_range_on_a_date() throws Exception {

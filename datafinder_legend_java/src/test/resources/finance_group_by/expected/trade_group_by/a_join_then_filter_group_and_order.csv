@@ -1,0 +1,5 @@
+total_account,n,spent
+String,Integer,Double
+Beta Fund,2,700.0
+Gamma Fund,1,500.0
+Alpha Fund,1,200.0

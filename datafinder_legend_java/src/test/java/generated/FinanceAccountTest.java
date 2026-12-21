@@ -38,8 +38,9 @@ public class FinanceAccountTest {
     }
 
     @Test
-    @Ignore("the property business_date of FinancialMeasure")
-    public void t_a_value_is_read_through_a_navigation_filtered_by_a_decimal() {}
+    public void t_a_value_is_read_through_a_navigation_filtered_by_a_decimal() throws Exception {
+        LegendHarness.assertRows("finance/expected/account/a_value_is_read_through_a_navigation_filtered_by_a_decimal.csv", LegendHarness.run("finance/models/finance_mapping_Account.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Account.all(%2024-09-01T12:00:00)->project(~[Name: x|$x.name, on: x|$x.measures->filter(e|$e.measureValue == 0.20D).businessDate])->sort([ascending(~Id)])\n}\n", "finance/account/a_value_is_read_through_a_navigation_filtered_by_a_decimal"), true);
+    }
 
     @Test
     public void t_account_by_id() throws Exception {

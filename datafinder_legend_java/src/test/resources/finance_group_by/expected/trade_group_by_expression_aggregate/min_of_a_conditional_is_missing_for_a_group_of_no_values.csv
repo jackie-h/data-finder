@@ -1,0 +1,5 @@
+Account Name,Min Expression
+String,Double[0..1]
+Alpha Fund,
+Beta Fund,300.0
+Gamma Fund,500.0

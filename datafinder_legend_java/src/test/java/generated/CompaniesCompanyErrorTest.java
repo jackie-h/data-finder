@@ -51,8 +51,9 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    @Ignore("a group_by key that is not a column of the result")
-    public void t_a_group_by_key_that_is_an_expression_with_no_name() {}
+    public void t_a_group_by_key_that_is_an_expression_with_no_name() throws Exception {
+        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, Name: x|$x.name])->extend(~'Upper name': r|$r.name->toUpper())->groupBy(~['Upper name'], ~[])\n}\n", "value", "A group_by key is a column, or an expression named with alias(), such as the year of a date named \"year\"");
+    }
 
     @Test
     public void t_a_group_by_of_functions_and_attributes() throws Exception {

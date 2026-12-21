@@ -13,6 +13,7 @@ public class FinanceTradeWindowTest {
     }
 
     @Test
-    @Ignore("the finder method valid_to")
-    public void t_a_running_minimum_of_an_interval() {}
+    public void t_a_running_minimum_of_an_interval() throws Exception {
+        LegendHarness.assertRows("finance/expected/trade_window/a_running_minimum_of_an_interval.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2021-06-01T12:00:00)->project(~[Symbol: x|$x.symbol])->extend(over([descending(~Symbol)]), ~shortest: {p, w, r|$r.'Min Expression'} : y|$y->min())->sort([ascending(~Symbol)])\n}\n", "finance/trade_window/a_running_minimum_of_an_interval"), true);
+    }
 }

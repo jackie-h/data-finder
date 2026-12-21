@@ -1,0 +1,1 @@
+select "root".id as "Id", day("root".logged_in_at) as "day_of_year", dayofweek("root".logged_in_at) +1 as "day_of_week", cast(dayname("root".logged_in_at) as varchar) as "name_of_the_day" from hr.login_events as "root" order by "Id"

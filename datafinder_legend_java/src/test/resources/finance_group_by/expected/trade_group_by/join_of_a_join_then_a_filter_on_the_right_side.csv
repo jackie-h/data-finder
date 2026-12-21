@@ -1,0 +1,5 @@
+total_account,dear_sym,flag_sym
+String,String[0..1],String
+Beta Fund,TSLA,MSFT
+Beta Fund,TSLA,TSLA
+Gamma Fund,GS,GS

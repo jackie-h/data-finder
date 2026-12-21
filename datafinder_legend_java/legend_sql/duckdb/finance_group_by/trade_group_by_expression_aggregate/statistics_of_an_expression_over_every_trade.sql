@@ -1,0 +1,1 @@
+select count(("root".price * 2)) as "n", min(("root".price * 2)) as "smallest", stddev_samp(("root".price * 2)) as "std", var_samp(("root".price * 2)) as "var", percentile_cont(0.25) within group (order by ("root".price * 2) asc) as "q25" from trading.trades as "root" where "root".in_z <= TIMESTAMP '2030-01-01 00:00:00' and "root".out_z > TIMESTAMP '2030-01-01 00:00:00'

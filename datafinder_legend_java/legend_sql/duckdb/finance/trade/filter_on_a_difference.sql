@@ -1,0 +1,1 @@
+select "root".sym as "Symbol" from trading.trades as "root" where (datediff('day',"root".in_z,TIMESTAMP '2020-02-01 00:00:00') is not null and datediff('day',"root".in_z,TIMESTAMP '2020-02-01 00:00:00') >= 31) and "root".in_z <= TIMESTAMP '2023-12-01 12:00:00' and "root".out_z > TIMESTAMP '2023-12-01 12:00:00'

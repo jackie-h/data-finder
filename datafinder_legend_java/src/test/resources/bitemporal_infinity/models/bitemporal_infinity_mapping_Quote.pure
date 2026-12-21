@@ -3,6 +3,10 @@ Class <<temporal.bitemporal>> spec::Quote
 {
   code: String[1];
   amount: Float[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
+  businessFrom: StrictDate[0..1];
+  businessThru: StrictDate[0..1];
 }
 
 ###Relational
@@ -29,7 +33,11 @@ Mapping spec::Mapping
   spec::Quote: Relational
   {
     code: [spec::DB]mkt.quotes.code,
-    amount: [spec::DB]mkt.quotes.amount
+    amount: [spec::DB]mkt.quotes.amount,
+    validFrom: [spec::DB]mkt.quotes.in_z,
+    validTo: [spec::DB]mkt.quotes.out_z,
+    businessFrom: [spec::DB]mkt.quotes.from_z,
+    businessThru: [spec::DB]mkt.quotes.thru_z
   }
 )
 

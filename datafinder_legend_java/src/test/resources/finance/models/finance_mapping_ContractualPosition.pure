@@ -3,6 +3,8 @@ Class <<temporal.processingtemporal>> spec::Account
 {
   id: Integer[1];
   name: String[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 Class spec::Branch
@@ -21,6 +23,8 @@ Class <<temporal.processingtemporal>> spec::Instrument
 {
   symbol: String[1];
   price: Float[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 Class <<temporal.processingtemporal>> spec::Trade
@@ -28,6 +32,8 @@ Class <<temporal.processingtemporal>> spec::Trade
   symbol: String[1];
   price: Float[1];
   isSettled: Boolean[1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
   instrument: spec::Instrument[0..1];
 }
 
@@ -35,12 +41,18 @@ Class <<temporal.bitemporal>> spec::ContractualPosition
 {
   quantity: Float[1];
   npv: Float[1];
+  businessDate: StrictDate[0..1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 Class <<temporal.bitemporal>> spec::FinancialMeasure
 {
   measureType: String[1];
   measureValue: Decimal[1];
+  businessDate: StrictDate[0..1];
+  validFrom: DateTime[0..1];
+  validTo: DateTime[0..1];
 }
 
 Association spec::AccountBranch
@@ -154,7 +166,9 @@ Mapping spec::Mapping
   spec::Account: Relational
   {
     id: [spec::DB]ref_data.account_master."ID",
-    name: [spec::DB]ref_data.account_master."ACCT_NAME"
+    name: [spec::DB]ref_data.account_master."ACCT_NAME",
+    validFrom: [spec::DB]ref_data.account_master.in_z,
+    validTo: [spec::DB]ref_data.account_master.out_z
   }
   spec::Branch: Relational
   {
@@ -169,24 +183,34 @@ Mapping spec::Mapping
   spec::Instrument: Relational
   {
     symbol: [spec::DB]ref_data.price."SYM",
-    price: [spec::DB]ref_data.price."PRICE"
+    price: [spec::DB]ref_data.price."PRICE",
+    validFrom: [spec::DB]ref_data.price.in_z,
+    validTo: [spec::DB]ref_data.price.out_z
   }
   spec::Trade: Relational
   {
     symbol: [spec::DB]trading.trades.sym,
     price: [spec::DB]trading.trades.price,
     isSettled: [spec::DB]trading.trades.is_settled,
+    validFrom: [spec::DB]trading.trades.in_z,
+    validTo: [spec::DB]trading.trades.out_z,
     instrument: [spec::DB]@TradeInstrument_1
   }
   spec::ContractualPosition: Relational
   {
     quantity: [spec::DB]trading.contractualposition."QUANTITY",
-    npv: [spec::DB]trading.contractualposition."NPV"
+    npv: [spec::DB]trading.contractualposition."NPV",
+    businessDate: [spec::DB]trading.contractualposition.DATE,
+    validFrom: [spec::DB]trading.contractualposition.in_z,
+    validTo: [spec::DB]trading.contractualposition.out_z
   }
   spec::FinancialMeasure: Relational
   {
     measureType: [spec::DB]trading.financialmeasure."MEASURE_TYPE",
-    measureValue: [spec::DB]trading.financialmeasure."MEASURE_VALUE"
+    measureValue: [spec::DB]trading.financialmeasure."MEASURE_VALUE",
+    businessDate: [spec::DB]trading.financialmeasure.DATE,
+    validFrom: [spec::DB]trading.financialmeasure.in_z,
+    validTo: [spec::DB]trading.financialmeasure.out_z
   }
   spec::AccountBranch: Relational
   {
