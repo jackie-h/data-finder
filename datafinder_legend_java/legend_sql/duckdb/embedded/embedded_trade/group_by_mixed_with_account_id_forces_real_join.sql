@@ -1,0 +1,1 @@
+select "root".acct_name as "Account Name", "account_master_0"."ID" as "Account Id", count(1) as "Count" from trading.trades as "root" left outer join ref_data.account_master as "account_master_0" on ("root".account_id = "account_master_0"."ID") where "root".in_z <= TIMESTAMP '2021-06-01 12:00:00' and "root".out_z > TIMESTAMP '2021-06-01 12:00:00' group by 1,2

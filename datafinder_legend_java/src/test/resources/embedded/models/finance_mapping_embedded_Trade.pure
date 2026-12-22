@@ -136,12 +136,12 @@ Database spec::DB
 ###Mapping
 Mapping spec::Mapping
 (
-  spec::Account: Relational
+  spec::Account[accountSet]: Relational
   {
     id: [spec::DB]ref_data.account_master."ID",
     name: [spec::DB]ref_data.account_master."ACCT_NAME"
   }
-  spec::Branch: Relational
+  spec::Branch[branchSet]: Relational
   {
     id: [spec::DB]ref_data.branch_master."ID",
     city: [spec::DB]ref_data.branch_master."CITY"
@@ -166,8 +166,8 @@ Mapping spec::Mapping
       branch
       (
         city: [spec::DB]trading.trades.branch_city
-      )
-    )
+      ) Otherwise ([branchSet]: [spec::DB]@TradeAccount_1 > @AccountBranch_1)
+    ) Otherwise ([accountSet]: [spec::DB]@TradeAccount_1)
   }
   spec::ContractualPosition: Relational
   {
