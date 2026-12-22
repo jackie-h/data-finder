@@ -1713,10 +1713,14 @@ class Translator:
                 text += "->sort()" + ("->reverse()" if orders[0].descending else "")
             return Col("Expression", f"{text}->joinStrings({self.arg(args[0])})", many=False)
         if name in _STATISTICS and self.row_expression(col) and set(kwargs) <= {"ddof"} and not args:
+            if kwargs.get("ddof", 1) not in (0, 1):
+                raise Unsupported("a ddof other than 0 or 1: Pure has the standard deviation and the variance of a population (ddof 0) and of a sample (ddof 1) only")
             sample = kwargs.get("ddof", 1) == 1
             fn = _STATISTICS[name] + ("Sample" if sample else "Population")
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", col.expr, agg=fn)
         if name in ("quantile", "percentile") and self.row_expression(col) and len(args) == 1:
+            if name == "quantile" and kwargs.get("method", "linear") not in ("linear", "inverted_cdf"):
+                raise Unsupported("a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method")
             continuous = kwargs.get("method", "linear") == "linear" if name == "quantile" else kwargs.get("continuous", True)
             ascending = True if name == "quantile" else kwargs.get("ascending", True)
             return Col(f"{name.title()} {col.label or col.name}", col.expr,
@@ -1866,6 +1870,8 @@ class Translator:
             lam = args[1] if isinstance(args[1], Lam) else Lam(["a", "b"], {"kind": "literal", "value": args[1]})
             return Rel(f"{rel.pure}->join({args[0].pure}, JoinKind.{kind}, {{{', '.join(lam.params)}|{self.arg(self.body(lam))}}})",
                        rel.columns + args[0].columns, False, [])
+        if name == "group_by" and not kwargs and rel.grouped and any(isinstance(a, Col) and a.agg for a in args):
+            raise Unsupported("a group_by of an aggregate: Pure's groupBy takes columns, so the aggregate is not a key that can be written")
         if name == "group_by" and not kwargs and rel.grouped and all(isinstance(a, Col) for a in args):
             return rel  # the plain columns of the result are its keys: the group_by only says so
         if name == "group_by" and not kwargs:

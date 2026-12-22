@@ -3,8 +3,8 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on DuckDB in the process), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 783
-- different: 356
-- not translated (ignored): 111
+- different: 347
+- not translated (ignored): 120
 
 ## Legend refuses a function of a property that can be missing, which the finder accepts (100)
 
@@ -752,7 +752,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@55d5907d (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5d72ebd0 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -794,7 +794,7 @@ Legend: java.sql.SQLException: Parser Error: syntax error at end of input
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@55d5907d (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5d72ebd0 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -1058,7 +1058,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@55d5907d (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5d72ebd0 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -1952,7 +1952,7 @@ Legend: The column 'Name' can't be found in the relation (Id:Integer[1])
 
 Legend: The column 'Category' can't be found in the relation (Id:Integer[1])
 
-## The spec expects an error: Legend runs the query and gives rows (32)
+## The spec expects an error: Legend runs the query and gives rows (23)
 
 ### `companies/company_error/a_constant_that_is_a_list`
 
@@ -2056,60 +2056,6 @@ Legend: Error: the spec expects the value error "A number in a query must be fin
 
 Legend: Error: the spec expects the value error "A number in a query must be finite, not NaN or infinity" but Legend runs the query and gives 5 rows
 
-### `companies/company_error/a_quantile_method_hazen`
-
-    f.find_all([f.id_().quantile(0.5, method="hazen")])
-
-Legend: Error: the spec expects the value error "A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), but "hazen" was given: other methods cannot be written in SQL" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/a_quantile_method_higher`
-
-    f.find_all([f.id_().quantile(0.5, method="higher")])
-
-Legend: Error: the spec expects the value error "A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), but "higher" was given: other methods cannot be written in SQL" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/a_quantile_method_lower`
-
-    f.find_all([f.id_().quantile(0.5, method="lower")])
-
-Legend: Error: the spec expects the value error "A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), but "lower" was given: other methods cannot be written in SQL" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/a_quantile_method_median_unbiased`
-
-    f.find_all([f.id_().quantile(0.5, method="median_unbiased")])
-
-Legend: Error: the spec expects the value error "A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), but "median_unbiased" was given: other methods cannot be written in SQL" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/a_quantile_method_midpoint`
-
-    f.find_all([f.id_().quantile(0.5, method="midpoint")])
-
-Legend: Error: the spec expects the value error "A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), but "midpoint" was given: other methods cannot be written in SQL" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/a_quantile_method_that_is_not_linear_or_inverted_cdf`
-
-    f.find_all([f.id_().quantile(0.5, method="nearest")])
-
-Legend: Error: the spec expects the value error "A quantile method must be "linear" (interpolates between the two values either side) or "inverted_cdf" (a value that is in the data), but "nearest" was given: other methods cannot be written in SQL" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/a_standard_deviation_with_ddof_2`
-
-    f.find_all([f.id_().std(ddof=2)])
-
-Legend: Error: the spec expects the value error "The degrees of freedom adjustment (ddof) must be 0 for a population or 1 for a sample, but 2 was given" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/a_variance_with_ddof_below_0`
-
-    f.find_all([f.id_().var(ddof=-1)])
-
-Legend: Error: the spec expects the value error "The degrees of freedom adjustment (ddof) must be 0 for a population or 1 for a sample, but -1 was given" but Legend runs the query and gives 1 rows
-
-### `companies/company_error/an_aggregate_in_a_group_by`
-
-    f.find_all([f.id_().sum()]).group_by(f.id_().sum())
-
-Legend: Error: the spec expects the value error "A group by must be of columns, not of an aggregate: group by the column, and filter by the aggregate with a having condition" but Legend runs the query and gives 1 rows
-
 ### `companies/company_error/is_in_of_no_values`
 
     f.find_all([f.id_()], f.id_().is_in([]))
@@ -2164,14 +2110,17 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 24: Legend has no equivalent of to_view: it has no views to create and read back
 - 16: the finder method embedding
 - 9: a regex search: Pure's matches needs the whole text to match, and it has no function that finds a pattern in a part of it
+- 6: a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method
 - 6: Pure's lag and lead have no fill value for the rows that have no row to read
 - 5: Pure's sort has no placement of the missing values (nulls first or last)
 - 4: an aggregate inside an expression that no reduce can say
 - 3: a range with no start or no end: Pure's allVersionsInRange takes both dates
 - 2: a cut of text with a step: Pure's substring has none
+- 2: a ddof other than 0 or 1: Pure has the standard deviation and the variance of a population (ddof 0) and of a sample (ddof 1) only
 - 2: a window over an aggregate that the result does not give
 - 1: a cut of text to a negative end: Pure's substring has no index from the end
 - 1: vector search (nearest): Legend has no vector type or distance functions, so it is left with the embedding specs
+- 1: a group_by of an aggregate: Pure's groupBy takes columns, so the aggregate is not a key that can be written
 - 1: a cut of text from a negative start to an end: Pure's substring has no index from the end
 - 1: a rank with a direction of its own: Legend's window is ordered by its order
 - 1: a having on an aggregate that the result does not give
