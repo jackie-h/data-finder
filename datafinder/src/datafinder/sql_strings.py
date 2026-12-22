@@ -410,7 +410,8 @@ def _round_half_even(node: ScalarFunctionOperation) -> str:
     one down instead."""
     places = int(node.second_arg or 0)
     value = _operand(node.element)
-    integer, decimal = isinstance(node, IntegerFunctionOperation), isinstance(node, DecimalFunctionOperation)
+    # a node with a cast is a float rounded to an integer (``round()`` of a double), whose input is not an integer
+    integer, decimal = isinstance(node, IntegerFunctionOperation) and not node.cast, isinstance(node, DecimalFunctionOperation)
     if integer and places >= 0:  # a whole number has no places after the point to round
         return value
     scale = 10 ** abs(places)
@@ -442,7 +443,8 @@ def _scalar_function(node: ScalarFunctionOperation, as_operand: bool = False) ->
     if node.function == ScalarFunction.MOD and isinstance(node.second_arg, int) and node.second_arg != 0:
         return _euclidean_mod(_operand(node.element), abs(node.second_arg))
     if node.function == ScalarFunction.ROUND and not node.extra_args:
-        return _round_half_even(node)
+        rounded = _round_half_even(node)
+        return _cast(rounded, node.cast) if node.cast else rounded
     parts = [to_sql_string(node.element)]
     if node.second_arg is not None:
         parts.append(str(node.second_arg))
