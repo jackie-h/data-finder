@@ -20,6 +20,8 @@
     <mdep.analyze.skip>true</mdep.analyze.skip>
     <maven.compiler.source>17</maven.compiler.source>
     <maven.compiler.target>17</maven.compiler.target>
+    <!-- the database the queries run on: duckdb or postgres (-Dlegend.db=postgres) -->
+    <legend.db>duckdb</legend.db>
   </properties>
 
   <dependencies>
@@ -43,4 +45,19 @@
     <dependency><groupId>org.apache.commons</groupId><artifactId>commons-csv</artifactId></dependency>
     <dependency><groupId>junit</groupId><artifactId>junit</artifactId><scope>test</scope></dependency>
   </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <configuration>
+          <!-- a run of each database writes its own reports, so that a report of one is never written from the other's run -->
+          <reportsDirectory>${project.build.directory}/surefire-reports/${legend.db}</reportsDirectory>
+          <systemPropertyVariables>
+            <legend.db>${legend.db}</legend.db>
+          </systemPropertyVariables>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
 </project>

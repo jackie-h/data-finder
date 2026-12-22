@@ -1,4 +1,4 @@
-"""Writes ``DIFFERENCES.<backend>.md`` (the backend is the first argument: duckdb, the default, or postgres): where the specs and Legend differ, from the last ``mvn test`` (``target/surefire-reports``).
+"""Writes ``DIFFERENCES.<backend>.md`` (the backend is the first argument: duckdb, the default, or postgres): where the specs and Legend differ, from the last ``mvn test`` of that backend (``target/surefire-reports/<backend>``).
 
 ``uv run datafinder_legend_java/tools/differences_report.py`` after ``cd datafinder_legend_java && ./mvnw test``. A spec that fails in Legend is listed under what
 Legend said, with its query and what it expected; the specs that are not translated are counted by the reason.
@@ -15,7 +15,7 @@ from pathlib import Path
 BACKEND = sys.argv[1] if len(sys.argv) > 1 else "duckdb"
 HERE = Path(__file__).resolve().parents[1]
 SPECS = HERE.parent / "datafinder_specs" / "specs"
-REPORTS = HERE / "target" / "surefire-reports"
+REPORTS = HERE / "target" / "surefire-reports" / BACKEND  # each database writes its own reports (see the pom)
 
 
 def _method(name: str) -> str:
@@ -54,6 +54,8 @@ def main() -> None:
     failures: dict[str, list[tuple[dict, str]]] = defaultdict(list)
     passed = skipped = 0
     reasons: dict[str, int] = defaultdict(int)
+    if not REPORTS.is_dir():
+        sys.exit(f"no reports of a {BACKEND} run in {REPORTS}: run ./mvnw test{'' if BACKEND == 'duckdb' else ' -Dlegend.db=' + BACKEND} first")
     for report in sorted(REPORTS.glob("TEST-*.xml")):
         for case in ET.parse(report).getroot().iter("testcase"):
             cls = case.get("classname", "").split(".")[-1]
