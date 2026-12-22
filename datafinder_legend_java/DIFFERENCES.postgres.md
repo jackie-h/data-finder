@@ -3,8 +3,8 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 693
-- different: 438
-- not translated (ignored): 109
+- different: 436
+- not translated (ignored): 111
 
 ## Another error from Legend (136)
 
@@ -252,7 +252,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@b9a164b (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7d195eff (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text`
 
@@ -330,7 +330,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: syntax error at end of input
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@b9a164b (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7d195eff (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -720,7 +720,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exis
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@b9a164b (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7d195eff (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -1938,7 +1938,7 @@ Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],Durati
 
 Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
 
-## Legend gives other rows (91)
+## Legend gives other rows (90)
 
 ### `companies_scalar/companies_string_scalar/a_concatenation_with_a_quote_in_a_part`
 
@@ -2324,12 +2324,6 @@ Legend: Rows: expected [[0, 2, -2, 1.2, 1.4]] but Legend gave [[1, 3, -3, 1.3, 1
 
 Legend: Rows: expected [[0.0, 2.0, 2.0, -2.0, 2.0, 3.0]] but Legend gave [[1, 2, 3, -3, 2, 3]]
 
-### `companies_scalar/companies_string_scalar/slice_negative_start`
-
-    f.find_all([f.name()[-4]], f.id_().eq(2))
-
-Legend: Rows: expected [[corp]] but Legend gave [[beta corp]]
-
 ### `companies_scalar/companies_string_scalar/starts_with_a_backslash_after_a_word`
 
     f.find_all([f.id_(), f.name()], f.name().starts_with("back\\")).order_by(f.id_().ascending())
@@ -2486,7 +2480,7 @@ Legend: Rows: expected [[1, false, false, true, true, false, true], [2, true, tr
 
 Legend: Rows: expected [[31]] but Legend gave [[0 years 0 mons 31 days 0 hours 0 mins 0.0 secs]]
 
-## The spec expects an error: Legend runs the query and gives rows (25)
+## The spec expects an error: Legend runs the query and gives rows (24)
 
 ### `companies/company_error/a_constant_that_is_a_list`
 
@@ -2620,12 +2614,6 @@ Legend: Error: the spec expects the value error "A list of values to test agains
 
 Legend: Error: the spec expects the type error "Text can be cut only with a range of characters, not a single position" but Legend runs the query and gives 5 rows
 
-### `companies/company_error/text_cut_from_a_negative_start_to_a_stop`
-
-    f.find_all([f.name()[-3:5]])
-
-Legend: Error: the spec expects the value error "Text cannot be cut from -3 to 5: a range needs a start of 0 or more with a stop after it, a start with no stop, a stop of 0 or more with no start, or a negative start with no stop" but Legend runs the query and gives 5 rows
-
 ### `companies/company_error/text_cut_to_the_position_it_starts_at`
 
     f.find_all([f.name()[3:3]])
@@ -2662,7 +2650,9 @@ These specs are not run in Legend yet: the query has no Pure spelling in the gen
 - 3: a range with no start or no end: Pure's allVersionsInRange takes both dates
 - 2: a cut of text with a step: Pure's substring has none
 - 2: a window over an aggregate that the result does not give
+- 1: a cut of text to a negative end: Pure's substring has no index from the end
 - 1: vector search (nearest): Legend has no vector type or distance functions, so it is left with the embedding specs
+- 1: a cut of text from a negative start to an end: Pure's substring has no index from the end
 - 1: a rank with a direction of its own: Legend's window is ordered by its order
 - 1: a having on an aggregate that the result does not give
 - 1: the function previous_day_of_week

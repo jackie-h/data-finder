@@ -691,7 +691,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_slice_the_result_of_a_function() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/slice_the_result_of_a_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Left Lower Name': x|$x.name->toLower()->substring(0, 4)])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/slice_the_result_of_a_function"), true, false);
+        LegendHarness.assertRows("companies/expected/company/slice_the_result_of_a_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Left Lower Name': x|$x.name->toLower()->left(4)])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/slice_the_result_of_a_function"), true, false);
     }
 
     @Test

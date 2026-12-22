@@ -202,7 +202,7 @@ public class CompaniesCompaniesConstantTest {
 
     @Test
     public void t_functions_of_a_text_constant_chain() throws Exception {
-        LegendHarness.assertRows("companies/expected/companies_constant/functions_of_a_text_constant_chain.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[two: x|' Hello '->trim()->toUpper(), then_length: x|'Hello'->toUpper()->length(), three: x|'Hello'->reverseString()->substring(0, 2)])\n}\n", "companies/companies_constant/functions_of_a_text_constant_chain"), false, false);
+        LegendHarness.assertRows("companies/expected/companies_constant/functions_of_a_text_constant_chain.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[two: x|' Hello '->trim()->toUpper(), then_length: x|'Hello'->toUpper()->length(), three: x|'Hello'->reverseString()->left(2)])\n}\n", "companies/companies_constant/functions_of_a_text_constant_chain"), false, false);
     }
 
     @Test
@@ -251,7 +251,7 @@ public class CompaniesCompaniesConstantTest {
 
     @Test
     public void t_text_constant_length_and_pieces() throws Exception {
-        LegendHarness.assertRows("companies/expected/companies_constant/text_constant_length_and_pieces.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[length: x|'Hello'->length(), left: x|'Hello'->substring(0, 2), right: x|'Hello'->substring('Hello'->length() - 2), repeat: x|'ab'->repeatString(2), times: x|('ab' * 3), replace: x|'Hello'->replace('l', 'L'), substring: x|'Hello'->substring(1, 3), slice: x|'Hello'->substring(1, 3), backwards: x|'Hello'->reverseString()])\n}\n", "companies/companies_constant/text_constant_length_and_pieces"), false, false);
+        LegendHarness.assertRows("companies/expected/companies_constant/text_constant_length_and_pieces.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[length: x|'Hello'->length(), left: x|'Hello'->left(2), right: x|'Hello'->right(2), repeat: x|'ab'->repeatString(2), times: x|('ab' * 3), replace: x|'Hello'->replace('l', 'L'), substring: x|'Hello'->substring(1, 3), slice: x|'Hello'->substring(1, 3), backwards: x|'Hello'->reverseString()])\n}\n", "companies/companies_constant/text_constant_length_and_pieces"), false, false);
     }
 
     @Test
