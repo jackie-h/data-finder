@@ -34,7 +34,7 @@ public class FinanceNumericTradeNumericTest {
 
     @Test
     public void t_mod_operator() throws Exception {
-        LegendHarness.assertRows("finance_numeric/expected/trade_numeric/mod_operator.csv", LegendHarness.run("finance_numeric/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->filter(x|($x.symbol == 'GOOG'))->project(~[Symbol: x|$x.symbol, Expression: x|$x.price->mod(10)])\n}\n", "finance_numeric/trade_numeric/mod_operator"), false);
+        LegendHarness.assertRows("finance_numeric/expected/trade_numeric/mod_operator.csv", LegendHarness.run("finance_numeric/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->filter(x|($x.symbol == 'GOOG'))->project(~[Symbol: x|$x.symbol, 'Mod Price': x|$x.price->mod(10)])\n}\n", "finance_numeric/trade_numeric/mod_operator"), false);
     }
 
     @Test
@@ -44,7 +44,7 @@ public class FinanceNumericTradeNumericTest {
 
     @Test
     public void t_pow_operator() throws Exception {
-        LegendHarness.assertRows("finance_numeric/expected/trade_numeric/pow_operator.csv", LegendHarness.run("finance_numeric/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->filter(x|($x.symbol == 'TSLA'))->project(~[Symbol: x|$x.symbol, Expression: x|($x.price->pow(2))])\n}\n", "finance_numeric/trade_numeric/pow_operator"), false);
+        LegendHarness.assertRows("finance_numeric/expected/trade_numeric/pow_operator.csv", LegendHarness.run("finance_numeric/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->filter(x|($x.symbol == 'TSLA'))->project(~[Symbol: x|$x.symbol, 'Power Price': x|($x.price->pow(2))])\n}\n", "finance_numeric/trade_numeric/pow_operator"), false);
     }
 
     @Test

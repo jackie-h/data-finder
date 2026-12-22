@@ -1,0 +1,1 @@
+select "unionalias_0"."category" as "category" from (select "root".category as "category" from main.companies as "root" where "root".id < 3 UNION ALL select "root".category as "category" from main.companies as "root" where "root".id > 2) as "unionalias_0" order by "category"

@@ -99,7 +99,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_a_timedelta_with_microseconds_is_added_to_a_datetime() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_timedelta_with_microseconds_is_added_to_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~[Expression: x|%2014-12-04T15:22:23->adjust(1500000, DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/a_timedelta_with_microseconds_is_added_to_a_datetime"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_timedelta_with_microseconds_is_added_to_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Microseconds 2014-12-04 15:22:23': x|%2014-12-04T15:22:23->adjust(1500000, DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/a_timedelta_with_microseconds_is_added_to_a_datetime"), false);
     }
 
     @Test
@@ -109,7 +109,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_add_microseconds_to_a_datetime() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_microseconds_to_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Microseconds Literal(kind=\\'datetime\\', value=\\'2014-12-04T15:22:23\\')': x|%2014-12-04T15:22:23->adjust(123456, DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/add_microseconds_to_a_datetime"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_microseconds_to_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Microseconds 2014-12-04 15:22:23': x|%2014-12-04T15:22:23->adjust(123456, DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/add_microseconds_to_a_datetime"), false);
     }
 
     @Test
@@ -124,12 +124,12 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_add_months_to_the_last_day_of_a_month_keeps_the_day() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_months_to_the_last_day_of_a_month_keeps_the_day.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Months Literal(kind=\\'date\\', value=\\'2021-04-30\\')': x|%2021-04-30->adjust(1, DurationUnit.MONTHS)])\n}\n", "orgchart/orgchart_date/add_months_to_the_last_day_of_a_month_keeps_the_day"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_months_to_the_last_day_of_a_month_keeps_the_day.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Months 2021-04-30': x|%2021-04-30->adjust(1, DurationUnit.MONTHS)])\n}\n", "orgchart/orgchart_date/add_months_to_the_last_day_of_a_month_keeps_the_day"), false);
     }
 
     @Test
     public void t_add_timedelta_days() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_timedelta_days.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~[Expression: x|$x.startDate->adjust(432000000000, DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/add_timedelta_days"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_timedelta_days.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Days Start Date': x|$x.startDate->adjust(432000000000, DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/add_timedelta_days"), false);
     }
 
     @Test
@@ -144,7 +144,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_add_years_to_the_last_day_of_february_keeps_the_day() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_years_to_the_last_day_of_february_keeps_the_day.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Years Literal(kind=\\'date\\', value=\\'2019-02-28\\')': x|%2019-02-28->adjust(1, DurationUnit.YEARS)])\n}\n", "orgchart/orgchart_date/add_years_to_the_last_day_of_february_keeps_the_day"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/add_years_to_the_last_day_of_february_keeps_the_day.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Add Years 2019-02-28': x|%2019-02-28->adjust(1, DurationUnit.YEARS)])\n}\n", "orgchart/orgchart_date/add_years_to_the_last_day_of_february_keeps_the_day"), false);
     }
 
     @Test
@@ -308,7 +308,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_sub_timedelta_days() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/sub_timedelta_days.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 3))->project(~[Expression: x|$x.startDate->adjust((-432000000000), DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/sub_timedelta_days"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/sub_timedelta_days.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 3))->project(~['Subtract Days Start Date': x|$x.startDate->adjust((-432000000000), DurationUnit.MICROSECONDS)])\n}\n", "orgchart/orgchart_date/sub_timedelta_days"), false);
     }
 
     @Test
@@ -323,7 +323,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_subtract_months_takes_the_last_day_of_a_short_month() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/subtract_months_takes_the_last_day_of_a_short_month.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Subtract Months Literal(kind=\\'date\\', value=\\'2020-03-31\\')': x|%2020-03-31->adjust(-1, DurationUnit.MONTHS)])\n}\n", "orgchart/orgchart_date/subtract_months_takes_the_last_day_of_a_short_month"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/subtract_months_takes_the_last_day_of_a_short_month.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Subtract Months 2020-03-31': x|%2020-03-31->adjust(-1, DurationUnit.MONTHS)])\n}\n", "orgchart/orgchart_date/subtract_months_takes_the_last_day_of_a_short_month"), false);
     }
 
     @Test
@@ -338,7 +338,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_the_date_of_a_datetime() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_date_of_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Date Literal(kind=\\'datetime\\', value=\\'2024-03-15T13:45:10\\')': x|%2024-03-15T13:45:10->datePart()])\n}\n", "orgchart/orgchart_date/the_date_of_a_datetime"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_date_of_a_datetime.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 1))->project(~['Date 2024-03-15 13:45:10': x|%2024-03-15T13:45:10->datePart()])\n}\n", "orgchart/orgchart_date/the_date_of_a_datetime"), false);
     }
 
     @Test

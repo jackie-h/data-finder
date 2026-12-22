@@ -1,1 +1,1 @@
-select sum(1) as "Sum 1" from main.companies as "root"
+select sum(1) as "Sum Expression" from main.companies as "root"

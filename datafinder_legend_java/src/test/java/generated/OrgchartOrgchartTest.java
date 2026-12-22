@@ -14,7 +14,7 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_a_column_renamed_by_extend_and_select_is_in_one_select() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/a_column_renamed_by_extend_and_select_is_in_one_select.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[firstName: x|$x.name])->extend(~['First Name': r|$r.firstName])->select(~['First Name'])->sort([ascending(~'First Name')])\n}\n", "orgchart/orgchart/a_column_renamed_by_extend_and_select_is_in_one_select"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart/a_column_renamed_by_extend_and_select_is_in_one_select.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['First Name': x|$x.name])->extend(~['First Name': r|$r.firstName])->select(~['First Name'])->sort([ascending(~'First Name')])\n}\n", "orgchart/orgchart/a_column_renamed_by_extend_and_select_is_in_one_select"), true);
     }
 
     @Test
@@ -49,7 +49,7 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_a_filter_on_an_aggregate_is_over_the_select_that_made_it() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/a_filter_on_an_aggregate_is_over_the_select_that_made_it.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[id: x|$x.id])->aggregate(~[total: r|$r.id : y|$y->sum()])->filter(r|($r.total > 5))\n}\n", "orgchart/orgchart/a_filter_on_an_aggregate_is_over_the_select_that_made_it"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/a_filter_on_an_aggregate_is_over_the_select_that_made_it.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[total: x|$x.id])->aggregate(~[total: r|$r.id : y|$y->sum()])->filter(r|($r.total > 5))\n}\n", "orgchart/orgchart/a_filter_on_an_aggregate_is_over_the_select_that_made_it"), false);
     }
 
     @Test
@@ -64,7 +64,7 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_a_select_of_the_columns_of_a_result_is_in_its_select() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/a_select_of_the_columns_of_a_result_is_in_its_select.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[employeeName: x|$x.name, id: x|$x.id])->extend(~[size: r|$r.employeeName->length()])->select(~[size, employeeName])->sort([ascending(~size), ascending(~employeeName)])\n}\n", "orgchart/orgchart/a_select_of_the_columns_of_a_result_is_in_its_select"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart/a_select_of_the_columns_of_a_result_is_in_its_select.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[size: x|$x.name, employeeName: x|$x.id])->extend(~[size: r|$r.employeeName->length()])->select(~[size, employeeName])->sort([ascending(~size), ascending(~employeeName)])\n}\n", "orgchart/orgchart/a_select_of_the_columns_of_a_result_is_in_its_select"), true);
     }
 
     @Test
@@ -94,7 +94,7 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_an_aggregate_of_a_filtered_result_is_in_one_select() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/an_aggregate_of_a_filtered_result_is_in_one_select.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[employeeName: x|$x.name, id: x|$x.id])->filter(r|($r.employeeName != 'Dave'))->extend(~[small: r|($r.id < 3)])->groupBy(~[small], ~[total: r|$r.id : y|$y->sum()])->sort([ascending(~small)])\n}\n", "orgchart/orgchart/an_aggregate_of_a_filtered_result_is_in_one_select"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart/an_aggregate_of_a_filtered_result_is_in_one_select.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[small: x|$x.name, total: x|$x.id])->filter(r|($r.employeeName != 'Dave'))->extend(~[small: r|($r.id < 3)])->groupBy(~[small], ~[total: r|$r.id : y|$y->sum()])->sort([ascending(~small)])\n}\n", "orgchart/orgchart/an_aggregate_of_a_filtered_result_is_in_one_select"), true);
     }
 
     @Test

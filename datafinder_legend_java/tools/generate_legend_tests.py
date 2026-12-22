@@ -11,6 +11,7 @@ translate, not something that passes.
 from __future__ import annotations
 
 import dataclasses
+import csv as csv_module
 import json
 import re
 import shutil
@@ -1174,8 +1175,9 @@ _STRING_TESTS = {"starts_with": "startsWith", "ends_with": "endsWith", "contains
 
 
 class Translator:
-    def __init__(self, props: dict[str, Prop], class_name: str, classes: dict[str, dict[str, Prop]], temporal: str = ""):
+    def __init__(self, props: dict[str, Prop], class_name: str, classes: dict[str, dict[str, Prop]], temporal: str = "", headers: list[str] | None = None):
         self.root = class_name
+        self.headers = headers or []  # the names of the columns of the spec's result: Pure's project has to be given a name for each column, and the spec says it
         self.date = ""
         self.grouping = False  # the query is grouped by a later group_by: an aggregate of a to-many navigation reduces the group, not each row
         self.temporal = temporal  # the axes that the class of the finder is milestoned on: "processing", "business", "bi", or ""
@@ -1453,6 +1455,8 @@ class Translator:
             for c in cols:
                 seen[c.name] = seen.get(c.name, 0) + 1
                 names.append(c.name if seen[c.name] == 1 else f"{c.name}_{seen[c.name]}")
+            if len(self.headers) == len(names):
+                names = list(self.headers)  # the columns are named as the spec's result names them
             if len(set(names)) != len(names):
                 raise Unsupported("the same column name twice")
             where = ""
@@ -1938,7 +1942,9 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
                     mapping = read_mapping(MODELS.parent / "mappings" / mapping_file)
                     pure_by_mapping[mapping_file, root] = pure_text(mapping, root)
                 model_pure, props, class_name, classes, temporal = pure_by_mapping[mapping_file, root]
-                rel = Translator(props, class_name, classes, temporal).value(spec["query"])
+                result_file = group_dir / spec.get("result", "")  # an error spec has no file of rows
+                headers = next(csv_module.reader(result_file.open(encoding="utf-8")), []) if "result" in spec and result_file.is_file() else []
+                rel = Translator(props, class_name, classes, temporal, headers).value(spec["query"])
                 if isinstance(rel, Grouped):
                     rel = Rel(f"{rel.rel.pure}->groupBy(~[{', '.join(_quote(k) for k in rel.keys)}], ~[])", rel.keys, False, [None] * len(rel.keys))
                 if isinstance(rel, Col) and rel.of is not None:

@@ -188,7 +188,7 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_mul_operator() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/mul_operator.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~[Expression: x|($x.name * 2)])\n}\n", "companies_scalar/companies_string_scalar/mul_operator"), false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/mul_operator.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Repeat Name': x|($x.name * 2)])\n}\n", "companies_scalar/companies_string_scalar/mul_operator"), false);
     }
 
     @Test
@@ -258,17 +258,17 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_slice_negative_start() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_negative_start.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Substring Name': x|$x.name->substring(-4, $x.name->length())])\n}\n", "companies_scalar/companies_string_scalar/slice_negative_start"), false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_negative_start.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Right Name': x|$x.name->substring(-4, $x.name->length())])\n}\n", "companies_scalar/companies_string_scalar/slice_negative_start"), false);
     }
 
     @Test
     public void t_slice_reverse() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_reverse.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Substring Name': x|$x.name->reverseString()])\n}\n", "companies_scalar/companies_string_scalar/slice_reverse"), false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_reverse.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Reverse Name': x|$x.name->reverseString()])\n}\n", "companies_scalar/companies_string_scalar/slice_reverse"), false);
     }
 
     @Test
     public void t_slice_stop_only() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_stop_only.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Substring Name': x|$x.name->substring(0, 4)])\n}\n", "companies_scalar/companies_string_scalar/slice_stop_only"), false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_stop_only.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Left Name': x|$x.name->substring(0, 4)])\n}\n", "companies_scalar/companies_string_scalar/slice_stop_only"), false);
     }
 
     @Test

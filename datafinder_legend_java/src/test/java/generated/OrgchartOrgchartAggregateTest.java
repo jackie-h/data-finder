@@ -24,7 +24,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_aggregate_of_an_aggregate_alone_covers_every_employee() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/aggregate_of_an_aggregate_alone_covers_every_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[_0: x|$x.employees.id->sum()])->aggregate(~['Sum Sum Employees Id': x|$x._0 : y|$y->sum()])\n}\n", "orgchart/orgchart_aggregate/aggregate_of_an_aggregate_alone_covers_every_employee"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/aggregate_of_an_aggregate_alone_covers_every_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[_0: x|$x.employees.id->sum()])->aggregate(~['Sum Expression': x|$x._0 : y|$y->sum()])\n}\n", "orgchart/orgchart_aggregate/aggregate_of_an_aggregate_alone_covers_every_employee"), false);
     }
 
     @Test
@@ -34,12 +34,12 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_aggregate_over_a_to_one_association_groups_by_the_plain_columns() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/aggregate_over_a_to_one_association_groups_by_the_plain_columns.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.id])->groupBy(~['Manager Name'], ~['Count Id': x|$x._1 : y|$y->count()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/aggregate_over_a_to_one_association_groups_by_the_plain_columns"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/aggregate_over_a_to_one_association_groups_by_the_plain_columns.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.id])->groupBy(~['Manager Name'], ~['Id Count': x|$x._1 : y|$y->count()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/aggregate_over_a_to_one_association_groups_by_the_plain_columns"), true);
     }
 
     @Test
     public void t_an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id, _2: x|$x.employees.id->sum()])->groupBy(~['Manager Name'], ~['Count Employees Id': x|$x._1 : y|$y->count(), 'Max Sum Employees Id': x|$x._2 : y|$y->max()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id, _2: x|$x.employees.id->sum()])->groupBy(~['Manager Name'], ~['Employees Id Count': x|$x._1 : y|$y->count(), 'Max Expression': x|$x._2 : y|$y->max()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/an_aggregate_of_the_reports_beside_an_aggregate_of_an_aggregate_of_them"), true);
     }
 
     @Test
@@ -59,22 +59,22 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_average_of_the_counts_of_the_reports_by_manager() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/average_of_the_counts_of_the_reports_by_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id->count()])->groupBy(~['Manager Name'], ~['Average Count Employees Id': x|$x._1 : y|$y->average()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/average_of_the_counts_of_the_reports_by_manager"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/average_of_the_counts_of_the_reports_by_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id->count()])->groupBy(~['Manager Name'], ~['Average Expression': x|$x._1 : y|$y->average()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/average_of_the_counts_of_the_reports_by_manager"), true);
     }
 
     @Test
     public void t_count_of_reports_alone_is_still_for_each_employee() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Count Employees Id': x|$x.employees.id->count()])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Employees Id Count': x|$x.employees.id->count()])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee"), true);
     }
 
     @Test
     public void t_count_of_reports_for_each_employee() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/count_of_reports_for_each_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, 'Count Employees Id': x|$x.employees.id->count()])->sort([ascending(~Name)])\n}\n", "orgchart/orgchart_aggregate/count_of_reports_for_each_employee"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/count_of_reports_for_each_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, 'Employees Id Count': x|$x.employees.id->count()])->sort([ascending(~Name)])\n}\n", "orgchart/orgchart_aggregate/count_of_reports_for_each_employee"), true);
     }
 
     @Test
     public void t_explicit_group_by_is_used_as_given() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/explicit_group_by_is_used_as_given.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.id])->groupBy(~['Manager Name'], ~['Count Id': x|$x._1 : y|$y->count()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/explicit_group_by_is_used_as_given"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/explicit_group_by_is_used_as_given.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.id])->groupBy(~['Manager Name'], ~['Id Count': x|$x._1 : y|$y->count()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/explicit_group_by_is_used_as_given"), true);
     }
 
     @Test
@@ -109,7 +109,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_percentile_of_the_sums_of_the_reports_ids_by_manager() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/percentile_of_the_sums_of_the_reports_ids_by_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id->sum()])->groupBy(~['Manager Name'], ~['Percentile Sum Employees Id': x|$x._1 : y|$y->percentile(0.5, true, true)])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/percentile_of_the_sums_of_the_reports_ids_by_manager"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/percentile_of_the_sums_of_the_reports_ids_by_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id->sum()])->groupBy(~['Manager Name'], ~['Percentile Expression': x|$x._1 : y|$y->percentile(0.5, true, true)])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/percentile_of_the_sums_of_the_reports_ids_by_manager"), true);
     }
 
     @Test
@@ -123,7 +123,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_sum_of_the_sums_of_the_reports_ids_by_manager() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/sum_of_the_sums_of_the_reports_ids_by_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id->sum()])->groupBy(~['Manager Name'], ~['Sum Sum Employees Id': x|$x._1 : y|$y->sum()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/sum_of_the_sums_of_the_reports_ids_by_manager"), true);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/sum_of_the_sums_of_the_reports_ids_by_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.employees.id->sum()])->groupBy(~['Manager Name'], ~['Sum Expression': x|$x._1 : y|$y->sum()])->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/sum_of_the_sums_of_the_reports_ids_by_manager"), true);
     }
 
     @Test

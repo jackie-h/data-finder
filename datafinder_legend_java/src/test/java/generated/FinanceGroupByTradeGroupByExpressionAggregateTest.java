@@ -34,7 +34,7 @@ public class FinanceGroupByTradeGroupByExpressionAggregateTest {
 
     @Test
     public void t_min_of_the_length_of_a_symbol() throws Exception {
-        LegendHarness.assertRows("finance_group_by/expected/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~['Account Name': x|$x.account.name, _1: x|$x.symbol->length()])->groupBy(~['Account Name'], ~['Min Length Symbol': x|$x._1 : y|$y->min()])->sort([ascending(~'Account Name')])\n}\n", "finance_group_by/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol"), true);
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~['Account Name': x|$x.account.name, _1: x|$x.symbol->length()])->groupBy(~['Account Name'], ~['Min Expression': x|$x._1 : y|$y->min()])->sort([ascending(~'Account Name')])\n}\n", "finance_group_by/trade_group_by_expression_aggregate/min_of_the_length_of_a_symbol"), true);
     }
 
     @Test
@@ -84,6 +84,6 @@ public class FinanceGroupByTradeGroupByExpressionAggregateTest {
 
     @Test
     public void t_std_of_the_length_of_a_symbol() throws Exception {
-        LegendHarness.assertRows("finance_group_by/expected/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~['Account Name': x|$x.account.name, _1: x|$x.symbol->length()])->groupBy(~['Account Name'], ~['Std Length Symbol': x|$x._1 : y|$y->stdDevSample()])->sort([ascending(~'Account Name')])\n}\n", "finance_group_by/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol"), true);
+        LegendHarness.assertRows("finance_group_by/expected/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol.csv", LegendHarness.run("finance_group_by/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2030-01-01T00:00:00)->project(~['Account Name': x|$x.account.name, _1: x|$x.symbol->length()])->groupBy(~['Account Name'], ~['Std Expression': x|$x._1 : y|$y->stdDevSample()])->sort([ascending(~'Account Name')])\n}\n", "finance_group_by/trade_group_by_expression_aggregate/std_of_the_length_of_a_symbol"), true);
     }
 }
