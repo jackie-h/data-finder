@@ -74,7 +74,7 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_an_argument_is_kept_at_each_step_of_a_chain() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3]))->project(~[Id: x|$x.id, lower_then_left: x|$x.name->toLower()->left(4), substring_then_upper: x|$x.name->substring(1, 3)->toUpper()])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain"), true, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3]))->project(~[Id: x|$x.id, lower_then_left: x|$x.name->toLower()->left(4), substring_then_upper: x|$x.name->substring(1, 4)->toUpper()])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain"), true, false);
     }
 
     @Test
