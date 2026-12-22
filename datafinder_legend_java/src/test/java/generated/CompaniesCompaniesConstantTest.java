@@ -97,7 +97,7 @@ public class CompaniesCompaniesConstantTest {
 
     @Test
     public void t_date_constant_parts() throws Exception {
-        LegendHarness.assertRows("companies/expected/companies_constant/date_constant_parts.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[year: x|%2024-01-31->year(), month: x|%2024-01-31->month(), day: x|%2024-01-31->dayOfMonth(), quarter: x|%2024-01-31->quarter(), week: x|%2024-01-31->weekOfYear(), day_of_week: x|%2024-01-31->dayOfWeekNumber()])\n}\n", "companies/companies_constant/date_constant_parts"), false);
+        LegendHarness.assertRows("companies/expected/companies_constant/date_constant_parts.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[year: x|%2024-01-31->year(), month: x|%2024-01-31->monthNumber(), day: x|%2024-01-31->dayOfMonth(), quarter: x|%2024-01-31->quarter(), week: x|%2024-01-31->weekOfYear(), day_of_week: x|%2024-01-31->dayOfWeekNumber()])\n}\n", "companies/companies_constant/date_constant_parts"), false);
     }
 
     @Test
@@ -157,7 +157,7 @@ public class CompaniesCompaniesConstantTest {
 
     @Test
     public void t_datetime_constant_parts() throws Exception {
-        LegendHarness.assertRows("companies/expected/companies_constant/datetime_constant_parts.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[year: x|%2016-08-10T08:55:30->year(), month: x|%2016-08-10T08:55:30->month(), day: x|%2016-08-10T08:55:30->dayOfMonth(), hour: x|%2016-08-10T08:55:30->hour(), minute: x|%2016-08-10T08:55:30->minute(), second: x|%2016-08-10T08:55:30->second(), quarter: x|%2016-08-10T08:55:30->quarter(), week: x|%2016-08-10T08:55:30->weekOfYear(), day_of_week: x|%2016-08-10T08:55:30->dayOfWeekNumber()])\n}\n", "companies/companies_constant/datetime_constant_parts"), false);
+        LegendHarness.assertRows("companies/expected/companies_constant/datetime_constant_parts.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[year: x|%2016-08-10T08:55:30->year(), month: x|%2016-08-10T08:55:30->monthNumber(), day: x|%2016-08-10T08:55:30->dayOfMonth(), hour: x|%2016-08-10T08:55:30->hour(), minute: x|%2016-08-10T08:55:30->minute(), second: x|%2016-08-10T08:55:30->second(), quarter: x|%2016-08-10T08:55:30->quarter(), week: x|%2016-08-10T08:55:30->weekOfYear(), day_of_week: x|%2016-08-10T08:55:30->dayOfWeekNumber()])\n}\n", "companies/companies_constant/datetime_constant_parts"), false);
     }
 
     @Test

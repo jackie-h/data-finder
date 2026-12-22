@@ -37,6 +37,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -296,8 +297,8 @@ public final class LegendHarness
         List<List<String>> got = new ArrayList<>(actual.subList(1, actual.size()));
         if (!ordered)
         {
-            want.sort((a, b) -> a.toString().compareTo(b.toString()));
-            got.sort((a, b) -> a.toString().compareTo(b.toString()));
+            want.sort((a, b) -> sortKey(a).compareTo(sortKey(b)));
+            got.sort((a, b) -> sortKey(a).compareTo(sortKey(b)));
         }
         // the rows are compared whatever the names of the columns are, by position
         if (expected.get(0).size() != actual.get(0).size())
@@ -345,8 +346,44 @@ public final class LegendHarness
         }
         catch (NumberFormatException e)
         {
+            LocalDateTime expectedMoment = moment(expected);
+            if (expectedMoment != null)
+            {
+                return expectedMoment.equals(moment(actual));
+            }
             return expected.equalsIgnoreCase(actual) && (expected.equalsIgnoreCase("true") || expected.equalsIgnoreCase("false"));
         }
+    }
+
+    private static final java.util.regex.Pattern MOMENT = java.util.regex.Pattern.compile("(\\d{4}-\\d\\d-\\d\\d)[T ](\\d\\d:\\d\\d:\\d\\d)(\\.\\d+)?");
+
+    /** A date and time as a value, whichever way it is written (a T or a space, and the fraction of a second as long as it is): null for any other text. A date alone is not one. */
+    private static LocalDateTime moment(String text)
+    {
+        java.util.regex.Matcher matcher = MOMENT.matcher(text);
+        if (!matcher.matches())
+        {
+            return null;
+        }
+        LocalDateTime moment = LocalDateTime.parse(matcher.group(1) + "T" + matcher.group(2));
+        if (matcher.group(3) != null)
+        {
+            String fraction = (matcher.group(3).substring(1) + "000000000").substring(0, 9);
+            moment = moment.withNano(Integer.parseInt(fraction));
+        }
+        return moment;
+    }
+
+    /** What a row is sorted by when the order does not matter: its datetimes in one spelling, so that the same rows come in the same order. */
+    private static String sortKey(List<String> row)
+    {
+        StringBuilder key = new StringBuilder();
+        for (String cell : row)
+        {
+            LocalDateTime moment = moment(cell);
+            key.append(moment == null ? cell : moment.toString()).append('\u0001');
+        }
+        return key.toString();
     }
 
     /** The rows of a CSV, whose first ``header`` lines are the header (the names, and for a spec the types). The names come first in the result. */

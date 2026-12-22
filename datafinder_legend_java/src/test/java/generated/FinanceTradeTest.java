@@ -49,7 +49,7 @@ public class FinanceTradeTest {
 
     @Test
     public void t_filter_on_a_month_in_a_list() throws Exception {
-        LegendHarness.assertRows("finance/expected/trade/filter_on_a_month_in_a_list.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|$x.validFrom->month()->in([1, 2]))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/filter_on_a_month_in_a_list"), false);
+        LegendHarness.assertRows("finance/expected/trade/filter_on_a_month_in_a_list.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->filter(x|$x.validFrom->monthNumber()->in([1, 2]))->project(~[Symbol: x|$x.symbol])\n}\n", "finance/trade/filter_on_a_month_in_a_list"), false);
     }
 
     @Test
@@ -224,7 +224,7 @@ public class FinanceTradeTest {
 
     @Test
     public void t_valid_from_month() throws Exception {
-        LegendHarness.assertRows("finance/expected/trade/valid_from_month.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Month Valid From': x|$x.validFrom->month()])\n}\n", "finance/trade/valid_from_month"), false);
+        LegendHarness.assertRows("finance/expected/trade/valid_from_month.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Month Valid From': x|$x.validFrom->monthNumber()])\n}\n", "finance/trade/valid_from_month"), false);
     }
 
     @Test
