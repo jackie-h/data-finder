@@ -479,7 +479,9 @@ class _QueryPlanner:
         if isinstance(op, NoOperation):
             return op
         elif isinstance(op, (ExistsOperation, NotExistsOperation)):
-            reference = self.__column_reference(ColumnWithJoin(op.node.join.keys()[1], op.node))
+            # a path through tables that is only asked the existence of is the query of its first table, which holds the rest of the path
+            step = next((above for above in op.node.ancestors(include_self=True) if id(above) in self._sub_selects), op.node)
+            reference = self.__column_reference(ColumnWithJoin(step.join.keys()[1], step))
             return IsNotNullOperation(reference) if isinstance(op, ExistsOperation) else IsNullOperation(reference)
         elif isinstance(op, RelationExistsOperation):
             inner = self.__table_alias_for_table(op.relation)

@@ -61,6 +61,14 @@ JOINS_THROUGH_TABLES_EMPLOYEE_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.name()], f.projects().name().eq("Atlas")).order_by(f.name().ascending()),
         ),
         TestExpectation(
+            name="an_employee_with_a_project_exists_once_however_many_projects",
+            query=lambda f: f.find_all([f.name()], f.projects().exists()).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
+            name="an_employee_with_a_project_of_a_name_exists",
+            query=lambda f: f.find_all([f.name()], f.projects(name="Atlas").exists()).order_by(f.name().ascending()),
+        ),
+        TestExpectation(
             name="an_employee_with_no_project_does_not_exist",
             query=lambda f: f.find_all([f.name()], f.projects().not_exists()).order_by(f.name().ascending()),
         ),

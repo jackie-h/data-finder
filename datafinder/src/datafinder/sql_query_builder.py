@@ -17,7 +17,7 @@ from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError
 from model.relational import stores_of
-from model.relational import Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, WindowFunctionOperation, WindowFunction, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
+from model.relational import IsNotNullOperation, Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, WindowFunctionOperation, WindowFunction, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
 
 
 class TableAliasColumn(RelationalOperationElement):
@@ -413,7 +413,15 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
     query, on the table's own columns."""
     read = _AsColumns().query(query)
     query.sub_selects = {}
+    required: dict = {}
+    node_refs: dict = {}
+    for expression in [*read.expressions(), *([read.having] if read.having is not None else [])]:
+        collect_required_joins(expression, required, node_refs)
     for node in _exists_only_nodes(read):
+        first = _step_that_stands_for_the_path(node, required, node_refs)
+        if first is not node:
+            query.sub_selects[id(first)] = _path_sub_select(first, node, business_date, business_date_to, processing_datetime, processing_datetime_to)
+            continue
         key = node.join.keys()[1]
         right = Column(key.name, key.type, node.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
         bd, bd_to, pdt, pdt_to = _dates_for_node(node, business_date, business_date_to, processing_datetime,
@@ -426,6 +434,44 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
     for node in _filters_reading_through_steps(read):
         query.sub_selects[id(node)] = _filter_sub_select(read, node, business_date, business_date_to, processing_datetime,
                                                          processing_datetime_to)
+
+
+def _step_that_stands_for_the_path(node: JoinTreeNodeOperation, required: dict, node_refs: dict) -> JoinTreeNodeOperation:
+    """The step whose query is the existence of ``node``, which is ``node`` itself unless it is reached through tables on the way.
+
+    A path through tables that no class is mapped to has a step with no name for each of them, and the step that reaches the class has one. Asking
+    only whether the class has a row repeats the parent once for each row of the first table on the way, so the existence is asked of that table,
+    the steps below it moving into its query, as a join tree that is pruned at an ``exists`` has its children in the subquery. The steps on the way
+    are left in the query when something else reads through them, or one has a filter of its own."""
+    first = node
+    for above in node.ancestors():
+        if above.join.name or above.join.filter is not None or above.join.filter_kwargs or id(above) in node_refs:
+            break
+        if any(other is not node and any(step is above for step in other.ancestors()) for other in required.values()):
+            break
+        first = above
+    return first
+
+
+def _path_sub_select(first: JoinTreeNodeOperation, node: JoinTreeNodeOperation, business_date: datetime.date | None,
+                     business_date_to: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
+                     processing_datetime_to: datetime.datetime | datetime.date | None) -> OrderedQuerySpecification:
+    """``SELECT DISTINCT <the join column of the first table on the way> FROM <that table> <the steps below it> WHERE <the class has a row>``: the query of
+    the existence of ``node`` when it is reached through tables on the way. The steps below the first are the root's, as in ``_filter_sub_select``."""
+    rerooted: dict = {}
+
+    def below(old: JoinTreeNodeOperation) -> JoinTreeNodeOperation:
+        if id(old) not in rerooted:
+            above = None if old.parent is first else below(cast(JoinTreeNodeOperation, old.parent))
+            rerooted[id(old)] = JoinTreeNodeOperation(old.join, above, old.many, old.optional, old.business_date, old.processing_datetime)
+        return rerooted[id(old)]
+
+    key = first.join.keys()[1]
+    right = Column(key.name, key.type, first.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
+    condition: Condition = IsNotNullOperation(ColumnWithJoin(node.join.keys()[1], below(node)))  # the values it was given are in the ON of its join
+    bd, bd_to, pdt, pdt_to = _dates_for_node(first, business_date, business_date_to, processing_datetime, processing_datetime_to)
+    return build_query_specification(bd, pdt, [Alias(right, right.name)], first.join.table, condition, business_date_to=bd_to, distinct=True,
+                                     processing_datetime_to=pdt_to)
 
 
 def _filters_reading_through_steps(query: QuerySpecification) -> list[JoinTreeNodeOperation]:
