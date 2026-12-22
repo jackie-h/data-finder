@@ -14,16 +14,16 @@ public class SchemaMilestoningSchemaMilestoningRateTest {
 
     @Test
     public void t_a_processing_time_before_a_row_was_replaced_gets_the_earlier_version() throws Exception {
-        LegendHarness.assertRows("schema_milestoning/expected/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version.csv", LegendHarness.run("schema_milestoning/models/schema_milestoning_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.all(%2020-06-01T00:00:00, %2021-06-01)->project(~[Code: x|$x.code, Rate: x|$x.rate])->sort([ascending(~Code)])\n}\n", "schema_milestoning/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version"), true);
+        LegendHarness.assertRows("schema_milestoning/expected/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version.csv", LegendHarness.run("schema_milestoning/models/schema_milestoning_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.all(%2020-06-01T00:00:00, %2021-06-01)->project(~[Code: x|$x.code, Rate: x|$x.rate])->sort([ascending(~Code)])\n}\n", "schema_milestoning/schema_milestoning_rate/a_processing_time_before_a_row_was_replaced_gets_the_earlier_version"), true, false);
     }
 
     @Test
     public void t_a_row_whose_business_range_has_ended_is_left_out() throws Exception {
-        LegendHarness.assertRows("schema_milestoning/expected/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out.csv", LegendHarness.run("schema_milestoning/models/schema_milestoning_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.all(%2021-06-01T00:00:00, %2023-01-01)->project(~[Code: x|$x.code, Rate: x|$x.rate])->sort([ascending(~Code)])\n}\n", "schema_milestoning/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out"), true);
+        LegendHarness.assertRows("schema_milestoning/expected/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out.csv", LegendHarness.run("schema_milestoning/models/schema_milestoning_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.all(%2021-06-01T00:00:00, %2023-01-01)->project(~[Code: x|$x.code, Rate: x|$x.rate])->sort([ascending(~Code)])\n}\n", "schema_milestoning/schema_milestoning_rate/a_row_whose_business_range_has_ended_is_left_out"), true, false);
     }
 
     @Test
     public void t_a_table_of_a_schema_with_no_scheme_reads_the_data_stores() throws Exception {
-        LegendHarness.assertRows("schema_milestoning/expected/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores.csv", LegendHarness.run("schema_milestoning/models/schema_milestoning_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.all(%2021-06-01T00:00:00, %2021-06-01)->project(~[Code: x|$x.code, Rate: x|$x.rate])->sort([ascending(~Code)])\n}\n", "schema_milestoning/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores"), true);
+        LegendHarness.assertRows("schema_milestoning/expected/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores.csv", LegendHarness.run("schema_milestoning/models/schema_milestoning_mapping_Rate.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Rate.all(%2021-06-01T00:00:00, %2021-06-01)->project(~[Code: x|$x.code, Rate: x|$x.rate])->sort([ascending(~Code)])\n}\n", "schema_milestoning/schema_milestoning_rate/a_table_of_a_schema_with_no_scheme_reads_the_data_stores"), true, false);
     }
 }

@@ -298,6 +298,12 @@ public final class LegendHarness
     /** Assert that the CSV Legend gave is the expected rows of the spec (its file: names, types, rows), in order when the spec orders them. */
     public static void assertRows(String expectedResource, String actualCsv, boolean ordered) throws IOException
     {
+        assertRows(expectedResource, actualCsv, ordered, false);
+    }
+
+    /** ``approximate`` is the spec's own: its numbers are the same when they are within 1e-9 of each other (relative or absolute), as the finder's tests compare them. */
+    public static void assertRows(String expectedResource, String actualCsv, boolean ordered, boolean approximate) throws IOException
+    {
         List<List<String>> expected = rows(resource(expectedResource), 2);
         List<List<String>> actual = rows(actualCsv, 1);
         StringBuilder differences = new StringBuilder();
@@ -319,7 +325,7 @@ public final class LegendHarness
         {
             differences.append("Rows: not compared, the number of columns differs\n");
         }
-        else if (!sameRows(want, got))
+        else if (!sameRows(want, got, approximate))
         {
             differences.append("Rows: expected ").append(want).append(" but Legend gave ").append(got).append('\n');
         }
@@ -329,7 +335,7 @@ public final class LegendHarness
         }
     }
 
-    private static boolean sameRows(List<List<String>> want, List<List<String>> got)
+    private static boolean sameRows(List<List<String>> want, List<List<String>> got, boolean approximate)
     {
         if (want.size() != got.size())
         {
@@ -339,7 +345,7 @@ public final class LegendHarness
         {
             for (int j = 0; j < want.get(i).size(); j++)
             {
-                if (!same(want.get(i).get(j), got.get(i).get(j)))
+                if (!same(want.get(i).get(j), got.get(i).get(j), approximate))
                 {
                     return false;
                 }
@@ -348,7 +354,7 @@ public final class LegendHarness
         return true;
     }
 
-    private static boolean same(String expected, String actual)
+    private static boolean same(String expected, String actual, boolean approximate)
     {
         if (expected.equals(actual))
         {
@@ -356,7 +362,11 @@ public final class LegendHarness
         }
         try
         {
-            return new BigDecimal(expected).compareTo(new BigDecimal(actual)) == 0;
+            if (new BigDecimal(expected).compareTo(new BigDecimal(actual)) == 0)
+            {
+                return true;
+            }
+            return approximate && isClose(Double.parseDouble(expected), Double.parseDouble(actual));
         }
         catch (NumberFormatException e)
         {
@@ -367,6 +377,12 @@ public final class LegendHarness
             }
             return expected.equalsIgnoreCase(actual) && (expected.equalsIgnoreCase("true") || expected.equalsIgnoreCase("false"));
         }
+    }
+
+    private static boolean isClose(double expected, double actual)
+    {
+        double difference = Math.abs(expected - actual);
+        return difference <= Math.max(1e-9 * Math.max(Math.abs(expected), Math.abs(actual)), 1e-9);
     }
 
     private static final java.util.regex.Pattern MOMENT = java.util.regex.Pattern.compile("(\\d{4}-\\d\\d-\\d\\d)[T ](\\d\\d:\\d\\d:\\d\\d)(\\.\\d+)?");

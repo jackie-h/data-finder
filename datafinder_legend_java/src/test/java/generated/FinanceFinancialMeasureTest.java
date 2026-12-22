@@ -38,7 +38,7 @@ public class FinanceFinancialMeasureTest {
 
     @Test
     public void t_a_value_with_16_digits_is_exact() throws Exception {
-        LegendHarness.assertRows("finance/expected/financial_measure/a_value_with_16_digits_is_exact.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-12-01T12:00:00, %2023-01-17)->filter(x|($x.measureValue > 1000000))->project(~['Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/a_value_with_16_digits_is_exact"), false);
+        LegendHarness.assertRows("finance/expected/financial_measure/a_value_with_16_digits_is_exact.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-12-01T12:00:00, %2023-01-17)->filter(x|($x.measureValue > 1000000))->project(~['Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/a_value_with_16_digits_is_exact"), false, false);
     }
 
     @Test
@@ -59,12 +59,12 @@ public class FinanceFinancialMeasureTest {
 
     @Test
     public void t_measure_on_jan15_before_update() throws Exception {
-        LegendHarness.assertRows("finance/expected/financial_measure/measure_on_jan15_before_update.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-01-12T12:00:00, %2023-01-15)->project(~['Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/measure_on_jan15_before_update"), false);
+        LegendHarness.assertRows("finance/expected/financial_measure/measure_on_jan15_before_update.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-01-12T12:00:00, %2023-01-15)->project(~['Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/measure_on_jan15_before_update"), false, false);
     }
 
     @Test
     public void t_measure_on_jan15_current() throws Exception {
-        LegendHarness.assertRows("finance/expected/financial_measure/measure_on_jan15_current.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-12-01T12:00:00, %2023-01-15)->project(~['Measure Type': x|$x.measureType, 'Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/measure_on_jan15_current"), false);
+        LegendHarness.assertRows("finance/expected/financial_measure/measure_on_jan15_current.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-12-01T12:00:00, %2023-01-15)->project(~['Measure Type': x|$x.measureType, 'Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/measure_on_jan15_current"), false, false);
     }
 
     @Test
@@ -101,6 +101,6 @@ public class FinanceFinancialMeasureTest {
 
     @Test
     public void t_the_measure_of_each_account() throws Exception {
-        LegendHarness.assertRows("finance/expected/financial_measure/the_measure_of_each_account.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-12-01T12:00:00, %2023-01-16)->filter(x|($x.measureValue < 0))->project(~['Account Name': x|$x.account.name, 'Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/the_measure_of_each_account"), false);
+        LegendHarness.assertRows("finance/expected/financial_measure/the_measure_of_each_account.csv", LegendHarness.run("finance/models/finance_mapping_FinancialMeasure.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::FinancialMeasure.all(%2023-12-01T12:00:00, %2023-01-16)->filter(x|($x.measureValue < 0))->project(~['Account Name': x|$x.account.name, 'Measure Value': x|$x.measureValue])\n}\n", "finance/financial_measure/the_measure_of_each_account"), false, false);
     }
 }
