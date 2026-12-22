@@ -1207,21 +1207,21 @@ class TestJoinsThroughTables:
     def test_the_embedded_join_starts_from_the_foreign_key_column_of_the_owning_row(self):
         country = next(pm for pm in self._pm("home").target.property_mappings if pm.property.id == "country")
         (first_from, first_to), = country.target.via
-        assert (_table_name(first_from), first_from.name) == ("employees", "home_country")
-        assert (_table_name(first_to), first_to.name) == ("country_refs", "ref")
-        assert (_table_name(country.target.lhs), country.target.lhs.name) == ("country_refs", "code")
+        assert (_table_name(first_from), first_from.name) == ("employees", "postcode")
+        assert (_table_name(first_to), first_to.name) == ("postcode_areas", "postcode")
+        assert (_table_name(country.target.lhs), country.target.lhs.name) == ("postcode_areas", "country_code")
 
     def test_the_other_properties_of_the_embedded_object_stay_columns(self):
         street = next(pm for pm in self._pm("home").target.property_mappings if pm.property.id == "street")
         assert isinstance(street.target, Column) and street.target.name == "street"
 
     def test_an_association_with_several_rows_is_a_path_through_tables(self):
-        join = self._pm("citizenship").target
+        join = self._pm("site").target
         assert isinstance(join, Join)
-        (first_from, first_to), = join.via
-        assert (first_from.name, _table_name(first_to)) == ("citizen_ref", "country_refs")
+        assert [(_table_name(a), a.name, _table_name(b), b.name) for a, b in join.via] == [
+            ("employees", "department_code", "departments", "code"), ("departments", "cost_centre_code", "cost_centres", "code")]
         assert (_table_name(join.lhs), join.lhs.name, _table_name(join.rhs), join.rhs.name) == \
-            ("country_refs", "code", "countries", "code")
+            ("cost_centres", "site_code", "sites", "code")
 
     def test_an_association_with_one_row_has_no_hops_before_it(self):
         mapping = load(FIXTURE)
@@ -1230,7 +1230,7 @@ class TestJoinsThroughTables:
         assert join.via == []
 
     def test_a_table_no_class_is_mapped_to_can_be_joined_through(self):
-        assert not any(rcm.clazz.name == "country_refs" for rcm in self.mapping.mappings)
+        assert not any(rcm.clazz.name in ("postcode_areas", "assignments", "departments", "cost_centres") for rcm in self.mapping.mappings)
 
     def test_the_mapping_is_written_back_the_way_it_was_read(self, tmp_path):
         written = to_markdown("Joins Through Tables Mapping", self.mapping, ["joins_through_tables_model.md"])
@@ -1261,22 +1261,31 @@ class TestJoinsThroughTables:
             load(path)
 
     def test_a_row_must_start_from_a_column_of_the_table_the_row_before_reached(self, tmp_path):
-        path = self._with(tmp_path, "| code          | countries    | code          |\n\n#### Association: EmployeeCitizenship",
-                          "| name          | countries    | code          |\n\n#### Association: EmployeeCitizenship")
+        path = self._with(tmp_path, "| country_code  | countries      | code          |\n\n#### Table: assignments",
+                          "| name          | countries      | code          |\n\n#### Table: assignments")
         # the unresolved association is skipped with a warning, so the property is left unmapped and loading says so
         with pytest.raises(ValueError):
             load(path)
 
-    def test_a_link_table_with_a_milestoning_scheme_keeps_it(self):
-        join = self._pm("citizenship").target
-        scheme = join.via[0][1].table.milestoning_scheme
+    def _milestoned_areas(self, tmp_path, scheme):
+        """The mapping with a scheme on the table of areas, which no class is mapped to (a table on the way may be milestoned)."""
+        path = self._with(tmp_path, "#### Table: postcode_areas\n", f"#### Table: postcode_areas (milestoning: {scheme})\n")
+        text = open(path).read().replace("| country_code | VARCHAR |     | Y        |             |",
+                         "| country_code | VARCHAR |     | Y        |             |\n| valid_from   | DATE    |     | Y        |             |\n| valid_to     | DATE    |     | Y        |             |")
+        open(path, "w").write(text)
+        return path
+
+    def test_a_link_table_with_a_milestoning_scheme_keeps_it(self, tmp_path):
+        join = next(pm for pm in load(self._milestoned_areas(tmp_path, "business_date_range")).mappings[0].property_mappings
+                    if pm.property.id == "home").target.property_mappings
+        country = next(pm for pm in join if pm.property.id == "country").target
+        scheme = country.via[0][1].table.milestoning_scheme
         assert scheme is not None and scheme.name == "business_date_range"
         assert (scheme.business_date_from, scheme.business_date_to) == ("valid_from", "valid_to")
 
     def test_an_undefined_milestoning_scheme_on_a_link_table_is_refused(self, tmp_path):
-        path = self._with(tmp_path, "(milestoning: business_date_range)\n", "(milestoning: nosuch)\n")
         with pytest.raises(ValueError, match="'nosuch' is not defined"):
-            load(path)
+            load(self._milestoned_areas(tmp_path, "nosuch"))
 
 
 class TestInfinityOfEachAxis:

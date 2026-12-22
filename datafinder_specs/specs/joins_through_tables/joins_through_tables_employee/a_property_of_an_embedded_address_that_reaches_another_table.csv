@@ -1,5 +1,8 @@
 Name,Home Street,Home Country Name
-String,String,String
+String,String,String[0..1]
 Ada,1 Analytical Way,United Kingdom
 Grace,2 Compiler Court,United States
-Linus,3 Kernel Road,Sweden
+Ken,5 Unix Lane,
+Linus,3 Kernel Road,Finland
+Marie,4 Radium Road,
+Tim,6 Web Street,United Kingdom

@@ -1,0 +1,11 @@
+{
+  "name": "without_a_date_every_citizenship_is_read",
+  "finder": "EmployeeFinder",
+  "mapping": "joins_through_tables_mapping.md",
+  "query_text": "f.find_all([f.name(), (v1 := f.citizenships(business_date=None).country().name())], f.name().eq(\"Linus\")).order_by(f.name().ascending(), v1.ascending())",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},{"kind":"let","id":1,"value":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"citizenships"},"args":[],"kwargs":{"business_date":null}},"name":"country"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Linus"],"kwargs":{}}],"kwargs":{}},"name":"order_by"},"args":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}},"name":"ascending"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"ref","id":1},"name":"ascending"},"args":[],"kwargs":{}}],"kwargs":{}},
+  "result": "without_a_date_every_citizenship_is_read.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the joins_through_tables specs"
+  }
+}

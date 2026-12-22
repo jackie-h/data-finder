@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."assignments" "t2" ON ("t0"."id" = "t2"."employee_id") LEFT OUTER JOIN "hr"."projects" "t1" ON ("t1"."id" = "t2"."project_id") WHERE "t1"."name" = 'Atlas' ORDER BY "t0"."name" ASC NULLS FIRST

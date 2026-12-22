@@ -91,7 +91,8 @@ SUITES = [
                               "join_conditions_specs.JOIN_CONDITIONS_EMPLOYEE_FINDER_SPECS"],
           {f"org.{t}": f"join_conditions_{t}.csv" for t in ("firms", "persons", "memberships", "staff")}),
     Suite("joins_through_tables", ["joins_through_tables_specs.JOINS_THROUGH_TABLES_EMPLOYEE_FINDER_SPECS"],
-          {f"hr.{t}": f"joins_through_tables_{t}.csv" for t in ("employees", "country_refs", "countries")}),
+          {f"hr.{t}": f"joins_through_tables_{t}.csv"
+           for t in ("employees", "postcode_areas", "countries", "projects", "assignments", "departments", "cost_centres", "sites", "citizenships")}),
     Suite("milestoned_union", ["milestoned_union_specs.MILESTONED_UNION_ORDER_FINDER_SPECS"],
           {"OrderTable": "milestoned_union_orders.csv", "ProductTableWithBusinessSnapshotMilestoning": "milestoned_union_products.csv",
            "ProductClassificationTableWithBusinessSnapshotMilestoning": "milestoned_union_classifications.csv"}),
