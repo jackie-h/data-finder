@@ -2,8 +2,8 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on DuckDB in the process), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 733
-- different: 404
+- passed: 734
+- different: 403
 - not translated (ignored): 111
 
 ## Legend refuses a function of a property that can be missing, which the finder accepts (97)
@@ -1294,7 +1294,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@30714dcf (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@74d12ce0 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
@@ -1336,7 +1336,7 @@ Legend: java.sql.SQLException: Parser Error: syntax error at end of input
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@30714dcf (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@74d12ce0 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -1594,7 +1594,7 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assert.pure l
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@30714dcf (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@74d12ce0 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -1704,7 +1704,7 @@ Legend: java.sql.SQLException: Parser Error: syntax error at or near "as"
 
 Legend: The property 'citizenships' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
-## Legend gives other rows (89)
+## Legend gives other rows (88)
 
 ### `tpch_bih/tpch_bih_customer/Q22`
 
@@ -1915,12 +1915,6 @@ Legend: Rows: expected [[AAPL], [GOOG], [MSFT]] but Legend gave [[GOOG]]
     f.find_all([f.manager().name(), f.employees().id_().count(), f.employees().id_().sum().max()]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
 
 Legend: Rows: expected [[, 2, 5], [Alice, 1, 4], [Bob, 0, ]] but Legend gave [[Alice, 1, 4], [Bob, 0, ], [, 2, 5]]
-
-### `companies_scalar/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain`
-
-    f.find_all([f.id_(), f.name().lower().left(4).alias("lower_then_left"), f.name().substring(1, 3).upper().alias("substring_then_upper")], f.id_().is_in([2, 3])).order_by(f.id_().ascending())
-
-Legend: Rows: expected [[2, beta, ETA], [3, hell, ELL]] but Legend gave [[2, beta, ET], [3, hell, EL]]
 
 ### `companies_missing_category/companies_missing_category/an_equality_and_an_inequality_of_a_missing_value_are_columns`
 

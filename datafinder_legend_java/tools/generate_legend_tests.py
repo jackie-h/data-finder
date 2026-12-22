@@ -1223,7 +1223,7 @@ _CALLS = {"abs": ("abs", 0, "value"), "sqrt": ("sqrt", 0, "value"), "quarter": (
           "hour": ("hour", 0, "value"), "minute": ("minute", 0, "value"), "second": ("second", 0, "value"), "microsecond": ("microsecond", 0, "value"),
           "week_of_year": ("weekOfYear", 0, "value"), "day_of_year": ("dayOfYear", 0, "value"), "first_day_of_month": ("firstDayOfMonth", 0, "value"),
           "first_day_of_quarter": ("firstDayOfQuarter", 0, "value"), "first_day_of_year": ("firstDayOfYear", 0, "value"),
-          "day_of_week": ("dayOfWeekNumber", 0, "value"), "log": ("log", 0, "value"), "substring": ("substring", 2, "value"), "date": ("datePart", 0, "value"), "most_recent_day_of_week": ("mostRecentDayOfWeek", 1, "value"), "previous_day_of_week": ("previousDayOfWeek", 1, "value"),
+          "day_of_week": ("dayOfWeekNumber", 0, "value"), "log": ("log", 0, "value"), "date": ("datePart", 0, "value"), "most_recent_day_of_week": ("mostRecentDayOfWeek", 1, "value"), "previous_day_of_week": ("previousDayOfWeek", 1, "value"),
           "lstrip": ("ltrim", 0, "value"), "rstrip": ("rtrim", 0, "value"), "repeat": ("repeatString", 1, "value")}
 _DURATIONS = {"diff_years": "YEARS", "diff_months": "MONTHS", "diff_days": "DAYS", "diff_weeks": "WEEKS", "diff_hours": "HOURS", "diff_minutes": "MINUTES", "diff_seconds": "SECONDS"}
 _UNITS = {"microseconds": "MICROSECONDS", "milliseconds": "MILLISECONDS", "days": "DAYS", "hours": "HOURS", "months": "MONTHS", "years": "YEARS", "minutes": "MINUTES", "seconds": "SECONDS", "weeks": "WEEKS"}
@@ -1771,6 +1771,10 @@ class Translator:
             return Col("Expression", f"{col.expr}->isNotEmpty()", "condition")
         if name == "substring" and len(args) == 1:
             return Col(f"Substring {col.label or col.name}", f"{col.expr}->substring({self.arg(args[0])})")
+        if name == "substring" and len(args) == 2:  # the finder's second argument is a length, and Pure's is the end
+            start, length = args
+            end = str(start + length) if isinstance(start, int) and isinstance(length, int) else f"({self.arg(start)} + {self.arg(length)})"
+            return Col(f"Substring {col.label or col.name}", f"{col.expr}->substring({self.arg(start)}, {end})")
         if name == "is_none" and not args:
             return Col("Expression", f"{col.expr}->isEmpty()", "condition")
         if name == "is_not_in" and len(args) == 1 and isinstance(args[0], list):
