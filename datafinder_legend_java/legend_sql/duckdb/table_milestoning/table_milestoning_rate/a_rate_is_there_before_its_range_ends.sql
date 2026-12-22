@@ -1,0 +1,1 @@
+select "root".code as "Code", "root".rate as "Rate" from mkt.rates as "root" where "root".in_z <= DATE '2024-06-02' and "root".out_z > DATE '2024-06-02' and "root".valid_from <= DATE '2024-04-01' and "root".valid_to > DATE '2024-04-01' order by "Code"

@@ -1,0 +1,1 @@
+select "root".code as "Code", "root".amount as "Amount" from mkt.quotes as "root" where "root".in_z <= Date'2024-02-01' and "root".out_z > Date'2024-02-01' and "root".from_z <= Date'2024-04-01' and "root".thru_z > Date'2024-04-01' order by "Code"

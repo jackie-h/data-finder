@@ -1,5 +1,5 @@
 ###Pure
-Class spec::Rate
+Class <<temporal.bitemporal>> spec::Rate
 {
   code: String[1];
   rate: Float[1];
@@ -26,6 +26,7 @@ Database spec::DB
     )
     Table rates
     (
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
       code VARCHAR(200) PRIMARY KEY,
       rate DOUBLE,
       in_z TIMESTAMP,
@@ -35,7 +36,7 @@ Database spec::DB
     )
     Table fees
     (
-      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_FROM=from_z, BUS_THRU=thru_z, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      milestoning(processing(PROCESSING_IN=in_z, PROCESSING_OUT=out_z, OUT_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31T00:00:00), business(BUS_SNAPSHOT_DATE=fee_date))
       code VARCHAR(200) PRIMARY KEY,
       amount DOUBLE,
       in_z TIMESTAMP,

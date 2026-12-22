@@ -1,0 +1,1 @@
+select "root".code as "Code", "root".amount as "Amount" from mkt.fees as "root" where "root".in_z <= DATE '2024-06-02' and "root".out_z > DATE '2024-06-02' and "root".fee_date = DATE '2024-06-01' order by "Code"

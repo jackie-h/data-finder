@@ -1,0 +1,1 @@
+select "root".code as "Code", "root".rate as "Rate" from ref.rates as "root" where "root".in_z <= Timestamp'2021-06-01 00:00:00' and "root".out_z > Timestamp'2021-06-01 00:00:00' and "root".from_z <= Date'2023-01-01' and "root".thru_z > Date'2023-01-01' order by "Code"
