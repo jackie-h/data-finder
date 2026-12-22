@@ -1161,7 +1161,7 @@ _FINDER_AGGREGATES = {"count_distinct": "distinct()->count()", "count": "count",
 # column functions that are a call of a Pure function: name -> (Pure function, number of arguments, kind of the result)
 _CALLS = {"abs": ("abs", 0, "value"), "sqrt": ("sqrt", 0, "value"), "quarter": ("quarter", 0, "value"), "reverse": ("reverseString", 0, "value"), "ceil": ("ceiling", 0, "value"), "floor": ("floor", 0, "value"), "round": ("round", 1, "value"), "sin": ("sin", 0, "value"),
           "power": ("pow", 1, "value"), "strip": ("trim", 0, "value"), "replace": ("replace", 2, "value"), "regex_fullmatch": ("matches", 1, "condition"),
-          "year": ("year", 0, "value"), "month": ("month", 0, "value"), "day": ("dayOfMonth", 0, "value"), "mod": ("mod", 1, "value"), "first_day_of_week": ("firstDayOfWeek", 0, "value"),
+          "year": ("year", 0, "value"), "month": ("monthNumber", 0, "value"), "day": ("dayOfMonth", 0, "value"), "mod": ("mod", 1, "value"), "first_day_of_week": ("firstDayOfWeek", 0, "value"),
           "cos": ("cos", 0, "value"), "tan": ("tan", 0, "value"), "asin": ("asin", 0, "value"), "acos": ("acos", 0, "value"), "atan": ("atan", 0, "value"), "exp": ("exp", 0, "value"),
           "hour": ("hour", 0, "value"), "minute": ("minute", 0, "value"), "second": ("second", 0, "value"), "microsecond": ("microsecond", 0, "value"),
           "week_of_year": ("weekOfYear", 0, "value"), "day_of_year": ("dayOfYear", 0, "value"), "first_day_of_month": ("firstDayOfMonth", 0, "value"),

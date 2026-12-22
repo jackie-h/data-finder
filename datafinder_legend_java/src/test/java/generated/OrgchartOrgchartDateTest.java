@@ -244,7 +244,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_month_extract() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/month_extract.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 2))->project(~['Month Start Date': x|$x.startDate->month()])\n}\n", "orgchart/orgchart_date/month_extract"), false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/month_extract.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.id == 2))->project(~['Month Start Date': x|$x.startDate->monthNumber()])\n}\n", "orgchart/orgchart_date/month_extract"), false);
     }
 
     @Test
