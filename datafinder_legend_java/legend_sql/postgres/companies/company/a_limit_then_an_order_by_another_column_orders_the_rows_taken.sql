@@ -1,1 +1,1 @@
-select "subselect"."Id" as "Id", "subselect"."Name" as "Name" from (select "root".id as "Id", "root".name as "Name" from main.companies as "root" order by "Id" limit 3) as "subselect" order by "Name" desc
+select "subselect"."id" as "id", "subselect"."name" as "name" from (select "root".id as "id", "root".name as "name" from main.companies as "root" order by "id" limit 3) as "subselect" order by "name" desc

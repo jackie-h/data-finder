@@ -1,1 +1,1 @@
-select count("root".category) as "Count Category", count(distinct("root".category)) as "Count Distinct Category" from main.companies as "root"
+select count("root".category) as "Category Count", count(distinct("root".category)) as "Category Count Distinct" from main.companies as "root"

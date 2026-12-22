@@ -1,0 +1,1 @@
+select "subselect"."id" as "id" from (select distinct "unionalias_1"."id" as "id" from (select "root".id as "id" from main.companies as "root" where "root".id < 3 UNION ALL select "root".id as "id" from main.companies as "root" where "root".id >= 3) as "unionalias_1" order by "id" offset 1) as "subselect" limit 3

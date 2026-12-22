@@ -1,1 +1,1 @@
-select "root".id as "Id", substring("root".name, 0, 4) as "left", substring("root".name, 1, length("root".name)) as "from_one", substring("root".name, 1, 4) as "one_to_four" from main.companies as "root" where "root".id in (2, 3, 5, 6, 7) order by "Id"
+select "root".id as "Id", substring("root".name, 1, 4) as "left", substring("root".name, 2, (length("root".name) - 1)) as "from_one", substring("root".name, 2, 3) as "one_to_four" from main.companies as "root" where "root".id in (2, 3, 5, 6, 7) order by "Id"

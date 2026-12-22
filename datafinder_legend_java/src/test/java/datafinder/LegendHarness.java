@@ -23,6 +23,9 @@ import org.finos.legend.engine.protocol.pure.v1.model.executionPlan.SingleExecut
 import org.finos.legend.engine.shared.core.identity.Identity;
 import org.finos.legend.engine.shared.core.vault.PropertiesVaultImplementation;
 import org.finos.legend.engine.shared.core.vault.Vault;
+import org.finos.legend.pure.generated.Root_meta_pure_executionPlan_ExecutionOptionContext_Impl;
+import org.finos.legend.pure.generated.Root_meta_pure_executionPlan_featureFlag_FeatureFlagOption_Impl;
+import org.finos.legend.pure.generated.Root_meta_pure_runtime_ExecutionContext;
 import org.postgresql.PGConnection;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
@@ -197,6 +200,17 @@ public final class LegendHarness
         });
     }
 
+    /**
+     * The execution context of every query: Pure's substring indexing (zero-based, the end exclusive) is turned on, as Legend's own test runner does it for the
+     * tests that return a relation (``TestExecutionContextHelper``). Without it Legend passes the start of a ``substring`` to SQL as it is, which counts from 1.
+     */
+    private static Root_meta_pure_runtime_ExecutionContext executionContext(PureModel model)
+    {
+        return new Root_meta_pure_executionPlan_ExecutionOptionContext_Impl("", null, model.getClass("meta::pure::executionPlan::ExecutionOptionContext"))
+                ._executionOptionsAdd(new Root_meta_pure_executionPlan_featureFlag_FeatureFlagOption_Impl("", null, model.getClass("meta::pure::executionPlan::featureFlag::FeatureFlagOption"))
+                        ._flagsAdd(model.getEnumValue("meta::pure::executionPlan::features::Feature", "CORRECT_SQL_SUBSTRING_INDEXING")));
+    }
+
     /** The CSV that the query gives (its header, then its rows), as Legend writes it. ``functionText`` is the Pure function of the query, over the model. */
     public static String run(String modelResource, String functionText, String sqlName) throws Exception
     {
@@ -205,7 +219,7 @@ public final class LegendHarness
         Function function = PureGrammarParser.newInstance().parseModel(functionText).getElementsOfType(Function.class).get(0);
         SingleExecutionPlan plan = PlanGenerator.generateExecutionPlan(
                 HelperValueSpecificationBuilder.buildLambda(function.body, Collections.emptyList(), new CompileContext.Builder(model).build()),
-                model.getMapping("spec::Mapping"), model.getRuntime("spec::Runtime"), null, model, "vX_X_X", PlanPlatform.JAVA, null,
+                model.getMapping("spec::Mapping"), model.getRuntime("spec::Runtime"), executionContext(model), model, "vX_X_X", PlanPlatform.JAVA, null,
                 Root_meta_relational_executionPlan_platformBinding_legendJava_relationalExtensionsWithLegendJavaPlatformBinding__Extension_MANY_(model.getExecutionSupport()),
                 LegendPlanTransformers.transformers);
         if (sqlName != null)

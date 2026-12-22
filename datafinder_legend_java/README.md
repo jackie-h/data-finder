@@ -18,6 +18,16 @@ cd datafinder_legend_java && mvn -o test                                        
 Translated so far: the `companies` suite (plain projections, filters, `constant(...)` as a Pure literal, string functions, sort, limit and offset). Not yet: date and
 math functions, group by, windows, joins, milestoning, associations, and the specs that expect an error.
 
+## How Legend is set up
+
+Every query runs with the execution flag `CORRECT_SQL_SUBSTRING_INDEXING` on (`LegendHarness.executionContext`). Pure's `substring` is zero-based with the end
+exclusive (`'the quick brown fox'->substring(4, 9)` is `'quick'`), and SQL's is one-based with a length. Legend converts one to the other only when the flag is
+on, because converting always "would change the results of existing queries"; without it the start is passed to SQL as it is and every `substring`, `left`,
+`right` and slice is a character short. Legend's own test runner turns the flag on for the tests that return a relation (`TestExecutionContextHelper` in
+`legend-engine-testable`), and so do we. It is a setting of the run, not a change of the query: the Pure that is written is the same with or without it.
+
+No other flag is set. A result that depends on one (the legacy null-unsafe `==` is another) is a difference that the report shows as Legend gives it.
+
 ## Backends
 
 The queries run on DuckDB (in the process, the default: the whole suite takes about a minute) or on PostgreSQL (a container, as Legend's own tests run):
