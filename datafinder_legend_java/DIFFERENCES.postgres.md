@@ -2,11 +2,11 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 693
-- different: 436
+- passed: 706
+- different: 431
 - not translated (ignored): 111
 
-## Another error from Legend (136)
+## Another error from Legend (137)
 
 ### `tpch_bih/tpch_bih_partsupp/B5_1`
 
@@ -252,7 +252,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7d195eff (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5240e59d (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text`
 
@@ -330,7 +330,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: syntax error at end of input
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7d195eff (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5240e59d (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -720,7 +720,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exis
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7d195eff (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@5240e59d (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -823,6 +823,12 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.p
     (v1 := f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).group_by(lambda r: r.account).aggregate(total=lambda r: r.price.sum()).extend(total_account=lambda r: r.account).select("total_account", "total").select("total_account").extend(has_a_dear_trade=lambda r: when(exists(f.find_all(None, "2030-01-01 00:00:00", [f.account().name().alias("account"), f.symbol().alias("sym"), f.price().alias("price")]).filter(lambda r: (r.price > 350.0)).extend(dear_account=lambda r: r.account, dear_sym=lambda r: r.sym).select("dear_account", "dear_sym"), lambda t: (t.dear_account == r.total_account))).then("yes").otherwise("no"))).order_by(v1["total_account"].ascending())
 
 Legend: org.postgresql.util.PSQLException: ERROR: syntax error at or near "as"
+
+### `joins_through_tables/joins_through_tables_employee/without_a_date_every_citizenship_is_read`
+
+    f.find_all([f.name(), (v1 := f.citizenships(business_date=None).country().name())], f.name().eq("Linus")).order_by(f.name().ascending(), v1.ascending())
+
+Legend: The property 'citizenships' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
 ## Legend sorts by a column of the result only: the query sorts by a column that it does not give (93)
 
@@ -1938,7 +1944,7 @@ Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],Durati
 
 Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
 
-## Legend gives other rows (90)
+## Legend gives other rows (84)
 
 ### `companies_scalar/companies_string_scalar/a_concatenation_with_a_quote_in_a_part`
 
@@ -1963,24 +1969,6 @@ Legend: Rows: expected [[, 7, 1], [Alice, 7, 2], [Bob, 7, 1]] but Legend gave [[
     f.find_all("2023-01-01", None, [f.code(), f.amount()])
 
 Legend: Rows: expected [[AAA, 1.7]] but Legend gave []
-
-### `joins_through_tables/joins_through_tables_employee/a_date_before_any_row_of_the_table_on_the_way_finds_no_country`
-
-    f.find_all([f.name(), f.citizenship(business_date="1990-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Rows: expected [[Ada, ], [Grace, ], [Linus, ]] but Legend gave [[Ada, United Kingdom], [Grace, United Kingdom], [Linus, Finland], [Linus, Sweden]]
-
-### `joins_through_tables/joins_through_tables_employee/a_date_given_to_a_property_of_the_embedded_address_reaches_the_table_on_the_way`
-
-    f.find_all([f.name(), f.home().country(business_date="2005-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Rows: expected [[Ada, United Kingdom], [Grace, United States], [Linus, Finland]] but Legend gave [[Ada, United Kingdom], [Grace, United States], [Linus, Finland], [Linus, Sweden]]
-
-### `joins_through_tables/joins_through_tables_employee/a_date_given_to_the_property_reaches_the_table_on_the_way`
-
-    f.find_all([f.name(), f.citizenship(business_date="2005-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Rows: expected [[Ada, United Kingdom], [Grace, United Kingdom], [Linus, Finland]] but Legend gave [[Ada, United Kingdom], [Grace, United Kingdom], [Linus, Finland], [Linus, Sweden]]
 
 ### `sql_queries/sql_queries_holder/a_join_to_a_milestoned_query_is_given_the_date_of_the_step`
 
@@ -2017,18 +2005,6 @@ Legend: Rows: expected [[Q1, 1.0], [Q2, 2.0], [Q3, 3.0]] but Legend gave [[Q1, 1
     f.find_all("2021-06-01", "2020-06-01 00:00:00", [f.code(), f.rate()]).order_by(f.code().ascending())
 
 Legend: Rows: expected [[R1, 1.0], [R2, 2.0], [R3, 3.0]] but Legend gave [[R2, 2.0]]
-
-### `joins_through_tables/joins_through_tables_employee/a_property_mapped_through_another_table`
-
-    f.find_all([f.name(), f.citizenship(business_date="2024-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Rows: expected [[Ada, United Kingdom], [Grace, United Kingdom], [Linus, Sweden]] but Legend gave [[Ada, United Kingdom], [Grace, United Kingdom], [Linus, Finland], [Linus, Sweden]]
-
-### `joins_through_tables/joins_through_tables_employee/a_property_of_an_embedded_address_that_reaches_another_table`
-
-    f.find_all([f.name(), f.home().street(), f.home().country(business_date="2024-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Rows: expected [[Ada, 1 Analytical Way, United Kingdom], [Grace, 2 Compiler Court, United States], [Linus, 3 Kernel Road, Sweden]] but Legend gave [[Ada, 1 Analytical Way, United Kingdom], [Grace, 2 Compiler Court, United States], [Linus, 3 Kernel Road, Finland], [Linus, 3 Kernel Road, Sweden]]
 
 ### `sql_queries/sql_queries_rate/a_query_with_the_columns_of_a_business_date_range_is_given_the_business_date`
 
@@ -2383,12 +2359,6 @@ Legend: Rows: expected [[2019-02-28]] but Legend gave [[2019-02-28 00:00:00.0]]
     f.find_all([f.manager().name(), f.employees().id_().sum().sum()]).group_by(f.manager().name()).order_by(f.manager().name().ascending())
 
 Legend: Rows: expected [[, 5], [Alice, 4], [Bob, ]] but Legend gave [[Alice, 4], [Bob, ], [, 5]]
-
-### `joins_through_tables/joins_through_tables_employee/the_country_of_the_home_and_of_citizenship_are_read_through_the_same_tables_separately`
-
-    f.find_all([f.name(), f.home().country(business_date="2024-01-01").name(), f.citizenship(business_date="2024-01-01").name()]).order_by(f.name().ascending())
-
-Legend: Rows: expected [[Ada, United Kingdom, United Kingdom], [Grace, United States, United Kingdom], [Linus, Sweden, Sweden]] but Legend gave [[Ada, United Kingdom, United Kingdom], [Grace, United States, United Kingdom], [Linus, Finland, Finland], [Linus, Finland, Sweden], [Linus, Sweden, Finland], [Linus, Sweden, Sweden]]
 
 ### `orgchart/login_event/the_day_of_the_year_the_day_of_the_week_and_its_name_of_a_datetime_column`
 

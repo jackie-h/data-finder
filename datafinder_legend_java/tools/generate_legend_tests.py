@@ -219,6 +219,25 @@ def _table_scheme(scheme: dict[str, str], rows: list[list[str]], inside: str) ->
     return scheme
 
 
+@dataclass
+class _AssociationSource:
+    name: str
+    source_class: str
+
+
+def _associations_of(model_path: Path) -> list[_AssociationSource]:
+    """The associations a model file has, with the class each starts from (the owner of its first property)."""
+    lines, found = model_path.read_text(encoding="utf-8").splitlines(), []
+    for i, line in enumerate(lines):
+        if line.startswith("### Association:"):
+            j = i + 1
+            while not lines[j].startswith("|"):
+                j += 1
+            row = _rows(lines, j)[0][0]  # Name, Source, ...
+            found.append(_AssociationSource(row[0], row[1]))
+    return found
+
+
 def read_mapping(path: Path) -> Mapping:
     lines, models, tables, joins, schema = path.read_text(encoding="utf-8").splitlines(), [], [], [], "main"
     sets: list[Table] = []
@@ -318,6 +337,13 @@ def read_mapping(path: Path) -> Mapping:
             set_id, target_set = named.group(2), named.group(3)
             chosen = next((t for t in sets if t.set_id == set_id), None) if set_id else None
             source = chosen.name if chosen else current[0] or tables[-1].name
+            if not chosen and rows:
+                # the association starts from the table of the class that the model says it starts from, if that has the column
+                owner = re.search(r"\(embedded in\s*(\w+)\.", line)  # an association of an embedded object starts from the row of the class that holds it
+                from_class = owner.group(1) if owner else next((a.source_class for m in models for a in _associations_of(m) if a.name == named.group(1)), None)
+                of_class = next((t.name for t in tables if t.class_name == from_class and any(c.name == rows[0][0] for c in t.columns)), None)
+                if of_class:
+                    source = of_class
             if not chosen and rows and not any(c.name == rows[0][0] for t in tables if t.name == source for c in t.columns):
                 # the association starts from the nearest table before it that has the column (a query's table may be another than the class's)
                 source = next((t.name for t in reversed(tables) if any(c.name == rows[0][0] for c in t.columns)), source)
@@ -1587,7 +1613,8 @@ class Translator:
         if prop is None:
             raise Unsupported(f"the property {name} of {nav.cls}")
         expr = f"{nav.expr}.{prop.id}"
-        dates = [self.pure_date(kwargs.pop(k)) for k in ("processing_date", "business_date") if k in kwargs]
+        given = [kwargs.pop(k) for k in ("processing_date", "business_date") if k in kwargs]
+        dates = [self.pure_date(value) for value in given if value is not None]  # a date of None is no date: the navigation is written with none
         if prop.target and dates:  # a milestoned property is given the date of the step
             expr += f"({', '.join(dates)})"
         step = prop.id.capitalize() if prop.target else prop.display  # a step of a navigation is named from its id, a column from its display name

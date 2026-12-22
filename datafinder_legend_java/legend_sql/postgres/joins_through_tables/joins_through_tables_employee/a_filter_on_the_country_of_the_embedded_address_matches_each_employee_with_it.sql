@@ -1,0 +1,1 @@
+select "root".name as "Name" from hr.employees as "root" left outer join hr.postcode_areas as "postcode_areas_0" on ("root".postcode = "postcode_areas_0".postcode) left outer join hr.countries as "countries_0" on ("postcode_areas_0".country_code = "countries_0".code) where "countries_0".name = Text'United Kingdom' order by "Name"
