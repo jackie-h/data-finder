@@ -2411,6 +2411,8 @@ class JoinTreeNodeOperation:
         self.many = many
         # True when the property this step follows can be missing (its lower bound is 0)
         self.optional = optional
+        # For the first step of a path through tables that is only asked the existence of: the last step of the path, which it stands for
+        self.folded_path: 'JoinTreeNodeOperation | None' = None
 
     def ancestors(self, include_self: bool = False) -> Iterator[JoinTreeNodeOperation]:
         """The steps this one is reached through, nearest first and ending at the step read from the root: this step first when ``include_self``."""
