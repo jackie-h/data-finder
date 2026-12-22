@@ -2,8 +2,8 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 707
-- different: 430
+- passed: 711
+- different: 428
 - not translated (ignored): 111
 
 ## Another error from Legend (137)
@@ -252,7 +252,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7989537a (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@67779775 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text`
 
@@ -330,7 +330,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: syntax error at end of input
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7989537a (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@67779775 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -720,7 +720,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exis
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@7989537a (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@67779775 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -1944,7 +1944,7 @@ Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],Durati
 
 Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
 
-## Legend gives other rows (83)
+## Legend gives other rows (81)
 
 ### `companies_scalar/companies_string_scalar/a_concatenation_with_a_quote_in_a_part`
 
@@ -2299,18 +2299,6 @@ Legend: Rows: expected [[0.0, 2.0, 2.0, -2.0, 2.0, 3.0]] but Legend gave [[1, 2,
     f.find_all([f.id_(), f.name()], f.name().starts_with("back\\")).order_by(f.id_().ascending())
 
 Legend: Rows: expected [[16, back\slash%]] but Legend gave []
-
-### `orgchart/orgchart_aggregate_statistics/statistics_of_the_counts_of_the_reports`
-
-    f.find_all([f.employees().id_().count().count().alias("n"), f.employees().id_().count().min().alias("smallest"), f.employees().id_().count().std().alias("std"), f.employees().id_().count().var().alias("var")])
-
-Legend: Rows: expected [[4, 0, 0.9574271077563381, 0.9166666666666666]] but Legend gave [[4, 0, 0.95742710775633810998, 0.91666666666666666667]]
-
-### `orgchart/orgchart_aggregate_statistics/statistics_of_the_sums_of_the_reports_ids`
-
-    f.find_all([f.employees().id_().sum().count().alias("n"), f.employees().id_().sum().min().alias("smallest"), f.employees().id_().sum().std().alias("std"), f.employees().id_().sum().var().alias("var"), f.employees().id_().sum().std(ddof=0).alias("std0"), f.employees().id_().sum().var(ddof=0).alias("var0")])
-
-Legend: Rows: expected [[2, 4, 0.7071067811865476, 0.5, 0.5, 0.25]] but Legend gave [[2, 4, 0.70710678118654752440, 0.50000000000000000000, 0.50000000000000000000, 0.25000000000000000000]]
 
 ### `orgchart/orgchart_date/sub_timedelta_days`
 

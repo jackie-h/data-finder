@@ -68,6 +68,16 @@ public class JoinsThroughTablesJoinsThroughTablesEmployeeTest {
     }
 
     @Test
+    public void t_an_employee_with_a_project_exists_once_however_many_projects() throws Exception {
+        LegendHarness.assertRows("joins_through_tables/expected/joins_through_tables_employee/an_employee_with_a_project_exists_once_however_many_projects.csv", LegendHarness.run("joins_through_tables/models/joins_through_tables_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.projects->isNotEmpty())->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "joins_through_tables/joins_through_tables_employee/an_employee_with_a_project_exists_once_however_many_projects"), true, false);
+    }
+
+    @Test
+    public void t_an_employee_with_a_project_of_a_name_exists() throws Exception {
+        LegendHarness.assertRows("joins_through_tables/expected/joins_through_tables_employee/an_employee_with_a_project_of_a_name_exists.csv", LegendHarness.run("joins_through_tables/models/joins_through_tables_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.projects->filter(e|$e.name == 'Atlas')->isNotEmpty())->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "joins_through_tables/joins_through_tables_employee/an_employee_with_a_project_of_a_name_exists"), true, false);
+    }
+
+    @Test
     public void t_an_employee_with_no_project_does_not_exist() throws Exception {
         LegendHarness.assertRows("joins_through_tables/expected/joins_through_tables_employee/an_employee_with_no_project_does_not_exist.csv", LegendHarness.run("joins_through_tables/models/joins_through_tables_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.projects->isEmpty())->project(~[Name: x|$x.name])->sort([ascending(~Name)])\n}\n", "joins_through_tables/joins_through_tables_employee/an_employee_with_no_project_does_not_exist"), true, false);
     }
