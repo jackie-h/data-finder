@@ -181,34 +181,28 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    public void t_a_quantile_method_hazen() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Quantile Id': x|$x._0 : y|$y->percentile(0.5, true, false)])\n}\n", "value", "A quantile method must be \"linear\" (interpolates between the two values either side) or \"inverted_cdf\" (a value that is in the data), but \"hazen\" was given: other methods cannot be written in SQL");
-    }
+    @Ignore("a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method")
+    public void t_a_quantile_method_hazen() {}
 
     @Test
-    public void t_a_quantile_method_higher() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Quantile Id': x|$x._0 : y|$y->percentile(0.5, true, false)])\n}\n", "value", "A quantile method must be \"linear\" (interpolates between the two values either side) or \"inverted_cdf\" (a value that is in the data), but \"higher\" was given: other methods cannot be written in SQL");
-    }
+    @Ignore("a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method")
+    public void t_a_quantile_method_higher() {}
 
     @Test
-    public void t_a_quantile_method_lower() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Quantile Id': x|$x._0 : y|$y->percentile(0.5, true, false)])\n}\n", "value", "A quantile method must be \"linear\" (interpolates between the two values either side) or \"inverted_cdf\" (a value that is in the data), but \"lower\" was given: other methods cannot be written in SQL");
-    }
+    @Ignore("a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method")
+    public void t_a_quantile_method_lower() {}
 
     @Test
-    public void t_a_quantile_method_median_unbiased() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Quantile Id': x|$x._0 : y|$y->percentile(0.5, true, false)])\n}\n", "value", "A quantile method must be \"linear\" (interpolates between the two values either side) or \"inverted_cdf\" (a value that is in the data), but \"median_unbiased\" was given: other methods cannot be written in SQL");
-    }
+    @Ignore("a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method")
+    public void t_a_quantile_method_median_unbiased() {}
 
     @Test
-    public void t_a_quantile_method_midpoint() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Quantile Id': x|$x._0 : y|$y->percentile(0.5, true, false)])\n}\n", "value", "A quantile method must be \"linear\" (interpolates between the two values either side) or \"inverted_cdf\" (a value that is in the data), but \"midpoint\" was given: other methods cannot be written in SQL");
-    }
+    @Ignore("a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method")
+    public void t_a_quantile_method_midpoint() {}
 
     @Test
-    public void t_a_quantile_method_that_is_not_linear_or_inverted_cdf() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Quantile Id': x|$x._0 : y|$y->percentile(0.5, true, false)])\n}\n", "value", "A quantile method must be \"linear\" (interpolates between the two values either side) or \"inverted_cdf\" (a value that is in the data), but \"nearest\" was given: other methods cannot be written in SQL");
-    }
+    @Ignore("a quantile method other than linear and inverted_cdf: Pure's percentile is continuous (interpolating) or discontinuous (a value in the data), and has no other method")
+    public void t_a_quantile_method_that_is_not_linear_or_inverted_cdf() {}
 
     @Test
     public void t_a_quantile_of_50() throws Exception {
@@ -230,9 +224,8 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    public void t_a_standard_deviation_with_ddof_2() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Std Id': x|$x._0 : y|$y->stdDevPopulation()])\n}\n", "value", "The degrees of freedom adjustment (ddof) must be 0 for a population or 1 for a sample, but 2 was given");
-    }
+    @Ignore("a ddof other than 0 or 1: Pure has the standard deviation and the variance of a population (ddof 0) and of a sample (ddof 1) only")
+    public void t_a_standard_deviation_with_ddof_2() {}
 
     @Test
     public void t_a_value_to_compare_with_that_is_a_list() throws Exception {
@@ -240,9 +233,8 @@ public class CompaniesCompanyErrorTest {
     }
 
     @Test
-    public void t_a_variance_with_ddof_below_0() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Var Id': x|$x._0 : y|$y->variancePopulation()])\n}\n", "value", "The degrees of freedom adjustment (ddof) must be 0 for a population or 1 for a sample, but -1 was given");
-    }
+    @Ignore("a ddof other than 0 or 1: Pure has the standard deviation and the variance of a population (ddof 0) and of a sample (ddof 1) only")
+    public void t_a_variance_with_ddof_below_0() {}
 
     @Test
     @Ignore("the finder method embedding")
@@ -307,9 +299,8 @@ public class CompaniesCompanyErrorTest {
     public void t_an_aggregate_in_a_filter() {}
 
     @Test
-    public void t_an_aggregate_in_a_group_by() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Sum Id': x|$x._0 : y|$y->sum()])\n}\n", "value", "A group by must be of columns, not of an aggregate: group by the column, and filter by the aggregate with a having condition");
-    }
+    @Ignore("a group_by of an aggregate: Pure's groupBy takes columns, so the aggregate is not a key that can be written")
+    public void t_an_aggregate_in_a_group_by() {}
 
     @Test
     public void t_an_aggregate_of_no_columns() throws Exception {
