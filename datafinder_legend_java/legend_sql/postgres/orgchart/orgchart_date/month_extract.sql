@@ -1,1 +1,1 @@
-select to_char("root".start_date, 'FMMonth') as "Month Start Date" from hr.employees as "root" where "root".id = 2
+select date_part('month', "root".start_date) as "Month Start Date" from hr.employees as "root" where "root".id = 2

@@ -73,7 +73,7 @@ def main() -> None:
     failed = sum(len(v) for v in failures.values())
     out = ["# Where the specs and Legend differ", "",
            "Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on " + ("DuckDB in the process" if BACKEND == "duckdb" else "PostgreSQL in a container") + "), and its "
-           "columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. A failure is a difference, left as it is: the generator does not work around what Legend refuses.", "",
+           "columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.", "",
            f"- passed: {passed}", f"- different: {failed}", f"- not translated (ignored): {skipped}", ""]
     for category, items in sorted(failures.items(), key=lambda kv: -len(kv[1])):
         out += [f"## {category} ({len(items)})", ""]

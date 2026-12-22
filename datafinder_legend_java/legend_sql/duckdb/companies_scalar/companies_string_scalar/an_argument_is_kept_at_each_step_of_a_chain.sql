@@ -1,1 +1,1 @@
-select "root".id as "Id", substring(lower("root".name), 0, 4) as "lower_then_left", upper(substring("root".name, 1, 3)) as "substring_then_upper" from main.companies as "root" where "root".id in (2, 3) order by "Id"
+select "root".id as "Id", substring(lower("root".name), 1, 4) as "lower_then_left", upper(substring("root".name, 2, 2)) as "substring_then_upper" from main.companies as "root" where "root".id in (2, 3) order by "Id"

@@ -1,1 +1,1 @@
-select "root".sym as "Symbol", power("root".price, 2) as "Expression" from trading.trades as "root" where "root".sym = Text'TSLA' and "root".in_z <= Timestamp'2030-01-01 00:00:00' and "root".out_z > Timestamp'2030-01-01 00:00:00'
+select "root".sym as "Symbol", power("root".price, 2) as "Power Price" from trading.trades as "root" where "root".sym = Text'TSLA' and "root".in_z <= Timestamp'2030-01-01 00:00:00' and "root".out_z > Timestamp'2030-01-01 00:00:00'
