@@ -90,6 +90,8 @@ SUITES = [
     Suite("join_conditions", ["join_conditions_specs.JOIN_CONDITIONS_FIRM_FINDER_SPECS", "join_conditions_specs.JOIN_CONDITIONS_PERSON_FINDER_SPECS",
                               "join_conditions_specs.JOIN_CONDITIONS_EMPLOYEE_FINDER_SPECS"],
           {f"org.{t}": f"join_conditions_{t}.csv" for t in ("firms", "persons", "memberships", "staff")}),
+    Suite("citizenships", ["citizenships_specs.CITIZENSHIPS_EMPLOYEE_FINDER_SPECS"],
+          {f"hr.{t}": f"citizenships_{t}.csv" for t in ("employees", "citizenships", "countries")}),
     Suite("joins_through_tables", ["joins_through_tables_specs.JOINS_THROUGH_TABLES_EMPLOYEE_FINDER_SPECS"],
           {f"hr.{t}": f"joins_through_tables_{t}.csv" for t in ("employees", "country_refs", "countries")}),
     Suite("milestoned_union", ["milestoned_union_specs.MILESTONED_UNION_ORDER_FINDER_SPECS"],

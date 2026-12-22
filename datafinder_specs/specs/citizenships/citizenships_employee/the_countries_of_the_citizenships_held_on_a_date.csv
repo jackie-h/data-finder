@@ -1,0 +1,9 @@
+Name,Citizenships Country Name
+String,String[0..1]
+Ada,United Kingdom
+Grace,United States
+Ken,
+Linus,Sweden
+Marie,France
+Marie,Poland
+Tim,

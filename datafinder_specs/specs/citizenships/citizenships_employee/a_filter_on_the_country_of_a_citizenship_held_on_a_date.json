@@ -1,0 +1,11 @@
+{
+  "name": "a_filter_on_the_country_of_a_citizenship_held_on_a_date",
+  "finder": "EmployeeFinder",
+  "mapping": "citizenships_mapping.md",
+  "query_text": "f.find_all([f.name()], f.citizenships(business_date=\"2024-01-01\").country().name().eq(\"Sweden\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"citizenships"},"args":[],"kwargs":{"business_date":"2024-01-01"}},"name":"country"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Sweden"],"kwargs":{}}],"kwargs":{}},
+  "result": "a_filter_on_the_country_of_a_citizenship_held_on_a_date.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the citizenships specs"
+  }
+}

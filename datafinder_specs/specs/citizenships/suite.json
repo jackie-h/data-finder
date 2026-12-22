@@ -1,0 +1,7 @@
+{
+  "data": {
+    "hr.employees": "citizenships_employees.csv",
+    "hr.citizenships": "citizenships_citizenships.csv",
+    "hr.countries": "citizenships_countries.csv"
+  }
+}
