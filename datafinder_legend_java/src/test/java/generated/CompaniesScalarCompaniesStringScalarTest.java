@@ -54,7 +54,7 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_a_result_of_no_characters_is_the_empty_string() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/a_result_of_no_characters_is_the_empty_string.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([4, 6]))->project(~[Id: x|$x.id, right_of_zero: x|$x.name->substring($x.name->length() - 0), right_of_a_short_name: x|$x.name->substring($x.name->length() - 4), repeat_zero_times: x|$x.category->repeatString(0), repeat_a_negative_number_of_times: x|$x.category->repeatString((-1)), slice_past_the_end: x|$x.name->substring(5, $x.name->length())])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/a_result_of_no_characters_is_the_empty_string"), true, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/a_result_of_no_characters_is_the_empty_string.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([4, 6]))->project(~[Id: x|$x.id, right_of_zero: x|$x.name->right(0), right_of_a_short_name: x|$x.name->right(4), repeat_zero_times: x|$x.category->repeatString(0), repeat_a_negative_number_of_times: x|$x.category->repeatString((-1)), slice_past_the_end: x|$x.name->substring(5, $x.name->length())])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/a_result_of_no_characters_is_the_empty_string"), true, false);
     }
 
     @Test
@@ -74,7 +74,7 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_an_argument_is_kept_at_each_step_of_a_chain() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3]))->project(~[Id: x|$x.id, lower_then_left: x|$x.name->toLower()->substring(0, 4), substring_then_upper: x|$x.name->substring(1, 3)->toUpper()])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain"), true, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3]))->project(~[Id: x|$x.id, lower_then_left: x|$x.name->toLower()->left(4), substring_then_upper: x|$x.name->substring(1, 3)->toUpper()])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/an_argument_is_kept_at_each_step_of_a_chain"), true, false);
     }
 
     @Test
@@ -158,7 +158,7 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_left_four() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/left_four.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Left Name': x|$x.name->substring(0, 4)])\n}\n", "companies_scalar/companies_string_scalar/left_four"), false, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/left_four.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Left Name': x|$x.name->left(4)])\n}\n", "companies_scalar/companies_string_scalar/left_four"), false, false);
     }
 
     @Test
@@ -238,12 +238,12 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_right_four() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/right_four.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Right Name': x|$x.name->substring($x.name->length() - 4)])\n}\n", "companies_scalar/companies_string_scalar/right_four"), false, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/right_four.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Right Name': x|$x.name->right(4)])\n}\n", "companies_scalar/companies_string_scalar/right_four"), false, false);
     }
 
     @Test
     public void t_right_of_a_long_a_short_a_missing_and_a_non_ascii_name() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/right_of_a_long_a_short_a_missing_and_a_non_ascii_name.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3, 5, 6, 7]))->project(~[Id: x|$x.id, 'Right Name': x|$x.name->substring($x.name->length() - 4)])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/right_of_a_long_a_short_a_missing_and_a_non_ascii_name"), true, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/right_of_a_long_a_short_a_missing_and_a_non_ascii_name.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3, 5, 6, 7]))->project(~[Id: x|$x.id, 'Right Name': x|$x.name->right(4)])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/right_of_a_long_a_short_a_missing_and_a_non_ascii_name"), true, false);
     }
 
     @Test
@@ -258,7 +258,7 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_slice_negative_start() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_negative_start.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Right Name': x|$x.name->substring(-4, $x.name->length())])\n}\n", "companies_scalar/companies_string_scalar/slice_negative_start"), false, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_negative_start.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Right Name': x|$x.name->right(4)])\n}\n", "companies_scalar/companies_string_scalar/slice_negative_start"), false, false);
     }
 
     @Test
@@ -268,7 +268,7 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_slice_stop_only() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_stop_only.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Left Name': x|$x.name->substring(0, 4)])\n}\n", "companies_scalar/companies_string_scalar/slice_stop_only"), false, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/slice_stop_only.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 2))->project(~['Left Name': x|$x.name->left(4)])\n}\n", "companies_scalar/companies_string_scalar/slice_stop_only"), false, false);
     }
 
     @Test
@@ -313,12 +313,12 @@ public class CompaniesScalarCompaniesStringScalarTest {
 
     @Test
     public void t_the_empty_string_and_a_value_of_spaces_give_the_empty_string() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/the_empty_string_and_a_value_of_spaces_give_the_empty_string.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[Id: x|$x.id, strip: x|'   '->trim(), lstrip: x|'   '->ltrim(), rstrip: x|'   '->rtrim(), strip_the_empty_string: x|''->trim(), right_of_the_empty_string: x|''->substring(''->length() - 4), repeat_the_empty_string: x|''->repeatString(3)])\n}\n", "companies_scalar/companies_string_scalar/the_empty_string_and_a_value_of_spaces_give_the_empty_string"), false, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/the_empty_string_and_a_value_of_spaces_give_the_empty_string.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[Id: x|$x.id, strip: x|'   '->trim(), lstrip: x|'   '->ltrim(), rstrip: x|'   '->rtrim(), strip_the_empty_string: x|''->trim(), right_of_the_empty_string: x|''->right(4), repeat_the_empty_string: x|''->repeatString(3)])\n}\n", "companies_scalar/companies_string_scalar/the_empty_string_and_a_value_of_spaces_give_the_empty_string"), false, false);
     }
 
     @Test
     public void t_the_first_characters_and_a_slice_of_a_long_a_short_a_missing_and_a_non_ascii_name() throws Exception {
-        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/the_first_characters_and_a_slice_of_a_long_a_short_a_missing_and_a_non_ascii_name.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3, 5, 6, 7]))->project(~[Id: x|$x.id, left: x|$x.name->substring(0, 4), from_one: x|$x.name->substring(1, $x.name->length()), one_to_four: x|$x.name->substring(1, 4)])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/the_first_characters_and_a_slice_of_a_long_a_short_a_missing_and_a_non_ascii_name"), true, false);
+        LegendHarness.assertRows("companies_scalar/expected/companies_string_scalar/the_first_characters_and_a_slice_of_a_long_a_short_a_missing_and_a_non_ascii_name.csv", LegendHarness.run("companies_scalar/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.id->in([2, 3, 5, 6, 7]))->project(~[Id: x|$x.id, left: x|$x.name->left(4), from_one: x|$x.name->substring(1, $x.name->length()), one_to_four: x|$x.name->substring(1, 4)])->sort([ascending(~Id)])\n}\n", "companies_scalar/companies_string_scalar/the_first_characters_and_a_slice_of_a_long_a_short_a_missing_and_a_non_ascii_name"), true, false);
     }
 
     @Test

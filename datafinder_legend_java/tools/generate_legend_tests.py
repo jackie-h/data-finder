@@ -1253,6 +1253,14 @@ class Translator:
                     return Col(label, f"{on.expr}->reverseString()")
                 if step not in (None, 1):
                     raise Unsupported("a cut of text with a step: Pure's substring has none")
+                if start is not None and start < 0:
+                    if stop is not None:
+                        raise Unsupported("a cut of text from a negative start to an end: Pure's substring has no index from the end")
+                    return Col("Right " + (on.label or on.name), f"{on.expr}->right({-start})")  # the last characters: Pure's own right
+                if start in (None, 0) and stop is not None and stop >= 0:
+                    return Col("Left " + (on.label or on.name), f"{on.expr}->left({stop})")  # the first characters: Pure's own left
+                if stop is not None and stop < 0:
+                    raise Unsupported("a cut of text to a negative end: Pure's substring has no index from the end")
                 end = f"{on.expr}->length()" if stop is None else str(stop)
                 return Col(label, f"{on.expr}->substring({0 if start is None else start}, {end})")
             if isinstance(on, Col) and isinstance(key, int) and not isinstance(key, bool):
@@ -1745,9 +1753,9 @@ class Translator:
         if name == "fill_null" and len(args) == 1:
             return Col(f"Fill Null {col.label or col.name}", f"if({col.expr}->isEmpty(), |{self.arg(args[0])}, |{col.expr})")
         if name == "right" and len(args) == 1:
-            return Col(f"Right {col.label or col.name}", f"{col.expr}->substring({col.expr}->length() - {self.arg(args[0])})")
+            return Col(f"Right {col.label or col.name}", f"{col.expr}->right({self.arg(args[0])})")  # Pure's own right, as the finder's
         if name == "left" and len(args) == 1:
-            return Col(f"Left {col.label or col.name}", f"{col.expr}->substring(0, {self.arg(args[0])})")
+            return Col(f"Left {col.label or col.name}", f"{col.expr}->left({self.arg(args[0])})")  # Pure's own left, as the finder's
         if name in _DURATIONS and len(args) == 1:
             unit = _DURATIONS[name]
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"dateDiff({col.expr}, {self.arg(args[0])}, DurationUnit.{unit})")

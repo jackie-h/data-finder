@@ -1,1 +1,1 @@
-select "root".id as "Id", trim('   ') as "strip", ltrim('   ') as "lstrip", rtrim('   ') as "rstrip", trim('') as "strip_the_empty_string", substring('', ((length('') - 4) + 1)) as "right_of_the_empty_string", repeat('', 3) as "repeat_the_empty_string" from main.companies as "root" where "root".id = 1
+select "root".id as "Id", trim('   ') as "strip", ltrim('   ') as "lstrip", rtrim('   ') as "rstrip", trim('') as "strip_the_empty_string", right('',4) as "right_of_the_empty_string", repeat('', 3) as "repeat_the_empty_string" from main.companies as "root" where "root".id = 1
