@@ -56,6 +56,16 @@
 | Code     | code | String | 1            | Y   |             |
 | Name     | name | String | 1            |     |             |
 
+### Class: Citizenship
+
+| Name        | Description                                                                                                          |
+|-------------|----------------------------------------------------------------------------------------------------------------------|
+| Citizenship | A country that an employee is a citizen of, for a range of dates; milestoned, as a change of citizenship is a new row |
+
+| Property | Id | Type    | Multiplicity | Key | Description |
+|----------|----|---------|--------------|-----|-------------|
+| Id       | id | Integer | 1            | Y   |             |
+
 ### Association: EmployeeHome
 
 | Name         | Source   | Source Property Name | Source Property ID | Source Multiplicity | Target  | Target Property Name | Target Property ID | Target Multiplicity | Description |
@@ -79,3 +89,15 @@
 | Name         | Source   | Source Property Name | Source Property ID | Source Multiplicity | Target | Target Property Name | Target Property ID | Target Multiplicity | Description                                                         |
 |--------------|----------|----------------------|--------------------|---------------------|--------|----------------------|--------------------|---------------------|---------------------------------------------------------------------|
 | EmployeeSite | Employee | Site                 | site               | 0..1                | Site   |                      |                    | *                   | The site of an employee's department's cost centre, three tables on |
+
+### Association: EmployeeCitizenships
+
+| Name                 | Source      | Source Property Name | Source Property ID | Source Multiplicity | Target   | Target Property Name | Target Property ID | Target Multiplicity | Description                                      |
+|----------------------|-------------|----------------------|--------------------|---------------------|----------|----------------------|--------------------|---------------------|--------------------------------------------------|
+| EmployeeCitizenships | Citizenship | Employee             | employee           | 1                   | Employee | Citizenships         | citizenships       | *                   | Links a citizenship to the employee who holds it |
+
+### Association: CitizenshipCountry
+
+| Name               | Source      | Source Property Name | Source Property ID | Source Multiplicity | Target  | Target Property Name | Target Property ID | Target Multiplicity | Description                                  |
+|--------------------|-------------|----------------------|--------------------|---------------------|---------|----------------------|--------------------|---------------------|----------------------------------------------|
+| CitizenshipCountry | Citizenship | Country              | country            | 1                   | Country |                      |                    | *                   | Links a citizenship to the country it is of  |

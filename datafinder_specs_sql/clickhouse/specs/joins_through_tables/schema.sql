@@ -19,3 +19,5 @@ CREATE TABLE "hr"."departments" ("code" Nullable(String), "cost_centre_code" Nul
 CREATE TABLE "hr"."cost_centres" ("code" Nullable(String), "site_code" Nullable(String)) ENGINE = Memory
 
 CREATE TABLE "hr"."sites" ("code" Nullable(String), "name" Nullable(String)) ENGINE = Memory
+
+CREATE TABLE "hr"."citizenships" ("id" Nullable(Int32), "employee_id" Nullable(Int32), "country_code" Nullable(String), "valid_from" Nullable(Date32), "valid_to" Nullable(Date32)) ENGINE = Memory

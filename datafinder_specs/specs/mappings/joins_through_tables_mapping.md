@@ -6,11 +6,17 @@ before it reached, and the tables on the way have no class. An Association for a
 - An employee's home address is held in the employee's row: its street is the `street` column, and its country is reached from the
   `postcode` column through `postcode_areas`, a table that gives the country of each postcode.
 - An employee's projects are reached through `assignments`, a table that links employees to projects (many to many).
+- An employee's citizenships are rows of a table of their own, `citizenships`, whose class `Citizenship` is milestoned by the range
+  `valid_from` to `valid_to`: a date given to `citizenships` selects the ones held on it. Its country is one join on.
 - An employee's site is three tables on: the employee's department, the cost centre of the department, and the site of the cost centre.
 
 ## Model: ../models/joins_through_tables_model.md
 
 ## DataStore: hr_db (Database)
+
+| Scheme              | processing_start | processing_end | business_date | business_date_from | business_date_to | infinite_datetime |
+|---------------------|------------------|----------------|---------------|--------------------|------------------|-------------------|
+| business_date_range |                  |                |               | valid_from         | valid_to         | 9999-12-31        |
 
 ### Schema: hr
 
@@ -94,3 +100,25 @@ before it reached, and the tables on the way have no class. An Association for a
 | department_code  | departments  | code          |
 | cost_centre_code | cost_centres | code          |
 | site_code        | sites        | code          |
+
+#### Table: citizenships → Citizenship (milestoning: business_date_range)
+
+| Column       | Type    | Key | Nullable | Property ID  |
+|--------------|---------|-----|----------|--------------|
+| id           | INT     | PK  | N        | id           |
+| employee_id  | INT     | FK  | N        | employee     |
+| country_code | VARCHAR | FK  | N        | country      |
+| valid_from   | DATE    |     | Y        | businessFrom |
+| valid_to     | DATE    |     | Y        | businessThru |
+
+#### Association: EmployeeCitizenships
+
+| Source Column | Target Table | Target Column |
+|---------------|--------------|---------------|
+| employee_id   | employees    | id            |
+
+#### Association: CitizenshipCountry
+
+| Source Column | Target Table | Target Column |
+|---------------|--------------|---------------|
+| country_code  | countries    | code          |

@@ -31,3 +31,7 @@ CREATE TABLE hr.cost_centres (code STRING, site_code STRING) USING parquet
 DROP TABLE IF EXISTS hr.sites
 
 CREATE TABLE hr.sites (code STRING, name STRING) USING parquet
+
+DROP TABLE IF EXISTS hr.citizenships
+
+CREATE TABLE hr.citizenships (id INT, employee_id INT, country_code STRING, valid_from DATE, valid_to DATE) USING parquet

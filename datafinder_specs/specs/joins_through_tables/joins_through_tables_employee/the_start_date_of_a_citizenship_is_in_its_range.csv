@@ -1,0 +1,4 @@
+Name,Citizenships Country Name
+String,String[0..1]
+Marie,France
+Marie,Poland

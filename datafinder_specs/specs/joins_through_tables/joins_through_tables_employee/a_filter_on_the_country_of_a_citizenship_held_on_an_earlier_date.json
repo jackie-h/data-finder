@@ -1,0 +1,11 @@
+{
+  "name": "a_filter_on_the_country_of_a_citizenship_held_on_an_earlier_date",
+  "finder": "EmployeeFinder",
+  "mapping": "joins_through_tables_mapping.md",
+  "query_text": "f.find_all([f.name()], f.citizenships(business_date=\"2005-06-01\").country().name().eq(\"Finland\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"name"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"citizenships"},"args":[],"kwargs":{"business_date":"2005-06-01"}},"name":"country"},"args":[],"kwargs":{}},"name":"name"},"args":[],"kwargs":{}},"name":"eq"},"args":["Finland"],"kwargs":{}}],"kwargs":{}},
+  "result": "a_filter_on_the_country_of_a_citizenship_held_on_an_earlier_date.csv",
+  "skip": {
+    "graphql": "There is no GraphQL mapping and mock data for the joins_through_tables specs"
+  }
+}

@@ -517,6 +517,8 @@ class TestJoinsThroughTablesFinder:
         Table("departments", [("code", "VARCHAR"), ("cost_centre_code", "VARCHAR")], schema)
         Table("cost_centres", [("code", "VARCHAR"), ("site_code", "VARCHAR")], schema)
         Table("sites", [("code", "VARCHAR"), ("name", "VARCHAR")], schema)
+        Table("citizenships", [("id", "INT"), ("employee_id", "INT"), ("country_code", "VARCHAR"), ("valid_from", "DATE"),
+                               ("valid_to", "DATE")], schema)
         self.tmp = tempfile.mkdtemp()
         generate(load(str(example_path("joins_through_tables_mapping.md")), repo), self.tmp)
         for m in ("people", "people.hr", "people.hr.employee_finder", "people.hr.employee_finder_base",

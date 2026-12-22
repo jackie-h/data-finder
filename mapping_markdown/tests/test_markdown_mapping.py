@@ -1270,11 +1270,7 @@ class TestJoinsThroughTables:
     def _milestoned_areas(self, tmp_path, scheme):
         """The mapping with a scheme on the table of areas, which no class is mapped to (a table on the way may be milestoned)."""
         path = self._with(tmp_path, "#### Table: postcode_areas\n", f"#### Table: postcode_areas (milestoning: {scheme})\n")
-        text = open(path).read().replace("### Schema: hr", """| Scheme              | processing_start | processing_end | business_date | business_date_from | business_date_to |
-|---------------------|------------------|----------------|---------------|--------------------|------------------|
-| business_date_range |                  |                |               | valid_from         | valid_to         |
-
-### Schema: hr""").replace("| country_code | VARCHAR |     | Y        |             |",
+        text = open(path).read().replace("| country_code | VARCHAR |     | Y        |             |",
                          "| country_code | VARCHAR |     | Y        |             |\n| valid_from   | DATE    |     | Y        |             |\n| valid_to     | DATE    |     | Y        |             |")
         open(path, "w").write(text)
         return path

@@ -1,0 +1,4 @@
+Name,Citizenships Country Name
+String,String[0..1]
+Linus,Finland
+Linus,Sweden

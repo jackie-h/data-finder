@@ -7,6 +7,7 @@
     "hr.assignments": "joins_through_tables_assignments.csv",
     "hr.departments": "joins_through_tables_departments.csv",
     "hr.cost_centres": "joins_through_tables_cost_centres.csv",
-    "hr.sites": "joins_through_tables_sites.csv"
+    "hr.sites": "joins_through_tables_sites.csv",
+    "hr.citizenships": "joins_through_tables_citizenships.csv"
   }
 }
