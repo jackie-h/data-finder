@@ -195,6 +195,30 @@ class Mapping:
     sets: list[Table] = field(default_factory=list)  # the sets of the classes that are the union of several queries
 
 
+# the columns of a milestoned table that stand in place of the scheme's, by the property they are mapped to
+_SCHEME_COLUMNS = {"validFrom": "processing_start", "validTo": "processing_end", "businessFrom": "business_date_from", "businessThru": "business_date_to",
+                   "businessDate": "business_date"}
+
+
+def _table_scheme(scheme: dict[str, str], rows: list[list[str]], inside: str) -> dict[str, str]:
+    """The milestoning of a table: its scheme, with the columns that the table maps to ``validFrom``, ``businessFrom``... in place of the scheme's (a business
+    date in place of a business range replaces the range), and the infinities that its heading gives (``business_infinity: 9999-12-31``)."""
+    if not scheme:
+        return scheme
+    scheme = dict(scheme)
+    for r in rows:
+        if len(r) > 4 and r[4] in _SCHEME_COLUMNS:
+            scheme[_SCHEME_COLUMNS[r[4]]] = r[0]
+    if any(len(r) > 4 and r[4] == "businessDate" for r in rows):
+        scheme.pop("business_date_from", None)
+        scheme.pop("business_date_to", None)
+    for kind, key in (("business_infinity", "business_infinite_datetime"), ("processing_infinity", "processing_infinite_datetime")):
+        found = re.search(rf"{kind}:\s*([\d\-: ]+?)\s*(?:,|$)", inside)
+        if found:
+            scheme[key] = found.group(1)
+    return scheme
+
+
 def read_mapping(path: Path) -> Mapping:
     lines, models, tables, joins, schema = path.read_text(encoding="utf-8").splitlines(), [], [], [], "main"
     sets: list[Table] = []
@@ -203,6 +227,7 @@ def read_mapping(path: Path) -> Mapping:
     set_queries: dict[str, tuple[str, dict[str, str]]] = {}  # the query of a set: the table it reads, and the column of the table that each of its columns is
     current = [""]  # the table that the next association starts from
     schemes: dict[str, dict[str, str]] = {}
+    store_schemes: dict[str, dict[str, str]] = {}  # the schemes of the data store, which each schema starts from
     name = lines[0].lstrip("# ").strip()
     i = 0
     while i < len(lines):
@@ -210,15 +235,18 @@ def read_mapping(path: Path) -> Mapping:
         if line.startswith("## Model:"):
             models.append((path.parent / line.split(":", 1)[1].strip()).resolve())
         elif line.startswith("## DataStore:"):
-            schemes = {}
+            schemes, store_schemes = {}, {}
         elif line.startswith("| Scheme"):
             header = [c.strip() for c in line.strip().strip("|").split("|")]
             rows, i = _rows(lines, i)
             for r in rows:
                 schemes[r[0]] = {h: v for h, v in zip(header[1:], r[1:]) if v}
+            if schema == "main":  # the data store's own: every schema has it, unless it defines one of the same name
+                store_schemes = dict(schemes)
             continue
         elif line.startswith("### Schema:"):
             schema = line.split(":", 1)[1].strip()
+            schemes = dict(store_schemes)  # what a schema defines is its own
         elif line.startswith("#### Query:"):
             head = re.match(r"#### Query:\s*(\w+)\s*(?:→|->)\s*(\w+)\s*(?:\((.*)\))?", line)
             assert head, line
@@ -299,13 +327,16 @@ def read_mapping(path: Path) -> Mapping:
                 source = r[1]
             continue
         elif line.startswith("#### Table:"):
-            head = re.match(r"#### Table:\s*(\w+)\s*(?:(?:→|->)\s*(\w+))?\s*(?:\(milestoning:\s*(\w+)\))?", line)
+            head = re.match(r"#### Table:\s*(\w+)\s*(?:(?:→|->)\s*(\w+))?\s*(?:\((.*)\))?", line)
             assert head, line
+            inside = head.group(3) or ""  # ``milestoning: bitemporal, business_infinity: 9999-12-31`` (each is optional)
+            scheme_of = re.search(r"milestoning:\s*(\w+)", inside)
             j = i + 1
             while not lines[j].startswith("|"):
                 j += 1
             rows, i = _rows(lines, j)
-            tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], head.group(3), schemes.get(head.group(3) or "", {})))
+            scheme = _table_scheme(schemes.get(scheme_of.group(1), {}) if scheme_of else {}, rows, inside)
+            tables.append(Table(schema, head.group(1), head.group(2), [Column(r[0], r[1], r[2] == "PK", r[3] != "N", r[4]) for r in rows], scheme_of.group(1) if scheme_of else None, scheme))
             current[0] = head.group(1)
             continue
         i += 1

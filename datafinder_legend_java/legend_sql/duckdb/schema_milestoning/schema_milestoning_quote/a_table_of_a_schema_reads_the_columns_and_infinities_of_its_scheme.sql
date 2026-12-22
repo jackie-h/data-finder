@@ -1,0 +1,1 @@
+select "root".code as "Code", "root".amount as "Amount" from mkt.quotes as "root" where "root".recorded_from <= TIMESTAMP '2021-06-01 00:00:00' and "root".recorded_to > TIMESTAMP '2021-06-01 00:00:00' and "root".valid_from <= DATE '2021-06-01' and "root".valid_to > DATE '2021-06-01' order by "Code"
