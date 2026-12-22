@@ -101,11 +101,14 @@ def test_a_function_result_has_the_type_the_function_gives():
     assert isinstance(text.substring(0, 2), StringFunctionOperation)
     assert isinstance(text.length(), IntegerFunctionOperation)
     # abs, ceil, floor, mod and round keep the type of what they are given
-    for function in (lambda c: c.abs(), lambda c: c.ceil(), lambda c: c.floor(), lambda c: c.mod(3), lambda c: c.round()):
+    for function in (lambda c: c.abs(), lambda c: c.ceil(), lambda c: c.floor(), lambda c: c.mod(3), lambda c: c.round(1)):
         assert isinstance(function(integer), IntegerFunctionOperation)
         assert isinstance(function(double), DoubleFunctionOperation)
         assert isinstance(function(decimal_), DecimalFunctionOperation)
     assert isinstance(integer.abs().abs(), IntegerFunctionOperation)
+    # round to a whole number gives an integer for a floating-point number, as round(2.5) does in Python; a decimal keeps its type
+    assert isinstance(integer.round(), IntegerFunctionOperation) and isinstance(decimal_.round(), DecimalFunctionOperation)
+    assert isinstance(double.round(), IntegerFunctionOperation) and double.round().cast == "BIGINT"
     # the square root, powers, logarithm, exponential and trigonometry give a floating-point number
     for function in (lambda c: c.sqrt(), lambda c: c.log(), lambda c: c.exp(), lambda c: c.sin(),
                      lambda c: c.atan2(1)):

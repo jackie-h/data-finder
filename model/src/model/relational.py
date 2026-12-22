@@ -789,8 +789,11 @@ class NumericFunctions(Generic[N]):
         """Round to ``d`` decimal places. Equivalent to ``round(value, d)`` in Python: a value halfway between two numbers goes to the even one (``round(2.5)`` is 2,
         ``round(3.5)`` is 4), as in IEEE 754 and Pure, and not away from zero as SQL's ``ROUND`` does. A negative ``d`` rounds the tens, hundreds and so on.
 
-        When ``d`` is omitted, rounds to the nearest integer.
+        When ``d`` is omitted, rounds to the nearest integer, and a floating-point number gives an integer, as ``round(2.5)`` does in Python. SQL's ``ROUND`` gives
+        a floating-point number, so the result is cast to ``BIGINT``.
         """
+        if d is None and self._number_type is DoubleFunctionOperation:
+            return IntegerFunctionOperation(self._function_input(), ScalarFunction.ROUND, 'Round ' + self._function_label(), cast='BIGINT')
         return self._same_type(ScalarFunction.ROUND, 'Round ' + self._function_label(), second_arg=d)
 
 
