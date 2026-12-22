@@ -14,17 +14,17 @@ public class FinanceContractualPositionTest {
 
     @Test
     public void t_position_jan15_before_update() throws Exception {
-        LegendHarness.assertRows("finance/expected/contractual_position/position_jan15_before_update.csv", LegendHarness.run("finance/models/finance_mapping_ContractualPosition.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::ContractualPosition.all(%2023-01-12T12:00:00, %2023-01-15)->project(~[Quantity: x|$x.quantity])\n}\n", "finance/contractual_position/position_jan15_before_update"), false);
+        LegendHarness.assertRows("finance/expected/contractual_position/position_jan15_before_update.csv", LegendHarness.run("finance/models/finance_mapping_ContractualPosition.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::ContractualPosition.all(%2023-01-12T12:00:00, %2023-01-15)->project(~[Quantity: x|$x.quantity])\n}\n", "finance/contractual_position/position_jan15_before_update"), false, false);
     }
 
     @Test
     public void t_position_jan15_current() throws Exception {
-        LegendHarness.assertRows("finance/expected/contractual_position/position_jan15_current.csv", LegendHarness.run("finance/models/finance_mapping_ContractualPosition.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::ContractualPosition.all(%2023-12-01T12:00:00, %2023-01-15)->project(~[Quantity: x|$x.quantity, Npv: x|$x.npv])\n}\n", "finance/contractual_position/position_jan15_current"), false);
+        LegendHarness.assertRows("finance/expected/contractual_position/position_jan15_current.csv", LegendHarness.run("finance/models/finance_mapping_ContractualPosition.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::ContractualPosition.all(%2023-12-01T12:00:00, %2023-01-15)->project(~[Quantity: x|$x.quantity, Npv: x|$x.npv])\n}\n", "finance/contractual_position/position_jan15_current"), false, false);
     }
 
     @Test
     public void t_position_jan16_current() throws Exception {
-        LegendHarness.assertRows("finance/expected/contractual_position/position_jan16_current.csv", LegendHarness.run("finance/models/finance_mapping_ContractualPosition.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::ContractualPosition.all(%2023-12-01T12:00:00, %2023-01-16)->project(~[Quantity: x|$x.quantity, Npv: x|$x.npv])\n}\n", "finance/contractual_position/position_jan16_current"), false);
+        LegendHarness.assertRows("finance/expected/contractual_position/position_jan16_current.csv", LegendHarness.run("finance/models/finance_mapping_ContractualPosition.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::ContractualPosition.all(%2023-12-01T12:00:00, %2023-01-16)->project(~[Quantity: x|$x.quantity, Npv: x|$x.npv])\n}\n", "finance/contractual_position/position_jan16_current"), false, false);
     }
 
     @Test

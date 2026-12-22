@@ -2007,7 +2007,7 @@ def generate(suite: str, report: dict[str, dict[str, int]]) -> None:
             (resources / "expected" / group_dir.name).mkdir(exist_ok=True)
             shutil.copy(group_dir / spec["result"], resources / "expected" / group_dir.name / f"{spec['name']}.csv")
             tests.append(f"    @Test\n    public void {method}() throws Exception {{\n"
-                         f"        LegendHarness.assertRows({_java_string(expected)}, LegendHarness.run({_java_string(model_resource)}, {_java_string(pure)}, {_java_string(sql_name)}), {str(ordered).lower()});\n    }}\n")
+                         f"        LegendHarness.assertRows({_java_string(expected)}, LegendHarness.run({_java_string(model_resource)}, {_java_string(pure)}, {_java_string(sql_name)}), {str(ordered).lower()}, {str(bool(spec.get('approximate'))).lower()});\n    }}\n")
         cls = _class_name(suite, group_dir.name)
         (java_dir / f"{cls}.java").write_text(
             "package generated;\n\nimport datafinder.LegendHarness;\nimport org.junit.BeforeClass;\nimport org.junit.Ignore;\nimport org.junit.Test;\n\n"
