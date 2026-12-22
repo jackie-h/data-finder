@@ -411,12 +411,16 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
     table>`` with the table's milestoning at the dates the step uses. Distinct on the join column makes it at most one
     row for a parent, however many rows of the table match. Property values the step was given are conditions of the
     query, on the table's own columns."""
-    _fold_paths_asked_the_existence_of(query)
     read = _AsColumns().query(query)
     query.sub_selects = {}
+    required: dict = {}
+    node_refs: dict = {}
+    for expression in [*read.expressions(), *([read.having] if read.having is not None else [])]:
+        collect_required_joins(expression, required, node_refs)
     for node in _exists_only_nodes(read):
-        if node.folded_path is not None:
-            query.sub_selects[id(node)] = _fold_path(node, business_date, business_date_to, processing_datetime, processing_datetime_to)
+        first = _step_that_stands_for_the_path(node, required, node_refs)
+        if first is not node:
+            query.sub_selects[id(first)] = _path_sub_select(first, node, business_date, business_date_to, processing_datetime, processing_datetime_to)
             continue
         key = node.join.keys()[1]
         right = Column(key.name, key.type, node.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
@@ -432,80 +436,41 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
                                                          processing_datetime_to)
 
 
-def _tables_on_the_way(node: JoinTreeNodeOperation) -> list[JoinTreeNodeOperation]:
-    """The steps above ``node`` that are tables on the way to it, from the one nearest the row down to the one just above ``node``: a path through
-    tables that no class is mapped to has a step with no name for each of them, and the step that reaches the class has one."""
-    on_the_way: list[JoinTreeNodeOperation] = []
-    above = node.parent
-    while above is not None and not above.join.name:
-        on_the_way.insert(0, above)
-        above = above.parent
-    return on_the_way
+def _step_that_stands_for_the_path(node: JoinTreeNodeOperation, required: dict, node_refs: dict) -> JoinTreeNodeOperation:
+    """The step whose query is the existence of ``node``, which is ``node`` itself unless it is reached through tables on the way.
+
+    A path through tables that no class is mapped to has a step with no name for each of them, and the step that reaches the class has one. Asking
+    only whether the class has a row repeats the parent once for each row of the first table on the way, so the existence is asked of that table,
+    the steps below it moving into its query, as a join tree that is pruned at an ``exists`` has its children in the subquery. The steps on the way
+    are left in the query when something else reads through them, or one has a filter of its own."""
+    first = node
+    for above in node.ancestors():
+        if above.join.name or above.join.filter is not None or above.join.filter_kwargs or id(above) in node_refs:
+            break
+        if any(other is not node and any(step is above for step in other.ancestors()) for other in required.values()):
+            break
+        first = above
+    return first
 
 
-def _fold_paths_asked_the_existence_of(query: QuerySpecification) -> None:
-    """A path through tables that is to many, and only asked the existence of, is one step: the first table on the way, and the query it makes.
-
-    Reaching the class only to ask whether there is a row repeats the parent once for each row of the table on the way (an employee with two
-    assignments is two rows), which the query of the last step alone does not stop. So the existence is asked of the first step, the rows of
-    which are ``SELECT DISTINCT <its join column> FROM <its table> <the steps below it> WHERE <the last step has a row>``, as ``_fold_path`` makes
-    it. The ``exists`` and ``not_exists`` of the last step are those of the first, which is then to many."""
-    required: dict = {}
-    node_refs: dict = {}
-    read = _AsColumns().query(query)
-    expressions = [*read.expressions(), *([read.having] if read.having is not None else [])]
-    for expression in expressions:
-        collect_required_joins(expression, required, node_refs)
-    folded: dict = {}
-    for node in list(required.values()):
-        on_the_way = _tables_on_the_way(node)
-        if not on_the_way or not node.many or id(node) in node_refs or node.join.filter is not None:
-            continue
-        if any(above.join.filter is not None or above.join.filter_kwargs for above in on_the_way):
-            continue
-        shared = any(other is not node and any(step is above for step in other.ancestors()) for other in required.values() for above in on_the_way)
-        if shared or any(id(above) in node_refs for above in on_the_way):
-            continue
-        top = on_the_way[0]
-        step = JoinTreeNodeOperation(top.join, top.parent, True, top.optional, top.business_date, top.processing_datetime)
-        step.folded_path = node
-        folded[id(node)] = step
-
-    def replace(op: Any) -> Any:
-        if isinstance(op, ExistsOperation) and id(op.node) in folded:
-            return ExistsOperation(folded[id(op.node)])
-        if isinstance(op, NotExistsOperation) and id(op.node) in folded:
-            return NotExistsOperation(folded[id(op.node)])
-        return None
-
-    if folded:
-        query.filter = map_operation(query.filter, replace)
-        if query.having is not None:
-            query.having = map_operation(query.having, replace)
-
-
-def _fold_path(step: JoinTreeNodeOperation, business_date: datetime.date | None, business_date_to: datetime.date | None,
-               processing_datetime: datetime.datetime | datetime.date | None,
-               processing_datetime_to: datetime.datetime | datetime.date | None) -> OrderedQuerySpecification:
-    """The rows of the first table on the way to a to-many class, as ``_fold_paths_asked_the_existence_of`` says: the join column of the table, once for
-    each parent that has a row of the class at the end of the path, which the query of the table reads through the steps below it."""
-    last = step.folded_path
-    assert last is not None
+def _path_sub_select(first: JoinTreeNodeOperation, node: JoinTreeNodeOperation, business_date: datetime.date | None,
+                     business_date_to: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
+                     processing_datetime_to: datetime.datetime | datetime.date | None) -> OrderedQuerySpecification:
+    """``SELECT DISTINCT <the join column of the first table on the way> FROM <that table> <the steps below it> WHERE <the class has a row>``: the query of
+    the existence of ``node`` when it is reached through tables on the way. The steps below the first are the root's, as in ``_filter_sub_select``."""
     rerooted: dict = {}
 
     def below(old: JoinTreeNodeOperation) -> JoinTreeNodeOperation:
         if id(old) not in rerooted:
-            above = None if old.parent is None or old.parent.join is step.join else below(old.parent)
+            above = None if old.parent is first else below(cast(JoinTreeNodeOperation, old.parent))
             rerooted[id(old)] = JoinTreeNodeOperation(old.join, above, old.many, old.optional, old.business_date, old.processing_datetime)
         return rerooted[id(old)]
 
-    reached = below(last)
-    key = step.join.keys()[1]
-    right = Column(key.name, key.type, step.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
-    last_key = last.join.keys()[1]
-    condition: Condition = IsNotNullOperation(ColumnWithJoin(last_key, reached))  # the values it was given are in the ON of its join, as for any step
-    bd, bd_to, pdt, pdt_to = _dates_for_node(step, business_date, business_date_to, processing_datetime, processing_datetime_to)
-    return build_query_specification(bd, pdt, [Alias(right, right.name)], step.join.table, condition, business_date_to=bd_to, distinct=True,
+    key = first.join.keys()[1]
+    right = Column(key.name, key.type, first.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
+    condition: Condition = IsNotNullOperation(ColumnWithJoin(node.join.keys()[1], below(node)))  # the values it was given are in the ON of its join
+    bd, bd_to, pdt, pdt_to = _dates_for_node(first, business_date, business_date_to, processing_datetime, processing_datetime_to)
+    return build_query_specification(bd, pdt, [Alias(right, right.name)], first.join.table, condition, business_date_to=bd_to, distinct=True,
                                      processing_datetime_to=pdt_to)
 
 
