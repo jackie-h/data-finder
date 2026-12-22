@@ -1,0 +1,1 @@
+select "unionalias_0"."id" as "id" from (select "root".id as "id" from main.companies as "root" where "root".id = 1 UNION ALL select "root".id as "id" from main.companies as "root" where "root".id = 2 UNION ALL select "root".id as "id" from main.companies as "root" where "root".id = 3) as "unionalias_0" order by "id" desc nulls first

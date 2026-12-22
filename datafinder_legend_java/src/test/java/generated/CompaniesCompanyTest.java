@@ -58,17 +58,17 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_a_limit_then_an_offset_drops_from_the_rows_taken() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_limit_then_an_offset_drops_from_the_rows_taken.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([ascending(~Id)])->limit(3)->drop(1)\n}\n", "companies/company/a_limit_then_an_offset_drops_from_the_rows_taken"), true);
+        LegendHarness.assertRows("companies/expected/company/a_limit_then_an_offset_drops_from_the_rows_taken.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[id: x|$x.id])->sort([ascending(~id)])->limit(3)->drop(1)\n}\n", "companies/company/a_limit_then_an_offset_drops_from_the_rows_taken"), true);
     }
 
     @Test
     public void t_a_limit_then_an_order_by_another_column_orders_the_rows_taken() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_limit_then_an_order_by_another_column_orders_the_rows_taken.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, Name: x|$x.name])->sort([ascending(~Id)])->limit(3)->sort([descending(~Name)])\n}\n", "companies/company/a_limit_then_an_order_by_another_column_orders_the_rows_taken"), true);
+        LegendHarness.assertRows("companies/expected/company/a_limit_then_an_order_by_another_column_orders_the_rows_taken.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[id: x|$x.id, name: x|$x.name])->sort([ascending(~id)])->limit(3)->sort([descending(~name)])\n}\n", "companies/company/a_limit_then_an_order_by_another_column_orders_the_rows_taken"), true);
     }
 
     @Test
     public void t_a_limit_then_distinct_removes_repeats_from_the_rows_taken() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->sort([ascending(~Category)])->limit(3)->distinct()->sort([ascending(~category)])\n}\n", "companies/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken"), true);
+        LegendHarness.assertRows("companies/expected/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[category: x|$x.category])->sort([ascending(~category)])->limit(3)->distinct()->sort([ascending(~category)])\n}\n", "companies/company/a_limit_then_distinct_removes_repeats_from_the_rows_taken"), true);
     }
 
     @Test
@@ -133,12 +133,12 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_an_offset_then_an_order_by_another_column_orders_the_rows_left() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/an_offset_then_an_order_by_another_column_orders_the_rows_left.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, Name: x|$x.name])->sort([ascending(~Id)])->drop(1)->sort([descending(~Name)])\n}\n", "companies/company/an_offset_then_an_order_by_another_column_orders_the_rows_left"), true);
+        LegendHarness.assertRows("companies/expected/company/an_offset_then_an_order_by_another_column_orders_the_rows_left.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[id: x|$x.id, name: x|$x.name])->sort([ascending(~id)])->drop(1)->sort([descending(~name)])\n}\n", "companies/company/an_offset_then_an_order_by_another_column_orders_the_rows_left"), true);
     }
 
     @Test
     public void t_an_offset_then_distinct_removes_repeats_from_the_rows_left() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/an_offset_then_distinct_removes_repeats_from_the_rows_left.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category])->sort([ascending(~Category)])->drop(1)->distinct()->sort([ascending(~category)])\n}\n", "companies/company/an_offset_then_distinct_removes_repeats_from_the_rows_left"), true);
+        LegendHarness.assertRows("companies/expected/company/an_offset_then_distinct_removes_repeats_from_the_rows_left.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[category: x|$x.category])->sort([ascending(~category)])->drop(1)->distinct()->sort([ascending(~category)])\n}\n", "companies/company/an_offset_then_distinct_removes_repeats_from_the_rows_left"), true);
     }
 
     @Test
@@ -198,22 +198,22 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_concatenate_a_result_with_its_own_order_and_limit() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_a_result_with_its_own_order_and_limit.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([descending(~Id)])->limit(2)->concatenate(spec::Company.all()->filter(x|($x.id == 1))->project(~[Id: x|$x.id]))->sort([ascending(~id)])\n}\n", "companies/company/concatenate_a_result_with_its_own_order_and_limit"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_a_result_with_its_own_order_and_limit.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[id: x|$x.id])->sort([descending(~id)])->limit(2)->concatenate(spec::Company.all()->filter(x|($x.id == 1))->project(~[id: x|$x.id]))->sort([ascending(~id)])\n}\n", "companies/company/concatenate_a_result_with_its_own_order_and_limit"), true);
     }
 
     @Test
     public void t_concatenate_all_keeps_the_duplicate_rows() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_all_keeps_the_duplicate_rows.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Category: x|$x.category])->concatenate(spec::Company.all()->filter(x|($x.id > 2))->project(~[Category: x|$x.category]))->sort([ascending(~category)])\n}\n", "companies/company/concatenate_all_keeps_the_duplicate_rows"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_all_keeps_the_duplicate_rows.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[category: x|$x.category])->concatenate(spec::Company.all()->filter(x|($x.id > 2))->project(~[category: x|$x.category]))->sort([ascending(~category)])\n}\n", "companies/company/concatenate_all_keeps_the_duplicate_rows"), true);
     }
 
     @Test
     public void t_concatenate_all_then_concatenate_removes_the_repeats_of_both() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_all_then_concatenate_removes_the_repeats_of_both.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|(($x.id > 1) && ($x.id < 4)))->project(~[Id: x|$x.id]))->concatenate(spec::Company.all()->filter(x|($x.id == 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])\n}\n", "companies/company/concatenate_all_then_concatenate_removes_the_repeats_of_both"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_all_then_concatenate_removes_the_repeats_of_both.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[id: x|$x.id])->concatenate(spec::Company.all()->filter(x|(($x.id > 1) && ($x.id < 4)))->project(~[id: x|$x.id]))->concatenate(spec::Company.all()->filter(x|($x.id == 3))->project(~[id: x|$x.id]))->distinct()->sort([ascending(~id)])\n}\n", "companies/company/concatenate_all_then_concatenate_removes_the_repeats_of_both"), true);
     }
 
     @Test
     public void t_concatenate_more_than_two_results() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_more_than_two_results.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id == 2))->project(~[Id: x|$x.id]))->concatenate(spec::Company.all()->filter(x|($x.id == 3))->project(~[Id: x|$x.id]))->sort([descending(~id)])\n}\n", "companies/company/concatenate_more_than_two_results"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_more_than_two_results.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id == 1))->project(~[id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id == 2))->project(~[id: x|$x.id]))->concatenate(spec::Company.all()->filter(x|($x.id == 3))->project(~[id: x|$x.id]))->sort([descending(~id)])\n}\n", "companies/company/concatenate_more_than_two_results"), true);
     }
 
     @Test
@@ -223,32 +223,32 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_concatenate_removes_the_duplicate_rows() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_removes_the_duplicate_rows.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Category: x|$x.category])->concatenate(spec::Company.all()->filter(x|($x.id > 2))->project(~[Category: x|$x.category]))->distinct()->sort([ascending(~category)])\n}\n", "companies/company/concatenate_removes_the_duplicate_rows"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_removes_the_duplicate_rows.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[category: x|$x.category])->concatenate(spec::Company.all()->filter(x|($x.id > 2))->project(~[category: x|$x.category]))->distinct()->sort([ascending(~category)])\n}\n", "companies/company/concatenate_removes_the_duplicate_rows"), true);
     }
 
     @Test
     public void t_concatenate_then_drop_then_take_and_drop_again() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_then_drop_then_take_and_drop_again.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->drop(1)->limit(3)->drop(1)\n}\n", "companies/company/concatenate_then_drop_then_take_and_drop_again"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_drop_then_take_and_drop_again.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[id: x|$x.id]))->distinct()->sort([ascending(~id)])->drop(1)->limit(3)->drop(1)\n}\n", "companies/company/concatenate_then_drop_then_take_and_drop_again"), true);
     }
 
     @Test
     public void t_concatenate_then_offset_and_limit() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_then_offset_and_limit.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->drop(1)->limit(3)\n}\n", "companies/company/concatenate_then_offset_and_limit"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_offset_and_limit.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[id: x|$x.id]))->distinct()->sort([ascending(~id)])->drop(1)->limit(3)\n}\n", "companies/company/concatenate_then_offset_and_limit"), true);
     }
 
     @Test
     public void t_concatenate_then_take_then_drop() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_drop.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->limit(4)->drop(1)\n}\n", "companies/company/concatenate_then_take_then_drop"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_drop.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[id: x|$x.id]))->distinct()->sort([ascending(~id)])->limit(4)->drop(1)\n}\n", "companies/company/concatenate_then_take_then_drop"), true);
     }
 
     @Test
     public void t_concatenate_then_take_then_slice() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_slice.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([ascending(~id)])->limit(4)->slice(1, 3)\n}\n", "companies/company/concatenate_then_take_then_slice"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_slice.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[id: x|$x.id]))->distinct()->sort([ascending(~id)])->limit(4)->slice(1, 3)\n}\n", "companies/company/concatenate_then_take_then_slice"), true);
     }
 
     @Test
     public void t_concatenate_then_take_then_sort() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_sort.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[Id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[Id: x|$x.id]))->distinct()->sort([descending(~id)])->limit(3)->sort([ascending(~id)])\n}\n", "companies/company/concatenate_then_take_then_sort"), true);
+        LegendHarness.assertRows("companies/expected/company/concatenate_then_take_then_sort.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.id < 3))->project(~[id: x|$x.id])->concatenate(spec::Company.all()->filter(x|($x.id >= 3))->project(~[id: x|$x.id]))->distinct()->sort([descending(~id)])->limit(3)->sort([ascending(~id)])\n}\n", "companies/company/concatenate_then_take_then_sort"), true);
     }
 
     @Test
@@ -287,22 +287,22 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_count_distinct_is_less_than_count_where_values_repeat() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_distinct_is_less_than_count_where_values_repeat.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.category, _1: x|$x.category])->aggregate(~['Count Category': x|$x._0 : y|$y->count(), 'Count Distinct Category': x|$x._1 : y|$y->distinct()->count()])\n}\n", "companies/company/count_distinct_is_less_than_count_where_values_repeat"), false);
+        LegendHarness.assertRows("companies/expected/company/count_distinct_is_less_than_count_where_values_repeat.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.category, _1: x|$x.category])->aggregate(~['Category Count': x|$x._0 : y|$y->count(), 'Category Count Distinct': x|$x._1 : y|$y->distinct()->count()])\n}\n", "companies/company/count_distinct_is_less_than_count_where_values_repeat"), false);
     }
 
     @Test
     public void t_count_distinct_of_the_whole_result() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_distinct_of_the_whole_result.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.category])->aggregate(~['Count Distinct Category': x|$x._0 : y|$y->distinct()->count()])\n}\n", "companies/company/count_distinct_of_the_whole_result"), false);
+        LegendHarness.assertRows("companies/expected/company/count_distinct_of_the_whole_result.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.category])->aggregate(~['Category Count Distinct': x|$x._0 : y|$y->distinct()->count()])\n}\n", "companies/company/count_distinct_of_the_whole_result"), false);
     }
 
     @Test
     public void t_count_distinct_per_group() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_distinct_per_group.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.name])->groupBy(~[Category], ~['Count Distinct Name': x|$x._1 : y|$y->distinct()->count()])->sort([ascending(~Category)])\n}\n", "companies/company/count_distinct_per_group"), true);
+        LegendHarness.assertRows("companies/expected/company/count_distinct_per_group.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.name])->groupBy(~[Category], ~['Name Count Distinct': x|$x._1 : y|$y->distinct()->count()])->sort([ascending(~Category)])\n}\n", "companies/company/count_distinct_per_group"), true);
     }
 
     @Test
     public void t_count_distinct_with_a_filter() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_distinct_with_a_filter.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->startsWith('Acme'))->project(~[_0: x|$x.category])->aggregate(~['Count Distinct Category': x|$x._0 : y|$y->distinct()->count()])\n}\n", "companies/company/count_distinct_with_a_filter"), false);
+        LegendHarness.assertRows("companies/expected/company/count_distinct_with_a_filter.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|$x.name->startsWith('Acme'))->project(~[_0: x|$x.category])->aggregate(~['Category Count Distinct': x|$x._0 : y|$y->distinct()->count()])\n}\n", "companies/company/count_distinct_with_a_filter"), false);
     }
 
     @Test
@@ -312,22 +312,22 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_count_id_attribute() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_id_attribute.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Count Id': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_id_attribute"), false);
+        LegendHarness.assertRows("companies/expected/company/count_id_attribute.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.id])->aggregate(~['Id Count': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_id_attribute"), false);
     }
 
     @Test
     public void t_count_name_attribute() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_name_attribute.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.name])->aggregate(~['Count Name': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_attribute"), false);
+        LegendHarness.assertRows("companies/expected/company/count_name_attribute.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|$x.name])->aggregate(~['Name Count': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_attribute"), false);
     }
 
     @Test
     public void t_count_name_ne_technology() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_name_ne_technology.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category != 'Technology'))->project(~[_0: x|$x.name])->aggregate(~['Count Name': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_ne_technology"), false);
+        LegendHarness.assertRows("companies/expected/company/count_name_ne_technology.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category != 'Technology'))->project(~[_0: x|$x.name])->aggregate(~['Name Count': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_ne_technology"), false);
     }
 
     @Test
     public void t_count_name_technology_filter() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/count_name_technology_filter.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category == 'Technology'))->project(~[_0: x|$x.name])->aggregate(~['Count Name': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_technology_filter"), false);
+        LegendHarness.assertRows("companies/expected/company/count_name_technology_filter.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category == 'Technology'))->project(~[_0: x|$x.name])->aggregate(~['Name Count': x|$x._0 : y|$y->count()])\n}\n", "companies/company/count_name_technology_filter"), false);
     }
 
     @Test
@@ -691,7 +691,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_slice_the_result_of_a_function() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/slice_the_result_of_a_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Substring Lower Name': x|$x.name->toLower()->substring(0, 4)])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/slice_the_result_of_a_function"), true);
+        LegendHarness.assertRows("companies/expected/company/slice_the_result_of_a_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Left Lower Name': x|$x.name->toLower()->substring(0, 4)])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/slice_the_result_of_a_function"), true);
     }
 
     @Test
@@ -711,12 +711,12 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_sort_by_an_aggregate_ascending() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/sort_by_an_aggregate_ascending.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Count Id': x|$x._1 : y|$y->count()])->sort([ascending(~'Count Id'), descending(~Category)])\n}\n", "companies/company/sort_by_an_aggregate_ascending"), true);
+        LegendHarness.assertRows("companies/expected/company/sort_by_an_aggregate_ascending.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Id Count': x|$x._1 : y|$y->count()])->sort([ascending(~'Id Count'), descending(~Category)])\n}\n", "companies/company/sort_by_an_aggregate_ascending"), true);
     }
 
     @Test
     public void t_sort_by_an_aggregate_descending_then_a_column() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/sort_by_an_aggregate_descending_then_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Count Id': x|$x._1 : y|$y->count()])->sort([descending(~'Count Id'), ascending(~Category)])\n}\n", "companies/company/sort_by_an_aggregate_descending_then_a_column"), true);
+        LegendHarness.assertRows("companies/expected/company/sort_by_an_aggregate_descending_then_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Category: x|$x.category, _1: x|$x.id])->groupBy(~[Category], ~['Id Count': x|$x._1 : y|$y->count()])->sort([descending(~'Id Count'), ascending(~Category)])\n}\n", "companies/company/sort_by_an_aggregate_descending_then_a_column"), true);
     }
 
     @Test
@@ -826,7 +826,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_sum_of_a_constant_counts_the_rows() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/sum_of_a_constant_counts_the_rows.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|1])->aggregate(~['Sum 1': x|$x._0 : y|$y->sum()])\n}\n", "companies/company/sum_of_a_constant_counts_the_rows"), false);
+        LegendHarness.assertRows("companies/expected/company/sum_of_a_constant_counts_the_rows.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[_0: x|1])->aggregate(~['Sum Expression': x|$x._0 : y|$y->sum()])\n}\n", "companies/company/sum_of_a_constant_counts_the_rows"), false);
     }
 
     @Test
@@ -846,7 +846,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_the_lowest_three_in_a_descending_order() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/the_lowest_three_in_a_descending_order.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([ascending(~Id)])->limit(3)->sort([descending(~Id)])\n}\n", "companies/company/the_lowest_three_in_a_descending_order"), true);
+        LegendHarness.assertRows("companies/expected/company/the_lowest_three_in_a_descending_order.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[id: x|$x.id])->sort([ascending(~id)])->limit(3)->sort([descending(~id)])\n}\n", "companies/company/the_lowest_three_in_a_descending_order"), true);
     }
 
     @Test

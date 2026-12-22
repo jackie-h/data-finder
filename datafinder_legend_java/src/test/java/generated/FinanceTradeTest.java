@@ -144,22 +144,22 @@ public class FinanceTradeTest {
 
     @Test
     public void t_valid_from_add_timedelta() throws Exception {
-        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(7200000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta"), false);
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Hours Valid From': x|$x.validFrom->adjust(7200000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta"), false);
     }
 
     @Test
     public void t_valid_from_add_timedelta_days() throws Exception {
-        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_days.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(86400000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_days"), false);
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_days.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Days Valid From': x|$x.validFrom->adjust(86400000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_days"), false);
     }
 
     @Test
     public void t_valid_from_add_timedelta_minutes() throws Exception {
-        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_minutes.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(1800000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_minutes"), false);
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_minutes.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Minutes Valid From': x|$x.validFrom->adjust(1800000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_minutes"), false);
     }
 
     @Test
     public void t_valid_from_add_timedelta_seconds() throws Exception {
-        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_seconds.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust(30000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_seconds"), false);
+        LegendHarness.assertRows("finance/expected/trade/valid_from_add_timedelta_seconds.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Add Seconds Valid From': x|$x.validFrom->adjust(30000000, DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_add_timedelta_seconds"), false);
     }
 
     @Test
@@ -239,7 +239,7 @@ public class FinanceTradeTest {
 
     @Test
     public void t_valid_from_sub_timedelta() throws Exception {
-        LegendHarness.assertRows("finance/expected/trade/valid_from_sub_timedelta.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~[Expression: x|$x.validFrom->adjust((-3600000000), DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_sub_timedelta"), false);
+        LegendHarness.assertRows("finance/expected/trade/valid_from_sub_timedelta.csv", LegendHarness.run("finance/models/finance_mapping_Trade.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Trade.all(%2023-12-01T12:00:00)->project(~['Subtract Hours Valid From': x|$x.validFrom->adjust((-3600000000), DurationUnit.MICROSECONDS)])\n}\n", "finance/trade/valid_from_sub_timedelta"), false);
     }
 
     @Test
