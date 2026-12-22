@@ -558,11 +558,34 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
             for f in _filters(mapping, t):
                 out.append(f"  Filter {f[0]}({f[2]})")
     out += [")", "", "###Mapping", "Mapping spec::Mapping", "("]
+    # an embedded property that is also an association (the account of a trade, with its name in the trade and its id in the account): Pure's embedded mapping says
+    # ``Otherwise`` the properties it does not have are read through the join, to the set of the class it reaches, which needs an id
+    def otherwise_of(t: Table, first: str):
+        return next((a for a in associations if a not in one_way and a.source == t.class_name and a.source_prop.id == first
+                     and any(j.name == a.name for j in mapping.joins) and not any(m.class_name == a.target and m.set_id for m in mapped_tables)), None)
+    def embedded_associations(t: Table) -> dict[str, tuple]:
+        """For each embedded path of the table (``account``, ``account.branch``) that is an association: (the association, the joins from the table to it)."""
+        found: dict[str, tuple] = {}
+        def walk(klass: str, path: list[str], before: str):
+            deeper = {c.prop.split(".")[len(path)] for c in t.columns if "." in c.prop and c.prop.split(".")[:len(path)] == path and len(c.prop.split(".")) > len(path) + 1}
+            for prop in sorted(deeper):
+                a = next((a for a in associations if a not in one_way and a.source == klass and a.source_prop.id == prop
+                          and any(j.name == a.name for j in mapping.joins) and not any(m.class_name == a.target and m.set_id for m in mapped_tables)), None)
+                if a is None:
+                    continue
+                hops = _hops(mapping, a.name, t.set_id if not path else None)
+                joined = f"{before} > {hops}" if before else hops
+                found[".".join([*path, prop])] = (a, joined)
+                walk(a.target, [*path, prop], joined)
+        walk(t.class_name, [], "")
+        return found
+    otherwise_sets = {a.target: f"{a.target[0].lower()}{a.target[1:]}Set" for t in mapped_tables for a, _ in embedded_associations(t).values()}
     for t in mapped_tables:
         by_prop = {c.prop: c for c in t.columns}
         mapped = [p for p in scalar[t.class_name] if p.id in by_prop]
         embedded = [c for c in t.columns if "." in c.prop]
-        out += [f"  spec::{t.class_name}{'[' + t.set_id + ']' if t.set_id else ''}: Relational", "  {"]
+        set_id = t.set_id or otherwise_sets.get(t.class_name)
+        out += [f"  spec::{t.class_name}{'[' + set_id + ']' if set_id else ''}: Relational", "  {"]
         header = []
         key = f"{t.schema}.{t.name}"
         if t.relation:
@@ -584,7 +607,9 @@ def pure_text(mapping: Mapping, root: str) -> tuple[str, dict[str, Prop], str, d
                 lines.append(f"    {a.source_prop.id}: [spec::DB]{_hops(mapping, a.name, t.set_id)}")
         for first in dict.fromkeys(c.prop.split(".")[0] for c in embedded):
             owner = navigations[t.class_name][first].target
-            lines.append(_embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    ", owner, navigations, one_way, mapping))
+            text = _embedded(first, [c for c in embedded if c.prop.split(".")[0] == first], 0, t, "    ", owner, navigations, one_way, mapping,
+                             {k: f"[{otherwise_sets[a.target]}]: [spec::DB]{joined}" for k, (a, joined) in embedded_associations(t).items()})
+            lines.append(text)
         out += [*header, ",\n".join(lines), "  }"]
     for klass in dict.fromkeys(t.class_name for t in mapped_tables if t.set_id):
         ids = ", ".join(t.set_id for t in mapped_tables if t.class_name == klass and t.set_id)
@@ -688,7 +713,7 @@ def _schema_of(mapping: Mapping, table: str) -> str:
     return next(t.schema for t in mapping.tables if t.name == table)
 
 
-def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent: str, owner: str, navigations: dict, one_way: list, mapping: Mapping) -> str:
+def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent: str, owner: str, navigations: dict, one_way: list, mapping: Mapping, otherwise: dict[str, str] | None = None, path: str = "") -> str:
     """The mapping of a property that has no table of its own: ``firm ( legalName: [DB]t.c, address ( name: [DB]t.c ) )``. A property of it that reaches
     another class (``country``) is read through the joins of its association, which the mapping says are embedded in it."""
     inner = []
@@ -703,8 +728,9 @@ def _embedded(prop: str, columns: list[Column], depth: int, table: Table, indent
         inner.append(f"{indent}  {leaf.prop.split('.')[-1]}: {leaf.literal or f'[spec::DB]{table.schema}.{table.name}.{_q(leaf.name)}'}")
     for nxt in dict.fromkeys(c.prop.split(".")[depth + 1] for c in columns if len(c.prop.split(".")) > depth + 2):
         inner.append(_embedded(nxt, [c for c in columns if len(c.prop.split(".")) > depth + 2 and c.prop.split(".")[depth + 1] == nxt], depth + 1, table, indent + "  ",
-                               navigations[owner][nxt].target, navigations, one_way, mapping))
-    return f"{indent}{prop}\n{indent}(\n" + ",\n".join(inner) + f"\n{indent})"
+                               navigations[owner][nxt].target, navigations, one_way, mapping, otherwise, f"{path or prop}.{nxt}"))
+    rest = f" Otherwise ({otherwise[path or prop]})" if otherwise and (path or prop) in otherwise else ""
+    return f"{indent}{prop}\n{indent}(\n" + ",\n".join(inner) + f"\n{indent}){rest}"
 
 
 

@@ -1,0 +1,1 @@
+select "root".sym as "Symbol", "account_master_0"."ID" as "Account Id" from trading.trades as "root" left outer join ref_data.account_master as "account_master_0" on ("root".account_id = "account_master_0"."ID") where "root".acct_name = 'Acme Corp' and "root".in_z <= TIMESTAMP '2021-06-01 12:00:00' and "root".out_z > TIMESTAMP '2021-06-01 12:00:00' order by "Symbol"

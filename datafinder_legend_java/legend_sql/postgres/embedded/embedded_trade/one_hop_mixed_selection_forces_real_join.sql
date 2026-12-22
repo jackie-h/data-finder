@@ -1,0 +1,1 @@
+select "root".acct_name as "Account Name", "account_master_0"."ID" as "Account Id", "root".sym as "Symbol" from trading.trades as "root" left outer join ref_data.account_master as "account_master_0" on ("root".account_id = "account_master_0"."ID") where "root".sym = Text'AAPL' and "root".in_z <= Timestamp'2023-12-01 12:00:00' and "root".out_z > Timestamp'2023-12-01 12:00:00'
