@@ -818,6 +818,7 @@ ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS = FinderSpec(
                 f.employees().id_().sum().count().alias("n"), f.employees().id_().sum().min().alias("smallest"),
                 f.employees().id_().sum().std().alias("std"), f.employees().id_().sum().var().alias("var"),
                 f.employees().id_().sum().std(ddof=0).alias("std0"), f.employees().id_().sum().var(ddof=0).alias("var0")]),
+            approximate=True,  # a standard deviation or variance is a double, and a database that works it out as a decimal has more digits of it
         ),
         TestExpectation(
             name="quantiles_of_the_sums_of_the_reports_ids",
@@ -831,6 +832,7 @@ ORGCHART_AGGREGATE_STATISTICS_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([
                 f.employees().id_().count().count().alias("n"), f.employees().id_().count().min().alias("smallest"),
                 f.employees().id_().count().std().alias("std"), f.employees().id_().count().var().alias("var")]),
+            approximate=True,  # a standard deviation or variance is a double, and a database that works it out as a decimal has more digits of it
         ),
         TestExpectation(
             name="quantiles_of_the_counts_of_the_reports",
