@@ -19,7 +19,7 @@ public class SqlQueriesSqlQueriesUnitTest {
 
     @Test
     public void t_a_query_is_joined_to_a_second_copy_of_itself_through_its_parent() throws Exception {
-        LegendHarness.assertRows("sql_queries/expected/sql_queries_unit/a_query_is_joined_to_a_second_copy_of_itself_through_its_parent.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Unit.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Unit.all()->project(~[Name: x|$x.name, 'Parent Name': x|$x.parent.name])->sort([ascending(~Id)])\n}\n", "sql_queries/sql_queries_unit/a_query_is_joined_to_a_second_copy_of_itself_through_its_parent"), true, false);
+        LegendHarness.assertRows("sql_queries/expected/sql_queries_unit/a_query_is_joined_to_a_second_copy_of_itself_through_its_parent.csv", LegendHarness.run("sql_queries/models/sql_queries_mapping_Unit.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Unit.all()->project(~[Name: x|$x.name, 'Parent Name': x|$x.parent.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, 'Parent Name'])\n}\n", "sql_queries/sql_queries_unit/a_query_is_joined_to_a_second_copy_of_itself_through_its_parent"), true, false);
     }
 
     @Test

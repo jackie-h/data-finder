@@ -1,0 +1,1 @@
+select "employees_0"."Name" as "Name" from (select "root".name as "Name", "root".id as "_s0" from hr.employees as "root" where ("root".start_date not in (DATE '2019-12-31', DATE '2020-02-29') OR "root".start_date is null) order by "_s0") as "employees_0"

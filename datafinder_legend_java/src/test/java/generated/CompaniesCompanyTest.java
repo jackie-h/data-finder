@@ -19,12 +19,12 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_a_comparison_as_a_column() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_comparison_as_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, Expression: x|($x.category == 'Technology')])->sort([ascending(~Id)])->limit(3)\n}\n", "companies/company/a_comparison_as_a_column"), true, false);
+        LegendHarness.assertRows("companies/expected/company/a_comparison_as_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, Expression: x|($x.category == 'Technology'), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, Expression])->limit(3)\n}\n", "companies/company/a_comparison_as_a_column"), true, false);
     }
 
     @Test
     public void t_a_condition_as_a_column_next_to_a_filter() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_condition_as_a_column_next_to_a_filter.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category == 'Finance'))->project(~[Name: x|$x.name, Expression: x|($x.id > 3)])->sort([ascending(~Id)])\n}\n", "companies/company/a_condition_as_a_column_next_to_a_filter"), true, false);
+        LegendHarness.assertRows("companies/expected/company/a_condition_as_a_column_next_to_a_filter.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|($x.category == 'Finance'))->project(~[Name: x|$x.name, Expression: x|($x.id > 3), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, Expression])\n}\n", "companies/company/a_condition_as_a_column_next_to_a_filter"), true, false);
     }
 
     @Test
@@ -73,12 +73,12 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_a_membership_test_as_a_column() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_membership_test_as_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|$x.id->in([1, 3])])->sort([ascending(~Id)])->limit(3)\n}\n", "companies/company/a_membership_test_as_a_column"), true, false);
+        LegendHarness.assertRows("companies/expected/company/a_membership_test_as_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|$x.id->in([1, 3]), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])->limit(3)\n}\n", "companies/company/a_membership_test_as_a_column"), true, false);
     }
 
     @Test
     public void t_a_null_check_as_a_column() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_null_check_as_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|$x.name->isEmpty()])->sort([ascending(~Id)])->limit(2)\n}\n", "companies/company/a_null_check_as_a_column"), true, false);
+        LegendHarness.assertRows("companies/expected/company/a_null_check_as_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|$x.name->isEmpty(), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])->limit(2)\n}\n", "companies/company/a_null_check_as_a_column"), true, false);
     }
 
     @Test
@@ -88,7 +88,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_a_text_function_of_a_text_function() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/a_text_function_of_a_text_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Replace Upper Name': x|$x.name->toUpper()->replace('ACME', 'X')])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/a_text_function_of_a_text_function"), true, false);
+        LegendHarness.assertRows("companies/expected/company/a_text_function_of_a_text_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Replace Upper Name': x|$x.name->toUpper()->replace('ACME', 'X'), _s0: x|$x.name])->sort([ascending(~_s0)])->select(~['Replace Upper Name'])->limit(1)\n}\n", "companies/company/a_text_function_of_a_text_function"), true, false);
     }
 
     @Test
@@ -103,7 +103,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_alias_names_a_function_of_a_column() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/alias_names_a_function_of_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Loud: x|$x.name->toUpper()])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/alias_names_a_function_of_a_column"), true, false);
+        LegendHarness.assertRows("companies/expected/company/alias_names_a_function_of_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Loud: x|$x.name->toUpper(), _s0: x|$x.name])->sort([ascending(~_s0)])->select(~[Loud])->limit(1)\n}\n", "companies/company/alias_names_a_function_of_a_column"), true, false);
     }
 
     @Test
@@ -178,17 +178,17 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_concat_a_function_of_a_column() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concat_a_function_of_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|(($x.name->toUpper() + '/') + $x.category->toLower())])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/concat_a_function_of_a_column"), true, false);
+        LegendHarness.assertRows("companies/expected/company/concat_a_function_of_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|(($x.name->toUpper() + '/') + $x.category->toLower()), _s0: x|$x.name])->sort([ascending(~_s0)])->select(~[Expression])->limit(1)\n}\n", "companies/company/concat_a_function_of_a_column"), true, false);
     }
 
     @Test
     public void t_concat_columns_and_text() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concat_columns_and_text.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|((($x.name + ' (') + $x.category) + ')')])->sort([ascending(~Name)])->limit(2)\n}\n", "companies/company/concat_columns_and_text"), true, false);
+        LegendHarness.assertRows("companies/expected/company/concat_columns_and_text.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|((($x.name + ' (') + $x.category) + ')'), _s0: x|$x.name])->sort([ascending(~_s0)])->select(~[Expression])->limit(2)\n}\n", "companies/company/concat_columns_and_text"), true, false);
     }
 
     @Test
     public void t_concat_text_before_a_column() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/concat_text_before_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|('Company: ' + $x.name)])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/concat_text_before_a_column"), true, false);
+        LegendHarness.assertRows("companies/expected/company/concat_text_before_a_column.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|('Company: ' + $x.name), _s0: x|$x.name])->sort([ascending(~_s0)])->select(~[Expression])->limit(1)\n}\n", "companies/company/concat_text_before_a_column"), true, false);
     }
 
     @Test
@@ -447,52 +447,52 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_if_as_a_filter_keeps_the_rows_where_it_is_true() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_keeps_the_rows_where_it_is_true.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if(($x.category == 'Technology'), |true, |false))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "companies/company/if_as_a_filter_keeps_the_rows_where_it_is_true"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_keeps_the_rows_where_it_is_true.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if(($x.category == 'Technology'), |true, |false))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "companies/company/if_as_a_filter_keeps_the_rows_where_it_is_true"), true, false);
     }
 
     @Test
     public void t_if_as_a_filter_on_a_condition_over_a_column_of_the_row() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_on_a_condition_over_a_column_of_the_row.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if($x.name->startsWith('Acme'), |($x.id > 1), |($x.id > 3)))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "companies/company/if_as_a_filter_on_a_condition_over_a_column_of_the_row"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_on_a_condition_over_a_column_of_the_row.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if($x.name->startsWith('Acme'), |($x.id > 1), |($x.id > 3)))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "companies/company/if_as_a_filter_on_a_condition_over_a_column_of_the_row"), true, false);
     }
 
     @Test
     public void t_if_as_a_filter_with_the_values_the_other_way_round() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_with_the_values_the_other_way_round.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if(($x.category == 'Technology'), |false, |true))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "companies/company/if_as_a_filter_with_the_values_the_other_way_round"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_with_the_values_the_other_way_round.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if(($x.category == 'Technology'), |false, |true))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "companies/company/if_as_a_filter_with_the_values_the_other_way_round"), true, false);
     }
 
     @Test
     public void t_if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if(($x.category == 'Finance'), |true, |[]))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "companies/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->filter(x|if(($x.category == 'Finance'), |true, |[]))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "companies/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails"), true, false);
     }
 
     @Test
     public void t_if_chooses_between_two_values() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_chooses_between_two_values.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, Expression: x|if(($x.category == 'Technology'), |'tech', |'other')])->sort([ascending(~Id)])->limit(3)\n}\n", "companies/company/if_chooses_between_two_values"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_chooses_between_two_values.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, Expression: x|if(($x.category == 'Technology'), |'tech', |'other'), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, Expression])->limit(3)\n}\n", "companies/company/if_chooses_between_two_values"), true, false);
     }
 
     @Test
     public void t_if_nests_for_several_cases() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_nests_for_several_cases.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id < 2), |'low', |if(($x.id < 4), |'mid', |'high'))])->sort([ascending(~Id)])\n}\n", "companies/company/if_nests_for_several_cases"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_nests_for_several_cases.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id < 2), |'low', |if(($x.id < 4), |'mid', |'high')), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])\n}\n", "companies/company/if_nests_for_several_cases"), true, false);
     }
 
     @Test
     public void t_if_with_a_combined_condition() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_with_a_combined_condition.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if((($x.category == 'Technology') || ($x.id == 5)), |'yes', |'no')])->sort([ascending(~Id)])\n}\n", "companies/company/if_with_a_combined_condition"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_with_a_combined_condition.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if((($x.category == 'Technology') || ($x.id == 5)), |'yes', |'no'), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])\n}\n", "companies/company/if_with_a_combined_condition"), true, false);
     }
 
     @Test
     public void t_if_with_columns_as_the_values() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_with_columns_as_the_values.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id > 3), |$x.name, |$x.category)])->sort([ascending(~Id)])\n}\n", "companies/company/if_with_columns_as_the_values"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_with_columns_as_the_values.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.id > 3), |$x.name, |$x.category), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])\n}\n", "companies/company/if_with_columns_as_the_values"), true, false);
     }
 
     @Test
     public void t_if_with_numbers_as_the_values() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_with_numbers_as_the_values.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if($x.name->startsWith('Acme'), |1, |0)])->sort([ascending(~Id)])\n}\n", "companies/company/if_with_numbers_as_the_values"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_with_numbers_as_the_values.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if($x.name->startsWith('Acme'), |1, |0), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])\n}\n", "companies/company/if_with_numbers_as_the_values"), true, false);
     }
 
     @Test
     public void t_if_without_otherwise_is_missing_where_the_condition_fails() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/if_without_otherwise_is_missing_where_the_condition_fails.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.category == 'Finance'), |'F', |[])])->sort([ascending(~Id)])\n}\n", "companies/company/if_without_otherwise_is_missing_where_the_condition_fails"), true, false);
+        LegendHarness.assertRows("companies/expected/company/if_without_otherwise_is_missing_where_the_condition_fails.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Expression: x|if(($x.category == 'Finance'), |'F', |[]), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])\n}\n", "companies/company/if_without_otherwise_is_missing_where_the_condition_fails"), true, false);
     }
 
     @Test
@@ -691,7 +691,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_slice_the_result_of_a_function() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/slice_the_result_of_a_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Left Lower Name': x|$x.name->toLower()->left(4)])->sort([ascending(~Name)])->limit(1)\n}\n", "companies/company/slice_the_result_of_a_function"), true, false);
+        LegendHarness.assertRows("companies/expected/company/slice_the_result_of_a_function.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Left Lower Name': x|$x.name->toLower()->left(4), _s0: x|$x.name])->sort([ascending(~_s0)])->select(~['Left Lower Name'])->limit(1)\n}\n", "companies/company/slice_the_result_of_a_function"), true, false);
     }
 
     @Test
@@ -701,12 +701,12 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_sort_by_a_concat_descending() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/sort_by_a_concat_descending.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([descending(~Expression)])\n}\n", "companies/company/sort_by_a_concat_descending"), true, false);
+        LegendHarness.assertRows("companies/expected/company/sort_by_a_concat_descending.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, _s0: x|(($x.name + '/') + $x.category)])->sort([descending(~_s0)])->select(~[Id])\n}\n", "companies/company/sort_by_a_concat_descending"), true, false);
     }
 
     @Test
     public void t_sort_by_a_function_of_a_column_descending() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/sort_by_a_function_of_a_column_descending.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([descending(~'Upper Name')])\n}\n", "companies/company/sort_by_a_function_of_a_column_descending"), true, false);
+        LegendHarness.assertRows("companies/expected/company/sort_by_a_function_of_a_column_descending.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, _s0: x|$x.name->toUpper()])->sort([descending(~_s0)])->select(~[Id])\n}\n", "companies/company/sort_by_a_function_of_a_column_descending"), true, false);
     }
 
     @Test
@@ -836,7 +836,7 @@ public class CompaniesCompanyTest {
 
     @Test
     public void t_text_functions_chain() throws Exception {
-        LegendHarness.assertRows("companies/expected/company/text_functions_chain.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Length Upper Name': x|$x.name->toUpper()->length()])->sort([ascending(~Name)])->limit(2)\n}\n", "companies/company/text_functions_chain"), true, false);
+        LegendHarness.assertRows("companies/expected/company/text_functions_chain.csv", LegendHarness.run("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~['Length Upper Name': x|$x.name->toUpper()->length(), _s0: x|$x.name])->sort([ascending(~_s0)])->select(~['Length Upper Name'])->limit(2)\n}\n", "companies/company/text_functions_chain"), true, false);
     }
 
     @Test

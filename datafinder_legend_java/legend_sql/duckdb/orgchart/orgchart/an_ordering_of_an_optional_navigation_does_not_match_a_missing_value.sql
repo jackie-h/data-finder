@@ -1,0 +1,1 @@
+select "employees_0"."Name" as "Name" from (select "root".name as "Name", "root".id as "_s0" from hr.employees as "root" left outer join hr.employees as "employees_2" on ("root".manager_id = "employees_2".id) where ("employees_2".id is not null and "employees_2".id > 1) order by "_s0") as "employees_0"

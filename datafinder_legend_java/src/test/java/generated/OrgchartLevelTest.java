@@ -64,7 +64,7 @@ public class OrgchartLevelTest {
 
     @Test
     public void t_sorted_by_an_arithmetic_expression() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/level/sorted_by_an_arithmetic_expression.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Level.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Level.all(%2024-06-01T00:00:00)->project(~[Id: x|$x.id])->sort([ascending(~Expression), ascending(~Id)])\n}\n", "orgchart/level/sorted_by_an_arithmetic_expression"), true, false);
+        LegendHarness.assertRows("orgchart/expected/level/sorted_by_an_arithmetic_expression.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Level.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Level.all(%2024-06-01T00:00:00)->project(~[Id: x|$x.id, _s0: x|($x.band - $x.level)])->sort([ascending(~_s0), ascending(~Id)])->select(~[Id])\n}\n", "orgchart/level/sorted_by_an_arithmetic_expression"), true, false);
     }
 
     @Test

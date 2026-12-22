@@ -1174,6 +1174,7 @@ class Rel:
     grouped: bool = False  # the rows are groups: the columns are the keys and the aggregates
     sources: list[tuple[str, str | None]] = field(default_factory=list)  # (expression, aggregate) of each column, to find a sort key among them
     row_exprs: list[str | None] = field(default_factory=list)  # the expression of each row that a grouped column stands for (a having reads it)
+    projection: tuple[str, str] | None = None  # (what is before the project, the columns it gives) while the relation is only that project: a sort may add a column to it
 
 
 @dataclass
@@ -1554,7 +1555,7 @@ class Translator:
                 else:
                     pure = f"{base}->aggregate(~[{aggs}])"
                 return Rel(pure, names, props=[None if c.agg else c.prop for c in cols], grouped=True, sources=sources, row_exprs=[c.row_expr for c in cols])
-            return Rel(base, names, props=[c.prop for c in cols], sources=sources)
+            return Rel(base, names, props=[c.prop for c in cols], sources=sources, projection=(f"spec::{self.class_name}.{date}{where}", specs))
         if name == "count" and not args:
             return Col("Count", "1", agg="count")
         prop = self.props.get(_canonical(name))
@@ -1917,13 +1918,21 @@ class Translator:
             return Rel(f"{rel.pure}->slice({args[0]}, {args[1]})", rel.columns, rel.ordered, rel.props)
         if name == "order_by":
             keys = []
+            hidden: list[str] = []  # the columns that the query sorts by and does not give: Pure sorts by a column of the relation, so the project gives them too
             for s in args:
                 if not isinstance(s, Sorted):
                     raise Unsupported("order_by of something that is not ascending or descending")
-                # sorted as the query says, by the column it names: when the result has no such column, Legend says so
+                # sorted as the query says, by the column it names
                 column = next((n for n, p in zip(rel.columns, rel.props) if p is not None and p == s.expr.prop), None)
-                column = column or next((n for n, (e, a) in zip(rel.columns, rel.sources) if a is not None and (e, a) == (s.expr.expr, s.expr.agg)), s.expr.name)
-                keys.append(f"{'descending' if s.descending else 'ascending'}(~{_quote(column)})")
+                column = column or next((n for n, (e, a) in zip(rel.columns, rel.sources) if a is not None and (e, a) == (s.expr.expr, s.expr.agg)), None)
+                if column is None and rel.projection and s.expr.agg is None and "$x" in s.expr.expr:
+                    column = f"_s{len(hidden)}"
+                    hidden.append(f"{column}: x|{s.expr.expr}")
+                keys.append(f"{'descending' if s.descending else 'ascending'}(~{_quote(column or s.expr.name)})")
+            if hidden and rel.projection:
+                before, specs = rel.projection
+                chosen = ", ".join(_quote(n) for n in rel.columns)
+                return Rel(f"{before}->project(~[{specs}, {', '.join(hidden)}])->sort([{', '.join(keys)}])->select(~[{chosen}])", rel.columns, True, rel.props, rel.grouped, rel.sources)
             return Rel(f"{rel.pure}->sort([{', '.join(keys)}])", rel.columns, True, rel.props, rel.grouped, rel.sources)
         if name in ("limit", "offset"):
             return Rel(f"{rel.pure}->{'limit' if name == 'limit' else 'drop'}({args[0]})", rel.columns, rel.ordered, rel.props, rel.grouped, rel.sources)

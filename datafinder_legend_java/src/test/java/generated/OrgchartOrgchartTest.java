@@ -24,12 +24,12 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_a_comparison_with_a_missing_value_is_false() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/a_comparison_with_a_missing_value_is_false.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|($x.manager.name == 'Alice')])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/a_comparison_with_a_missing_value_is_false"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/a_comparison_with_a_missing_value_is_false.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|($x.manager.name == 'Alice'), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, Expression])\n}\n", "orgchart/orgchart/a_comparison_with_a_missing_value_is_false"), true, false);
     }
 
     @Test
     public void t_a_condition_on_a_related_column_as_a_column() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/a_condition_on_a_related_column_as_a_column.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|$x.manager.name->isEmpty()])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/a_condition_on_a_related_column_as_a_column"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/a_condition_on_a_related_column_as_a_column.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|$x.manager.name->isEmpty(), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, Expression])\n}\n", "orgchart/orgchart/a_condition_on_a_related_column_as_a_column"), true, false);
     }
 
     @Test
@@ -109,12 +109,12 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, manager: x|$x.manager.id, filled: x|if($x.manager.id->isEmpty(), |0, |$x.manager.id), next: x|($x.manager.id + 1), abs: x|$x.manager.id->abs()])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, manager: x|$x.manager.id, filled: x|if($x.manager.id->isEmpty(), |0, |$x.manager.id), next: x|($x.manager.id + 1), abs: x|$x.manager.id->abs(), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, manager, filled, next, abs])\n}\n", "orgchart/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing"), true, false);
     }
 
     @Test
     public void t_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/an_ordering_of_an_optional_navigation_does_not_match_a_missing_value.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.manager.id > 1))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/an_ordering_of_an_optional_navigation_does_not_match_a_missing_value"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/an_ordering_of_an_optional_navigation_does_not_match_a_missing_value.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.manager.id > 1))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart/an_ordering_of_an_optional_navigation_does_not_match_a_missing_value"), true, false);
     }
 
     @Test
@@ -139,7 +139,7 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_concat_with_a_missing_part_is_missing() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/concat_with_a_missing_part_is_missing.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Expression: x|(($x.name + ' reports to ') + $x.manager.name)])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/concat_with_a_missing_part_is_missing"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/concat_with_a_missing_part_is_missing.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Expression: x|(($x.name + ' reports to ') + $x.manager.name), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Expression])\n}\n", "orgchart/orgchart/concat_with_a_missing_part_is_missing"), true, false);
     }
 
     @Test
@@ -159,7 +159,7 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_fill_null_replaces_a_missing_manager() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/fill_null_replaces_a_missing_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, 'Fill Null Manager Name': x|if($x.manager.name->isEmpty(), |'nobody', |$x.manager.name)])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/fill_null_replaces_a_missing_manager"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/fill_null_replaces_a_missing_manager.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, 'Fill Null Manager Name': x|if($x.manager.name->isEmpty(), |'nobody', |$x.manager.name), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, 'Fill Null Manager Name'])\n}\n", "orgchart/orgchart/fill_null_replaces_a_missing_manager"), true, false);
     }
 
     @Test
@@ -174,27 +174,27 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_filter_on_a_function_of_a_related_column() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/filter_on_a_function_of_a_related_column.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.manager.name->toUpper() == 'ALICE'))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/filter_on_a_function_of_a_related_column"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/filter_on_a_function_of_a_related_column.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.manager.name->toUpper() == 'ALICE'))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart/filter_on_a_function_of_a_related_column"), true, false);
     }
 
     @Test
     public void t_if_as_a_filter_on_a_related_column_keeps_the_rows_with_no_related_row_out() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/if_as_a_filter_on_a_related_column_keeps_the_rows_with_no_related_row_out.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|if(($x.manager.name == 'Alice'), |true, |false))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/if_as_a_filter_on_a_related_column_keeps_the_rows_with_no_related_row_out"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/if_as_a_filter_on_a_related_column_keeps_the_rows_with_no_related_row_out.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|if(($x.manager.name == 'Alice'), |true, |false))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart/if_as_a_filter_on_a_related_column_keeps_the_rows_with_no_related_row_out"), true, false);
     }
 
     @Test
     public void t_if_as_a_filter_on_a_related_column_with_a_missing_row_taking_otherwise() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/if_as_a_filter_on_a_related_column_with_a_missing_row_taking_otherwise.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|if(($x.manager.name == 'Alice'), |false, |true))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/if_as_a_filter_on_a_related_column_with_a_missing_row_taking_otherwise"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/if_as_a_filter_on_a_related_column_with_a_missing_row_taking_otherwise.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|if(($x.manager.name == 'Alice'), |false, |true))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart/if_as_a_filter_on_a_related_column_with_a_missing_row_taking_otherwise"), true, false);
     }
 
     @Test
     public void t_if_on_a_related_column_with_a_fallback() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/if_on_a_related_column_with_a_fallback.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|if($x.manager.name->isEmpty(), |'top', |$x.manager.name)])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/if_on_a_related_column_with_a_fallback"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/if_on_a_related_column_with_a_fallback.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|if($x.manager.name->isEmpty(), |'top', |$x.manager.name), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, Expression])\n}\n", "orgchart/orgchart/if_on_a_related_column_with_a_fallback"), true, false);
     }
 
     @Test
     public void t_if_whose_condition_is_missing_takes_otherwise() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/if_whose_condition_is_missing_takes_otherwise.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|if(($x.manager.name == 'Alice'), |'alice', |'other')])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/if_whose_condition_is_missing_takes_otherwise"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/if_whose_condition_is_missing_takes_otherwise.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~[Name: x|$x.name, Expression: x|if(($x.manager.name == 'Alice'), |'alice', |'other'), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, Expression])\n}\n", "orgchart/orgchart/if_whose_condition_is_missing_takes_otherwise"), true, false);
     }
 
     @Test
@@ -214,7 +214,7 @@ public class OrgchartOrgchartTest {
 
     @Test
     public void t_not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart/not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!(($x.manager.id > 1)))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart/not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart/not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!(($x.manager.id > 1)))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart/not_over_an_ordering_of_an_optional_navigation_does_not_match_a_missing_value"), true, false);
     }
 
     @Test

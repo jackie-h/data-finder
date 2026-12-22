@@ -1,0 +1,1 @@
+select "companies_0"."Name" as "Name" from (select "root".name as "Name", "root".id as "_s0" from main.companies as "root" where case when "root".category = Text'Technology' then Boolean'true' else Boolean'false' end order by "_s0") as "companies_0"

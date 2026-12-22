@@ -29,7 +29,7 @@ public class PlacesPlacesPersonTest {
 
     @Test
     public void t_a_filter_on_a_navigation_keeps_every_person() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/a_filter_on_a_navigation_keeps_every_person.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place])->sort([ascending(~Name), ascending(~'Locations Place')])\n}\n", "places/places_person/a_filter_on_a_navigation_keeps_every_person"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/a_filter_on_a_navigation_keeps_every_person.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, _s0: x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place])->sort([ascending(~Name), ascending(~_s0)])->select(~[Name, 'Locations Place'])\n}\n", "places/places_person/a_filter_on_a_navigation_keeps_every_person"), true, false);
     }
 
     @Test
@@ -39,7 +39,7 @@ public class PlacesPlacesPersonTest {
 
     @Test
     public void t_a_filter_reading_through_another_navigation_beside_a_filter_of_its_own() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/a_filter_reading_through_another_navigation_beside_a_filter_of_its_own.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, east_place: x|$x.locations->filter(each|($each.region.name == 'East')).place, busy_place: x|$x.locations->filter(each|($each.visits > 3)).place])->sort([ascending(~Name), ascending(~'Locations Place'), ascending(~'Locations Place')])\n}\n", "places/places_person/a_filter_reading_through_another_navigation_beside_a_filter_of_its_own"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/a_filter_reading_through_another_navigation_beside_a_filter_of_its_own.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, east_place: x|$x.locations->filter(each|($each.region.name == 'East')).place, busy_place: x|$x.locations->filter(each|($each.visits > 3)).place, _s0: x|$x.locations->filter(each|($each.region.name == 'East')).place, _s1: x|$x.locations->filter(each|($each.visits > 3)).place])->sort([ascending(~Name), ascending(~_s0), ascending(~_s1)])->select(~[Name, east_place, busy_place])\n}\n", "places/places_person/a_filter_reading_through_another_navigation_beside_a_filter_of_its_own"), true, false);
     }
 
     @Test
@@ -49,12 +49,12 @@ public class PlacesPlacesPersonTest {
 
     @Test
     public void t_a_filter_whose_condition_reads_through_another_navigation() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/a_filter_whose_condition_reads_through_another_navigation.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|($each.region.name == 'East')).place])->sort([ascending(~Name), ascending(~'Locations Place')])\n}\n", "places/places_person/a_filter_whose_condition_reads_through_another_navigation"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/a_filter_whose_condition_reads_through_another_navigation.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|($each.region.name == 'East')).place, _s0: x|$x.locations->filter(each|($each.region.name == 'East')).place])->sort([ascending(~Name), ascending(~_s0)])->select(~[Name, 'Locations Place'])\n}\n", "places/places_person/a_filter_whose_condition_reads_through_another_navigation"), true, false);
     }
 
     @Test
     public void t_a_filtered_navigation_that_two_columns_read_is_one_join() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/a_filtered_navigation_that_two_columns_read_is_one_join.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).visits])->sort([ascending(~Name), ascending(~'Locations Place')])\n}\n", "places/places_person/a_filtered_navigation_that_two_columns_read_is_one_join"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/a_filtered_navigation_that_two_columns_read_is_one_join.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).visits, _s0: x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place])->sort([ascending(~Name), ascending(~_s0)])->select(~[Name, 'Locations Place', 'Locations Visits'])\n}\n", "places/places_person/a_filtered_navigation_that_two_columns_read_is_one_join"), true, false);
     }
 
     @Test
@@ -69,12 +69,12 @@ public class PlacesPlacesPersonTest {
 
     @Test
     public void t_filters_with_different_conditions_are_different_joins_even_for_the_same_values() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/filters_with_different_conditions_are_different_joins_even_for_the_same_values.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['New York', 'Hoboken'])).visits])->sort([ascending(~Name), ascending(~'Locations Place'), ascending(~'Locations Visits')])\n}\n", "places/places_person/filters_with_different_conditions_are_different_joins_even_for_the_same_values"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/filters_with_different_conditions_are_different_joins_even_for_the_same_values.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['New York', 'Hoboken'])).visits, _s0: x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, _s1: x|$x.locations->filter(each|$each.place->in(['New York', 'Hoboken'])).visits])->sort([ascending(~Name), ascending(~_s0), ascending(~_s1)])->select(~[Name, 'Locations Place', 'Locations Visits'])\n}\n", "places/places_person/filters_with_different_conditions_are_different_joins_even_for_the_same_values"), true, false);
     }
 
     @Test
     public void t_filters_with_equal_conditions_are_one_join_when_each_is_written_out() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/filters_with_equal_conditions_are_one_join_when_each_is_written_out.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).visits])->sort([ascending(~Name), ascending(~'Locations Place')])\n}\n", "places/places_person/filters_with_equal_conditions_are_one_join_when_each_is_written_out"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/filters_with_equal_conditions_are_one_join_when_each_is_written_out.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).visits, _s0: x|$x.locations->filter(each|$each.place->in(['Hoboken', 'New York'])).place])->sort([ascending(~Name), ascending(~_s0)])->select(~[Name, 'Locations Place', 'Locations Visits'])\n}\n", "places/places_person/filters_with_equal_conditions_are_one_join_when_each_is_written_out"), true, false);
     }
 
     @Test
@@ -84,7 +84,7 @@ public class PlacesPlacesPersonTest {
 
     @Test
     public void t_the_navigation_that_a_filter_reads_through_can_be_read_too() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/the_navigation_that_a_filter_reads_through_can_be_read_too.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|($each.region.name == 'East')).place, region: x|$x.locations->filter(each|($each.region.name == 'East')).region.name])->sort([ascending(~Name), ascending(~'Locations Place')])\n}\n", "places/places_person/the_navigation_that_a_filter_reads_through_can_be_read_too"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/the_navigation_that_a_filter_reads_through_can_be_read_too.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|($each.region.name == 'East')).place, region: x|$x.locations->filter(each|($each.region.name == 'East')).region.name, _s0: x|$x.locations->filter(each|($each.region.name == 'East')).place])->sort([ascending(~Name), ascending(~_s0)])->select(~[Name, 'Locations Place', region])\n}\n", "places/places_person/the_navigation_that_a_filter_reads_through_can_be_read_too"), true, false);
     }
 
     @Test
@@ -99,6 +99,6 @@ public class PlacesPlacesPersonTest {
 
     @Test
     public void t_two_filters_on_one_navigation_are_two_joins() throws Exception {
-        LegendHarness.assertRows("places/expected/places_person/two_filters_on_one_navigation_are_two_joins.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|($each.place == 'New York')).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['New York', 'Hoboken'])).visits])->sort([ascending(~Name), ascending(~'Locations Visits')])\n}\n", "places/places_person/two_filters_on_one_navigation_are_two_joins"), true, false);
+        LegendHarness.assertRows("places/expected/places_person/two_filters_on_one_navigation_are_two_joins.csv", LegendHarness.run("places/models/places_mapping_Person.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Person.all()->project(~[Name: x|$x.name, 'Locations Place': x|$x.locations->filter(each|($each.place == 'New York')).place, 'Locations Visits': x|$x.locations->filter(each|$each.place->in(['New York', 'Hoboken'])).visits, _s0: x|$x.locations->filter(each|$each.place->in(['New York', 'Hoboken'])).visits])->sort([ascending(~Name), ascending(~_s0)])->select(~[Name, 'Locations Place', 'Locations Visits'])\n}\n", "places/places_person/two_filters_on_one_navigation_are_two_joins"), true, false);
     }
 }

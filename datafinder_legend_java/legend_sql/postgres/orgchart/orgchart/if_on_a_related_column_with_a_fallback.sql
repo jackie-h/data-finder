@@ -1,0 +1,1 @@
+select "employees_0"."Name" as "Name", "employees_0"."Expression" as "Expression" from (select "root".name as "Name", case when "employees_2".name is null then Text'top' else "employees_2".name end as "Expression", "root".id as "_s0" from hr.employees as "root" left outer join hr.employees as "employees_2" on ("root".manager_id = "employees_2".id) order by "_s0") as "employees_0"

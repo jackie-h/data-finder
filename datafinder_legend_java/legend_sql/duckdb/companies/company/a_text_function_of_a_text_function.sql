@@ -1,0 +1,1 @@
+select "companies_0"."Replace Upper Name" as "Replace Upper Name" from (select replace(upper("root".name), 'ACME', 'X') as "Replace Upper Name", "root".name as "_s0" from main.companies as "root" order by "_s0") as "companies_0" limit 1

@@ -39,7 +39,7 @@ public class FinanceAccountTest {
 
     @Test
     public void t_a_value_is_read_through_a_navigation_filtered_by_a_decimal() throws Exception {
-        LegendHarness.assertRows("finance/expected/account/a_value_is_read_through_a_navigation_filtered_by_a_decimal.csv", LegendHarness.run("finance/models/finance_mapping_Account.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Account.all(%2024-09-01T12:00:00)->project(~[Name: x|$x.name, on: x|$x.measures->filter(e|$e.measureValue == 0.20D).businessDate])->sort([ascending(~Id)])\n}\n", "finance/account/a_value_is_read_through_a_navigation_filtered_by_a_decimal"), true, false);
+        LegendHarness.assertRows("finance/expected/account/a_value_is_read_through_a_navigation_filtered_by_a_decimal.csv", LegendHarness.run("finance/models/finance_mapping_Account.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Account.all(%2024-09-01T12:00:00)->project(~[Name: x|$x.name, on: x|$x.measures->filter(e|$e.measureValue == 0.20D).businessDate, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name, on])\n}\n", "finance/account/a_value_is_read_through_a_navigation_filtered_by_a_decimal"), true, false);
     }
 
     @Test

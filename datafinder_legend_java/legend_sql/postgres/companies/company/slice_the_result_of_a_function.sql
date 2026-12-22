@@ -1,0 +1,1 @@
+select "companies_0"."Left Lower Name" as "Left Lower Name" from (select left(lower("root".name),4) as "Left Lower Name", "root".name as "_s0" from main.companies as "root" order by "_s0") as "companies_0" limit 1

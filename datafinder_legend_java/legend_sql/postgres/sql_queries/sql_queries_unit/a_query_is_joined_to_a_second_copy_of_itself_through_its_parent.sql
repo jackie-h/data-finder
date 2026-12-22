@@ -1,0 +1,1 @@
+select "units_0"."Name" as "Name", "units_0"."Parent Name" as "Parent Name" from (select "root".name as "Name", "units_2".name as "Parent Name", "root".unit_id as "_s0" from org.units as "root" left outer join org.units as "units_2" on ("root".parent_id = "units_2".unit_id and ("units_2".active = 1)) where ("root".active = 1) order by "_s0") as "units_0"
