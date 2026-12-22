@@ -4,12 +4,33 @@ Class spec::Employee
   id: Integer[1];
   name: String[1];
   home: spec::Address[1];
-  citizenship: spec::Country[0..1];
+  projects: spec::Project[*];
+  site: spec::Site[0..1];
 }
 
 Class spec::Address
 {
   street: String[1];
+  country: spec::Country[0..1];
+}
+
+Class spec::Project
+{
+  id: Integer[1];
+  name: String[1];
+}
+
+Class spec::Site
+{
+  code: String[1];
+  name: String[1];
+}
+
+Class <<temporal.businesstemporal>> spec::Citizenship
+{
+  id: Integer[1];
+  businessFrom: StrictDate[0..1];
+  businessThru: StrictDate[0..1];
   country: spec::Country[1];
 }
 
@@ -17,6 +38,12 @@ Class spec::Country
 {
   code: String[1];
   name: String[1];
+}
+
+Association spec::EmployeeCitizenships
+{
+  employee: spec::Employee[1];
+  citizenships: spec::Citizenship[*];
 }
 
 ###Relational
@@ -29,27 +56,63 @@ Database spec::DB
       id INTEGER PRIMARY KEY,
       name VARCHAR(200),
       street VARCHAR(200),
-      home_country INTEGER,
-      citizen_ref INTEGER
+      postcode VARCHAR(200),
+      department_code VARCHAR(200)
     )
-    Table country_refs
+    Table postcode_areas
     (
-      milestoning(business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
-      ref INTEGER PRIMARY KEY,
-      code VARCHAR(200),
-      valid_from DATE,
-      valid_to DATE
+      postcode VARCHAR(200) PRIMARY KEY,
+      country_code VARCHAR(200)
     )
     Table countries
     (
       code VARCHAR(200) PRIMARY KEY,
       name VARCHAR(200)
     )
+    Table assignments
+    (
+      employee_id INTEGER,
+      project_id INTEGER
+    )
+    Table projects
+    (
+      id INTEGER PRIMARY KEY,
+      name VARCHAR(200)
+    )
+    Table departments
+    (
+      code VARCHAR(200) PRIMARY KEY,
+      cost_centre_code VARCHAR(200)
+    )
+    Table cost_centres
+    (
+      code VARCHAR(200) PRIMARY KEY,
+      site_code VARCHAR(200)
+    )
+    Table sites
+    (
+      code VARCHAR(200) PRIMARY KEY,
+      name VARCHAR(200)
+    )
+    Table citizenships
+    (
+      milestoning(business(BUS_FROM=valid_from, BUS_THRU=valid_to, THRU_IS_INCLUSIVE=false, INFINITY_DATE=%9999-12-31))
+      id INTEGER PRIMARY KEY,
+      employee_id INTEGER,
+      country_code VARCHAR(200),
+      valid_from DATE,
+      valid_to DATE
+    )
   )
-  Join AddressCountry_1(hr.employees.home_country = hr.country_refs.ref)
-  Join AddressCountry_2(hr.country_refs.code = hr.countries.code)
-  Join EmployeeCitizenship_1(hr.employees.citizen_ref = hr.country_refs.ref)
-  Join EmployeeCitizenship_2(hr.country_refs.code = hr.countries.code)
+  Join AddressCountry_1(hr.employees.postcode = hr.postcode_areas.postcode)
+  Join AddressCountry_2(hr.postcode_areas.country_code = hr.countries.code)
+  Join EmployeeProjects_1(hr.employees.id = hr.assignments.employee_id)
+  Join EmployeeProjects_2(hr.assignments.project_id = hr.projects.id)
+  Join EmployeeSite_1(hr.employees.department_code = hr.departments.code)
+  Join EmployeeSite_2(hr.departments.cost_centre_code = hr.cost_centres.code)
+  Join EmployeeSite_3(hr.cost_centres.site_code = hr.sites.code)
+  Join EmployeeCitizenships_1(hr.citizenships.employee_id = hr.employees.id)
+  Join CitizenshipCountry_1(hr.citizenships.country_code = hr.countries.code)
 )
 
 ###Mapping
@@ -59,7 +122,8 @@ Mapping spec::Mapping
   {
     id: [spec::DB]hr.employees.id,
     name: [spec::DB]hr.employees.name,
-    citizenship: [spec::DB]@EmployeeCitizenship_1 > @EmployeeCitizenship_2,
+    projects: [spec::DB]@EmployeeProjects_1 > @EmployeeProjects_2,
+    site: [spec::DB]@EmployeeSite_1 > @EmployeeSite_2 > @EmployeeSite_3,
     home
     (
       street: [spec::DB]hr.employees.street,
@@ -70,6 +134,31 @@ Mapping spec::Mapping
   {
     code: [spec::DB]hr.countries.code,
     name: [spec::DB]hr.countries.name
+  }
+  spec::Project: Relational
+  {
+    id: [spec::DB]hr.projects.id,
+    name: [spec::DB]hr.projects.name
+  }
+  spec::Site: Relational
+  {
+    code: [spec::DB]hr.sites.code,
+    name: [spec::DB]hr.sites.name
+  }
+  spec::Citizenship: Relational
+  {
+    id: [spec::DB]hr.citizenships.id,
+    businessFrom: [spec::DB]hr.citizenships.valid_from,
+    businessThru: [spec::DB]hr.citizenships.valid_to,
+    country: [spec::DB]@CitizenshipCountry_1
+  }
+  spec::EmployeeCitizenships: Relational
+  {
+    AssociationMapping
+    (
+      employee: [spec::DB]@EmployeeCitizenships_1,
+      citizenships: [spec::DB]@EmployeeCitizenships_1
+    )
   }
 )
 

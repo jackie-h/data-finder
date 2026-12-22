@@ -1,0 +1,1 @@
+select "root".name as "Name", "projects_0".name as "Projects Name" from hr.employees as "root" left outer join hr.assignments as "assignments_0" on ("root".id = "assignments_0".employee_id) left outer join hr.projects as "projects_0" on ("assignments_0".project_id = "projects_0".id) order by "Name","Projects Name"

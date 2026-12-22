@@ -1,3 +1,9 @@
 hr.employees
-hr.country_refs
+hr.postcode_areas
 hr.countries
+hr.projects
+hr.assignments
+hr.departments
+hr.cost_centres
+hr.sites
+hr.citizenships

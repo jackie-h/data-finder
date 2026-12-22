@@ -1,0 +1,1 @@
+select "root".name as "Name" from hr.employees as "root" left outer join (select distinct "assignments_0".employee_id from hr.employees as "root" left outer join hr.assignments as "assignments_0" on ("root".id = "assignments_0".employee_id)) as "employees_1" on ("root".id = "employees_1".employee_id) where "employees_1".employee_id is null order by "Name"
