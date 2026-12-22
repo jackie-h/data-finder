@@ -1,7 +1,12 @@
 {
   "data": {
     "hr.employees": "joins_through_tables_employees.csv",
-    "hr.country_refs": "joins_through_tables_country_refs.csv",
-    "hr.countries": "joins_through_tables_countries.csv"
+    "hr.postcode_areas": "joins_through_tables_postcode_areas.csv",
+    "hr.countries": "joins_through_tables_countries.csv",
+    "hr.projects": "joins_through_tables_projects.csv",
+    "hr.assignments": "joins_through_tables_assignments.csv",
+    "hr.departments": "joins_through_tables_departments.csv",
+    "hr.cost_centres": "joins_through_tables_cost_centres.csv",
+    "hr.sites": "joins_through_tables_sites.csv"
   }
 }

@@ -186,12 +186,13 @@ For foreign-key columns that represent association navigations, set `Key` to `FK
 An Association table with more than one row is a path through several tables. Each row after the first starts from a column of the table the row before it reached, and the last row ends at the table of the target class. The tables on the way need no class: declare them with `#### Table: <name>` and no arrow. Give such a table `(milestoning: <scheme>)` if its rows are milestoned, and the dates of the query apply to it like any other table on the path.
 
 ```
-#### Association: EmployeeCitizenship
+#### Association: EmployeeSite
 
-| Source Column | Target Table | Target Column |
-|---------------|--------------|---------------|
-| citizen_ref   | country_refs | ref           |
-| code          | countries    | code          |
+| Source Column    | Target Table | Target Column |
+|------------------|--------------|---------------|
+| department_code  | departments  | code          |
+| cost_centre_code | cost_centres | code          |
+| site_code        | sites        | code          |
 ```
 
 #### Join conditions
@@ -307,14 +308,14 @@ With an `#### Association:` block the dotted columns are a shortcut instead, and
 A property of an embedded object can itself reach another table. Give the column the join starts from the dotted `Property ID` of that property, with `FK` as its `Key`, such as `home.country`. Then say which tables it joins to in an Association block headed with where the object is embedded, `(embedded in <Class>.<path>)`. The block can have several rows, as above.
 
 ```
-| home_country | INT | FK | Y | home.country |
+| postcode | VARCHAR | FK | Y | home.country |
 
 #### Association: AddressCountry (embedded in Employee.home)
 
 | Source Column | Target Table | Target Column |
 |---------------|--------------|---------------|
-| home_country  | country_refs | ref           |
-| code          | countries    | code          |
+| postcode      | postcode_areas | postcode      |
+| country_code  | countries      | code          |
 ```
 
 ```python

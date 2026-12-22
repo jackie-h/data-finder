@@ -1,0 +1,1 @@
+SELECT "t0"."name" AS "Name", "t1"."name" AS "Site Name" FROM "hr"."employees" "t0" LEFT OUTER JOIN "hr"."departments" "t2" ON ("t2"."code" = "t0"."department_code") LEFT OUTER JOIN "hr"."cost_centres" "t3" ON ("t3"."code" = "t2"."cost_centre_code") LEFT OUTER JOIN "hr"."sites" "t1" ON ("t1"."code" = "t3"."site_code") ORDER BY "t0"."name" ASC NULLS FIRST

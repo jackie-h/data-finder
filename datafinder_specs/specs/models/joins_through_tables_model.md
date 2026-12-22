@@ -34,6 +34,28 @@
 | Code     | code | String | 1            | Y   |             |
 | Name     | name | String | 1            |     |             |
 
+### Class: Project
+
+| Name    | Description                |
+|---------|----------------------------|
+| Project | Work that employees do     |
+
+| Property | Id   | Type    | Multiplicity | Key | Description |
+|----------|------|---------|--------------|-----|-------------|
+| Id       | id   | Integer | 1            | Y   |             |
+| Name     | name | String  | 1            |     |             |
+
+### Class: Site
+
+| Name | Description                       |
+|------|-----------------------------------|
+| Site | A place that people work from     |
+
+| Property | Id   | Type   | Multiplicity | Key | Description |
+|----------|------|--------|--------------|-----|-------------|
+| Code     | code | String | 1            | Y   |             |
+| Name     | name | String | 1            |     |             |
+
 ### Association: EmployeeHome
 
 | Name         | Source   | Source Property Name | Source Property ID | Source Multiplicity | Target  | Target Property Name | Target Property ID | Target Multiplicity | Description |
@@ -42,12 +64,18 @@
 
 ### Association: AddressCountry
 
-| Name           | Source  | Source Property Name | Source Property ID | Source Multiplicity | Target  | Target Property Name | Target Property ID | Target Multiplicity | Description |
-|----------------|---------|----------------------|--------------------|---------------------|---------|----------------------|--------------------|---------------------|-------------|
-| AddressCountry | Address | Country              | country            | 1                   | Country |                      |                    | *                   |             |
+| Name           | Source  | Source Property Name | Source Property ID | Source Multiplicity | Target  | Target Property Name | Target Property ID | Target Multiplicity | Description                                        |
+|----------------|---------|----------------------|--------------------|---------------------|---------|----------------------|--------------------|---------------------|----------------------------------------------------|
+| AddressCountry | Address | Country              | country            | 0..1                | Country |                      |                    | *                   | The country of a postcode, which a table of areas gives |
 
-### Association: EmployeeCitizenship
+### Association: EmployeeProjects
 
-| Name                | Source   | Source Property Name | Source Property ID | Source Multiplicity | Target  | Target Property Name | Target Property ID | Target Multiplicity | Description |
-|---------------------|----------|----------------------|--------------------|---------------------|---------|----------------------|--------------------|---------------------|-------------|
-| EmployeeCitizenship | Employee | Citizenship          | citizenship        | 0..1                | Country |                      |                    | *                   |             |
+| Name             | Source   | Source Property Name | Source Property ID | Source Multiplicity | Target  | Target Property Name | Target Property ID | Target Multiplicity | Description                                                  |
+|------------------|----------|----------------------|--------------------|---------------------|---------|----------------------|--------------------|---------------------|--------------------------------------------------------------|
+| EmployeeProjects | Employee | Projects             | projects           | *                   | Project |                      |                    | *                   | The projects an employee is assigned to, through a link table |
+
+### Association: EmployeeSite
+
+| Name         | Source   | Source Property Name | Source Property ID | Source Multiplicity | Target | Target Property Name | Target Property ID | Target Multiplicity | Description                                                         |
+|--------------|----------|----------------------|--------------------|---------------------|--------|----------------------|--------------------|---------------------|---------------------------------------------------------------------|
+| EmployeeSite | Employee | Site                 | site               | 0..1                | Site   |                      |                    | *                   | The site of an employee's department's cost centre, three tables on |

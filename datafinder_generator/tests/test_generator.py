@@ -509,10 +509,14 @@ class TestJoinsThroughTablesFinder:
         repo = Database("hr_db", "duckdb://test.db")
         schema = Schema("hr", repo)
         Table("employees", [("id", "INT"), ("name", "VARCHAR"), ("street", "VARCHAR"),
-                            ("home_country", "INT"), ("citizen_ref", "INT")], schema)
-        Table("country_refs", [("ref", "INT"), ("code", "VARCHAR"), ("valid_from", "DATE"),
-                               ("valid_to", "DATE")], schema)
+                            ("postcode", "VARCHAR"), ("department_code", "VARCHAR")], schema)
+        Table("postcode_areas", [("postcode", "VARCHAR"), ("country_code", "VARCHAR")], schema)
         Table("countries", [("code", "VARCHAR"), ("name", "VARCHAR")], schema)
+        Table("projects", [("id", "INT"), ("name", "VARCHAR")], schema)
+        Table("assignments", [("employee_id", "INT"), ("project_id", "INT")], schema)
+        Table("departments", [("code", "VARCHAR"), ("cost_centre_code", "VARCHAR")], schema)
+        Table("cost_centres", [("code", "VARCHAR"), ("site_code", "VARCHAR")], schema)
+        Table("sites", [("code", "VARCHAR"), ("name", "VARCHAR")], schema)
         self.tmp = tempfile.mkdtemp()
         generate(load(str(example_path("joins_through_tables_mapping.md")), repo), self.tmp)
         for m in ("people", "people.hr", "people.hr.employee_finder", "people.hr.employee_finder_base",
@@ -533,8 +537,8 @@ class TestJoinsThroughTablesFinder:
     def test_a_property_of_an_embedded_object_is_read_through_the_tables_on_the_way(self):
         f = self.finder
         sql = f.find_all([f.home().country().name()]).to_sql()
-        assert ("FROM hr.employees AS t0 LEFT OUTER JOIN hr.country_refs AS t2 ON (t0.home_country = t2.ref) "
-                "LEFT OUTER JOIN hr.countries AS t1 ON (t1.code = t2.code)") in sql
+        assert ("FROM hr.employees AS t0 LEFT OUTER JOIN hr.postcode_areas AS t2 ON (t0.postcode = t2.postcode) "
+                "LEFT OUTER JOIN hr.countries AS t1 ON (t1.code = t2.country_code)") in sql
 
     def test_the_embedded_columns_of_the_same_object_need_no_join(self):
         f = self.finder
@@ -542,19 +546,21 @@ class TestJoinsThroughTablesFinder:
 
     def test_a_property_mapped_through_tables_is_read_through_them(self):
         f = self.finder
-        sql = f.find_all([f.citizenship().name()]).to_sql()
-        assert "JOIN hr.country_refs AS t2 ON (t0.citizen_ref = t2.ref) LEFT OUTER JOIN hr.countries AS t1" in sql
+        sql = f.find_all([f.site().name()]).to_sql()
+        assert ("LEFT OUTER JOIN hr.departments AS t2 ON (t0.department_code = t2.code) "
+                "LEFT OUTER JOIN hr.cost_centres AS t3 ON (t2.cost_centre_code = t3.code) "
+                "LEFT OUTER JOIN hr.sites AS t1 ON (t1.code = t3.site_code)") in sql
 
     def test_the_tables_on_the_way_add_nothing_to_a_display_name(self):
         f = self.finder
-        sql = f.find_all([f.home().country().name(), f.citizenship().name()]).to_sql()
-        assert 'AS "Home Country Name"' in sql and 'AS "Citizenship Name"' in sql
+        sql = f.find_all([f.home().country().name(), f.site().name()]).to_sql()
+        assert 'AS "Home Country Name"' in sql and 'AS "Site Name"' in sql
 
     def test_a_filter_on_a_property_through_tables_joins_them(self):
         f = self.finder
-        sql = f.find_all([f.id_()], f.citizenship().name().eq("Finland")).to_sql()
-        assert "JOIN hr.country_refs" in sql and "t1.name = 'Finland'" in sql
+        sql = f.find_all([f.id_()], f.site().name().eq("London")).to_sql()
+        assert "JOIN hr.cost_centres" in sql and "t1.name = 'London'" in sql
 
     def test_a_property_through_tables_has_no_reverse_accessor(self):
-        from people.hr.country_finder import CountryFinder  # pyright: ignore[reportMissingImports]
-        assert not hasattr(CountryFinder(), "citizenship")
+        from people.hr.site_finder import SiteFinder  # pyright: ignore[reportMissingImports]
+        assert not hasattr(SiteFinder(), "site")

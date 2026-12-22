@@ -2,8 +2,18 @@ DROP SCHEMA IF EXISTS hr CASCADE
 
 CREATE SCHEMA IF NOT EXISTS hr
 
-CREATE TABLE hr.employees (id INT, name VARCHAR, street VARCHAR, home_country INT, citizen_ref INT)
+CREATE TABLE hr.employees (id INT, name VARCHAR, street VARCHAR, postcode VARCHAR, department_code VARCHAR)
 
-CREATE TABLE hr.country_refs (ref INT, code VARCHAR, valid_from DATE, valid_to DATE)
+CREATE TABLE hr.postcode_areas (postcode VARCHAR, country_code VARCHAR)
 
 CREATE TABLE hr.countries (code VARCHAR, name VARCHAR)
+
+CREATE TABLE hr.projects (id INT, name VARCHAR)
+
+CREATE TABLE hr.assignments (employee_id INT, project_id INT)
+
+CREATE TABLE hr.departments (code VARCHAR, cost_centre_code VARCHAR)
+
+CREATE TABLE hr.cost_centres (code VARCHAR, site_code VARCHAR)
+
+CREATE TABLE hr.sites (code VARCHAR, name VARCHAR)

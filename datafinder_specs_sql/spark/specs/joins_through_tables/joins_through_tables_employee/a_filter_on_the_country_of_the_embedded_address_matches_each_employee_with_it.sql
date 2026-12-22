@@ -1,0 +1,1 @@
+SELECT t0.name AS `Name` FROM hr.employees AS t0 LEFT OUTER JOIN hr.postcode_areas AS t2 ON (t2.postcode = t0.postcode) LEFT OUTER JOIN hr.countries AS t1 ON (t1.code = t2.country_code) WHERE t1.name = 'United Kingdom' ORDER BY t0.name ASC
