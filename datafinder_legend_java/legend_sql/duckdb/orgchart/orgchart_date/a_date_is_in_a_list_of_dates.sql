@@ -1,0 +1,1 @@
+select "employees_0"."Name" as "Name" from (select "root".name as "Name", "root".id as "_s0" from hr.employees as "root" where "root".start_date in (DATE '2019-12-31', DATE '2020-02-29') order by "_s0") as "employees_0"

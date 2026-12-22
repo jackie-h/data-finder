@@ -49,12 +49,12 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_a_date_is_in_a_list_of_dates() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_is_in_a_list_of_dates.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.startDate->in([%2019-12-31, %2020-02-29]))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_is_in_a_list_of_dates"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_is_in_a_list_of_dates.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.startDate->in([%2019-12-31, %2020-02-29]))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart_date/a_date_is_in_a_list_of_dates"), true, false);
     }
 
     @Test
     public void t_a_date_is_not_in_a_list_of_dates() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_is_not_in_a_list_of_dates.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!($x.startDate->in([%2019-12-31, %2020-02-29])))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_is_not_in_a_list_of_dates"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_is_not_in_a_list_of_dates.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!($x.startDate->in([%2019-12-31, %2020-02-29])))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart_date/a_date_is_not_in_a_list_of_dates"), true, false);
     }
 
     @Test
@@ -149,7 +149,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_an_integer_is_not_in_a_list_of_integers() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/an_integer_is_not_in_a_list_of_integers.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!($x.id->in([1, 2])))->project(~[Name: x|$x.name])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/an_integer_is_not_in_a_list_of_integers"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/an_integer_is_not_in_a_list_of_integers.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!($x.id->in([1, 2])))->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])\n}\n", "orgchart/orgchart_date/an_integer_is_not_in_a_list_of_integers"), true, false);
     }
 
     @Test

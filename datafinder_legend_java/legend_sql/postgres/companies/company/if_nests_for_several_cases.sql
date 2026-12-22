@@ -1,0 +1,1 @@
+select "companies_0"."Expression" as "Expression" from (select case when "root".id < 2 then Text'low' when "root".id < 4 then Text'mid' else Text'high' end as "Expression", "root".id as "_s0" from main.companies as "root" order by "_s0") as "companies_0"

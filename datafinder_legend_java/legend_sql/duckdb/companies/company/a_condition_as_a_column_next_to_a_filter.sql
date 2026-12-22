@@ -1,0 +1,1 @@
+select "companies_0"."Name" as "Name", "companies_0"."Expression" as "Expression" from (select "root".name as "Name", "root".id > 3 as "Expression", "root".id as "_s0" from main.companies as "root" where "root".category = 'Finance' order by "_s0") as "companies_0"

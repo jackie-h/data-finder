@@ -1,0 +1,1 @@
+select "companies_0"."Length Upper Name" as "Length Upper Name" from (select length(upper("root".name)) as "Length Upper Name", "root".name as "_s0" from main.companies as "root" order by "_s0") as "companies_0" limit 2

@@ -154,7 +154,7 @@ public class OrgchartLoginEventTest {
 
     @Test
     public void t_sorted_by_an_interval() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/sorted_by_an_interval.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~[Id: x|$x.id])->sort([ascending(~Expression), ascending(~Id)])\n}\n", "orgchart/login_event/sorted_by_an_interval"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/sorted_by_an_interval.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~[Id: x|$x.id, _s0: x|($x.loggedOutAt - $x.loggedInAt)])->sort([ascending(~_s0), ascending(~Id)])->select(~[Id])\n}\n", "orgchart/login_event/sorted_by_an_interval"), true, false);
     }
 
     @Test

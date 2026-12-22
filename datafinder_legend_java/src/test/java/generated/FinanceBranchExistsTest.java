@@ -34,7 +34,7 @@ public class FinanceBranchExistsTest {
 
     @Test
     public void t_reading_a_value_through_the_step_keeps_a_row_for_each_match() throws Exception {
-        LegendHarness.assertRows("finance/expected/branch_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match.csv", LegendHarness.run("finance/models/finance_mapping_Branch.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Branch.all()->filter(x|$x.accounts->filter(e|$e.processing_time == '2024-09-01 12:00:00')->isNotEmpty())->project(~[City: x|$x.city, 'Accounts Name': x|$x.accounts->filter(e|$e.processing_time == '2024-09-01 12:00:00').name])->sort([ascending(~'Accounts Name')])\n}\n", "finance/branch_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match"), true, false);
+        LegendHarness.assertRows("finance/expected/branch_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match.csv", LegendHarness.run("finance/models/finance_mapping_Branch.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Branch.all()->filter(x|$x.accounts->filter(e|$e.processing_time == '2024-09-01 12:00:00')->isNotEmpty())->project(~[City: x|$x.city, 'Accounts Name': x|$x.accounts->filter(e|$e.processing_time == '2024-09-01 12:00:00').name, _s0: x|$x.accounts->filter(e|$e.processing_time == '2024-09-01 12:00:00').name])->sort([ascending(~_s0)])->select(~[City, 'Accounts Name'])\n}\n", "finance/branch_exists/reading_a_value_through_the_step_keeps_a_row_for_each_match"), true, false);
     }
 
     @Test

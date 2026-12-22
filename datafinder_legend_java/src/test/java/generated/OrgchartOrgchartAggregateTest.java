@@ -64,7 +64,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_count_of_reports_alone_is_still_for_each_employee() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Employees Id Count': x|$x.employees.id->count()])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Employees Id Count': x|$x.employees.id->count(), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~['Employees Id Count'])\n}\n", "orgchart/orgchart_aggregate/count_of_reports_alone_is_still_for_each_employee"), true, false);
     }
 
     @Test

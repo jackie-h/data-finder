@@ -107,7 +107,7 @@ public class CompaniesCompanyErrorTest {
 
     @Test
     public void t_a_negative_offset() throws Exception {
-        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name])->sort([ascending(~Id)])->drop(-1)\n}\n", "value", "An offset cannot be negative");
+        LegendHarness.assertError("companies/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Name: x|$x.name, _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[Name])->drop(-1)\n}\n", "value", "An offset cannot be negative");
     }
 
     @Test

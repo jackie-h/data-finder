@@ -1,0 +1,1 @@
+select "employees_0"."Name" as "Name" from (select "root".name as "Name", "root".id as "_s0" from hr.employees as "root" where ("root".id not in (1, 2) OR "root".id is null) order by "_s0") as "employees_0"

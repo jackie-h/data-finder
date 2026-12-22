@@ -14,7 +14,7 @@ public class CompaniesMissingCategoryCompaniesMissingCategoryTest {
 
     @Test
     public void t_a_condition_is_a_column() throws Exception {
-        LegendHarness.assertRows("companies_missing_category/expected/companies_missing_category/a_condition_is_a_column.csv", LegendHarness.run("companies_missing_category/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[big: x|($x.id > 3)])->sort([ascending(~Id)])\n}\n", "companies_missing_category/companies_missing_category/a_condition_is_a_column"), true, false);
+        LegendHarness.assertRows("companies_missing_category/expected/companies_missing_category/a_condition_is_a_column.csv", LegendHarness.run("companies_missing_category/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[big: x|($x.id > 3), _s0: x|$x.id])->sort([ascending(~_s0)])->select(~[big])\n}\n", "companies_missing_category/companies_missing_category/a_condition_is_a_column"), true, false);
     }
 
     @Test
@@ -33,12 +33,12 @@ public class CompaniesMissingCategoryCompaniesMissingCategoryTest {
 
     @Test
     public void t_a_missing_value_sorts_first_when_ascending() throws Exception {
-        LegendHarness.assertRows("companies_missing_category/expected/companies_missing_category/a_missing_value_sorts_first_when_ascending.csv", LegendHarness.run("companies_missing_category/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([ascending(~Category), ascending(~Id)])\n}\n", "companies_missing_category/companies_missing_category/a_missing_value_sorts_first_when_ascending"), true, false);
+        LegendHarness.assertRows("companies_missing_category/expected/companies_missing_category/a_missing_value_sorts_first_when_ascending.csv", LegendHarness.run("companies_missing_category/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, _s0: x|$x.category])->sort([ascending(~_s0), ascending(~Id)])->select(~[Id])\n}\n", "companies_missing_category/companies_missing_category/a_missing_value_sorts_first_when_ascending"), true, false);
     }
 
     @Test
     public void t_a_missing_value_sorts_last_when_descending() throws Exception {
-        LegendHarness.assertRows("companies_missing_category/expected/companies_missing_category/a_missing_value_sorts_last_when_descending.csv", LegendHarness.run("companies_missing_category/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id])->sort([descending(~Category), ascending(~Id)])\n}\n", "companies_missing_category/companies_missing_category/a_missing_value_sorts_last_when_descending"), true, false);
+        LegendHarness.assertRows("companies_missing_category/expected/companies_missing_category/a_missing_value_sorts_last_when_descending.csv", LegendHarness.run("companies_missing_category/models/companies_mapping_Company.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Company.all()->project(~[Id: x|$x.id, _s0: x|$x.category])->sort([descending(~_s0), ascending(~Id)])->select(~[Id])\n}\n", "companies_missing_category/companies_missing_category/a_missing_value_sorts_last_when_descending"), true, false);
     }
 
     @Test
