@@ -2,8 +2,9 @@ import datetime
 import decimal
 from enum import Enum
 from functools import reduce
-from typing import Callable
+from typing import Callable, TypeVar
 
+from model.iso_dates import parse_date, parse_datetime
 from model.milestoning import MilestoningColumns
 from model.query_sets import union_alias
 from model.sql_query import parse_query_reads
@@ -119,6 +120,33 @@ def _structure(value, own, depth: int = 0):
     if isinstance(value, RelationalOperationElement) and depth < 16:
         return (type(value).__name__, tuple(sorted((name, _structure(each, own, depth + 1)) for name, each in vars(value).items())))
     return id(value)  # a relation, a query, anything deeper: only itself is equal to itself
+
+
+_Step = TypeVar('_Step')
+
+
+def _step_value(value):
+    """A date or time as the step says it, so "2015-08-26" and the date of that day are one value."""
+    if isinstance(value, str):
+        return parse_date(value) if len(value) == 10 else parse_datetime(value)
+    return value
+
+
+def one_step(owner, name: str, business_date, processing_time, arguments: dict, make: Callable[[], _Step]) -> _Step:
+    """The navigation ``name`` of ``owner`` given dates or values, made once for each set of them. Written again with the same
+    arguments, it is the same step, so the columns and conditions read from the two come from one join, as when the step is
+    held in a variable. Other arguments are another step with a join of their own. Arguments that cannot be compared, or that
+    are wrong, make a step each time, which is the one that says what is wrong with them."""
+    try:
+        key = (name, _step_value(business_date), _step_value(processing_time),
+               tuple(sorted((each, type(value).__name__, value) for each, value in arguments.items())))
+        hash(key)
+    except (TypeError, ValueError):
+        return make()
+    steps = owner.__dict__.setdefault('_steps', {})
+    if key not in steps:
+        steps[key] = make()
+    return steps[key]
 
 
 class RelatedFinder:
