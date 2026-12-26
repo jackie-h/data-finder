@@ -919,10 +919,14 @@ def accepts_group_by(query: QuerySpecification) -> bool:
 
 
 def _with_clauses(query: OrderedQuerySpecification, **changes) -> OrderedQuerySpecification:
-    """The query with some of its clauses changed (``order_by``, ``limit``, ``offset``, ``distinct``, ``group_by``, ``having``). A sort can read a join the query did not, so what the joins add is worked out again."""
+    """The query with some of its clauses changed (``order_by``, ``limit``, ``offset``, ``distinct``, ``group_by``, ``having``). A sort can read a join the query did not, so what the joins add is worked out again, and what it reads through is read through
+    the steps the query has when they say the same."""
+    steps = _Steps()
+    for step in _joined_nodes(query):  # the steps the query reads through stand for those that say the same in what is added to it
+        steps.of(step)
     result = copy.copy(query)
     for name, value in changes.items():
-        setattr(result, name, value)
+        setattr(result, name, [steps.rewrite(each) for each in value] if isinstance(value, list) else steps.rewrite(value))
     _derive_joins(result)
     return result
 

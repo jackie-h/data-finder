@@ -1,0 +1,3 @@
+city,accounts_name
+String,String[0..1]
+New York,Beta Inc

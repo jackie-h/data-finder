@@ -768,6 +768,16 @@ BRANCH_FINDER_SPECS = FinderSpec(
                  f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades().symbol()],
                 f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades(processing_time=_BOTH_AT).symbol().eq("GOOG")),
         ),
+        # A step written in a sort that comes after the query is the same step as the query's when it says the same: the sort
+        # reads the account that the filter kept, not another of the two that New York has, so there is one row. A step that reads the rows of
+        # the sorted query (the filter on the city) reads the query as it is, so it is there that a second join would repeat the row.
+        TestExpectation(
+            name="a_sort_of_the_step_the_filter_reads_is_the_same_join",
+            query=lambda f: f.find_all([f.city(), f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name()],
+                                       f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name().eq("Beta Inc"))
+            .order_by(f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).id_().ascending())
+            .filter(lambda row: row.city.eq("New York")),
+        ),
         # A navigation given a value to filter by (name="Beta Inc") is not the one given only the time: the filter reads the
         # one account that the value keeps and the column reads both, so the row that the filter kept is there for each.
         TestExpectation(
