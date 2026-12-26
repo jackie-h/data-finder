@@ -489,7 +489,7 @@ def test_rendering_pins_the_joined_table_to_the_root_row():
     view = View("v", "s", root, [_alias("x"), _alias("y", "child", node)])
     sql = view_sql_to_string(view)
     assert node.join.filter is None
-    assert id(node) in view.join_filters
+    assert node in view.join_filters
     assert "t1.in_z <= t0.in_z" in sql
 
 
