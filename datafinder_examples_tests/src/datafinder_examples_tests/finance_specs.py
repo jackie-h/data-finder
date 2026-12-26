@@ -723,6 +723,69 @@ BRANCH_FINDER_SPECS = FinderSpec(
             query=lambda f: f.find_all([f.city(), f.accounts(processing_time=_BOTH_AT).name()])
                              .order_by(f.city().ascending()),
         ),
+        # On _MSFT_WITH_LIVE_ACCOUNT_AT New York has two accounts, Acme Corp and Beta Inc, and London none. A navigation that is
+        # written again with the same arguments is the same step, so one join answers the filter and the column, as when the
+        # step is held in a variable: the filter keeps Beta Inc and the column is read from it. Were there a join for each, the
+        # column would be read from each of the two accounts for the one that the filter kept.
+        TestExpectation(
+            name="the_same_dated_navigation_written_twice_is_one_join",
+            query=lambda f: f.find_all([f.city(), f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name()],
+                                       f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name().eq("Beta Inc")),
+        ),
+        # The same navigation at another time is another step, with a join of its own: New York has no account on _BOTH_AT,
+        # so the column is missing for the row that the filter kept.
+        TestExpectation(
+            name="a_navigation_at_another_time_is_another_join",
+            query=lambda f: f.find_all([f.city(), f.accounts(processing_time=_BOTH_AT).name()],
+                                       f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name().eq("Beta Inc")),
+        ),
+        # A path of two to-many steps, written again for the column, is the same two steps: the branch's accounts at the time, and the
+        # trades of each. On _MSFT_WITH_LIVE_ACCOUNT_AT New York has Acme Corp, with its trade AAPL, and Beta Inc, with MSFT. The filter
+        # keeps MSFT, and the column is read from the same trade, so the one row is New York, Beta Inc, MSFT; were each path a join of
+        # its own the column would be read from each of the two trades.
+        TestExpectation(
+            name="the_same_path_of_two_steps_written_twice_is_the_same_joins",
+            query=lambda f: f.find_all(
+                [f.city(), f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name(),
+                 f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades().symbol()],
+                f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades().symbol().eq("MSFT")),
+        ),
+        # The second step with a time of its own, written twice with the same time, is one step. On _BOTH_AT Acme Corp's account has the
+        # trades AAPL and GOOG and Beta Inc's none yet: the filter keeps GOOG and the column is read from it, so one row.
+        TestExpectation(
+            name="the_second_step_given_its_own_time_written_twice_is_one_join",
+            query=lambda f: f.find_all(
+                [f.city(), f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name(),
+                 f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades(processing_time=_BOTH_AT).symbol()],
+                f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades(processing_time=_BOTH_AT).symbol().eq("GOOG")),
+        ),
+        # The accounts are one step, but the trades of the filter are at _BOTH_AT and those of the column at the time of the accounts, so
+        # they are two steps. Acme Corp's trade at _BOTH_AT is GOOG, which the filter keeps, and at the time of the accounts it is AAPL.
+        TestExpectation(
+            name="the_second_step_given_another_time_is_another_join",
+            query=lambda f: f.find_all(
+                [f.city(), f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name(),
+                 f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades().symbol()],
+                f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).trades(processing_time=_BOTH_AT).symbol().eq("GOOG")),
+        ),
+        # A step written in a sort that comes after the query is the same step as the query's when it says the same: the sort
+        # reads the account that the filter kept, not another of the two that New York has, so there is one row. A step that reads the rows of
+        # the sorted query (the filter on the city) reads the query as it is, so it is there that a second join would repeat the row.
+        TestExpectation(
+            name="a_sort_of_the_step_the_filter_reads_is_the_same_join",
+            query=lambda f: f.find_all([f.city(), f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name()],
+                                       f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name().eq("Beta Inc"))
+            .order_by(f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).id_().ascending())
+            .filter(lambda row: row.city.eq("New York")),
+        ),
+        # A navigation given a value to filter by (name="Beta Inc") is not the one given only the time: the filter reads the
+        # one account that the value keeps and the column reads both, so the row that the filter kept is there for each.
+        TestExpectation(
+            name="a_navigation_given_other_arguments_is_another_join",
+            query=lambda f: f.find_all([f.city(), f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name()],
+                                       f.accounts(name="Beta Inc", processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name().eq("Beta Inc"))
+            .order_by(f.accounts(processing_time=_MSFT_WITH_LIVE_ACCOUNT_AT).name().ascending()),
+        ),
     ],
 )
 

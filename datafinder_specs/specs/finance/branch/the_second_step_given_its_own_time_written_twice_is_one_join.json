@@ -1,0 +1,11 @@
+{
+  "name": "the_second_step_given_its_own_time_written_twice_is_one_join",
+  "finder": "BranchFinder",
+  "mapping": "finance_mapping.md",
+  "query_text": "f.find_all([f.city(), f.accounts(processing_time=\"2024-09-01 12:00:00\").name(), f.accounts(processing_time=\"2024-09-01 12:00:00\").trades(processing_time=\"2021-06-01 12:00:00\").symbol()], f.accounts(processing_time=\"2024-09-01 12:00:00\").trades(processing_time=\"2021-06-01 12:00:00\").symbol().eq(\"GOOG\"))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"city"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"accounts"},"args":[],"kwargs":{"processing_time":"2024-09-01 12:00:00"}},"name":"name"},"args":[],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"accounts"},"args":[],"kwargs":{"processing_time":"2024-09-01 12:00:00"}},"name":"trades"},"args":[],"kwargs":{"processing_time":"2021-06-01 12:00:00"}},"name":"symbol"},"args":[],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"accounts"},"args":[],"kwargs":{"processing_time":"2024-09-01 12:00:00"}},"name":"trades"},"args":[],"kwargs":{"processing_time":"2021-06-01 12:00:00"}},"name":"symbol"},"args":[],"kwargs":{}},"name":"eq"},"args":["GOOG"],"kwargs":{}}],"kwargs":{}},
+  "result": "the_second_step_given_its_own_time_written_twice_is_one_join.csv",
+  "skip": {
+    "graphql": "GraphQL cannot filter and select the same to-many relation (accounts): the server returns all of a matching parent's children, so the one step the query reads cannot be asked of it"
+  }
+}

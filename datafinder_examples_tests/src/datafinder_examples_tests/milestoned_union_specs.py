@@ -28,7 +28,7 @@ _STOCK_DESCRIPTION = "STOCK DESC-V2"
 
 def _over_the_product(f, columns_and_condition):
     """A query over the product as of the date, a step that the filter and the columns both use, as Legend's ``$o.product(%date)`` is
-    written twice for one step. A step made by another call is another step, with joins of its own."""
+    written twice for one step."""
     columns, condition = columns_and_condition(f, f.product(business_date=_DATE))
     return f.find_all(columns, condition) if condition is not None else f.find_all(columns)
 
@@ -52,6 +52,12 @@ MILESTONED_UNION_ORDER_FINDER_SPECS = FinderSpec(
             query=lambda f: _over_the_product(f, lambda f, p: ([p.id_()], p.name().eq("ProductName1"))),
         ),
         TestExpectation(
+            name="the_same_milestoned_step_written_twice_is_one_join_when_the_column_is_the_condition",
+            # the column is the comparison the filter makes, so each row that is kept says true: the 4 rows of the spec above
+            query=lambda f: f.find_all([f.product(business_date=_DATE).name().eq("ProductName1").alias("Product Name")],
+                                       f.product(business_date=_DATE).name().eq("ProductName1")),
+        ),
+        TestExpectation(
             name="a_milestoned_step_that_is_only_filtered_is_one_join",
             query=lambda f: _over_the_product(
                 f, lambda f, p: ([f.id_()], p.classification().description().eq(_STOCK_DESCRIPTION))),
@@ -69,14 +75,23 @@ MILESTONED_UNION_ORDER_FINDER_SPECS = FinderSpec(
                 f, lambda f, p: ([p.classification().type_()], p.classification().description().eq(_STOCK_DESCRIPTION))),
         ),
         TestExpectation(
+            name="the_same_path_of_two_steps_written_twice_is_the_same_joins",
+            # the product and the classification of it, each written again for the column: the product is one step, so the
+            # joins are those of the spec above, where the product is held in a variable
+            query=lambda f: f.find_all(
+                [f.product(business_date=_DATE).classification().type_()],
+                f.product(business_date=_DATE).classification().description().eq(_STOCK_DESCRIPTION)),
+        ),
+        TestExpectation(
             name="every_column_that_is_read_shares_the_join_of_the_step_that_is_not_the_filter",
             query=lambda f: _over_the_product(
                 f, lambda f, p: ([p.classification().type_(), p.classification().description()],
                                  p.classification().description().eq(_STOCK_DESCRIPTION))),
         ),
         TestExpectation(
-            name="a_step_made_by_another_call_is_another_step_with_joins_of_its_own",
-            # the filter's product and the column's product are not the same step, each joined from the 2 sets of Order, so 2 x 2 x 2
+            name="the_same_milestoned_step_written_twice_is_one_join",
+            # the filter's product and the column's product are one step, as when it is held in a variable: written again with the
+            # same date it is the same step, with one join from each of the 2 sets of Order, so the 4 rows of the first spec
             query=lambda f: f.find_all([f.product(business_date=_DATE).id_()],
                                        f.product(business_date=_DATE).name().eq("ProductName1")),
         ),
