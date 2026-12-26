@@ -1,3 +1,4 @@
+import copy
 from typing import Any, Callable
 
 from model.relational import Aliasable, Column, Condition, Relation, RelationalOperationElement, \
@@ -58,6 +59,18 @@ class Attribute(RelationalOperationElement, Aliasable):
     def parent(self) -> Any:
         """Return the parent join, if this attribute is traversal-based."""
         return self.__parent
+
+    def on_steps(self, step_of: Callable[[Any], Any]) -> 'Attribute':
+        """This attribute read through the step that ``step_of`` gives for the one it is read through, and its embedded alternate through
+        the one it gives for the alternate's. The attribute itself, when neither step is another."""
+        parent = step_of(self.__parent) if self.__parent is not None else None
+        embedded = self.__embedded.on_steps(step_of) if self.__embedded is not None else None
+        if parent is self.__parent and embedded is self.__embedded:
+            return self
+        copied = copy.copy(self)
+        copied.__parent = parent
+        copied.__embedded = embedded
+        return copied
 
     def embedded(self) -> 'Attribute | None':
         """Return the join-less alternate for this attribute, if one is mapped."""

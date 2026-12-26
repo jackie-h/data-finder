@@ -16,7 +16,7 @@ from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumn
 from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError
-from model.relational import stores_of
+from model.relational import NamedRelation, stores_of
 from model.relational import IsNotNullOperation, Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, WindowFunctionOperation, WindowFunction, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
 
 
@@ -584,6 +584,78 @@ def _dates_for_node(node: JoinTreeNodeOperation, business_date: datetime.date | 
     return business_date, business_date_to, processing_datetime, processing_datetime_to
 
 
+def _relation_key(relation: Any) -> Any:
+    """A relation by its name, as ``same_relation`` says tables and aliases are the same, and any other relation only by itself."""
+    return ("named", relation.qualified_name) if isinstance(relation, NamedRelation) else ("other", id(relation))
+
+
+def _operand_key(op: Any) -> Any:
+    """What a condition of a join says, apart from the objects that say it, for the parts that the joins of a mapping are made of: a column
+    is its name, type and relation, a comparison and a combination are theirs over their operands. Any other part is only itself."""
+    if isinstance(op, Column):
+        return ("column", op.name, op.type, _relation_key(op.owner_relation))
+    if isinstance(op, ComparisonOperation):
+        return ("comparison", op.operator, _operand_key(op.left), _operand_key(op.right))
+    if isinstance(op, LogicalOperation):
+        return ("logical", op.operator, _operand_key(op.left), _operand_key(op.right))
+    value = getattr(op, "value", None) if isinstance(op, ConstantOperation) else None
+    if isinstance(value, (str, int, float, bool, decimal.Decimal, datetime.date)):
+        return ("constant", type(op).__name__, value)
+    return ("other", id(op))
+
+
+def _step_key(step: JoinTreeNodeOperation) -> Any:
+    """What a step is, apart from the step above it: the join it makes and the dates it was given. Two steps with the same are one step.
+    A join that is filtered, or given values to filter by that cannot be compared, is only itself."""
+    join = step.join
+    try:
+        values = tuple(sorted((name, type(value).__name__, value) for name, value in join.filter_kwargs.items()))
+        hash(values)
+    except TypeError:
+        return ("step", id(step))
+    if join.filter is not None:
+        return ("step", id(step))
+    return (join.name, join.kind, _relation_key(join.target), _operand_key(join.operation), values, step.many, step.optional,
+            step.business_date, step.processing_datetime)
+
+
+class _Steps:
+    """The steps a query reads through, one for each that says the same: a navigation written twice with the same dates and values reaches the
+    same rows, so what is read of it, and what is asked of it, comes from one join, as when it is held in a variable and read twice. The step is
+    the first one of those that say the same, so a query that has no two steps that do is read as it is."""
+
+    def __init__(self) -> None:
+        self.__steps: dict = {}
+
+    def of(self, step: JoinTreeNodeOperation | None) -> JoinTreeNodeOperation | None:
+        if step is None:
+            return None
+        above = self.of(step.parent)
+        key = (id(above), _step_key(step))
+        if key not in self.__steps:
+            self.__steps[key] = step if above is step.parent else JoinTreeNodeOperation(
+                step.join, above, step.many, step.optional, step.business_date, step.processing_datetime)
+        return self.__steps[key]
+
+    def rewrite(self, op: Any) -> Any:
+        """``op`` with each column, existence check and attribute in it read through the step that stands for its own."""
+        return map_operation(op, self.__step)
+
+    def __step(self, op: Any) -> Any:
+        if isinstance(op, Attribute):
+            return op.on_steps(self.of)
+        if isinstance(op, ColumnWithJoin):
+            step = self.of(op.parent)
+            embedded = self.__step(op.embedded) if op.embedded is not None else None
+            if step is op.parent and embedded is op.embedded:
+                return op
+            return ColumnWithJoin(op.column, step, embedded=embedded, optional=op._optional)
+        if isinstance(op, (ExistsOperation, NotExistsOperation)):
+            step = self.of(op.node)
+            return op if step is op.node else type(op)(step)
+        return None
+
+
 def build_query_specification(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
                          columns: Sequence[RelationalOperationElement], table: Relation, op: Condition,
                          order_by: list[SortOperation] | None = None, group_by: list | None = None,
@@ -597,6 +669,13 @@ def build_query_specification(business_date: datetime.date | None, processing_da
     if milestoning_columns_of(table) is not None:
         assert isinstance(table, (MilestonedTable, TableAlias))
         as_of = _milestoning_filter(table, business_date, business_date_to, processing_datetime, processing_datetime_to)
+
+    steps = _Steps()
+    columns = [steps.rewrite(column) for column in columns]
+    op = steps.rewrite(op)
+    order_by = [steps.rewrite(each) for each in order_by] if order_by else order_by
+    group_by = [steps.rewrite(each) for each in group_by] if group_by else group_by
+    having = steps.rewrite(having) if having is not None else None
 
     per_root = _PerRootAggregates(table, [*columns, *([having] if having is not None else []), *(order_by or [])],
                                   (business_date, business_date_to, processing_datetime, processing_datetime_to))
