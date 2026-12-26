@@ -16,7 +16,7 @@ from model.milestoning import AsOf, MilestoningColumns, ProcessingTemporalColumn
 from model.milestoning import milestoning_columns_of
 from model.naming import to_snake_case
 from model.view import View, ViewDefinitionError
-from model.relational import NamedRelation, stores_of
+from model.relational import stores_of
 from model.relational import IsNotNullOperation, Condition, Table, Relation, TableAlias, Operation, LogicalOperator, LogicalOperation, RelationalOperationElement, ComparisonOperation, ConstantOperation, ComparisonOperator, StringConstantOperation, DateConstantOperation, DateTimeConstantOperation, IntegerConstantOperation, DoubleConstantOperation, BooleanConstantOperation, DecimalConstantOperation, Column, NoOperation, JoinOperation, JoinTreeNodeOperation, UnaryOperation, ColumnWithJoin, AggregateOperation, AggregateOperator, SortOperation, CountAllOperation, ScalarFunctionOperation, DateExtractOperation, DateTruncOperation, DateArithmeticOperation, DateDiffOperation, CurrentDateOperation, CurrentTimestampOperation, IsNullOperation, WindowFunctionOperation, WindowFunction, Alias, ExistsOperation, NotExistsOperation, RelationExistsOperation, OrderedQuerySpecification, QuerySpecification, BinaryOperation, ArithmeticOperation, ConcatOperation, CaseOperation, IntervalOperation, IntervalConstantOperation, JoinKind, StringFunctionOperation
 
 
@@ -298,13 +298,13 @@ def collect_required_joins(op: RelationalOperationElement | None, required_joins
     if isinstance(op, ColumnWithJoin):
         parent = resolve(op)[1] if resolve is not None else op.parent
         if parent is not None:
-            required_joins[id(parent)] = parent
+            required_joins[parent] = parent
             if node_refs is not None:
-                node_refs.setdefault(id(parent), []).append(op)
+                node_refs.setdefault(parent, []).append(op)
     elif isinstance(op, (ExistsOperation, NotExistsOperation)):
         # The join must be constrained like any other. It isn't recorded in node_refs: it is not an
         # attribute reference, so it doesn't affect whether other references to the node can be embedded.
-        required_joins[id(op.node)] = op.node
+        required_joins[op.node] = op.node
     elif not isinstance(op, RelationExistsOperation):  # that one reads its own relation: what it reads of the row is written inside it
         for part in _operation_parts(op):
             collect_required_joins(part, required_joins, node_refs, resolve)
@@ -341,7 +341,7 @@ def _joined_nodes(query: QuerySpecification) -> list[JoinTreeNodeOperation]:
     ordered: dict = {}
     for node in _required_joins(query).values():
         for step in reversed(list(node.ancestors(include_self=True))):
-            ordered.setdefault(id(step), step)
+            ordered.setdefault(step, step)
     return list(ordered.values())
 
 
@@ -377,7 +377,7 @@ def _apply_join_filters(query: QuerySpecification,
             parts.append(milestoned)
         combined = _and_all(parts)
         if combined is not None:
-            query.join_filters[id(node)] = combined
+            query.join_filters[node] = combined
 
 
 def _exists_only_nodes(query: QuerySpecification) -> list[JoinTreeNodeOperation]:
@@ -397,9 +397,9 @@ def _exists_only_nodes(query: QuerySpecification) -> list[JoinTreeNodeOperation]
         expressions.append(having)
     for expression in expressions:
         collect_required_joins(expression, required, node_refs)
-    ancestors = {id(above) for node in required.values() for above in node.ancestors()}
+    ancestors = {above for node in required.values() for above in node.ancestors()}
     return [node for node in required.values()
-            if node.many and id(node) not in node_refs and id(node) not in ancestors
+            if node.many and node not in node_refs and node not in ancestors
             and node.join.filter is None]
 
 
@@ -419,8 +419,8 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
         collect_required_joins(expression, required, node_refs)
     for node in _exists_only_nodes(read):
         first = _step_that_stands_for_the_path(node, required, node_refs)
-        if first is not node:
-            query.sub_selects[id(first)] = _path_sub_select(first, node, business_date, business_date_to, processing_datetime, processing_datetime_to)
+        if first != node:
+            query.sub_selects[first] = _path_sub_select(first, node, business_date, business_date_to, processing_datetime, processing_datetime_to)
             continue
         key = node.join.keys()[1]
         right = Column(key.name, key.type, node.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
@@ -428,11 +428,11 @@ def _apply_sub_selects(query: QuerySpecification, business_date: datetime.date |
                                                  processing_datetime_to)
         values = node.join.filter_kwargs
         condition = _build_join_kwargs_filter(None, values, node.join.filter_column_map) if values else NoOperation()
-        query.sub_selects[id(node)] = build_query_specification(
+        query.sub_selects[node] = build_query_specification(
             bd, pdt, [Alias(right, right.name)], node.join.table, condition, business_date_to=bd_to, distinct=True,
             processing_datetime_to=pdt_to)
     for node in _filters_reading_through_steps(read):
-        query.sub_selects[id(node)] = _filter_sub_select(read, node, business_date, business_date_to, processing_datetime,
+        query.sub_selects[node] = _filter_sub_select(read, node, business_date, business_date_to, processing_datetime,
                                                          processing_datetime_to)
 
 
@@ -445,9 +445,9 @@ def _step_that_stands_for_the_path(node: JoinTreeNodeOperation, required: dict, 
     are left in the query when something else reads through them, or one has a filter of its own."""
     first = node
     for above in node.ancestors():
-        if above.join.name or above.join.filter is not None or above.join.filter_kwargs or id(above) in node_refs:
+        if above.join.name or above.join.filter is not None or above.join.filter_kwargs or above in node_refs:
             break
-        if any(other is not node and any(step is above for step in other.ancestors()) for other in required.values()):
+        if any(other != node and any(step == above for step in other.ancestors()) for other in required.values()):
             break
         first = above
     return first
@@ -461,10 +461,10 @@ def _path_sub_select(first: JoinTreeNodeOperation, node: JoinTreeNodeOperation, 
     rerooted: dict = {}
 
     def below(old: JoinTreeNodeOperation) -> JoinTreeNodeOperation:
-        if id(old) not in rerooted:
-            above = None if old.parent is first else below(cast(JoinTreeNodeOperation, old.parent))
-            rerooted[id(old)] = JoinTreeNodeOperation(old.join, above, old.many, old.optional, old.business_date, old.processing_datetime)
-        return rerooted[id(old)]
+        if old not in rerooted:
+            above = None if old.parent == first else below(cast(JoinTreeNodeOperation, old.parent))
+            rerooted[old] = JoinTreeNodeOperation(old.join, above, old.many, old.optional, old.business_date, old.processing_datetime)
+        return rerooted[old]
 
     key = first.join.keys()[1]
     right = Column(key.name, key.type, first.join.table, primary_key=key.primary_key)  # of the table, not of an alias of it
@@ -484,7 +484,7 @@ def _filters_reading_through_steps(query: QuerySpecification) -> list[JoinTreeNo
             continue
         read: dict = {}
         collect_required_joins(node.join.filter, read)
-        if any(above is node for below in read.values() for above in below.ancestors()):
+        if any(above == node for below in read.values() for above in below.ancestors()):
             nodes.append(node)
     return nodes
 
@@ -504,18 +504,18 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
         return Column(column.name, column.type, table, primary_key=column.primary_key, nullable=column.nullable)
 
     def step_of(old: JoinTreeNodeOperation) -> JoinTreeNodeOperation:
-        if id(old) not in steps:
+        if old not in steps:
             assert old.parent is not None, "A step below the step has a step above it"
-            above = None if old.parent is node else step_of(old.parent)
-            steps[id(old)] = JoinTreeNodeOperation(old.join, above, old.many, old.optional, old.business_date,
+            above = None if old.parent == node else step_of(old.parent)
+            steps[old] = JoinTreeNodeOperation(old.join, above, old.many, old.optional, old.business_date,
                                                    old.processing_datetime)
-        return steps[id(old)]
+        return steps[old]
 
     def reroot_column(op: Any) -> Any:
         if not isinstance(op, ColumnWithJoin):
             return None
         column, parent = op.column, op.parent
-        if parent is node:
+        if parent == node:
             return own(column)
         if parent is None or not _is_below(parent, node):
             raise NotImplementedError(
@@ -531,7 +531,7 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
     if query.having is not None:
         expressions.append(query.having)
     for other in _joined_nodes(query):
-        if other is not node and other.join.filter is not None:
+        if other != node and other.join.filter is not None:
             expressions.append(other.join.filter)
     for expression in expressions:
         collect_required_joins(expression, read, refs)
@@ -539,16 +539,16 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
     for column in node.join.columns():
         if node.join.is_target(column):
             columns.setdefault(column.name, column)
-    for ref in refs.get(id(node), []):
+    for ref in refs.get(node, []):
         columns.setdefault(ref.column.name, ref.column)
     for below in read.values():
-        if below.parent is node:
+        if below.parent == node:
             for column in below.join.columns():
                 if not below.join.is_target(column):
                     columns.setdefault(column.name, column)
     selected = [Alias(own(column), column.name) for column in columns.values()]
     # a step the query only asks the existence of: the columns are the join columns, so a parent with several rows that hold is one row
-    only_asked = not refs.get(id(node)) and not any(below.parent is node for below in read.values())
+    only_asked = not refs.get(node) and not any(below.parent == node for below in read.values())
     condition: Condition = reroot(node.join.filter)
     if node.join.filter_kwargs:
         condition = LogicalOperation(condition, LogicalOperator.AND,
@@ -559,7 +559,7 @@ def _filter_sub_select(query: QuerySpecification, node: JoinTreeNodeOperation, b
 
 
 def _is_below(step: JoinTreeNodeOperation | None, node: JoinTreeNodeOperation) -> bool:
-    return step is not None and any(above is node for above in step.ancestors(include_self=True))
+    return step is not None and any(above == node for above in step.ancestors(include_self=True))
 
 
 def _dates_for_node(node: JoinTreeNodeOperation, business_date: datetime.date | None,
@@ -584,78 +584,6 @@ def _dates_for_node(node: JoinTreeNodeOperation, business_date: datetime.date | 
     return business_date, business_date_to, processing_datetime, processing_datetime_to
 
 
-def _relation_key(relation: Any) -> Any:
-    """A relation by its name, as ``same_relation`` says tables and aliases are the same, and any other relation only by itself."""
-    return ("named", relation.qualified_name) if isinstance(relation, NamedRelation) else ("other", id(relation))
-
-
-def _operand_key(op: Any) -> Any:
-    """What a condition of a join says, apart from the objects that say it, for the parts that the joins of a mapping are made of: a column
-    is its name, type and relation, a comparison and a combination are theirs over their operands. Any other part is only itself."""
-    if isinstance(op, Column):
-        return ("column", op.name, op.type, _relation_key(op.owner_relation))
-    if isinstance(op, ComparisonOperation):
-        return ("comparison", op.operator, _operand_key(op.left), _operand_key(op.right))
-    if isinstance(op, LogicalOperation):
-        return ("logical", op.operator, _operand_key(op.left), _operand_key(op.right))
-    value = getattr(op, "value", None) if isinstance(op, ConstantOperation) else None
-    if isinstance(value, (str, int, float, bool, decimal.Decimal, datetime.date)):
-        return ("constant", type(op).__name__, value)
-    return ("other", id(op))
-
-
-def _step_key(step: JoinTreeNodeOperation) -> Any:
-    """What a step is, apart from the step above it: the join it makes and the dates it was given. Two steps with the same are one step.
-    A join that is filtered, or given values to filter by that cannot be compared, is only itself."""
-    join = step.join
-    try:
-        values = tuple(sorted((name, type(value).__name__, value) for name, value in join.filter_kwargs.items()))
-        hash(values)
-    except TypeError:
-        return ("step", id(step))
-    if join.filter is not None:
-        return ("step", id(step))
-    return (join.name, join.kind, _relation_key(join.target), _operand_key(join.operation), values, step.many, step.optional,
-            step.business_date, step.processing_datetime)
-
-
-class _Steps:
-    """The steps a query reads through, one for each that says the same: a navigation written twice with the same dates and values reaches the
-    same rows, so what is read of it, and what is asked of it, comes from one join, as when it is held in a variable and read twice. The step is
-    the first one of those that say the same, so a query that has no two steps that do is read as it is."""
-
-    def __init__(self) -> None:
-        self.__steps: dict = {}
-
-    def of(self, step: JoinTreeNodeOperation | None) -> JoinTreeNodeOperation | None:
-        if step is None:
-            return None
-        above = self.of(step.parent)
-        key = (id(above), _step_key(step))
-        if key not in self.__steps:
-            self.__steps[key] = step if above is step.parent else JoinTreeNodeOperation(
-                step.join, above, step.many, step.optional, step.business_date, step.processing_datetime)
-        return self.__steps[key]
-
-    def rewrite(self, op: Any) -> Any:
-        """``op`` with each column, existence check and attribute in it read through the step that stands for its own."""
-        return map_operation(op, self.__step)
-
-    def __step(self, op: Any) -> Any:
-        if isinstance(op, Attribute):
-            return op.on_steps(self.of)
-        if isinstance(op, ColumnWithJoin):
-            step = self.of(op.parent)
-            embedded = self.__step(op.embedded) if op.embedded is not None else None
-            if step is op.parent and embedded is op.embedded:
-                return op
-            return ColumnWithJoin(op.column, step, embedded=embedded, optional=op._optional)
-        if isinstance(op, (ExistsOperation, NotExistsOperation)):
-            step = self.of(op.node)
-            return op if step is op.node else type(op)(step)
-        return None
-
-
 def build_query_specification(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
                          columns: Sequence[RelationalOperationElement], table: Relation, op: Condition,
                          order_by: list[SortOperation] | None = None, group_by: list | None = None,
@@ -669,13 +597,6 @@ def build_query_specification(business_date: datetime.date | None, processing_da
     if milestoning_columns_of(table) is not None:
         assert isinstance(table, (MilestonedTable, TableAlias))
         as_of = _milestoning_filter(table, business_date, business_date_to, processing_datetime, processing_datetime_to)
-
-    steps = _Steps()
-    columns = [steps.rewrite(column) for column in columns]
-    op = steps.rewrite(op)
-    order_by = [steps.rewrite(each) for each in order_by] if order_by else order_by
-    group_by = [steps.rewrite(each) for each in group_by] if group_by else group_by
-    having = steps.rewrite(having) if having is not None else None
 
     per_root = _PerRootAggregates(table, [*columns, *([having] if having is not None else []), *(order_by or [])],
                                   (business_date, business_date_to, processing_datetime, processing_datetime_to))
@@ -754,7 +675,7 @@ def _aggregate_key(op: RelationalOperationElement) -> tuple:
     if isinstance(op, AggregateOperation):
         return ("aggregate", op.operator, op.separator, tuple(_aggregate_key(each.column) for each in op.order_by), _aggregate_key(op.element))
     if isinstance(op, ColumnWithJoin):
-        return ("column", id(op.parent), op.column.name)
+        return ("column", op.parent, op.column.name)
     return ("other", id(op))
 
 
@@ -919,14 +840,10 @@ def accepts_group_by(query: QuerySpecification) -> bool:
 
 
 def _with_clauses(query: OrderedQuerySpecification, **changes) -> OrderedQuerySpecification:
-    """The query with some of its clauses changed (``order_by``, ``limit``, ``offset``, ``distinct``, ``group_by``, ``having``). A sort can read a join the query did not, so what the joins add is worked out again, and what it reads through is read through
-    the steps the query has when they say the same."""
-    steps = _Steps()
-    for step in _joined_nodes(query):  # the steps the query reads through stand for those that say the same in what is added to it
-        steps.of(step)
+    """The query with some of its clauses changed (``order_by``, ``limit``, ``offset``, ``distinct``, ``group_by``, ``having``). A sort can read a join the query did not, so what the joins add is worked out again."""
     result = copy.copy(query)
     for name, value in changes.items():
-        setattr(result, name, [steps.rewrite(each) for each in value] if isinstance(value, list) else steps.rewrite(value))
+        setattr(result, name, value)
     _derive_joins(result)
     return result
 

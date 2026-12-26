@@ -2393,6 +2393,48 @@ class JoinOperation:
         raise ValueError(f"Join '{self.name}' is not one column equal to another: it has no key to read")
 
 
+def relation_key(relation: Any) -> Any:
+    """A relation as a step says it: by its name, as ``same_relation`` says tables and aliases are the same, and any other relation only by itself."""
+    return ("named", relation.qualified_name) if isinstance(relation, NamedRelation) else ("other", id(relation))
+
+
+def _step_in_condition(step: 'JoinTreeNodeOperation | None', own: 'JoinTreeNodeOperation | None') -> Any:
+    """The step that a condition of ``own`` reads a column through: ``own`` itself, a step below it by the steps from it down (its own key would
+    be the key of ``own`` again), or any other step by its key."""
+    if step is None:
+        return None
+    if step is own:
+        return 'own'
+    if own is not None:
+        path = []
+        for above in step.ancestors(include_self=True):
+            if above is own:
+                return ('below', tuple(reversed(path)))
+            path.append(above.local_key())
+    return step.key()
+
+
+def structure_key(value: Any, own: 'JoinTreeNodeOperation | None' = None, depth: int = 0) -> Any:
+    """What a condition says, apart from the objects that say it, so that two conditions that say the same have the same key: the same operations
+    over the same columns of the same relations and the same values. A column read through ``own``, the step the condition is of, is "own"
+    whichever copy of the step it was written on; a column read through another step is read through that step, by its key."""
+    if isinstance(value, ColumnWithJoin):
+        step = value.parent
+        return ('column', value.column.name, relation_key(value.column.owner_relation),
+                _step_in_condition(step, own), structure_key(value.embedded, own, depth + 1))
+    if isinstance(value, Column):
+        return ('column', value.name, value.type, relation_key(value.owner_relation))
+    if isinstance(value, Enum):
+        return (type(value).__name__, value.name)
+    if value is None or isinstance(value, (str, int, float, bool, bytes, datetime.date, datetime.datetime, decimal.Decimal)):
+        return (type(value).__name__, value)
+    if isinstance(value, (list, tuple)):
+        return tuple(structure_key(each, own, depth + 1) for each in value)
+    if isinstance(value, RelationalOperationElement) and depth < 16:
+        return (type(value).__name__, tuple(sorted((name, structure_key(each, own, depth + 1)) for name, each in vars(value).items())))
+    return ('only itself', id(value))  # a relation, a query, anything deeper: only itself is equal to itself
+
+
 class JoinTreeNodeOperation:
     """Wraps a JoinOperation and links it to its parent node in the join tree.
 
@@ -2414,6 +2456,30 @@ class JoinTreeNodeOperation:
         self.many = many
         # True when the property this step follows can be missing (its lower bound is 0)
         self.optional = optional
+
+    def key(self) -> Any:
+        """What this step is, apart from the objects that make it: the step above and what ``local_key`` says of this one. Steps with the same key
+        are one step, as two uses of a property in Legend are one join when the joins have the same name. It is worked out when asked, because a
+        filter is set on the join of a step after the step is made."""
+        return (None if self.parent is None else self.parent.key(), self.local_key())
+
+    def local_key(self) -> Any:
+        """What this step is apart from the step above it: the join it makes (its name, kind, relation, condition and filter), the values it was
+        given to filter by, whether it is to-many or optional, and its dates."""
+        join = self.join
+        try:
+            values = tuple(sorted((name, type(value).__name__, value) for name, value in join.filter_kwargs.items()))
+            hash(values)
+        except TypeError:
+            return ('only itself', id(self))  # values that cannot be compared
+        return (join.name, join.kind, relation_key(join.target), structure_key(join.operation), structure_key(join.filter, self), values,
+                self.many, self.optional, self.business_date, self.processing_datetime)
+
+    def __eq__(self, other: object) -> bool:
+        return self is other or (isinstance(other, JoinTreeNodeOperation) and self.key() == other.key())
+
+    def __hash__(self) -> int:
+        return hash(self.key())
 
     def ancestors(self, include_self: bool = False) -> Iterator[JoinTreeNodeOperation]:
         """The steps this one is reached through, nearest first and ending at the step read from the root: this step first when ``include_self``."""
@@ -2538,12 +2604,12 @@ class QuerySpecification(QueryExpression, RelationalOperationElement):
         self.table = table
         self.distinct = distinct
         self.having = having
-        # ON-clause conditions this query adds to its joins (milestoning, kwargs filters), keyed by id(node).
+        # ON-clause conditions this query adds to its joins (milestoning, kwargs filters), keyed by node.
         # Join objects are shared between queries, so per-query conditions live here and not on the join.
-        self.join_filters: dict[int, Condition] = {}
-        # Steps the query only asks the existence of, each as the query that stands for its table, keyed by id(node):
+        self.join_filters: dict[JoinTreeNodeOperation, Condition] = {}
+        # Steps the query only asks the existence of, each as the query that stands for its table, keyed by node:
         # the query joins to that instead of to the table, so a parent is not repeated for each row that matches.
-        self.sub_selects: dict[int, 'OrderedQuerySpecification'] = {}
+        self.sub_selects: dict[JoinTreeNodeOperation, 'OrderedQuerySpecification'] = {}
         # The dates the rows are read as of, and what they add to ``filter`` (which is what was asked of the rows): written with it.
         self.as_of: 'AsOf | None' = None
 

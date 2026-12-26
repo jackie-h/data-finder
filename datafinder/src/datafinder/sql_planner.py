@@ -89,7 +89,7 @@ def _split_milestoned_joins(query: QuerySpecification, asked: Condition, elidabl
     while grew:
         grew = False
         for node_id, node in reached.items():
-            if node_id not in split and node.parent is not None and id(node.parent) in split and node_id not in elidable:
+            if node_id not in split and node.parent is not None and node.parent in split and node_id not in elidable:
                 split[node_id] = node
                 grew = True
     return list(split.values())
@@ -130,7 +130,7 @@ class _QueryPlanner:
         """Return the (column, parent) a ColumnWithJoin should actually reference,
         substituting its embedded alternate when the join it depends on has been elided."""
         column, parent = op.column, op.parent
-        if parent is not None and id(parent) in self.__elidable_ids and op.embedded is not None:
+        if parent is not None and parent in self.__elidable_ids and op.embedded is not None:
             return self.__resolve(op.embedded)
         return column, parent
 
@@ -231,7 +231,7 @@ class _QueryPlanner:
 
     def __resolve_optional(self, op: ColumnWithJoin) -> bool:
         """Whether the value ``op`` reads can be missing, in the join or embedded form that is used for it."""
-        if op.parent is not None and id(op.parent) in self.__elidable_ids and op.embedded is not None:
+        if op.parent is not None and op.parent in self.__elidable_ids and op.embedded is not None:
             return self.__resolve_optional(op.embedded)
         return op.optional
 
@@ -248,7 +248,7 @@ class _QueryPlanner:
         if query.as_of is not None and query.as_of.filter is not None:
             asked = query.as_of.filter if isinstance(asked, NoOperation) else LogicalOperation(asked, LogicalOperator.AND, query.as_of.filter)
         split = _split_milestoned_joins(query, asked, self.__elidable_ids)
-        self.__split_ids = {id(node) for node in split}
+        self.__split_ids = {node for node in split}
         self.__reading_where = True  # the joins of the WHERE come first, as the query's filter is read before its columns
         try:
             for node in split:
@@ -345,10 +345,10 @@ class _QueryPlanner:
         """Cache key for the join target alias. Always keyed by node identity so the
         alias in SELECT matches the alias registered in __add_join. A node that is joined twice is keyed by its own
         identity where the WHERE reads it, and by another where anything else does."""
-        if parent is not None and id(parent) in self.__correlated:
-            return self.__correlated[id(parent)]
-        if parent is not None and id(parent) in self.__split_ids and not self.__reading_where:
-            return self.__projection_keys.setdefault(id(parent), _ProjectionJoin(parent))
+        if parent is not None and parent in self.__correlated:
+            return self.__correlated[parent]
+        if parent is not None and parent in self.__split_ids and not self.__reading_where:
+            return self.__projection_keys.setdefault(parent, _ProjectionJoin(parent))
         return parent
 
     def __table_alias_for_column(self, column: Column, parent: JoinTreeNodeOperation | None = None) -> TableAlias:
@@ -410,12 +410,12 @@ class _QueryPlanner:
 
     def __add_join(self, node: JoinTreeNodeOperation):
         key = self.__join_target_key(node)
-        if id(key) in self.__added_join_ids:
+        if key in self.__added_join_ids:
             return
         # Add ancestor joins first so intermediate tables are available
         if node.parent is not None:
             self.__add_join(node.parent)
-        self.__added_join_ids.add(id(key))
+        self.__added_join_ids.add(key)
         join = node.join
         if node.parent is None:
             source = next((c for c in join.columns() if not join.is_target(c)), None)
@@ -429,7 +429,7 @@ class _QueryPlanner:
         """What says which rows of the step's table are the step: the join's own condition, and the step's filter and dates (``None`` when it has
         none, or the table is a sub-select, which carries the filter itself)."""
         condition = self.__condition(self.__sided(node.join.operation, node))
-        on_filter = None if isinstance(target_alias.relation, OrderedQuerySpecification) else self._join_filters.get(id(node))
+        on_filter = None if isinstance(target_alias.relation, OrderedQuerySpecification) else self._join_filters.get(node)
         return condition, self.__condition(on_filter) if on_filter else None
 
     def __sided(self, op: RelationalOperationElement, node: JoinTreeNodeOperation) -> RelationalOperationElement:
@@ -480,7 +480,7 @@ class _QueryPlanner:
             return op
         elif isinstance(op, (ExistsOperation, NotExistsOperation)):
             # a path through tables that is only asked the existence of is the query of its first table, which holds the rest of the path
-            step = next((above for above in op.node.ancestors(include_self=True) if id(above) in self._sub_selects), op.node)
+            step = next((above for above in op.node.ancestors(include_self=True) if above in self._sub_selects), op.node)
             reference = self.__column_reference(ColumnWithJoin(step.join.keys()[1], step))
             return IsNotNullOperation(reference) if isinstance(op, ExistsOperation) else IsNullOperation(reference)
         elif isinstance(op, RelationExistsOperation):
@@ -545,7 +545,7 @@ class _QueryPlanner:
         steps: dict = {}
         for node in reached:
             for step in node.ancestors(include_self=True):
-                steps[id(step)] = step
+                steps[step] = step
         tops = [node for node in steps.values() if node.parent is None]
         if len(tops) != 1 or not tops[0].many:
             raise ValueError("An aggregate in a filter has to read through a to-many step from the row being filtered: "
@@ -553,15 +553,15 @@ class _QueryPlanner:
         top = tops[0]
         ordered = sorted(steps.values(), key=lambda node: sum(1 for _ in node.ancestors()))
         outer = self.__correlated
-        self.__correlated = {**outer, **{id(node): _CorrelatedStep(node) for node in ordered}}
+        self.__correlated = {**outer, **{node: _CorrelatedStep(node) for node in ordered}}
         try:
             value = self.__rewrite_operation(aggregate)
-            first = self.__table_alias_for_table(top.join.target, key=self.__correlated[id(top)])
+            first = self.__table_alias_for_table(top.join.target, key=self.__correlated[top])
             conditions = _and_all(cast(Condition, part) for part in self.__step_conditions(top, first)
                                   if part is not None and not isinstance(part, NoOperation))
             joins = []
             for node in ordered[1:]:
-                target = self.__table_alias_for_table(node.join.target, key=self.__correlated[id(node)])
+                target = self.__table_alias_for_table(node.join.target, key=self.__correlated[node])
                 condition, on_filter = self.__step_conditions(node, target)
                 joins.append(JoinOperation(node.join.name, target, condition, node.join.kind, on_filter))
         finally:
@@ -577,8 +577,8 @@ class _QueryPlanner:
         cache_key = key if key is not None else table.qualified_name
         if cache_key in self.__table_aliases_by_table:
             return self.__table_aliases_by_table[cache_key]
-        if key is not None and id(key) in self._sub_selects:
-            ta = self.__new_alias(self._sub_selects[id(key)])
+        if key is not None and key in self._sub_selects:
+            ta = self.__new_alias(self._sub_selects[key])
         elif isinstance(table, TableAlias):
             ta = self.__new_alias(table.relation)  # a relation read under a name: the relation itself is what is written
         else:

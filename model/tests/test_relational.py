@@ -474,3 +474,49 @@ def test_each_supported_set_of_columns_is_a_kind(columns, kind):
 def test_any_other_set_of_columns_is_refused(columns, message):
     with pytest.raises(ValueError, match=message):
         MilestoningScheme("odd", **columns).kind()
+
+
+# --- the key of a step
+# Steps that say the same are one step: specced in finance_specs (the_same_dated_navigation_written_twice_is_one_join) and in
+# milestoned_union_specs. What a finder query cannot show is what the key does not say.
+
+def _step(parent=None, *, date=None, kwargs=None, name='accounts'):
+    from model.relational import JoinTreeNodeOperation, Table
+    owner, target = Table('owners', []), Table('accounts', [])
+    join = JoinOperation.on_keys(name, target, Column('id', 'INT', owner), Column('owner_id', 'INT', target), JoinKind.LEFT)
+    if kwargs is not None:
+        join.filter_kwargs = kwargs
+    return JoinTreeNodeOperation(join, parent, many=True, optional=True, business_date=date)
+
+
+def test_steps_that_say_the_same_are_one_step():
+    import datetime
+    first, second = _step(date=datetime.date(2024, 1, 1)), _step(date=datetime.date(2024, 1, 1))
+    assert first == second and hash(first) == hash(second)
+    assert len({first, second}) == 1
+
+
+def test_steps_given_other_dates_or_names_are_two_steps():
+    import datetime
+    assert _step(date=datetime.date(2024, 1, 1)) != _step(date=datetime.date(2024, 1, 2))
+    assert _step(name='accounts') != _step(name='holdings')
+
+
+def test_a_step_below_another_is_that_step_and_what_is_below_it():
+    assert _step(_step(), name='holdings') == _step(_step(), name='holdings')
+    assert _step(_step(date=None), name='holdings') != _step(_step(name='other'), name='holdings')
+
+
+def test_a_filter_that_reads_a_step_below_its_own_has_a_key():
+    """The key of a step with such a filter is not the key of that step again."""
+    from model.relational import ColumnWithJoin, ComparisonOperation, ComparisonOperator, StringConstantOperation
+    step = _step()
+    below = _step(step, name='regions')
+    step.join.filter = ComparisonOperation(ColumnWithJoin(Column('name', 'VARCHAR', below.join.table), below), ComparisonOperator.EQUAL,
+                                           StringConstantOperation('East'))
+    assert step.key() == step.key()
+
+
+def test_values_that_cannot_be_compared_make_a_step_that_is_only_itself():
+    first, second = _step(kwargs={'names': ['a']}), _step(kwargs={'names': ['a']})
+    assert first == first and first != second
