@@ -3,10 +3,10 @@
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on PostgreSQL in a container), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
 - passed: 763
-- different: 367
+- different: 376
 - not translated (ignored): 120
 
-## Another error from Legend (133)
+## Another error from Legend (142)
 
 ### `tpch_bih/tpch_bih_partsupp/B5_1`
 
@@ -252,7 +252,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2c8b4b31 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@44a495e4 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text`
 
@@ -290,11 +290,23 @@ Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does 
 
 Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
+### `finance/branch/a_navigation_at_another_time_is_another_join`
+
+    f.find_all([f.city(), f.accounts(processing_time="2021-06-01 12:00:00").name()], f.accounts(processing_time="2024-09-01 12:00:00").name().eq("Beta Inc"))
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
 ### `processing_snapshot/processing_snapshot_position/a_navigation_given_another_time_reads_the_snapshot_of_that_time`
 
     f.find_all([f.id_(), f.quotes(processing_time=datetime('2024-01-02T09:00:00')).price()]).order_by(f.id_().ascending())
 
 Legend: Can't find property 'processing_time' in class 'spec::Quote'
+
+### `finance/branch/a_navigation_given_other_arguments_is_another_join`
+
+    f.find_all([f.city(), f.accounts(processing_time="2024-09-01 12:00:00").name()], f.accounts(name="Beta Inc", processing_time="2024-09-01 12:00:00").name().eq("Beta Inc")).order_by(f.accounts(processing_time="2024-09-01 12:00:00").name().ascending())
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
 ### `finance/account/a_navigation_is_filtered_by_a_decimal`
 
@@ -330,7 +342,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: syntax error at end of input
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2c8b4b31 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@44a495e4 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -349,6 +361,12 @@ Legend: .allVersionsInRange(%2024-01-01T00:00:00,%2024-01-01T23:59:59) is not su
     f.find_all([f.id_(), f.name().right(0).alias("right_of_zero"), f.name().right(4).alias("right_of_a_short_name"), f.category().repeat(0).alias("repeat_zero_times"), f.category().repeat(-1).alias("repeat_a_negative_number_of_times"), f.name()[5].alias("slice_past_the_end")], f.id_().is_in([4, 6])).order_by(f.id_().ascending())
 
 Legend: org.postgresql.util.PSQLException: ERROR: negative substring length not allowed
+
+### `finance/branch/a_sort_of_the_step_the_filter_reads_is_the_same_join`
+
+    f.find_all([f.city(), f.accounts(processing_time="2024-09-01 12:00:00").name()], f.accounts(processing_time="2024-09-01 12:00:00").name().eq("Beta Inc")).order_by(f.accounts(processing_time="2024-09-01 12:00:00").id_().ascending()).filter(lambda row: row.city.eq("New York"))
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
 ### `finance/account_position_exists/a_step_given_a_value_filters_inside_the_sub_select`
 
@@ -379,12 +397,6 @@ Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.p
     f.find_all(None, "2024-09-01 12:00:00", [f.name()], f.positions(quantity=100.0).exists())
 
 Legend: Assert failure at (resource:/platform/pure/essential/tests/assertFalse.pure line:29 column:5), "No-Arg milestoned property: 'positions(this: spec::Account[1], processingDate: Date[1], businessDate: Date[1]): spec::ContractualPosition[*]' must either be supplied with dates or be called in a Milestoned Context"
-
-### `milestoned_union/milestoned_union_order/a_step_made_by_another_call_is_another_step_with_joins_of_its_own`
-
-    f.find_all([f.product(business_date="2015-08-26").id_()], f.product(business_date="2015-08-26").name().eq("ProductName1"))
-
-Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
 
 ### `finance/account_position_exists/a_step_with_a_business_date_with_no_position_is_no_row`
 
@@ -702,7 +714,7 @@ Legend: org.postgresql.util.PSQLException: ERROR: column root.date does not exis
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@2c8b4b31 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@44a495e4 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -775,6 +787,48 @@ Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
     f.find_for_date_range("2019-01-01", "2030-01-01", None, [f.code(), f.amount(), f.business_from(), f.business_thru()]).order_by(f.code().ascending(), f.amount().ascending())
 
 Legend: .allVersionsInRange(%2019-01-01,%2030-01-01) is not supported
+
+### `finance/branch/the_same_dated_navigation_written_twice_is_one_join`
+
+    f.find_all([f.city(), f.accounts(processing_time="2024-09-01 12:00:00").name()], f.accounts(processing_time="2024-09-01 12:00:00").name().eq("Beta Inc"))
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `milestoned_union/milestoned_union_order/the_same_milestoned_step_written_twice_is_one_join`
+
+    f.find_all([f.product(business_date="2015-08-26").id_()], f.product(business_date="2015-08-26").name().eq("ProductName1"))
+
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
+
+### `milestoned_union/milestoned_union_order/the_same_milestoned_step_written_twice_is_one_join_when_the_column_is_the_condition`
+
+    f.find_all([f.product(business_date="2015-08-26").name().eq("ProductName1").alias("Product Name")], f.product(business_date="2015-08-26").name().eq("ProductName1"))
+
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
+
+### `finance/branch/the_same_path_of_two_steps_written_twice_is_the_same_joins`
+
+    f.find_all([f.city(), f.accounts(processing_time="2024-09-01 12:00:00").name(), f.accounts(processing_time="2024-09-01 12:00:00").trades().symbol()], f.accounts(processing_time="2024-09-01 12:00:00").trades().symbol().eq("MSFT"))
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `milestoned_union/milestoned_union_order/the_same_path_of_two_steps_written_twice_is_the_same_joins`
+
+    f.find_all([f.product(business_date="2015-08-26").classification().type_()], f.product(business_date="2015-08-26").classification().description().eq("STOCK DESC-V2"))
+
+Legend: org.postgresql.util.PSQLException: ERROR: column root.snapshotdate does not exist
+
+### `finance/branch/the_second_step_given_another_time_is_another_join`
+
+    f.find_all([f.city(), f.accounts(processing_time="2024-09-01 12:00:00").name(), f.accounts(processing_time="2024-09-01 12:00:00").trades().symbol()], f.accounts(processing_time="2024-09-01 12:00:00").trades(processing_time="2021-06-01 12:00:00").symbol().eq("GOOG"))
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
+
+### `finance/branch/the_second_step_given_its_own_time_written_twice_is_one_join`
+
+    f.find_all([f.city(), f.accounts(processing_time="2024-09-01 12:00:00").name(), f.accounts(processing_time="2024-09-01 12:00:00").trades(processing_time="2021-06-01 12:00:00").symbol()], f.accounts(processing_time="2024-09-01 12:00:00").trades(processing_time="2021-06-01 12:00:00").symbol().eq("GOOG"))
+
+Legend: The property 'accounts' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
 ### `finance/desk_exists/the_step_is_milestoned_inside_the_sub_select`
 

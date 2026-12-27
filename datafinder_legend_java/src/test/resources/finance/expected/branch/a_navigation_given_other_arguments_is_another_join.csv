@@ -1,0 +1,4 @@
+City,Accounts Name
+String,String[0..1]
+New York,Acme Corp
+New York,Beta Inc

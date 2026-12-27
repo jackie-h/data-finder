@@ -1,0 +1,3 @@
+City,Accounts Name,Accounts Trades Symbol
+String,String[0..1],String[0..1]
+New York,Acme Corp,GOOG

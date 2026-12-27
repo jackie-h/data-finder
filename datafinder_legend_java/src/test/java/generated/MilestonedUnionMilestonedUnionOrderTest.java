@@ -33,11 +33,6 @@ public class MilestonedUnionMilestonedUnionOrderTest {
     }
 
     @Test
-    public void t_a_step_made_by_another_call_is_another_step_with_joins_of_its_own() throws Exception {
-        LegendHarness.assertRows("milestoned_union/expected/milestoned_union_order/a_step_made_by_another_call_is_another_step_with_joins_of_its_own.csv", LegendHarness.run("milestoned_union/models/milestoned_union_mapping_Order.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Order.all()->filter(x|($x.product(%2015-08-26).name == 'ProductName1'))->project(~['Product Id': x|$x.product(%2015-08-26).id])\n}\n", "milestoned_union/milestoned_union_order/a_step_made_by_another_call_is_another_step_with_joins_of_its_own"), false, false);
-    }
-
-    @Test
     public void t_a_union_finds_each_row_for_each_of_its_sets() throws Exception {
         LegendHarness.assertRows("milestoned_union/expected/milestoned_union_order/a_union_finds_each_row_for_each_of_its_sets.csv", LegendHarness.run("milestoned_union/models/milestoned_union_mapping_Order.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Order.all()->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "milestoned_union/milestoned_union_order/a_union_finds_each_row_for_each_of_its_sets"), true, false);
     }
@@ -50,5 +45,20 @@ public class MilestonedUnionMilestonedUnionOrderTest {
     @Test
     public void t_the_first_milestoned_step_is_one_join_for_the_filter_and_the_columns() throws Exception {
         LegendHarness.assertRows("milestoned_union/expected/milestoned_union_order/the_first_milestoned_step_is_one_join_for_the_filter_and_the_columns.csv", LegendHarness.run("milestoned_union/models/milestoned_union_mapping_Order.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Order.all()->filter(x|($x.product(%2015-08-26).name == 'ProductName1'))->project(~['Product Id': x|$x.product(%2015-08-26).id])\n}\n", "milestoned_union/milestoned_union_order/the_first_milestoned_step_is_one_join_for_the_filter_and_the_columns"), false, false);
+    }
+
+    @Test
+    public void t_the_same_milestoned_step_written_twice_is_one_join() throws Exception {
+        LegendHarness.assertRows("milestoned_union/expected/milestoned_union_order/the_same_milestoned_step_written_twice_is_one_join.csv", LegendHarness.run("milestoned_union/models/milestoned_union_mapping_Order.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Order.all()->filter(x|($x.product(%2015-08-26).name == 'ProductName1'))->project(~['Product Id': x|$x.product(%2015-08-26).id])\n}\n", "milestoned_union/milestoned_union_order/the_same_milestoned_step_written_twice_is_one_join"), false, false);
+    }
+
+    @Test
+    public void t_the_same_milestoned_step_written_twice_is_one_join_when_the_column_is_the_condition() throws Exception {
+        LegendHarness.assertRows("milestoned_union/expected/milestoned_union_order/the_same_milestoned_step_written_twice_is_one_join_when_the_column_is_the_condition.csv", LegendHarness.run("milestoned_union/models/milestoned_union_mapping_Order.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Order.all()->filter(x|($x.product(%2015-08-26).name == 'ProductName1'))->project(~['Product Name': x|($x.product(%2015-08-26).name == 'ProductName1')])\n}\n", "milestoned_union/milestoned_union_order/the_same_milestoned_step_written_twice_is_one_join_when_the_column_is_the_condition"), false, false);
+    }
+
+    @Test
+    public void t_the_same_path_of_two_steps_written_twice_is_the_same_joins() throws Exception {
+        LegendHarness.assertRows("milestoned_union/expected/milestoned_union_order/the_same_path_of_two_steps_written_twice_is_the_same_joins.csv", LegendHarness.run("milestoned_union/models/milestoned_union_mapping_Order.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Order.all()->filter(x|($x.product(%2015-08-26).classification.description == 'STOCK DESC-V2'))->project(~['Product Classification Type': x|$x.product(%2015-08-26).classification.type])\n}\n", "milestoned_union/milestoned_union_order/the_same_path_of_two_steps_written_twice_is_the_same_joins"), false, false);
     }
 }
