@@ -1,0 +1,1 @@
+select "employees_1".name as "Manager Name", min("root".start_date) as "first" from hr.employees as "root" left outer join hr.employees as "employees_1" on ("root".manager_id = "employees_1".id) group by 1 having (min("root".start_date) is not null and min("root".start_date) > Date'2020-01-01') order by "Manager Name"

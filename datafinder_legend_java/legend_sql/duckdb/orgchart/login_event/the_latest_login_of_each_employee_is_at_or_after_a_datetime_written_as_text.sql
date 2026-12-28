@@ -1,0 +1,1 @@
+select "employees_0".name as "Employee Name", max("root".logged_in_at) as "last" from hr.login_events as "root" left outer join hr.employees as "employees_0" on ("root".employee_id = "employees_0".id) group by 1 having (max("root".logged_in_at) is not null and max("root".logged_in_at) >= TIMESTAMP '2025-01-01 00:00:00') order by "Employee Name"

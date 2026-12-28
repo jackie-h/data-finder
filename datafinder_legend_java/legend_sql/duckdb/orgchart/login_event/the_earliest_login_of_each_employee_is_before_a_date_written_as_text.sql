@@ -1,0 +1,1 @@
+select "employees_0".name as "Employee Name", min("root".logged_in_at) as "first" from hr.login_events as "root" left outer join hr.employees as "employees_0" on ("root".employee_id = "employees_0".id) group by 1 having (min("root".logged_in_at) is not null and min("root".logged_in_at) < TIMESTAMP '2024-12-31 00:00:00') order by "Employee Name"

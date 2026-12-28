@@ -28,6 +28,22 @@ on, because converting always "would change the results of existing queries"; wi
 
 No other flag is set. A result that depends on one (the legacy null-unsafe `==` is another) is a difference that the report shows as Legend gives it.
 
+## What the translation does that the spec does not say
+
+The Pure that is written is what the spec says, with these exceptions, each made so that Legend is asked the question the finder answers:
+
+- **A date or a datetime written as text is written as a date.** The finder accepts `start_date() > "2020-02-29"` and `logged_in_at() == "2024-02-29 10:00:00"` for convenience, and
+  reads the text as the type of the column it is compared with (a date written for a datetime column is the start of that day). Pure has no `greaterThan(StrictDate, String)`, and
+  PostgreSQL has no `date = text`, so the text becomes the date literal of Pure (`%2020-02-29`, `%2024-02-29T10:00:00`). It is done for a comparison, `eq`, `ne`, `is_in` and
+  `is_not_in` of a date or datetime column, of a date calculated from one (`add_days`, `first_day_of_month`) and of its `min` and `max`. Text that is not a day or a time that exists,
+  a fraction of more than six digits, and a time given to a date column are left as they are: the finder refuses those, and the specs that expect the refusal are translated as written.
+
+## Where the differences come from
+
+`tools/categorize_differences.py [duckdb|postgres]` puts each difference of the last run into one cause (`DIFFERENCES.<backend>.causes.md`), and stops if a difference has none. Each cause is of a
+kind: `translation` (the Pure that we write could say it another way), `legend` (Legend has no function, grammar or SQL for it), `semantics` (Legend runs it and means something else, so the rows
+differ), `harness` (the PostgreSQL schema of this project), `finder` (the finder refuses the query before it is run, as the spec expects) or `unexplained`.
+
 ## Backends
 
 The queries run on DuckDB (in the process, the default: the whole suite takes about a minute) or on PostgreSQL (a container, as Legend's own tests run):

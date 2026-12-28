@@ -19,32 +19,32 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_a_date_column_equals_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate == '2020-02-29'))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_date_column_equals_a_date_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate == %2020-02-29))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_date_column_equals_a_date_written_as_text"), false, false);
     }
 
     @Test
     public void t_a_date_column_is_after_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate > '2020-02-29'))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_after_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate > %2020-02-29))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_after_a_date_written_as_text"), true, false);
     }
 
     @Test
     public void t_a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate <= '2019-12-31'))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate <= %2019-12-31))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text"), false, false);
     }
 
     @Test
     public void t_a_date_column_is_in_dates_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_in_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.startDate->in(['2019-12-31', '2023-07-14']))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_in_dates_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_in_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.startDate->in([%2019-12-31, %2023-07-14]))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_in_dates_written_as_text"), true, false);
     }
 
     @Test
     public void t_a_date_column_is_not_equal_to_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_not_equal_to_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate != '2020-02-29'))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_not_equal_to_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_not_equal_to_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate != %2020-02-29))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_not_equal_to_a_date_written_as_text"), true, false);
     }
 
     @Test
     public void t_a_date_column_is_not_in_dates_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_not_in_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!($x.startDate->in(['2019-12-31', '2023-07-14'])))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_not_in_dates_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_column_is_not_in_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|!($x.startDate->in([%2019-12-31, %2023-07-14])))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_column_is_not_in_dates_written_as_text"), true, false);
     }
 
     @Test
@@ -59,7 +59,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_a_date_minus_a_day_is_after_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_minus_a_day_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(-1, DurationUnit.DAYS) > '2021-02-28'))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_minus_a_day_is_after_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_minus_a_day_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(-1, DurationUnit.DAYS) > %2021-02-28))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_minus_a_day_is_after_a_date_written_as_text"), true, false);
     }
 
     @Test
@@ -69,12 +69,12 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_a_date_plus_a_day_equals_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_plus_a_day_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(1, DurationUnit.DAYS) == '2020-01-01'))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_date_plus_a_day_equals_a_date_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_plus_a_day_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(1, DurationUnit.DAYS) == %2020-01-01))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_date_plus_a_day_equals_a_date_written_as_text"), false, false);
     }
 
     @Test
     public void t_a_date_plus_a_day_is_in_dates_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_plus_a_day_is_in_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.startDate->adjust(1, DurationUnit.DAYS)->in(['2020-01-01', '2023-07-15']))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_plus_a_day_is_in_dates_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_date_plus_a_day_is_in_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|$x.startDate->adjust(1, DurationUnit.DAYS)->in([%2020-01-01, %2023-07-15]))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/orgchart_date/a_date_plus_a_day_is_in_dates_written_as_text"), true, false);
     }
 
     @Test
@@ -89,12 +89,12 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(1, DurationUnit.DAYS) == '2020-03-01'))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(1, DurationUnit.DAYS) == %2020-03-01))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_leap_day_plus_a_day_equals_the_first_of_march_written_as_text"), false, false);
     }
 
     @Test
     public void t_a_leap_day_plus_a_month_equals_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_leap_day_plus_a_month_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(1, DurationUnit.MONTHS) == '2020-03-29'))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_leap_day_plus_a_month_equals_a_date_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/a_leap_day_plus_a_month_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->adjust(1, DurationUnit.MONTHS) == %2020-03-29))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/a_leap_day_plus_a_month_equals_a_date_written_as_text"), false, false);
     }
 
     @Test
@@ -343,7 +343,7 @@ public class OrgchartOrgchartDateTest {
 
     @Test
     public void t_the_first_day_of_the_month_equals_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_first_day_of_the_month_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->firstDayOfMonth() == '2021-03-01'))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/the_first_day_of_the_month_equals_a_date_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_date/the_first_day_of_the_month_equals_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->filter(x|($x.startDate->firstDayOfMonth() == %2021-03-01))->project(~[Id: x|$x.id])\n}\n", "orgchart/orgchart_date/the_first_day_of_the_month_equals_a_date_written_as_text"), false, false);
     }
 
     @Test

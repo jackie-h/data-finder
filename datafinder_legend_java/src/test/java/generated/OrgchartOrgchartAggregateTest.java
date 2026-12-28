@@ -128,7 +128,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_the_earliest_date_of_each_manager_is_after_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/the_earliest_date_of_each_manager_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.startDate])->groupBy(~['Manager Name'], ~[first: x|$x._1 : y|$y->min()])->filter(x|($x.first > '2020-01-01'))->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/the_earliest_date_of_each_manager_is_after_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/the_earliest_date_of_each_manager_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.startDate])->groupBy(~['Manager Name'], ~[first: x|$x._1 : y|$y->min()])->filter(x|($x.first > %2020-01-01))->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/the_earliest_date_of_each_manager_is_after_a_date_written_as_text"), true, false);
     }
 
     @Test
@@ -138,7 +138,7 @@ public class OrgchartOrgchartAggregateTest {
 
     @Test
     public void t_the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.startDate])->groupBy(~['Manager Name'], ~[last: x|$x._1 : y|$y->max()])->filter(x|($x.last <= '2021-03-01'))->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_Employee.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::Employee.all()->project(~['Manager Name': x|$x.manager.name, _1: x|$x.startDate])->groupBy(~['Manager Name'], ~[last: x|$x._1 : y|$y->max()])->filter(x|($x.last <= %2021-03-01))->sort([ascending(~'Manager Name')])\n}\n", "orgchart/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text"), true, false);
     }
 
     @Test

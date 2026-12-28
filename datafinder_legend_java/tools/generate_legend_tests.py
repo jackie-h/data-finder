@@ -13,6 +13,7 @@ from __future__ import annotations
 import dataclasses
 import csv as csv_module
 import json
+import datetime
 import re
 import shutil
 import subprocess
@@ -1094,6 +1095,7 @@ class Col:
     label: str | None = None  # what a function of it is named after, when that is not its name (a constant's text)
     alt: "Col | None" = None  # an aggregate of a to-many navigation is a value of each row; this is what it is when the query is grouped (the aggregate of the group)
     row_expr: str | None = None  # the expression of each row that a grouped column replaced
+    type: str | None = None  # "date" or "datetime", for a column that is one: text compared with it is written as a date (``Translator.as_temporal``)
 
 
 class Finder:
@@ -1234,6 +1236,8 @@ def _literal(value) -> str:
     raise Unsupported(f"the literal {value!r}")
 
 
+_TEMPORAL = {"Date": "date", "DateTime": "datetime"}  # the types of the model that are a date or a datetime
+_DATE_RESULTS = {"first_day_of_week", "first_day_of_month", "first_day_of_quarter", "first_day_of_year", "date"}  # the functions that give a date
 _COMPARE = {">": ">", ">=": ">=", "<": "<", "<=": "<=", "==": "==", "!=": "!="}
 _ARITHMETIC = {"+": "+", "-": "-", "*": "*", "/": "/"}
 _STRING_FUNCTIONS = {"upper": "toUpper", "lower": "toLower", "length": "length", "trim": "trim"}
@@ -1340,6 +1344,33 @@ class Translator:
             raise Unsupported(f"the unary operator {node['op']}")
         raise Unsupported(f"a {kind} node")
 
+    @staticmethod
+    def as_temporal(col, value):
+        """A date or a datetime that the query gives as text, compared with a column that is a date or a datetime, as the date it says.
+
+        The finder accepts ``start_date() > "2020-02-29"`` for convenience, and reads the text as the type of the column. Pure compares a Date with a Date
+        only (it finds no ``greaterThan(StrictDate, String)``), and PostgreSQL has no ``date = text``; so the text is written as the date literal of Pure
+        (``%2020-02-29``). A date written for a datetime column is the start of that day. Any other value is left as it is: the finder refuses a day or a time that does not exist, a
+        fraction of more than six digits and a time on a date column, and the specs that expect those errors are translated as they are written."""
+        if not (isinstance(col, Col) and col.type and isinstance(value, str)):
+            return value
+        try:
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                day = datetime.date.fromisoformat(value)
+                return Literal("date", value) if col.type == "date" else Literal("datetime", f"{day}T00:00:00")
+            if col.type == "datetime" and re.fullmatch(r"\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d{1,6})?", value):
+                datetime.datetime.strptime(value.replace("T", " "), "%Y-%m-%d %H:%M:%S.%f" if "." in value else "%Y-%m-%d %H:%M:%S")
+                return Literal("datetime", value.replace(" ", "T"))
+        except ValueError:
+            pass  # a day or a time that does not exist: the finder refuses it, and so the spec is translated as it is written
+        return value
+
+    @staticmethod
+    def as_temporal_all(col, values: list) -> list:
+        """The values of ``is_in``, each as ``as_temporal`` says; the list as it is written when one of them is not a date, which the finder refuses as a whole."""
+        found = [Translator.as_temporal(col, v) for v in values]
+        return values if any(isinstance(v, str) for v in found if isinstance(col, Col) and col.type) else found
+
     def operand(self, node) -> str:
         found = self.value(node)
         return found.expr if isinstance(found, Col) else _literal(found)
@@ -1354,6 +1385,8 @@ class Translator:
     def binary(self, node) -> Col:
         op = node["op"]
         lhs, rhs = self.value(node["left"]), self.value(node["right"])
+        if op in _COMPARE:
+            lhs, rhs = self.as_temporal(rhs, lhs), self.as_temporal(lhs, rhs)
         if isinstance(lhs, Agg) or isinstance(rhs, Agg):
             aggs = [v for v in (lhs, rhs) if isinstance(v, Agg)]
             if op not in _ARITHMETIC or len({(a.var, a.mapped) for a in aggs}) != 1:
@@ -1589,7 +1622,7 @@ class Translator:
             raise Unsupported(f"the finder method {name}")
         if prop.target:
             return self.nav_call(Nav(self.root, [], "$x"), name, args, kwargs)
-        return Col(prop.display, f"$x.{prop.id}", prop=prop.id)
+        return Col(prop.display, f"$x.{prop.id}", prop=prop.id, type=_TEMPORAL.get(prop.type))
 
     def version_range(self, name: str, dates: list) -> str:
         """The versions of a class in a range of dates, which Pure reads with ``allVersionsInRange``: it is of one axis, and takes both ends."""
@@ -1655,7 +1688,8 @@ class Translator:
             return found
         if args or kwargs:
             raise Unsupported(f"{name} with arguments on a navigation")
-        return Col(" ".join(path), expr if not expr.startswith("$x.") or not nav.plain else expr, prop=ids if nav.plain and nav.expr.startswith("$x") else None, many=many)
+        return Col(" ".join(path), expr if not expr.startswith("$x.") or not nav.plain else expr, prop=ids if nav.plain and nav.expr.startswith("$x") else None, many=many,
+                   type=_TEMPORAL.get(prop.type))
 
     @staticmethod
     def reduced(col: Col) -> Col:
@@ -1723,7 +1757,7 @@ class Translator:
         if col.agg and name not in ("alias", "ascending", "descending", "over") and not kwargs:
             # a function of an aggregate: the aggregate is a mark in the expression, not a column of the result (a having reads the one that the result gives)
             self.mark_orders[(col.agg, col.expr)] = Translator.mark_orders_of[(col.agg, col.expr)] = col.order
-            col = Col(col.name, f"«{col.agg}|{col.expr}»", label=col.label or col.name)
+            col = Col(col.name, f"«{col.agg}|{col.expr}»", label=col.label or col.name, type=col.type)
         if col.many and name in _AGGREGATES and not args and not kwargs:
             # an aggregate of the rows that a to-many navigation reaches is a value of each row, and when a group_by follows it is the aggregate of the group
             grouped = self.column_call(dataclasses.replace(col, many=False), name, args, kwargs)
@@ -1776,7 +1810,7 @@ class Translator:
         if name == "alias":
             return dataclasses.replace(col, name=args[0], alt=dataclasses.replace(col.alt, name=args[0]) if col.alt else None)  # the same column, under another name
         if name in ("eq", "ne"):
-            return Col("Expression", f"({col.expr} {'==' if name == 'eq' else '!='} {self.arg(args[0])})", "condition")
+            return Col("Expression", f"({col.expr} {'==' if name == 'eq' else '!='} {self.arg(self.as_temporal(col, args[0]))})", "condition")
         if name in ("and_", "or_"):
             return Col("Expression", f"({col.expr} {'&&' if name == 'and_' else '||'} {self.arg(args[0])})", "condition")
         if name == "regex_search":
@@ -1788,12 +1822,13 @@ class Translator:
         if name in ("all", "any") and not args and self.row_expression(col):
             return Col(f"{name.title()} {col.label or col.name}", col.expr, agg="forAll(v|$v" if name == "all" else "exists(v|$v")
         if name in _FINDER_AGGREGATES and not args and self.row_expression(col):
-            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", col.expr, agg=_FINDER_AGGREGATES[name])
+            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", col.expr, agg=_FINDER_AGGREGATES[name],
+                       type=col.type if name in ("min", "max") else None)
         if name == "round" and not args:
             return Col(f"Round {col.label or col.name}", f"{col.expr}->round()")
         if name in _CALLS and (len(args) == _CALLS[name][1]):
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}",
-                       f"{col.expr}->{_CALLS[name][0]}({', '.join(self.arg(a) for a in args)})", _CALLS[name][2])
+                       f"{col.expr}->{_CALLS[name][0]}({', '.join(self.arg(a) for a in args)})", _CALLS[name][2], type="date" if name in _DATE_RESULTS else None)
         if name in ("is_true", "is_false") and not args:
             return Col("Expression", f"({col.expr} == {'true' if name == 'is_true' else 'false'})", "condition")
         if name == "day_of_week_name" and not args:
@@ -1809,7 +1844,7 @@ class Translator:
         if name == "is_none" and not args:
             return Col("Expression", f"{col.expr}->isEmpty()", "condition")
         if name == "is_not_in" and len(args) == 1 and isinstance(args[0], list):
-            return Col("Expression", f"!({col.expr}->in([{', '.join(self.arg(a) for a in args[0])}]))", "condition")
+            return Col("Expression", f"!({col.expr}->in([{', '.join(self.arg(a) for a in self.as_temporal_all(col, args[0]))}]))", "condition")
         if name == "atan2" and len(args) == 1:
             return Col(f"Atan2 {col.label or col.name}", f"atan2({col.expr}, {self.arg(args[0])})")
         if name == "fill_null" and len(args) == 1:
@@ -1823,7 +1858,7 @@ class Translator:
             return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"dateDiff({col.expr}, {self.arg(args[0])}, DurationUnit.{unit})")
         if name in _ADDS and len(args) == 1:
             amount = f"-{self.arg(args[0])}" if name.startswith("subtract") else self.arg(args[0])
-            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->adjust({amount}, DurationUnit.{_ADDS[name]})")
+            return Col(f"{name.replace('_', ' ').title()} {col.label or col.name}", f"{col.expr}->adjust({amount}, DurationUnit.{_ADDS[name]})", type=col.type)
         if name in ("all", "any") and not args and col.kind == "condition" and "$" in col.expr and "$x." not in col.expr:
             var = re.search(r"\$(\w+)\.", col.expr)  # the booleans of a group: all of them are true, or one is
             return Agg(var.group(1) if var else "r", col.expr, "", f"$y->{'forAll' if name == 'all' else 'exists'}(v|$v)")
@@ -1836,7 +1871,7 @@ class Translator:
         if name in ("ascending", "descending"):
             return Sorted(col, name == "descending")
         if name == "is_in":
-            return Col("Expression", f"{col.expr}->in([{', '.join(self.arg(a) for a in args[0])}])", "condition")
+            return Col("Expression", f"{col.expr}->in([{', '.join(self.arg(a) for a in self.as_temporal_all(col, args[0]))}])", "condition")
         raise Unsupported(f"the column function {name}")
 
     def aggregate(self, rel: Rel, keys: list[str], kwargs) -> Rel:

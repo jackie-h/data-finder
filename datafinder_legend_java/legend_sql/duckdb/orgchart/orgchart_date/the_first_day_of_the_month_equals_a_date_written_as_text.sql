@@ -1,1 +1,1 @@
-select "root".id as "Id" from hr.employees as "root" where date_trunc('month', "root".start_date) = '2021-03-01'
+select "root".id as "Id" from hr.employees as "root" where date_trunc('month', "root".start_date) = DATE '2021-03-01'

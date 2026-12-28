@@ -2,611 +2,9 @@
 
 Written by `tools/differences_report.py` from the last `mvn test`: each spec that is translated runs in Legend (on DuckDB in the process), and its columns and rows are compared with the CSV of the spec; a spec that expects an error passes when Legend refuses the query too, in whatever words. Queries run with Legend's `CORRECT_SQL_SUBSTRING_INDEXING` flag on, as its own test runner does (see the README). A failure is a difference, left as it is: the generator does not work around what Legend refuses.
 
-- passed: 793
-- different: 348
+- passed: 802
+- different: 339
 - not translated (ignored): 120
-
-## Legend refuses a function of a property that can be missing, which the finder accepts (100)
-
-### `tpch_bih/tpch_bih_partsupp/B5_10`
-
-    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.validity_time_begin() <= f.validity_time_end())).and_((v6.validity_time_end() >= f.validity_time_begin())).and_((v6.sys_time_begin() <= f.sys_time_begin())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find a match for function 'lessThanEqual(StrictDate[*],StrictDate[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/B5_11`
-
-    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() <= f.sys_time_begin())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find a match for function 'lessThanEqual(DateTime[*],DateTime[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/B5_3`
-
-    f.find_all(None, datetime('2010-01-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.validity_time_begin() <= f.validity_time_end())).and_((v6.validity_time_end() >= f.validity_time_begin()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find a match for function 'lessThanEqual(StrictDate[*],StrictDate[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/B5_4`
-
-    f.find_all(date('1997-06-01'), None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() < f.sys_time_end())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find a match for function 'lessThan(DateTime[*],DateTime[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/B5_5`
-
-    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.validity_time_begin() <= f.validity_time_end())).and_((v6.validity_time_end() >= f.validity_time_begin())).and_((v6.sys_time_begin() < f.sys_time_end())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find a match for function 'lessThanEqual(StrictDate[*],StrictDate[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/B5_8`
-
-    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() < f.sys_time_end())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find a match for function 'lessThan(DateTime[*],DateTime[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/B5_9`
-
-    f.find_all(date('1997-06-01'), None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() <= f.sys_time_begin())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
-
-Legend: Can't find a match for function 'lessThanEqual(DateTime[*],DateTime[1])'.
-
-### `tpch_bih/tpch_bih_customer/Q10`
-
-    f.find_all(date('1994-01-01'), datetime('2010-01-01T00:00:00'), [f.customer_key().alias("c_custkey"), f.name().alias("c_name"), (f.orders().line_items().extended_price() * (constant(1) - f.orders().line_items().discount())).sum().alias("revenue"), f.acct_bal().alias("c_acctbal"), f.nation().name().alias("n_name"), f.address().alias("c_address"), f.phone().alias("c_phone"), f.comment().alias("c_comment")], (f.orders().order_date() >= date('1993-10-01')).and_((f.orders().order_date() < date('1994-01-01'))).and_(f.orders().line_items().return_flag().eq("R"))).group_by(f.customer_key(), f.name(), f.acct_bal(), f.phone(), f.nation().name(), f.address(), f.comment()).order_by((f.orders().line_items().extended_price() * (constant(1) - f.orders().line_items().discount())).sum().descending()).limit(20)
-
-Legend: Can't find a match for function 'greaterThanEqual(StrictDate[*],StrictDate[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/R4`
-
-    (v1 := f.find_all(None, None, [(v2 := f.part().part_key()).alias("ps_partkey"), (v3 := f.supplier().supplier_key()).alias("ps_suppkey"), f.avail_qty().min().alias("gmin"), f.avail_qty().max().alias("gmax")]).group_by(v2, v3).filter(lambda g: (g.gmax != g.gmin)).join(f.find_all(None, None, [v2.alias("min_partkey"), v3.alias("min_suppkey"), f.avail_qty().alias("min_qty"), f.sys_time_begin().alias("min_from"), f.sys_time_end().alias("min_to")]), lambda g, v: (((g.ps_partkey == v.min_partkey) & (g.ps_suppkey == v.min_suppkey)) & (v.min_qty == g.gmin)), how="inner").join(f.find_all(None, None, [v2.alias("max_partkey"), v3.alias("max_suppkey"), f.avail_qty().alias("max_qty"), f.sys_time_begin().alias("max_from"), f.sys_time_end().alias("max_to")]), lambda g, v: (((g.ps_partkey == v.max_partkey) & (g.ps_suppkey == v.max_suppkey)) & (v.max_qty == g.gmax)), how="inner").extend(diff1=lambda r: (r.max_from - r.min_to), diff2=lambda r: (r.min_from - r.max_to)).extend(diff=lambda r: when((r.diff1 > r.diff2)).then(r.diff1).otherwise(r.diff2)).group_by(lambda r: [r.ps_partkey, r.ps_suppkey]).aggregate(min_diff=lambda r: r.diff.min()).select("min_diff", "ps_partkey", "ps_suppkey")).order_by(v1["min_diff"].ascending(), v1["ps_partkey"].ascending(), v1["ps_suppkey"].ascending()).limit(10)
-
-Legend: Can't find a match for function 'minus(DateTime[2])'.
-
-### `tpch_bih/tpch_bih_order/R5`
-
-    f.find_all(None, None, [f.order_key().count_distinct().alias("orders")], (f.sys_time_begin() < datetime('2006-01-01T00:00:00')).and_((f.sys_time_end() > datetime('2003-01-01T00:00:00'))).and_(f.order_status().eq("O")).and_((f.total_price() > 10)).and_(((v1 := f.customer_versions()).acct_bal() < 5000)).and_((v1.sys_time_begin() < datetime('2006-01-01T00:00:00'))).and_((v1.sys_time_end() > datetime('2003-01-01T00:00:00'))))
-
-Legend: Can't find a match for function 'lessThan(Float[*],Integer[1])'.
-
-### `tpch_bih/tpch_bih_partsupp/R7`
-
-    f.find_all(None, datetime('2010-01-01T00:00:00'), [f.part().part_key(), f.supplier().supplier_key(), f.supply_cost(), f.validity_time_begin(), f.validity_time_end(), f.same_part().validity_time_begin(), f.same_part().validity_time_end(), f.same_part().supply_cost()], f.supplier().supplier_key().eq(f.same_part().supplier().supplier_key()).and_((f.same_part().validity_time_end() == f.validity_time_begin())).and_((f.supply_cost() > (f.same_part().supply_cost() * 1.075)))).order_by(f.validity_time_end().ascending(), f.same_part().validity_time_end().descending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `companies_scalar/companies_string_scalar/a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is`
-
-    f.find_all([f.id_(), ((f.name() + "-") + (f.category() + "-")).alias("nested")], (f.id_() > 1)).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/orgchart_date/a_date_column_is_after_a_date_written_as_text`
-
-    f.find_all([f.id_()], (f.start_date() > "2020-02-29")).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'greaterThan(StrictDate[1],String[1])'.
-
-### `orgchart/orgchart_date/a_date_column_is_at_or_before_the_last_day_of_a_year_written_as_text`
-
-    f.find_all([f.id_()], (f.start_date() <= "2019-12-31"))
-
-Legend: Can't find a match for function 'lessThanEqual(StrictDate[1],String[1])'.
-
-### `orgchart/orgchart_date/a_date_minus_a_day_is_after_a_date_written_as_text`
-
-    f.find_all([f.id_()], (f.start_date().subtract_days(1) > "2021-02-28")).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'greaterThan(Date[1],String[1])'.
-
-### `orgchart/login_event/a_datetime_column_is_after_a_date_written_as_text`
-
-    f.find_all([f.id_()], (f.logged_in_at() > "2024-12-31")).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'greaterThan(DateTime[1],String[1])'.
-
-### `orgchart/login_event/a_datetime_column_is_before_a_datetime_written_with_a_fraction`
-
-    f.find_all([f.id_()], (f.logged_in_at() < "2024-03-10 08:55:30.25")).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'lessThan(DateTime[1],String[1])'.
-
-### `orgchart/login_event/a_datetime_plus_a_day_is_after_a_date_written_as_text`
-
-    f.find_all([f.id_()], (f.logged_in_at().add_days(1) > "2025-01-01")).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'greaterThan(Date[1],String[1])'.
-
-### `orgchart/salary/a_decimal_column_is_greater_than_an_expression_of_another`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.salary() > (f.budget() + 1000))).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/level/a_difference_of_a_difference_takes_its_brackets_where_they_are`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), ((f.level() - f.band()) - 1).alias("left"), (f.level() - (f.band() - 1)).alias("right")]).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/review/a_double_column_is_greater_than_an_expression_of_another`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.rating() > (f.target_rating() * 1.5))).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/level/a_product_inside_a_sum_needs_no_brackets`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() + (f.band() * 2)).alias("sum")]).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/orgchart/a_select_of_the_columns_of_a_result_is_in_its_select`
-
-    (v1 := f.find_all([f.name().alias("employeeName"), f.id_().alias("id")]).extend(size=lambda r: r.employeeName.length()).select("size", "employeeName")).order_by(v1["size"].ascending(), v1["employeeName"].ascending())
-
-Legend: Can't find a match for function 'length(Integer[1])'.
-
-### `orgchart/level/a_sum_inside_a_product_needs_brackets`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() * (f.band() + 1)).alias("product")]).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/orgchart_aggregate/an_expression_of_a_column_beside_an_aggregate_is_grouped_as_the_expression`
-
-    f.find_all([f.manager().name().upper().alias("manager"), f.id_().average().alias("average_id")]).order_by(f.manager().name().upper().ascending())
-
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
-
-### `orgchart/salary/an_expression_of_a_decimal_column_is_less_than_another_column`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], ((f.budget() - 1000) < f.salary())).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing`
-
-    f.find_all([f.name(), f.manager().id_().alias("manager"), f.manager().id_().fill_null(0).alias("filled"), (f.manager().id_() + 1).alias("next"), f.manager().id_().abs().alias("abs")]).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/login_event/an_interval_in_a_when`
-
-    f.find_all([f.id_(), when(((f.logged_out_at() - f.logged_in_at()) > interval(500000))).then("long").otherwise("short").alias("length")]).order_by(f.id_().ascending())
-
-Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
-
-### `orgchart/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds`
-
-    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) > interval(500000))).order_by(f.id_().ascending())
-
-Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
-
-### `orgchart/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta`
-
-    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) < interval(0))).order_by(f.id_().ascending())
-
-Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
-
-### `companies/company/concat_a_function_of_a_column`
-
-    f.find_all([((f.name().upper() + "/") + f.category().lower())]).order_by(f.name().ascending()).limit(1)
-
-Legend: Can't find a match for function 'toLower(String[0..1])'.
-
-### `companies/company/concat_columns_and_text`
-
-    f.find_all([(((f.name() + " (") + f.category()) + ")")]).order_by(f.name().ascending()).limit(2)
-
-Legend: Collection element must have a multiplicity [1]
-
-### `companies/company/concat_two_columns_with_nothing_between`
-
-    f.find_all([f.id_(), (f.name() + f.category())]).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/orgchart/concat_with_a_missing_part_is_missing`
-
-    f.find_all([((f.name() + " reports to ") + f.manager().name())]).order_by(f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/review/either_of_two_boolean_columns_is_true`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() | f.signed_off())).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'or(Boolean[0..1],Boolean[0..1])'.
-
-### `companies_missing_category/companies_missing_category/every_kind_of_condition_on_a_missing_value_is_false_as_a_column`
-
-    f.find_all([f.id_(), (f.category().length() > 7).alias("longer"), (f.category().upper() == "FINANCE").alias("function"), f.category().is_in(["Finance"]).alias("in"), f.category().contains("Tech").alias("like"), ~(f.category() == "Finance").alias("not")]).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `companies/company/filter_comparing_two_expressions`
-
-    f.find_all([f.id_()], (f.name().length() > (f.category().length() + 1))).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `orgchart/orgchart/filter_on_a_function_of_a_related_column`
-
-    f.find_all([f.name()], f.manager().name().upper().eq("ALICE")).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
-
-### `finance/trade/filter_on_a_moved_datetime`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], (f.valid_from().add_days(1) > datetime('2020-01-01T00:00:00')))
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `people_denormalised/person_denormalised/filter_on_a_nested_embedded_property`
-
-    f.find_all([f.first_name()], f.firm().address().name().ends_with("west"))
-
-Legend: Can't find a match for function 'endsWith(String[*],String[1])'.
-
-### `companies/company/filter_on_joined_text`
-
-    f.find_all([f.id_()], (((f.name() + "/") + f.category()) == "Beta Corp/Technology"))
-
-Legend: Collection element must have a multiplicity [1]
-
-### `finance/trade/filter_on_the_first_day_of_the_month`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], f.valid_from().first_day_of_month().eq(date('2020-01-01')))
-
-Legend: Can't find a match for function 'firstDayOfMonth(DateTime[0..1])'.
-
-### `companies_missing_category/companies_missing_category/greater_than_does_not_match_a_missing_value`
-
-    f.find_all([f.id_()], (f.category().length() > 7)).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category/greater_than_or_equal_does_not_match_a_missing_value`
-
-    f.find_all([f.id_()], (f.category().length() >= 7)).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `people_denormalised/person_denormalised/group_by_an_embedded_property`
-
-    f.find_all([f.firm().legal_name(), when(f.address().name().starts_with("1")).then(1).otherwise(0).sum()]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending())
-
-Legend: Can't find a match for function 'startsWith(String[*],String[1])'.
-
-### `companies/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails`
-
-    f.find_all([f.name()], when(f.category().eq("Finance")).then(True)).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'filter(Company[*],LambdaFunction<{Company[1]->Boolean[0..1]}>[1])'.
-
-### `finance/trade/interval_against_a_datetime`
-
-    f.find_all(None, "2021-06-01 12:00:00", [(f.valid_to() - datetime('2021-01-01T00:00:00')).max().alias("longest")], f.symbol().eq("GOOG"))
-
-Legend: Collection element must have a multiplicity [1]
-
-### `finance/trade/interval_between_two_datetimes`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), (f.valid_to() - f.valid_from()).alias("length")], f.symbol().eq("GOOG"))
-
-Legend: Collection element must have a multiplicity [1]
-
-### `finance/trade/interval_compared_with_a_timedelta`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], ((f.valid_to() - f.valid_from()) > interval(63158400000000)))
-
-Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
-
-### `finance/trade/interval_compared_with_a_timedelta_that_none_exceeds`
-
-    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], ((f.valid_to() - f.valid_from()) < interval(63158400000000)))
-
-Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
-
-### `finance/trade/interval_smallest`
-
-    f.find_all(None, "2021-06-01 12:00:00", [(f.valid_to() - f.valid_from()).min().alias("shortest")])
-
-Legend: Collection element must have a multiplicity [1]
-
-### `companies_missing_category/companies_missing_category/is_not_in_on_a_function_matches_a_missing_value`
-
-    f.find_all([f.id_()], f.category().upper().is_not_in(["FINANCE"])).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category/less_than_does_not_match_a_missing_value`
-
-    f.find_all([f.id_()], (f.category().length() < 8)).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category/less_than_or_equal_does_not_match_a_missing_value`
-
-    f.find_all([f.id_()], (f.category().length() <= 10)).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `finance_numeric/trade_numeric/mod_operator`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), (f.price() % 10)], f.symbol().eq("GOOG"))
-
-Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
-
-### `finance_numeric/trade_numeric/mod_price_by_10`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().mod(10)], f.symbol().eq("GOOG"))
-
-Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
-
-### `companies_scalar/companies_string_scalar/mul_operator`
-
-    f.find_all([(f.name() * 2)], f.id_().eq(2))
-
-Legend: Can't find a match for function 'times(Any[2])'.
-
-### `companies_missing_category/companies_missing_category/not_equal_on_a_function_matches_a_missing_value`
-
-    f.find_all([f.id_()], (f.category().upper() != "FINANCE")).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category/not_equal_on_an_expression_matches_a_missing_value`
-
-    f.find_all([f.id_()], (f.category().length() != 7)).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category/not_over_an_ordering_does_not_match_a_missing_value`
-
-    f.find_all([f.id_()], ~(f.category().length() < 8)).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category/not_over_an_ordering_of_two_expressions_does_not_match_a_missing_value`
-
-    f.find_all([f.id_()], ~(f.category().length() > f.name().length())).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category/ordering_two_expressions_does_not_match_a_missing_value`
-
-    f.find_all([f.id_()], (f.category().length() < f.name().length())).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'length(String[0..1])'.
-
-### `companies_missing_category/companies_missing_category_window/qcut_and_shift_with_no_order_go_by_the_column`
-
-    f.find_all([f.id_(), f.id_().qcut(2).alias("half"), f.id_().shift(1).alias("id_before"), f.name().shift(1).alias("name_before")]).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'over()'.
-
-### `orgchart/orgchart/round_of_an_integer_to_the_tens`
-
-    f.find_all([constant(5).round(-1).alias("five"), constant(15).round(-1).alias("fifteen"), constant(14).round(-1).alias("fourteen"), constant(-5).round(-1).alias("minus_five"), constant(-15).round(-1).alias("minus_fifteen")], f.id_().eq(1))
-
-Legend: Can't find a match for function 'round(Integer[1],Integer[1])'.
-
-### `companies/company/sort_by_a_concat_descending`
-
-    f.find_all([f.id_()]).order_by(((f.name() + "/") + f.category()).descending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/level/sorted_by_an_arithmetic_expression`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()]).order_by((f.band() - f.level()).ascending(), f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `orgchart/login_event/sorted_by_an_interval`
-
-    f.find_all([f.id_()]).order_by((f.logged_out_at() - f.logged_in_at()).ascending(), f.id_().ascending())
-
-Legend: Collection element must have a multiplicity [1]
-
-### `companies/companies_constant/text_constant_length_and_pieces`
-
-    f.find_all([constant("Hello").length().alias("length"), constant("Hello").left(2).alias("left"), constant("Hello").right(2).alias("right"), constant("ab").repeat(2).alias("repeat"), (constant("ab") * 3).alias("times"), constant("Hello").replace("l", "L").alias("replace"), constant("Hello").substring(1, 3).alias("substring"), constant("Hello")[1:3].alias("slice"), constant("Hello")[::-1].alias("backwards")], f.id_().eq(1))
-
-Legend: Can't find a match for function 'times(Any[2])'.
-
-### `orgchart/orgchart_aggregate/the_earliest_date_of_each_manager_is_after_a_date_written_as_text`
-
-    f.find_all([f.manager().name(), f.start_date().min().alias("first")]).group_by(f.manager().name()).having((f.start_date().min() > "2020-01-01")).order_by(f.manager().name().ascending())
-
-Legend: Can't find a match for function 'greaterThan(StrictDate[0..1],String[1])'.
-
-### `orgchart/login_event/the_earliest_login_of_each_employee_is_before_a_date_written_as_text`
-
-    f.find_all([f.employee().name(), f.logged_in_at().min().alias("first")]).group_by(f.employee().name()).having((f.logged_in_at().min() < "2024-12-31")).order_by(f.employee().name().ascending())
-
-Legend: Can't find a match for function 'lessThan(DateTime[0..1],String[1])'.
-
-### `orgchart/employee_login/the_employees_who_logged_in_during_february_2024`
-
-    f.find_all([f.name()], f.logins().logged_in_at().first_day_of_month().eq(date('2024-02-01'))).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'firstDayOfMonth(DateTime[*])'.
-
-### `orgchart/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text`
-
-    f.find_all([f.manager().name(), f.start_date().max().alias("last")]).group_by(f.manager().name()).having((f.start_date().max() <= "2021-03-01")).order_by(f.manager().name().ascending())
-
-Legend: Can't find a match for function 'lessThanEqual(StrictDate[0..1],String[1])'.
-
-### `orgchart/login_event/the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text`
-
-    f.find_all([f.employee().name(), f.logged_in_at().max().alias("last")]).group_by(f.employee().name()).having((f.logged_in_at().max() >= "2025-01-01 00:00:00")).order_by(f.employee().name().ascending())
-
-Legend: Can't find a match for function 'greaterThanEqual(DateTime[0..1],String[1])'.
-
-### `places/places_person/the_same_condition_in_the_query_drops_the_person_with_no_location`
-
-    f.find_all([f.name(), f.locations().place()], f.locations().place().is_in(["Hoboken", "New York"])).order_by(f.name().ascending(), f.locations().place().ascending())
-
-Legend: Can't find a match for function 'in(String[*],String[2])'.
-
-### `finance_numeric/trade_numeric/trigonometric_and_exponential_functions`
-
-    f.find_all(None, "2030-01-01 00:00:00", [f.price().sin(), f.price().cos(), f.price().tan(), f.price().mod(1).asin(), f.price().mod(1).acos(), f.price().atan(), f.price().atan2(2), f.price().exp(), f.price().log()], f.symbol().eq("TSLA"))
-
-Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
-
-### `orgchart/review/two_boolean_columns_are_both_true`
-
-    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() & f.signed_off())).order_by(f.id_().ascending())
-
-Legend: Can't find a match for function 'and(Boolean[0..1],Boolean[0..1])'.
-
-### `companies_scalar/companies_string_scalar/upper_and_lower_of_non_ascii_letters`
-
-    f.find_all([f.id_(), f.name().upper().alias("upper_name"), f.category().upper().alias("upper_category"), constant("ÀÉÎ Ñ").lower().alias("lower")], f.id_().eq(7))
-
-Legend: Can't find a match for function 'toUpper(String[0..1])'.
-
-### `finance/trade/valid_from_add_days`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_days(1)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_hours`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_hours(2)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_minutes`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_minutes(30)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_months`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_months(2)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_seconds`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_seconds(60)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_timedelta`
-
-    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(7200000000))])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_timedelta_days`
-
-    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(86400000000))])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_timedelta_minutes`
-
-    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(1800000000))])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_timedelta_seconds`
-
-    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(30000000))])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_add_years`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_years(1)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_day`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().day()])
-
-Legend: Can't find a match for function 'dayOfMonth(DateTime[0..1])'.
-
-### `finance/trade/valid_from_day_of_week`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().day_of_week()])
-
-Legend: Can't find a match for function 'dayOfWeekNumber(DateTime[0..1])'.
-
-### `finance/trade/valid_from_hour`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().hour()])
-
-Legend: Can't find a match for function 'hour(DateTime[0..1])'.
-
-### `finance/trade/valid_from_minute`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().minute()])
-
-Legend: Can't find a match for function 'minute(DateTime[0..1])'.
-
-### `finance/trade/valid_from_quarter`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().quarter()])
-
-Legend: Can't find a match for function 'quarter(DateTime[0..1])'.
-
-### `finance/trade/valid_from_second`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().second()])
-
-Legend: Can't find a match for function 'second(DateTime[0..1])'.
-
-### `finance/trade/valid_from_sub_timedelta`
-
-    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() - interval(3600000000))])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_subtract_days`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_days(1)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_subtract_hours`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_hours(1)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_subtract_minutes`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_minutes(5)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_subtract_months`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_months(1)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_subtract_seconds`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_seconds(30)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
-
-### `finance/trade/valid_from_subtract_years`
-
-    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_years(1)])
-
-Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
 
 ## Another error from Legend (95)
 
@@ -752,7 +150,7 @@ Legend: Unexpected token 'true'. Valid alternatives: ['Database', 'include', 'Ta
 
     f.find_all([f.id_()], f.text().eq("Mr Ann"))
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@75f1403c (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@70b7d401 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `finance/branch/a_navigation_at_another_time_is_another_join`
 
@@ -806,7 +204,7 @@ Legend: java.sql.SQLException: Parser Error: syntax error at end of input
 
     f.find_all([f.id_(), f.text()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@75f1403c (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@70b7d401 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `sql_queries/sql_queries_firm_size/a_query_over_a_query_in_its_from_that_counts_rows_and_has_literals`
 
@@ -1052,7 +450,7 @@ Legend: The property 'accounts' is milestoned with stereotypes: [ businesstempor
 
     f.find_all([f.id_(), f.age_less_five(), f.pair(), f.trimmed(), f.band()]).order_by(f.id_().ascending())
 
-Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@75f1403c (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
+Legend: Execution error at ??, "ERROR unhandled type for value: org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal@70b7d401 (instance of class org.finos.legend.engine.protocol.pure.v1.model.packageableElement.store.relational.model.operation.Literal)"
 
 ### `orgchart/orgchart_date/quarter_extract`
 
@@ -1180,7 +578,7 @@ Legend: java.sql.SQLException: Parser Error: syntax error at or near "as"
 
 Legend: The property 'citizenships' is milestoned with stereotypes: [ businesstemporal ] and requires date parameters: [ businessDate ]
 
-## Legend gives other rows (91)
+## Legend gives other rows (92)
 
 ### `tpch_bih/tpch_bih_customer/Q22`
 
@@ -1686,6 +1084,12 @@ Legend: Rows: expected [[1, 0, 0, 0, 0], [2, 1, 0, 1, 0], [3, -1, -1, -1, 0], [4
 
 Legend: Rows: expected [[AAA, 1.7]] but Legend gave []
 
+### `orgchart/orgchart_aggregate/the_latest_date_of_each_manager_is_at_or_before_a_date_written_as_text`
+
+    f.find_all([f.manager().name(), f.start_date().max().alias("last")]).group_by(f.manager().name()).having((f.start_date().max() <= "2021-03-01")).order_by(f.manager().name().ascending())
+
+Legend: Rows: expected [[, 2019-12-31], [Alice, 2021-03-01]] but Legend gave [[Alice, 2021-03-01], [, 2019-12-31]]
+
 ### `orgchart/orgchart_date/the_number_of_each_day_of_the_week_is_the_iso_number`
 
     f.find_all([constant(date('2024-03-04')).day_of_week().alias("2024-03-04"), constant(date('2024-03-05')).day_of_week().alias("2024-03-05"), constant(date('2024-03-06')).day_of_week().alias("2024-03-06"), constant(date('2024-03-07')).day_of_week().alias("2024-03-07"), constant(date('2024-03-08')).day_of_week().alias("2024-03-08"), constant(date('2024-03-09')).day_of_week().alias("2024-03-09"), constant(date('2024-03-10')).day_of_week().alias("2024-03-10")], f.id_().eq(1))
@@ -1727,6 +1131,548 @@ Legend: Rows: expected [[1, false, true, false, true, true, false], [2, true, tr
     f.find_all(None, "2023-06-01 00:00:00", [f.id_(), ((v1 := f.level()) < (v2 := f.band())).alias("lt"), (v1 <= v2).alias("lte"), (v1 > v2).alias("gt"), (v1 >= v2).alias("gte"), v1.eq(v2).alias("eq"), v1.ne(v2).alias("ne")]).order_by(f.id_().ascending())
 
 Legend: Rows: expected [[1, false, false, true, true, false, true], [2, true, true, false, false, false, true], [3, false, false, true, true, false, true], [4, false, false, false, false, false, true]] but Legend gave [[1, false, false, true, true, false, true], [2, true, true, false, false, false, true], [3, false, false, true, true, false, true], [4, false, false, false, false, , true]]
+
+## Legend refuses a function of a property that can be missing, which the finder accepts (90)
+
+### `tpch_bih/tpch_bih_partsupp/B5_10`
+
+    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.validity_time_begin() <= f.validity_time_end())).and_((v6.validity_time_end() >= f.validity_time_begin())).and_((v6.sys_time_begin() <= f.sys_time_begin())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find a match for function 'lessThanEqual(StrictDate[*],StrictDate[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/B5_11`
+
+    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() <= f.sys_time_begin())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find a match for function 'lessThanEqual(DateTime[*],DateTime[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/B5_3`
+
+    f.find_all(None, datetime('2010-01-01T00:00:00'), [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.validity_time_begin() <= f.validity_time_end())).and_((v6.validity_time_end() >= f.validity_time_begin()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find a match for function 'lessThanEqual(StrictDate[*],StrictDate[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/B5_4`
+
+    f.find_all(date('1997-06-01'), None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() < f.sys_time_end())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find a match for function 'lessThan(DateTime[*],DateTime[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/B5_5`
+
+    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.validity_time_begin() <= f.validity_time_end())).and_((v6.validity_time_end() >= f.validity_time_begin())).and_((v6.sys_time_begin() < f.sys_time_end())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find a match for function 'lessThanEqual(StrictDate[*],StrictDate[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/B5_8`
+
+    f.find_all(None, None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() < f.sys_time_end())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find a match for function 'lessThan(DateTime[*],DateTime[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/B5_9`
+
+    f.find_all(date('1997-06-01'), None, [(v1 := f.part().part_key()), (v2 := f.validity_time_begin()), (v3 := f.validity_time_end()), (v4 := f.sys_time_begin()), (v5 := f.sys_time_end())], (v6 := f.supplier().part_supps()).part().part_key().eq(85).and_(f.part().part_key().ne(85)).and_((v6.sys_time_begin() <= f.sys_time_begin())).and_((f.sys_time_begin() < v6.sys_time_end()))).distinct().order_by(v1.ascending(), v2.ascending(), v3.ascending(), v4.ascending(), v5.ascending())
+
+Legend: Can't find a match for function 'lessThanEqual(DateTime[*],DateTime[1])'.
+
+### `tpch_bih/tpch_bih_customer/Q10`
+
+    f.find_all(date('1994-01-01'), datetime('2010-01-01T00:00:00'), [f.customer_key().alias("c_custkey"), f.name().alias("c_name"), (f.orders().line_items().extended_price() * (constant(1) - f.orders().line_items().discount())).sum().alias("revenue"), f.acct_bal().alias("c_acctbal"), f.nation().name().alias("n_name"), f.address().alias("c_address"), f.phone().alias("c_phone"), f.comment().alias("c_comment")], (f.orders().order_date() >= date('1993-10-01')).and_((f.orders().order_date() < date('1994-01-01'))).and_(f.orders().line_items().return_flag().eq("R"))).group_by(f.customer_key(), f.name(), f.acct_bal(), f.phone(), f.nation().name(), f.address(), f.comment()).order_by((f.orders().line_items().extended_price() * (constant(1) - f.orders().line_items().discount())).sum().descending()).limit(20)
+
+Legend: Can't find a match for function 'greaterThanEqual(StrictDate[*],StrictDate[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/R4`
+
+    (v1 := f.find_all(None, None, [(v2 := f.part().part_key()).alias("ps_partkey"), (v3 := f.supplier().supplier_key()).alias("ps_suppkey"), f.avail_qty().min().alias("gmin"), f.avail_qty().max().alias("gmax")]).group_by(v2, v3).filter(lambda g: (g.gmax != g.gmin)).join(f.find_all(None, None, [v2.alias("min_partkey"), v3.alias("min_suppkey"), f.avail_qty().alias("min_qty"), f.sys_time_begin().alias("min_from"), f.sys_time_end().alias("min_to")]), lambda g, v: (((g.ps_partkey == v.min_partkey) & (g.ps_suppkey == v.min_suppkey)) & (v.min_qty == g.gmin)), how="inner").join(f.find_all(None, None, [v2.alias("max_partkey"), v3.alias("max_suppkey"), f.avail_qty().alias("max_qty"), f.sys_time_begin().alias("max_from"), f.sys_time_end().alias("max_to")]), lambda g, v: (((g.ps_partkey == v.max_partkey) & (g.ps_suppkey == v.max_suppkey)) & (v.max_qty == g.gmax)), how="inner").extend(diff1=lambda r: (r.max_from - r.min_to), diff2=lambda r: (r.min_from - r.max_to)).extend(diff=lambda r: when((r.diff1 > r.diff2)).then(r.diff1).otherwise(r.diff2)).group_by(lambda r: [r.ps_partkey, r.ps_suppkey]).aggregate(min_diff=lambda r: r.diff.min()).select("min_diff", "ps_partkey", "ps_suppkey")).order_by(v1["min_diff"].ascending(), v1["ps_partkey"].ascending(), v1["ps_suppkey"].ascending()).limit(10)
+
+Legend: Can't find a match for function 'minus(DateTime[2])'.
+
+### `tpch_bih/tpch_bih_order/R5`
+
+    f.find_all(None, None, [f.order_key().count_distinct().alias("orders")], (f.sys_time_begin() < datetime('2006-01-01T00:00:00')).and_((f.sys_time_end() > datetime('2003-01-01T00:00:00'))).and_(f.order_status().eq("O")).and_((f.total_price() > 10)).and_(((v1 := f.customer_versions()).acct_bal() < 5000)).and_((v1.sys_time_begin() < datetime('2006-01-01T00:00:00'))).and_((v1.sys_time_end() > datetime('2003-01-01T00:00:00'))))
+
+Legend: Can't find a match for function 'lessThan(Float[*],Integer[1])'.
+
+### `tpch_bih/tpch_bih_partsupp/R7`
+
+    f.find_all(None, datetime('2010-01-01T00:00:00'), [f.part().part_key(), f.supplier().supplier_key(), f.supply_cost(), f.validity_time_begin(), f.validity_time_end(), f.same_part().validity_time_begin(), f.same_part().validity_time_end(), f.same_part().supply_cost()], f.supplier().supplier_key().eq(f.same_part().supplier().supplier_key()).and_((f.same_part().validity_time_end() == f.validity_time_begin())).and_((f.supply_cost() > (f.same_part().supply_cost() * 1.075)))).order_by(f.validity_time_end().ascending(), f.same_part().validity_time_end().descending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `companies_scalar/companies_string_scalar/a_concatenation_of_two_concatenations_is_flat_and_missing_if_a_part_is`
+
+    f.find_all([f.id_(), ((f.name() + "-") + (f.category() + "-")).alias("nested")], (f.id_() > 1)).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/salary/a_decimal_column_is_greater_than_an_expression_of_another`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.salary() > (f.budget() + 1000))).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/level/a_difference_of_a_difference_takes_its_brackets_where_they_are`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), ((f.level() - f.band()) - 1).alias("left"), (f.level() - (f.band() - 1)).alias("right")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/review/a_double_column_is_greater_than_an_expression_of_another`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.rating() > (f.target_rating() * 1.5))).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/level/a_product_inside_a_sum_needs_no_brackets`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() + (f.band() * 2)).alias("sum")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart/a_select_of_the_columns_of_a_result_is_in_its_select`
+
+    (v1 := f.find_all([f.name().alias("employeeName"), f.id_().alias("id")]).extend(size=lambda r: r.employeeName.length()).select("size", "employeeName")).order_by(v1["size"].ascending(), v1["employeeName"].ascending())
+
+Legend: Can't find a match for function 'length(Integer[1])'.
+
+### `orgchart/level/a_sum_inside_a_product_needs_brackets`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_(), (f.level() * (f.band() + 1)).alias("product")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart_aggregate/an_expression_of_a_column_beside_an_aggregate_is_grouped_as_the_expression`
+
+    f.find_all([f.manager().name().upper().alias("manager"), f.id_().average().alias("average_id")]).order_by(f.manager().name().upper().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `orgchart/salary/an_expression_of_a_decimal_column_is_less_than_another_column`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], ((f.budget() - 1000) < f.salary())).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart/an_integer_that_is_missing_is_filled_and_a_function_of_it_is_missing`
+
+    f.find_all([f.name(), f.manager().id_().alias("manager"), f.manager().id_().fill_null(0).alias("filled"), (f.manager().id_() + 1).alias("next"), f.manager().id_().abs().alias("abs")]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/login_event/an_interval_in_a_when`
+
+    f.find_all([f.id_(), when(((f.logged_out_at() - f.logged_in_at()) > interval(500000))).then("long").otherwise("short").alias("length")]).order_by(f.id_().ascending())
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `orgchart/login_event/an_interval_is_compared_with_a_timedelta_of_microseconds`
+
+    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) > interval(500000))).order_by(f.id_().ascending())
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `orgchart/login_event/an_interval_of_a_fraction_of_a_second_is_compared_with_a_timedelta`
+
+    f.find_all([f.id_()], ((f.logged_out_at() - f.logged_in_at()) < interval(0))).order_by(f.id_().ascending())
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `companies/company/concat_a_function_of_a_column`
+
+    f.find_all([((f.name().upper() + "/") + f.category().lower())]).order_by(f.name().ascending()).limit(1)
+
+Legend: Can't find a match for function 'toLower(String[0..1])'.
+
+### `companies/company/concat_columns_and_text`
+
+    f.find_all([(((f.name() + " (") + f.category()) + ")")]).order_by(f.name().ascending()).limit(2)
+
+Legend: Collection element must have a multiplicity [1]
+
+### `companies/company/concat_two_columns_with_nothing_between`
+
+    f.find_all([f.id_(), (f.name() + f.category())]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/orgchart/concat_with_a_missing_part_is_missing`
+
+    f.find_all([((f.name() + " reports to ") + f.manager().name())]).order_by(f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/review/either_of_two_boolean_columns_is_true`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() | f.signed_off())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'or(Boolean[0..1],Boolean[0..1])'.
+
+### `companies_missing_category/companies_missing_category/every_kind_of_condition_on_a_missing_value_is_false_as_a_column`
+
+    f.find_all([f.id_(), (f.category().length() > 7).alias("longer"), (f.category().upper() == "FINANCE").alias("function"), f.category().is_in(["Finance"]).alias("in"), f.category().contains("Tech").alias("like"), ~(f.category() == "Finance").alias("not")]).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies/company/filter_comparing_two_expressions`
+
+    f.find_all([f.id_()], (f.name().length() > (f.category().length() + 1))).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `orgchart/orgchart/filter_on_a_function_of_a_related_column`
+
+    f.find_all([f.name()], f.manager().name().upper().eq("ALICE")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `finance/trade/filter_on_a_moved_datetime`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], (f.valid_from().add_days(1) > datetime('2020-01-01T00:00:00')))
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `people_denormalised/person_denormalised/filter_on_a_nested_embedded_property`
+
+    f.find_all([f.first_name()], f.firm().address().name().ends_with("west"))
+
+Legend: Can't find a match for function 'endsWith(String[*],String[1])'.
+
+### `companies/company/filter_on_joined_text`
+
+    f.find_all([f.id_()], (((f.name() + "/") + f.category()) == "Beta Corp/Technology"))
+
+Legend: Collection element must have a multiplicity [1]
+
+### `finance/trade/filter_on_the_first_day_of_the_month`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.symbol()], f.valid_from().first_day_of_month().eq(date('2020-01-01')))
+
+Legend: Can't find a match for function 'firstDayOfMonth(DateTime[0..1])'.
+
+### `companies_missing_category/companies_missing_category/greater_than_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() > 7)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/greater_than_or_equal_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() >= 7)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `people_denormalised/person_denormalised/group_by_an_embedded_property`
+
+    f.find_all([f.firm().legal_name(), when(f.address().name().starts_with("1")).then(1).otherwise(0).sum()]).group_by(f.firm().legal_name()).order_by(f.firm().legal_name().ascending())
+
+Legend: Can't find a match for function 'startsWith(String[*],String[1])'.
+
+### `companies/company/if_as_a_filter_without_otherwise_drops_the_rows_where_the_condition_fails`
+
+    f.find_all([f.name()], when(f.category().eq("Finance")).then(True)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'filter(Company[*],LambdaFunction<{Company[1]->Boolean[0..1]}>[1])'.
+
+### `finance/trade/interval_against_a_datetime`
+
+    f.find_all(None, "2021-06-01 12:00:00", [(f.valid_to() - datetime('2021-01-01T00:00:00')).max().alias("longest")], f.symbol().eq("GOOG"))
+
+Legend: Collection element must have a multiplicity [1]
+
+### `finance/trade/interval_between_two_datetimes`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol(), (f.valid_to() - f.valid_from()).alias("length")], f.symbol().eq("GOOG"))
+
+Legend: Collection element must have a multiplicity [1]
+
+### `finance/trade/interval_compared_with_a_timedelta`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], ((f.valid_to() - f.valid_from()) > interval(63158400000000)))
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `finance/trade/interval_compared_with_a_timedelta_that_none_exceeds`
+
+    f.find_all(None, "2021-06-01 12:00:00", [f.symbol()], ((f.valid_to() - f.valid_from()) < interval(63158400000000)))
+
+Legend: Execution error at (resource:/core_relational_duckdb/relational/sqlQueryToString/duckdbExtension.pure line:495 column:93), "Cannot cast a collection of size 0 to multiplicity [1]"
+
+### `finance/trade/interval_smallest`
+
+    f.find_all(None, "2021-06-01 12:00:00", [(f.valid_to() - f.valid_from()).min().alias("shortest")])
+
+Legend: Collection element must have a multiplicity [1]
+
+### `companies_missing_category/companies_missing_category/is_not_in_on_a_function_matches_a_missing_value`
+
+    f.find_all([f.id_()], f.category().upper().is_not_in(["FINANCE"])).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/less_than_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() < 8)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/less_than_or_equal_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() <= 10)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `finance_numeric/trade_numeric/mod_operator`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), (f.price() % 10)], f.symbol().eq("GOOG"))
+
+Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+
+### `finance_numeric/trade_numeric/mod_price_by_10`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.symbol(), f.price().mod(10)], f.symbol().eq("GOOG"))
+
+Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+
+### `companies_scalar/companies_string_scalar/mul_operator`
+
+    f.find_all([(f.name() * 2)], f.id_().eq(2))
+
+Legend: Can't find a match for function 'times(Any[2])'.
+
+### `companies_missing_category/companies_missing_category/not_equal_on_a_function_matches_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().upper() != "FINANCE")).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/not_equal_on_an_expression_matches_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() != 7)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/not_over_an_ordering_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], ~(f.category().length() < 8)).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/not_over_an_ordering_of_two_expressions_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], ~(f.category().length() > f.name().length())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category/ordering_two_expressions_does_not_match_a_missing_value`
+
+    f.find_all([f.id_()], (f.category().length() < f.name().length())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'length(String[0..1])'.
+
+### `companies_missing_category/companies_missing_category_window/qcut_and_shift_with_no_order_go_by_the_column`
+
+    f.find_all([f.id_(), f.id_().qcut(2).alias("half"), f.id_().shift(1).alias("id_before"), f.name().shift(1).alias("name_before")]).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'over()'.
+
+### `orgchart/orgchart/round_of_an_integer_to_the_tens`
+
+    f.find_all([constant(5).round(-1).alias("five"), constant(15).round(-1).alias("fifteen"), constant(14).round(-1).alias("fourteen"), constant(-5).round(-1).alias("minus_five"), constant(-15).round(-1).alias("minus_fifteen")], f.id_().eq(1))
+
+Legend: Can't find a match for function 'round(Integer[1],Integer[1])'.
+
+### `companies/company/sort_by_a_concat_descending`
+
+    f.find_all([f.id_()]).order_by(((f.name() + "/") + f.category()).descending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/level/sorted_by_an_arithmetic_expression`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()]).order_by((f.band() - f.level()).ascending(), f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `orgchart/login_event/sorted_by_an_interval`
+
+    f.find_all([f.id_()]).order_by((f.logged_out_at() - f.logged_in_at()).ascending(), f.id_().ascending())
+
+Legend: Collection element must have a multiplicity [1]
+
+### `companies/companies_constant/text_constant_length_and_pieces`
+
+    f.find_all([constant("Hello").length().alias("length"), constant("Hello").left(2).alias("left"), constant("Hello").right(2).alias("right"), constant("ab").repeat(2).alias("repeat"), (constant("ab") * 3).alias("times"), constant("Hello").replace("l", "L").alias("replace"), constant("Hello").substring(1, 3).alias("substring"), constant("Hello")[1:3].alias("slice"), constant("Hello")[::-1].alias("backwards")], f.id_().eq(1))
+
+Legend: Can't find a match for function 'times(Any[2])'.
+
+### `orgchart/employee_login/the_employees_who_logged_in_during_february_2024`
+
+    f.find_all([f.name()], f.logins().logged_in_at().first_day_of_month().eq(date('2024-02-01'))).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'firstDayOfMonth(DateTime[*])'.
+
+### `places/places_person/the_same_condition_in_the_query_drops_the_person_with_no_location`
+
+    f.find_all([f.name(), f.locations().place()], f.locations().place().is_in(["Hoboken", "New York"])).order_by(f.name().ascending(), f.locations().place().ascending())
+
+Legend: Can't find a match for function 'in(String[*],String[2])'.
+
+### `finance_numeric/trade_numeric/trigonometric_and_exponential_functions`
+
+    f.find_all(None, "2030-01-01 00:00:00", [f.price().sin(), f.price().cos(), f.price().tan(), f.price().mod(1).asin(), f.price().mod(1).acos(), f.price().atan(), f.price().atan2(2), f.price().exp(), f.price().log()], f.symbol().eq("TSLA"))
+
+Legend: Can't find a match for function 'mod(Float[1],Integer[1])'.
+
+### `orgchart/review/two_boolean_columns_are_both_true`
+
+    f.find_all(None, "2024-06-01 00:00:00", [f.id_()], (f.approved() & f.signed_off())).order_by(f.id_().ascending())
+
+Legend: Can't find a match for function 'and(Boolean[0..1],Boolean[0..1])'.
+
+### `companies_scalar/companies_string_scalar/upper_and_lower_of_non_ascii_letters`
+
+    f.find_all([f.id_(), f.name().upper().alias("upper_name"), f.category().upper().alias("upper_category"), constant("ÀÉÎ Ñ").lower().alias("lower")], f.id_().eq(7))
+
+Legend: Can't find a match for function 'toUpper(String[0..1])'.
+
+### `finance/trade/valid_from_add_days`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_days(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_hours`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_hours(2)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_minutes`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_minutes(30)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_months`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_months(2)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_seconds`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_seconds(60)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(7200000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta_days`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(86400000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta_minutes`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(1800000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_timedelta_seconds`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() + interval(30000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_add_years`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().add_years(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_day`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().day()])
+
+Legend: Can't find a match for function 'dayOfMonth(DateTime[0..1])'.
+
+### `finance/trade/valid_from_day_of_week`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().day_of_week()])
+
+Legend: Can't find a match for function 'dayOfWeekNumber(DateTime[0..1])'.
+
+### `finance/trade/valid_from_hour`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().hour()])
+
+Legend: Can't find a match for function 'hour(DateTime[0..1])'.
+
+### `finance/trade/valid_from_minute`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().minute()])
+
+Legend: Can't find a match for function 'minute(DateTime[0..1])'.
+
+### `finance/trade/valid_from_quarter`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().quarter()])
+
+Legend: Can't find a match for function 'quarter(DateTime[0..1])'.
+
+### `finance/trade/valid_from_second`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().second()])
+
+Legend: Can't find a match for function 'second(DateTime[0..1])'.
+
+### `finance/trade/valid_from_sub_timedelta`
+
+    f.find_all(None, "2023-12-01 12:00:00", [(f.valid_from() - interval(3600000000))])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_days`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_days(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_hours`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_hours(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_minutes`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_minutes(5)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_months`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_months(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_seconds`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_seconds(30)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
+
+### `finance/trade/valid_from_subtract_years`
+
+    f.find_all(None, "2023-12-01 12:00:00", [f.valid_from().subtract_years(1)])
+
+Legend: Can't find a match for function 'adjust(DateTime[0..1],Integer[1],DurationUnit[1])'.
 
 ## Legend sorts by a column of the result only: the query sorts by a column that it does not give (38)
 
@@ -2030,7 +1976,7 @@ Legend: Error: the spec expects the unsupported error "A filter of a step that r
 
     f.find_all([f.category(), f.id_().sum()]).group_by(f.category()).limit(1).having((f.id_().sum() > 1))
 
-Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 0 rows
+Legend: Error: the spec expects the value error "A having applies to the rows a finder reads, so it must come before distinct, order, offset and limit: put the having first, or group the rows after them in a separate step" but Legend runs the query and gives 1 rows
 
 ### `companies/company_error/a_having_after_an_offset`
 

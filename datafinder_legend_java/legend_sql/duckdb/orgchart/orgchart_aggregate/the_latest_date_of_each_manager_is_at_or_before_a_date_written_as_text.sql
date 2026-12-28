@@ -1,0 +1,1 @@
+select "employees_1".name as "Manager Name", max("root".start_date) as "last" from hr.employees as "root" left outer join hr.employees as "employees_1" on ("root".manager_id = "employees_1".id) group by 1 having (max("root".start_date) is not null and max("root".start_date) <= DATE '2021-03-01') order by "Manager Name"

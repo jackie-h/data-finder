@@ -19,32 +19,32 @@ public class OrgchartLoginEventTest {
 
     @Test
     public void t_a_datetime_column_equals_a_date_written_as_text_at_midnight() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_date_written_as_text_at_midnight.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == '2025-01-01'))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_date_written_as_text_at_midnight"), false, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_date_written_as_text_at_midnight.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == %2025-01-01T00:00:00))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_date_written_as_text_at_midnight"), false, false);
     }
 
     @Test
     public void t_a_datetime_column_equals_a_datetime_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == '2025-01-01 00:00:00'))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_datetime_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == %2025-01-01T00:00:00))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_datetime_written_as_text"), false, false);
     }
 
     @Test
     public void t_a_datetime_column_equals_a_datetime_written_with_a_fraction() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_datetime_written_with_a_fraction.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == '2024-12-31 23:59:59.5'))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_datetime_written_with_a_fraction"), false, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_datetime_written_with_a_fraction.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == %2024-12-31T23:59:59.5))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_datetime_written_with_a_fraction"), false, false);
     }
 
     @Test
     public void t_a_datetime_column_equals_a_datetime_written_with_a_t() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_datetime_written_with_a_t.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == '2024-02-29T10:00:00'))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_datetime_written_with_a_t"), false, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_equals_a_datetime_written_with_a_t.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt == %2024-02-29T10:00:00))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_column_equals_a_datetime_written_with_a_t"), false, false);
     }
 
     @Test
     public void t_a_datetime_column_is_after_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt > '2024-12-31'))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_column_is_after_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt > %2024-12-31T00:00:00))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_column_is_after_a_date_written_as_text"), true, false);
     }
 
     @Test
     public void t_a_datetime_column_is_before_a_datetime_written_with_a_fraction() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_is_before_a_datetime_written_with_a_fraction.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt < '2024-03-10 08:55:30.25'))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_column_is_before_a_datetime_written_with_a_fraction"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_is_before_a_datetime_written_with_a_fraction.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt < %2024-03-10T08:55:30.25))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_column_is_before_a_datetime_written_with_a_fraction"), true, false);
     }
 
     @Test
@@ -79,7 +79,7 @@ public class OrgchartLoginEventTest {
 
     @Test
     public void t_a_datetime_column_is_in_datetimes_and_dates_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_is_in_datetimes_and_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|$x.loggedInAt->in(['2024-02-29 10:00:00', '2025-01-01']))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_column_is_in_datetimes_and_dates_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_column_is_in_datetimes_and_dates_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|$x.loggedInAt->in([%2024-02-29T10:00:00, %2025-01-01T00:00:00]))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_column_is_in_datetimes_and_dates_written_as_text"), true, false);
     }
 
     @Test
@@ -94,22 +94,22 @@ public class OrgchartLoginEventTest {
 
     @Test
     public void t_a_datetime_minus_a_second_equals_a_datetime_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_minus_a_second_equals_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt->adjust(-1, DurationUnit.SECONDS) == '2024-12-31 23:59:58'))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_minus_a_second_equals_a_datetime_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_minus_a_second_equals_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt->adjust(-1, DurationUnit.SECONDS) == %2024-12-31T23:59:58))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_minus_a_second_equals_a_datetime_written_as_text"), false, false);
     }
 
     @Test
     public void t_a_datetime_plus_a_day_is_after_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_plus_a_day_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt->adjust(1, DurationUnit.DAYS) > '2025-01-01'))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_plus_a_day_is_after_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_plus_a_day_is_after_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt->adjust(1, DurationUnit.DAYS) > %2025-01-01T00:00:00))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_plus_a_day_is_after_a_date_written_as_text"), true, false);
     }
 
     @Test
     public void t_a_datetime_plus_an_hour_equals_a_datetime_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_plus_an_hour_equals_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt->adjust(1, DurationUnit.HOURS) == '2024-02-29 11:00:00'))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_plus_an_hour_equals_a_datetime_written_as_text"), false, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_plus_an_hour_equals_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|($x.loggedInAt->adjust(1, DurationUnit.HOURS) == %2024-02-29T11:00:00))->project(~[Id: x|$x.id])\n}\n", "orgchart/login_event/a_datetime_plus_an_hour_equals_a_datetime_written_as_text"), false, false);
     }
 
     @Test
     public void t_a_datetime_plus_minutes_is_in_datetimes_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_plus_minutes_is_in_datetimes_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|$x.loggedInAt->adjust(30, DurationUnit.MINUTES)->in(['2024-02-29 10:30:00', '2024-06-10 11:00:15']))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_plus_minutes_is_in_datetimes_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/a_datetime_plus_minutes_is_in_datetimes_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->filter(x|$x.loggedInAt->adjust(30, DurationUnit.MINUTES)->in([%2024-02-29T10:30:00, %2024-06-10T11:00:15]))->project(~[Id: x|$x.id])->sort([ascending(~Id)])\n}\n", "orgchart/login_event/a_datetime_plus_minutes_is_in_datetimes_written_as_text"), true, false);
     }
 
     @Test
@@ -184,7 +184,7 @@ public class OrgchartLoginEventTest {
 
     @Test
     public void t_the_earliest_login_of_each_employee_is_before_a_date_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/the_earliest_login_of_each_employee_is_before_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~['Employee Name': x|$x.employee.name, _1: x|$x.loggedInAt])->groupBy(~['Employee Name'], ~[first: x|$x._1 : y|$y->min()])->filter(x|($x.first < '2024-12-31'))->sort([ascending(~'Employee Name')])\n}\n", "orgchart/login_event/the_earliest_login_of_each_employee_is_before_a_date_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/the_earliest_login_of_each_employee_is_before_a_date_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~['Employee Name': x|$x.employee.name, _1: x|$x.loggedInAt])->groupBy(~['Employee Name'], ~[first: x|$x._1 : y|$y->min()])->filter(x|($x.first < %2024-12-31T00:00:00))->sort([ascending(~'Employee Name')])\n}\n", "orgchart/login_event/the_earliest_login_of_each_employee_is_before_a_date_written_as_text"), true, false);
     }
 
     @Test
@@ -209,7 +209,7 @@ public class OrgchartLoginEventTest {
 
     @Test
     public void t_the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text() throws Exception {
-        LegendHarness.assertRows("orgchart/expected/login_event/the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~['Employee Name': x|$x.employee.name, _1: x|$x.loggedInAt])->groupBy(~['Employee Name'], ~[last: x|$x._1 : y|$y->max()])->filter(x|($x.last >= '2025-01-01 00:00:00'))->sort([ascending(~'Employee Name')])\n}\n", "orgchart/login_event/the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text"), true, false);
+        LegendHarness.assertRows("orgchart/expected/login_event/the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text.csv", LegendHarness.run("orgchart/models/orgchart_mapping_LoginEvent.pure", "###Pure\nfunction spec::query(): Any[*]\n{\n  spec::LoginEvent.all()->project(~['Employee Name': x|$x.employee.name, _1: x|$x.loggedInAt])->groupBy(~['Employee Name'], ~[last: x|$x._1 : y|$y->max()])->filter(x|($x.last >= %2025-01-01T00:00:00))->sort([ascending(~'Employee Name')])\n}\n", "orgchart/login_event/the_latest_login_of_each_employee_is_at_or_after_a_datetime_written_as_text"), true, false);
     }
 
     @Test
