@@ -1,16 +1,15 @@
 import datetime
-from typing import Callable, Generic, TypeVar, cast
+from typing import Callable, TypeVar, cast
 
 from datafinder import Attribute
-import decimal
 
-from model.relational import Aggregates, DateFunctions, DateTimeFunctions, Extremes, N, NumericFunctions, StringFunctions, VectorFunctions
-from model.relational import DecimalFunctionOperation, DoubleFunctionOperation, IntegerFunctionOperation, StringFunctionOperation
+from model.relational import number_function_of, DateFunctions, DateTimeFunctions, DecimalValue, DoubleValue, Extremes, IntegerValue, StringFunctions, VectorFunctions
+from model.relational import StringFunctionOperation
 
-from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
+from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, escape_like, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
     DoubleConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
     BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, \
-    AggregateOperation, DecimalAggregateOperation, DoubleAggregateOperation, IntegerAggregateOperation, StringAggregateOperation, \
+    AggregateOperation, StringAggregateOperation, \
     ScalarFunctionOperation
 
 
@@ -89,11 +88,12 @@ class StringAttribute(Extremes[StringAggregateOperation], StringFunctions, Attri
         """Return a suffix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"%{escape_like(suffix)}"))
 
-class NumericAttribute(NumericFunctions[N], Attribute, Aggregates[A], Generic[N, A]):
+class NumericAttribute(Attribute):
     """A numeric attribute supporting aggregate and scalar functions.
 
     Aggregate functions (those of ``Aggregates``, in ``model.relational``, named for the column: ``Sum Price``) return an ``AggregateOperation``
-    for use with ``group_by()``; scalar functions return a ``ScalarFunctionOperation`` that can be passed as a column in ``find_all()``.
+    for use with ``group_by()``; scalar functions return a ``ScalarFunctionOperation`` that can be passed as a column in ``find_all()``. The kind of
+    number is the one of the bundle it is mixed with (``IntegerValue``, ``DoubleValue``, ``DecimalValue``), which has the rest of what a number has.
 
     Scalar operations mirror Python's ``math`` module and built-in operators::
 
@@ -113,15 +113,11 @@ class NumericAttribute(NumericFunctions[N], Attribute, Aggregates[A], Generic[N,
         super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
     def _coalesce_type(self) -> Callable[..., ScalarFunctionOperation]:
-        return self._number_type
+        return number_function_of(self)
 
 
-class DoubleAttribute(NumericAttribute[DoubleFunctionOperation, DoubleAggregateOperation], Arithmetic[float], Orderable[float]):
+class DoubleAttribute(NumericAttribute, DoubleValue):
     """A floating-point attribute."""
-
-    _number_type = DoubleFunctionOperation
-    _value_aggregate = DoubleAggregateOperation
-    _number_kind = float
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
@@ -136,13 +132,8 @@ FloatAttribute = DoubleAttribute
 
 
 
-class DecimalAttribute(NumericAttribute[DecimalFunctionOperation, DecimalAggregateOperation], Arithmetic[decimal.Decimal],
-                       Orderable[decimal.Decimal]):
+class DecimalAttribute(NumericAttribute, DecimalValue):
     """A decimal attribute."""
-
-    _number_type = DecimalFunctionOperation
-    _value_aggregate = DecimalAggregateOperation
-    _number_kind = decimal.Decimal
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
@@ -193,12 +184,8 @@ def _as_operation(element: RelationalOperationElement) -> RelationalOperationEle
     return element
 
 
-class IntegerAttribute(NumericAttribute[IntegerFunctionOperation, IntegerAggregateOperation], Arithmetic[int], Orderable[int]):
+class IntegerAttribute(NumericAttribute, IntegerValue):
     """An integer attribute."""
-
-    _number_type = IntegerFunctionOperation
-    _value_aggregate = IntegerAggregateOperation
-    _number_kind = int
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
