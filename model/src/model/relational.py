@@ -4,6 +4,7 @@ import datetime
 import decimal
 import math
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING, Any, Callable, Generic, Iterable, Iterator, Sequence, TypeVar, overload
 
@@ -36,7 +37,9 @@ def _element(mixed_in: object) -> 'RelationalOperationElement':
 
 class _Operand:
     """What the mixins that follow (aggregates, comparisons, arithmetic, text and date functions) need of the expression they are part of:
-    it gives an operand, and the classes that give it an aggregate or a number kind set those on the class once they are all defined."""
+    it gives an operand, and says its kind of number (``_number_kind``, from the bundle of the kind: ``IntegerValue`` and the others) and, for a type that
+    is not a number, its own aggregate (``_value_aggregate``, set on the class once the aggregates are defined). A number's function result and aggregate
+    are in ``NUMBER_KINDS``."""
     if TYPE_CHECKING:
         _number_kind: 'type | None'
         _value_aggregate: 'type[AggregateOperation]'
@@ -81,6 +84,33 @@ class Aliasable:
         return Alias(_element(self), name, description)
 
 
+@dataclass(frozen=True)
+class NumberKind:
+    """What an expression holding a number of one kind (``int``, ``float`` or ``decimal.Decimal``) gives: the function result that is of its own kind
+    (``abs`` of an integer is an integer), and the aggregate (the sum, minimum and maximum of an integer are integers). It is set once, in
+    ``NUMBER_KINDS``, below the classes that it names, which are defined after the mixins that use it."""
+    function: 'Callable[..., Any]'  # the function result: ``IntegerFunctionOperation(input, function, label, second_arg=...)``
+    aggregate: 'type[AggregateOperation]'
+
+
+NUMBER_KINDS: 'dict[type, NumberKind]' = {}
+
+
+def value_aggregate_of(expression: object) -> 'type[AggregateOperation] | None':
+    """The aggregate that gives an expression's own type, the type of its sum, minimum and maximum: by its kind of number, else as its class says
+    (``_value_aggregate``), else None, which gives the untyped aggregate."""
+    explicit = getattr(expression, '_value_aggregate', None)
+    if explicit is not None:
+        return explicit
+    number = getattr(expression, '_number_kind', None)
+    return NUMBER_KINDS[number].aggregate if number is not None else None
+
+
+def number_function_of(expression: object) -> 'Callable[..., Any]':
+    """The function result that is of an expression's own kind of number: what ``abs`` of an integer, and ``fill_null`` of one, give."""
+    return NUMBER_KINDS[getattr(expression, '_number_kind')].function
+
+
 class Aggregates(_Operand, Generic[AG]):
     """Aggregates of an expression, as a column has them: ``(f.price() * f.quantity()).sum()``, ``constant(1).sum()``,
     ``when(...).then(5.0).otherwise(1.0).sum()``.
@@ -92,7 +122,7 @@ class Aggregates(_Operand, Generic[AG]):
 
     def _aggregate(self, operator: 'AggregateOperator', label: str, kind: 'type[AggregateOperation] | None' = None) -> Any:
         """The aggregate of ``kind``, else of the expression's own type: what the method that asks for it says it gives."""
-        value_kind: 'type[AggregateOperation] | None' = kind or getattr(self, '_value_aggregate', None)
+        value_kind: 'type[AggregateOperation] | None' = kind or value_aggregate_of(self)
         return (value_kind or UntypedAggregateOperation)(self._arithmetic_operand(), operator, self._aggregate_label(label))
 
     def sum(self) -> AG:
@@ -122,25 +152,30 @@ class Aggregates(_Operand, Generic[AG]):
         """``percentile`` as numpy and pandas name it, with ``method`` as numpy does: ``"linear"`` (the default) interpolates between the
         two values either side of ``p``, as ``percentile(p)`` does, and ``"inverted_cdf"`` is the nearest value that is there, as
         ``percentile(p, continuous=False)`` is. ``quantile(0.5)`` is the median."""
-        return _quantile_operation(self._arithmetic_operand(), p, method, self._aggregate_label('Quantile'), getattr(self, '_value_aggregate', None))
+        return _quantile_operation(self._arithmetic_operand(), p, method, self._aggregate_label('Quantile'), value_aggregate_of(self))
 
     def percentile(self, p: float, ascending: bool = True, continuous: bool = True) -> 'AG | DoubleAggregateOperation':
         """The value that the fraction ``p`` (between 0 and 1) of the group falls below: ``percentile(0.5)`` is the median. It interpolates
         between the neighbouring values, unless ``continuous=False``, which gives the nearest value that is there and is of the type of the
         expression. ``ascending=False`` reads the group from the largest value, so ``percentile(0.95, ascending=False)`` is the 5th."""
         return _percentile_operation(self._arithmetic_operand(), p, ascending, continuous, self._aggregate_label('Percentile'),
-                                     getattr(self, '_value_aggregate', None))
+                                     value_aggregate_of(self))
 
 
 class Extremes(_Operand, Generic[AG]):
     """The smallest and largest of a group, for an expression that can be ordered but not summed. They are of the
     expression's own type: the minimum of an interval is an interval."""
 
+    def _extreme(self, operator: 'AggregateOperator', label: str) -> Any:
+        aggregate = value_aggregate_of(self)
+        assert aggregate is not None, f"{type(self).__name__} has no aggregate of its own type"
+        return aggregate(self._arithmetic_operand(), operator, self._aggregate_label(label))
+
     def min(self) -> AG:
-        return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MIN, self._aggregate_label('Min'))
+        return self._extreme(AggregateOperator.MIN, 'Min')
 
     def max(self) -> AG:
-        return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MAX, self._aggregate_label('Max'))
+        return self._extreme(AggregateOperator.MAX, 'Max')
 
 
 def type_name(value) -> str:
@@ -702,17 +737,16 @@ class StringFunctions:
 
 class NumericFunctions(Generic[N]):
     """Functions of a number. The user of this class provides ``_function_input()``, ``_function_label()`` and
-    ``_number_type``, the operation that holds a result of the same type as the input: ``abs``, ``ceil``, ``floor``,
+    ``_number_kind``, whose function result (``NUMBER_KINDS``) holds a result of the same type as the input: ``abs``, ``ceil``, ``floor``,
     ``mod`` and ``round`` keep an integer an integer. ``sqrt``, ``power``, the logarithm, exponential and the
     trigonometric functions give a floating-point number, as SQL does."""
 
     if TYPE_CHECKING:  # provided by the class this is mixed into; declared here only, so it does not hide the real one
         def _function_input(self) -> Any: ...
         def _function_label(self) -> str: ...
-        _number_type: Callable[..., N]
 
     def _same_type(self, function: ScalarFunction, label: str, second_arg: int | float | None = None) -> N:
-        return self._number_type(self._function_input(), function, label, second_arg=second_arg)
+        return number_function_of(self)(self._function_input(), function, label, second_arg=second_arg)
 
     def abs(self):
         """Return the absolute value. Equivalent to ``abs(n)``."""
@@ -781,7 +815,7 @@ class NumericFunctions(Generic[N]):
         An integer raised to a whole, non-negative ``n`` is an integer, as in Python. SQL's ``POWER`` gives a double, so
         the result is cast to ``BIGINT``. Any other power is a floating-point number."""
         label = 'Power ' + self._function_label()
-        if self._number_type is IntegerFunctionOperation and isinstance(n, int) and not isinstance(n, bool) and n >= 0:
+        if _number_kind_of(self) is int and isinstance(n, int) and not isinstance(n, bool) and n >= 0:
             return IntegerFunctionOperation(self._function_input(), ScalarFunction.POWER, label, second_arg=n, cast='BIGINT')
         return double_function(self._function_input(), ScalarFunction.POWER, label, second_arg=n)
 
@@ -796,9 +830,37 @@ class NumericFunctions(Generic[N]):
         When ``d`` is omitted, rounds to the nearest integer, and a floating-point number gives an integer, as ``round(2.5)`` does in Python. SQL's ``ROUND`` gives
         a floating-point number, so the result is cast to ``BIGINT``.
         """
-        if d is None and self._number_type is DoubleFunctionOperation:
+        if d is None and _number_kind_of(self) is float:
             return IntegerFunctionOperation(self._function_input(), ScalarFunction.ROUND, 'Round ' + self._function_label(), cast='BIGINT')
         return self._same_type(ScalarFunction.ROUND, 'Round ' + self._function_label(), second_arg=d)
+
+
+# The kinds of number, one bundle each: what every expression that gives that kind has, written once and not in each of the classes of constants,
+# columns, functions, arithmetic and aggregates. A bundle has no state and no ``__init__``, so it mixes into any of them. ``XKind`` is what the result of
+# arithmetic or of an aggregate has; ``XValue`` has the functions of a number too (``abs``, ``round``), as a constant, a column and a function result do.
+# Which function result and which aggregate are of the kind is in ``NUMBER_KINDS``.
+class IntegerKind(Arithmetic[int], Orderable[int], Aggregates['IntegerAggregateOperation']):
+    _number_kind = int
+
+
+class DoubleKind(Arithmetic[float], Orderable[float], Aggregates['DoubleAggregateOperation']):
+    _number_kind = float
+
+
+class DecimalKind(Arithmetic[decimal.Decimal], Orderable[decimal.Decimal], Aggregates['DecimalAggregateOperation']):
+    _number_kind = decimal.Decimal
+
+
+class IntegerValue(NumericFunctions['IntegerFunctionOperation'], IntegerKind):
+    pass
+
+
+class DoubleValue(NumericFunctions['DoubleFunctionOperation'], DoubleKind):
+    pass
+
+
+class DecimalValue(NumericFunctions['DecimalFunctionOperation'], DecimalKind):
+    pass
 
 
 class _CalendarFunctions:
@@ -1237,19 +1299,15 @@ class ConstantOperation(RelationalOperationElement, Aliasable, Sortable):
     def _function_label(self) -> str:
         return str(getattr(self, "value"))
 
-class IntegerConstantOperation(ConstantOperation, NumericFunctions['IntegerFunctionOperation'], Arithmetic[int],
-                               Orderable[int], Aggregates['IntegerAggregateOperation']):
-    _number_kind = int
+class IntegerConstantOperation(ConstantOperation, IntegerValue):
     value:int
 
     def __init__(self, value:int):
         super().__init__()
         self.value = value
 
-class DoubleConstantOperation(ConstantOperation, NumericFunctions['DoubleFunctionOperation'], Arithmetic[float],
-                              Orderable[float], Aggregates['DoubleAggregateOperation']):
+class DoubleConstantOperation(ConstantOperation, DoubleValue):
     """A double-precision number: what Python calls a ``float`` is an IEEE 754 double, as SQL's ``DOUBLE PRECISION``."""
-    _number_kind = float
     value:float
 
     def __init__(self, value:float):
@@ -1313,10 +1371,7 @@ class IntervalConstantOperation(ConstantOperation, Orderable[datetime.timedelta]
         self.value = value
 
 
-class DecimalConstantOperation(ConstantOperation, NumericFunctions['DecimalFunctionOperation'],
-                               Arithmetic[decimal.Decimal], Orderable[decimal.Decimal],
-                               Aggregates['DecimalAggregateOperation']):
-    _number_kind = decimal.Decimal
+class DecimalConstantOperation(ConstantOperation, DecimalValue):
     value: decimal.Decimal
 
     def __init__(self, value: decimal.Decimal):
@@ -1485,20 +1540,16 @@ class UntypedArithmeticOperation(ArithmeticOperation, Arithmetic[Any], Comparabl
     """Arithmetic with an operand of unknown kind, so it takes any comparison."""
 
 
-class IntegerArithmeticOperation(ArithmeticOperation, Arithmetic[int], Orderable[int], Aggregates['IntegerAggregateOperation']):
+class IntegerArithmeticOperation(ArithmeticOperation, IntegerKind):
     """``+ - *`` of integers: an integer. Its sum, minimum and maximum are integers."""
-    _number_kind = int
 
 
-class DoubleArithmeticOperation(ArithmeticOperation, Arithmetic[float], Orderable[float], Aggregates['DoubleAggregateOperation']):
+class DoubleArithmeticOperation(ArithmeticOperation, DoubleKind):
     """Arithmetic with a double, or a division: a double."""
-    _number_kind = float
 
 
-class DecimalArithmeticOperation(ArithmeticOperation, Arithmetic[decimal.Decimal], Orderable[decimal.Decimal],
-                                 Aggregates['DecimalAggregateOperation']):
+class DecimalArithmeticOperation(ArithmeticOperation, DecimalKind):
     """``+ - *`` of decimals, or of a decimal and an integer: a decimal."""
-    _number_kind = decimal.Decimal
 
 
 _ARITHMETIC_RESULTS: 'dict[type | None, type[ArithmeticOperation]]' = {
@@ -1618,20 +1669,17 @@ class UntypedAggregateOperation(AggregateOperation, Arithmetic[Any], Comparable,
     """An aggregate of an expression whose type is not known here, so it takes any comparison."""
 
 
-class IntegerAggregateOperation(AggregateOperation, Arithmetic[int], Orderable[int], Aggregates['IntegerAggregateOperation']):
+class IntegerAggregateOperation(AggregateOperation, IntegerKind):
     """An aggregate that gives a whole number: a count, or the sum, minimum or maximum of an integer."""
-    _number_kind = int
 
 
-class DoubleAggregateOperation(AggregateOperation, Arithmetic[float], Orderable[float], Aggregates['DoubleAggregateOperation']):
+class DoubleAggregateOperation(AggregateOperation, DoubleKind):
     """An aggregate that gives a floating-point number: an average, standard deviation or variance, or the sum, minimum
     or maximum of a double."""
-    _number_kind = float
 
 
-class DecimalAggregateOperation(AggregateOperation, Arithmetic[decimal.Decimal], Orderable[decimal.Decimal], Aggregates['DecimalAggregateOperation']):
+class DecimalAggregateOperation(AggregateOperation, DecimalKind):
     """The sum, minimum or maximum of a decimal."""
-    _number_kind = decimal.Decimal
 
 
 class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates, StringFunctions, Extremes['StringAggregateOperation']):
@@ -1895,24 +1943,18 @@ class StringFunctionOperation(_Result, StringFunctions, StringPredicates, Equata
         return concat(other, self)
 
 
-class IntegerFunctionOperation(_Result, NumericFunctions['IntegerFunctionOperation'], Arithmetic[int], Orderable[int],
-                               Aggregates[IntegerAggregateOperation], ScalarFunctionOperation):
+class IntegerFunctionOperation(_Result, IntegerValue, ScalarFunctionOperation):
     """A function that gives a whole number (``length``, or ``abs`` of an integer): compared with integers."""
 
 
-class DoubleFunctionOperation(_Result, NumericFunctions['DoubleFunctionOperation'], Arithmetic[float], Orderable[float],
-                              Aggregates[DoubleAggregateOperation], ScalarFunctionOperation):
+class DoubleFunctionOperation(_Result, DoubleValue, ScalarFunctionOperation):
     """A function that gives a floating-point number (``sqrt``, ``power``, or ``abs`` of a double)."""
 
 
-class DecimalFunctionOperation(_Result, NumericFunctions['DecimalFunctionOperation'], Arithmetic[decimal.Decimal],
-                               Orderable[decimal.Decimal], Aggregates[DecimalAggregateOperation], ScalarFunctionOperation):
+class DecimalFunctionOperation(_Result, DecimalValue, ScalarFunctionOperation):
     """A function that gives a decimal (``abs`` of a decimal column)."""
 
 
-IntegerConstantOperation._number_type = IntegerFunctionOperation
-DoubleConstantOperation._number_type = DoubleFunctionOperation
-DecimalConstantOperation._number_type = DecimalFunctionOperation
 
 
 class VectorValue:
@@ -1971,15 +2013,11 @@ class VectorFunctions:
     def inner_product(self, vector) -> 'DoubleFunctionOperation':
         """The inner (dot) product with ``vector``: ``numpy.dot(a, b)``. It is a similarity, so the nearest rows have the largest value."""
         return self._compare(ScalarFunction.INNER_PRODUCT, 'Inner Product', vector)
-IntegerFunctionOperation._number_type = IntegerFunctionOperation
-IntegerFunctionOperation._number_kind = int
-IntegerFunctionOperation._value_aggregate = IntegerAggregateOperation
-DoubleFunctionOperation._number_type = DoubleFunctionOperation
-DoubleFunctionOperation._number_kind = float
-DoubleFunctionOperation._value_aggregate = DoubleAggregateOperation
-DecimalFunctionOperation._number_type = DecimalFunctionOperation
-DecimalFunctionOperation._number_kind = decimal.Decimal
-DecimalFunctionOperation._value_aggregate = DecimalAggregateOperation
+NUMBER_KINDS.update({
+    int: NumberKind(IntegerFunctionOperation, IntegerAggregateOperation),
+    float: NumberKind(DoubleFunctionOperation, DoubleAggregateOperation),
+    decimal.Decimal: NumberKind(DecimalFunctionOperation, DecimalAggregateOperation),
+})
 
 
 class Relation:
@@ -2666,17 +2704,8 @@ class UntypedFunctionOperation(ScalarFunctionOperation, Comparable, Aggregates['
     """A scalar function whose result type is not known here, so it is compared with any value."""
 
 
-# the aggregate that gives an expression's own type: the type of its sum, minimum and maximum
-IntegerArithmeticOperation._value_aggregate = IntegerAggregateOperation
-DoubleArithmeticOperation._value_aggregate = DoubleAggregateOperation
-DecimalArithmeticOperation._value_aggregate = DecimalAggregateOperation
-IntegerConstantOperation._value_aggregate = IntegerAggregateOperation
-DoubleConstantOperation._value_aggregate = DoubleAggregateOperation
-DecimalConstantOperation._value_aggregate = DecimalAggregateOperation
+# the aggregate that gives an expression's own type (the type of its sum, minimum and maximum), for the types that are not a number (NUMBER_KINDS)
 IntervalOperation._value_aggregate = IntervalAggregateOperation
-IntegerAggregateOperation._value_aggregate = IntegerAggregateOperation
-DoubleAggregateOperation._value_aggregate = DoubleAggregateOperation
-DecimalAggregateOperation._value_aggregate = DecimalAggregateOperation
 DateAggregateOperation._value_aggregate = DateAggregateOperation
 DateTimeAggregateOperation._value_aggregate = DateTimeAggregateOperation
 IntervalAggregateOperation._value_aggregate = IntervalAggregateOperation
