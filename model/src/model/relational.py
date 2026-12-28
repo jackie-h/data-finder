@@ -1290,15 +1290,15 @@ class StringPredicates(_Operand):
         return self._like(f"%{escape_like(suffix)}")
 
 
-# The bundles of the other types, for what is the same in the classes that give that type. A string is compared for equality and has no order (StringKind);
-# with its functions and aggregates, a constant and a function result have (StringValue). A date, a datetime and an interval have an order and their own
-# smallest and largest (DateKind, DateTimeKind, IntervalKind), in every class that gives one, and a date and a datetime their functions too (DateValue,
-# DateTimeValue). They have no sum or average: a database does not take one of a date.
-class StringKind(Equatable[str], StringPredicates):
+# The bundles of the other types, for what is the same in the classes that give that type. A string is compared for equality and has no order, and has its own smallest and
+# largest (StringKind); with its functions, a constant and a function result have (StringValue). A date, a datetime and an interval have an order and their
+# own smallest and largest too (DateKind, DateTimeKind, IntervalKind), in every class that gives one, and a date and a datetime their functions (DateValue,
+# DateTimeValue). None has a sum or average: a database does not take one of text or a date.
+class StringKind(Equatable[str], StringPredicates, Extremes['StringAggregateOperation']):
     pass
 
 
-class StringValue(StringFunctions, StringKind, Aggregates['UntypedAggregateOperation']):
+class StringValue(StringFunctions, StringKind):
     pass
 
 
@@ -1716,7 +1716,7 @@ class DecimalAggregateOperation(AggregateOperation, DecimalKind):
     """The sum, minimum or maximum of a decimal."""
 
 
-class StringAggregateOperation(AggregateOperation, StringFunctions, StringKind, Extremes['StringAggregateOperation']):
+class StringAggregateOperation(AggregateOperation, StringFunctions, StringKind):
     """Text: the values of a group joined, or the minimum or maximum of text. It has the functions of text, applied to the text of each group:
     ``f.name().join(",").upper()``."""
 
@@ -2741,5 +2741,4 @@ class UntypedFunctionOperation(ScalarFunctionOperation, Comparable, Aggregates['
 KIND_AGGREGATES[DateKind] = DateAggregateOperation
 KIND_AGGREGATES[DateTimeKind] = DateTimeAggregateOperation
 KIND_AGGREGATES[IntervalKind] = IntervalAggregateOperation
-# a string's own is its aggregate, and not the bundle's: what has StringValue (a constant, a function result) has the untyped ones
-StringAggregateOperation._value_aggregate = StringAggregateOperation
+KIND_AGGREGATES[StringKind] = StringAggregateOperation

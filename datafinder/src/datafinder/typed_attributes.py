@@ -3,10 +3,10 @@ from typing import Callable, TypeVar, cast
 
 from datafinder import Attribute
 
-from model.relational import number_function_of, DateValue, DateTimeValue, IntervalKind, DecimalValue, DoubleValue, Extremes, IntegerValue, StringFunctions, VectorFunctions
+from model.relational import number_function_of, DateValue, DateTimeValue, IntervalKind, DecimalValue, DoubleValue, IntegerValue, StringValue, VectorFunctions
 from model.relational import StringFunctionOperation
 
-from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, RelationalOperationElement, escape_like, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
+from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, RelationalOperationElement, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
     DoubleConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
     BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, \
     AggregateOperation, StringAggregateOperation, \
@@ -23,7 +23,7 @@ def _temporal_constant(value: datetime.datetime | datetime.date):
     return DateConstantOperation(value)
 
 
-class StringAttribute(Extremes[StringAggregateOperation], StringFunctions, Attribute, Equatable[str]):
+class StringAttribute(Attribute, StringValue):
     _value_kind = "text"
     """A string attribute supporting scalar functions and filter operations.
 
@@ -39,8 +39,6 @@ class StringAttribute(Extremes[StringAggregateOperation], StringFunctions, Attri
         finder.name()[2:7]   # characters at index 2–6 (0-based, exclusive stop)
         finder.name() * 3    # repeated 3 times
     """
-
-    _value_aggregate = StringAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
@@ -66,27 +64,6 @@ class StringAttribute(Extremes[StringAggregateOperation], StringFunctions, Attri
     def _coalesce_type(self) -> Callable[..., ScalarFunctionOperation]:
         return StringFunctionOperation
 
-    def regex_search(self, pattern: str) -> ComparisonOperation:
-        """Return a regular expression match: the text has a match for ``pattern`` anywhere in it, as Python's ``re.search``.
-        ``contains``, ``starts_with`` and ``ends_with`` match their text literally; negate any of them with ``~``."""
-        return ComparisonOperation(self._column_with_join(), ComparisonOperator.REGEX_SEARCH, StringConstantOperation(pattern))
-
-    def regex_fullmatch(self, pattern: str) -> ComparisonOperation:
-        """Return a regular expression match of the whole text, as Python's ``re.fullmatch``: the pattern is held in a group between the start
-        and the end of the text, so that ``Corp|Ltd`` is read as one of the two and not as a start or an end."""
-        return ComparisonOperation(self._column_with_join(), ComparisonOperator.REGEX_SEARCH, StringConstantOperation(f"^({pattern})$"))
-
-    def contains(self, value: str) -> ComparisonOperation:
-        """Return a substring match comparison."""
-        return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"%{escape_like(value)}%"))
-
-    def starts_with(self, prefix: str) -> ComparisonOperation:
-        """Return a prefix match comparison."""
-        return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"{escape_like(prefix)}%"))
-
-    def ends_with(self, suffix: str) -> Condition:
-        """Return a suffix match comparison."""
-        return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"%{escape_like(suffix)}"))
 
 class NumericAttribute(Attribute):
     """A numeric attribute supporting aggregate and scalar functions.
