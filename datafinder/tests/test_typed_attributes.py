@@ -13,7 +13,8 @@ from datafinder import (
     DoubleAttribute,
     IntegerAttribute,
     StringAttribute,
-    to_sql,
+    build_query_specification,
+    query_sql_to_string,
 )
 from datafinder.runner import FinderResult
 from datafinder.typed_attributes import (
@@ -142,11 +143,11 @@ def test_a_date_operation_is_compared_as_what_it_gives():
     # a part of a date and a difference are integers
     assert isinstance(day.year(), DateExtractOperation) and isinstance(moment.hour(), DateExtractOperation)
     assert isinstance(day.diff_days(datetime.date(2020, 1, 1)), DateDiffOperation)
-    sql = to_sql(None, None, [day], table, day.year().is_in([2019, 2020]))
+    sql = query_sql_to_string(build_query_specification(None, None, [day], table, day.year().is_in([2019, 2020])))
     assert "EXTRACT(YEAR FROM t0.D) IN (2019, 2020)" in sql
-    assert "EXTRACT(HOUR FROM t0.T) >= 9" in to_sql(None, None, [moment], table, moment.hour() >= 9)
-    assert "WHERE CAST(t0.D + INTERVAL '1' DAY AS DATE) > '2020-01-01'" in to_sql(
-        None, None, [day], table, day.add_days(1) > datetime.date(2020, 1, 1))
+    assert "EXTRACT(HOUR FROM t0.T) >= 9" in query_sql_to_string(build_query_specification(None, None, [moment], table, moment.hour() >= 9))
+    assert "WHERE CAST(t0.D + INTERVAL '1' DAY AS DATE) > '2020-01-01'" in query_sql_to_string(build_query_specification(
+        None, None, [day], table, day.add_days(1) > datetime.date(2020, 1, 1)))
     assert isinstance(day.first_day_of_month(), DateTruncOperation)
     assert isinstance(day.add_days(1), DateArithmeticOperation)
 
@@ -159,9 +160,9 @@ def test_joined_text_is_compared_for_equality_only():
     for compare in (lambda n: n < "b", lambda n: n >= "b"):
         with pytest.raises(TypeError):
             compare(name)
-    assert "IN ('Ann Lee')" in to_sql(None, None, [first], table, name.is_in(["Ann Lee"]))
-    assert "NOT IN ('Ann Lee')" in to_sql(None, None, [first], table, name.is_not_in(["Ann Lee"]))
-    assert "WHERE t0.F || ' ' || t0.L = 'Ann Lee'" in to_sql(None, None, [first], table, name.eq("Ann Lee"))
+    assert "IN ('Ann Lee')" in query_sql_to_string(build_query_specification(None, None, [first], table, name.is_in(["Ann Lee"])))
+    assert "NOT IN ('Ann Lee')" in query_sql_to_string(build_query_specification(None, None, [first], table, name.is_not_in(["Ann Lee"])))
+    assert "WHERE t0.F || ' ' || t0.L = 'Ann Lee'" in query_sql_to_string(build_query_specification(None, None, [first], table, name.eq("Ann Lee")))
 
 
 def test_an_aggregate_has_the_type_it_gives():
@@ -265,12 +266,12 @@ def test_division_is_always_a_double():
 
 def test_a_result_is_ordered_as_its_type_and_chains():
     table = Table("t", [("I", "INT"), ("J", "INT")])
-    assert "t0.I * 2 > 4" in to_sql(None, None, [integer], table, integer * 2 > 4)
-    assert "t0.I + t0.J IN (1, 2)" in to_sql(None, None, [integer], table, (integer + other_integer).is_in([1, 2]))
+    assert "t0.I * 2 > 4" in query_sql_to_string(build_query_specification(None, None, [integer], table, integer * 2 > 4))
+    assert "t0.I + t0.J IN (1, 2)" in query_sql_to_string(build_query_specification(None, None, [integer], table, (integer + other_integer).is_in([1, 2])))
     # a result is not changed by chaining from it
     total = integer + 1
     _ = total * 2
-    assert "t0.I + 1" in to_sql(None, None, [total], table, (total > 0))
+    assert "t0.I + 1" in query_sql_to_string(build_query_specification(None, None, [total], table, (total > 0)))
 
 
 def test_an_expression_of_unknown_kind_is_untyped_and_takes_any_comparison():
@@ -365,9 +366,9 @@ def test_a_constant_has_arithmetic_and_comparisons_of_its_kind():
     assert isinstance(assert_type(constant(decimal.Decimal("1.5")) + 1, DecimalArithmeticOperation), DecimalArithmeticOperation)
     assert isinstance(assert_type(integer * constant(2), IntegerArithmeticOperation), IntegerArithmeticOperation)
     # in a query
-    assert "5 * t0.I" in to_sql(None, None, [constant(5) * integer], table, constant(1) < integer)
-    assert "WHERE 1 < t0.I" in to_sql(None, None, [integer], table, constant(1) < integer)
-    assert "WHERE 3 IN (1, 3)" in to_sql(None, None, [integer], table, constant(3).is_in([1, 3]))
+    assert "5 * t0.I" in query_sql_to_string(build_query_specification(None, None, [constant(5) * integer], table, constant(1) < integer))
+    assert "WHERE 1 < t0.I" in query_sql_to_string(build_query_specification(None, None, [integer], table, constant(1) < integer))
+    assert "WHERE 3 IN (1, 3)" in query_sql_to_string(build_query_specification(None, None, [integer], table, constant(3).is_in([1, 3])))
     # comparisons: a number and a date are ordered, text and a boolean are only equal or not
     assert constant(1) < 2 and constant(1.5) >= 1.0 and constant(datetime.date(2020, 1, 1)) < datetime.date(2021, 1, 1)
     assert constant("a").eq("a") and constant(True).ne(False)
@@ -554,8 +555,8 @@ def test_a_vector_of_a_column_of_unknown_length_is_not_checked():
 def test_the_generated_sql_has_the_vector_functions_of_pgvector():
     """The SQL we generate is Postgres with pgvector: ``COSINE_DISTANCE``, ``L2_DISTANCE`` and ``INNER_PRODUCT`` of the column and a ``VECTOR(n)``. It is
     written for PostgreSQL as it is in ``datafinder_postgres/tests/test_postgres_dialect.py``."""
-    query = to_sql(None, None, [_embedding().cosine_distance([1, 0.5, 0]), _embedding().l2_distance([1, 0.5, 0]), _embedding().inner_product([1, 0.5, 0])],
-                   _OWNER, NoOperation(), None, None, None)
+    query = query_sql_to_string(build_query_specification(None, None, [_embedding().cosine_distance([1, 0.5, 0]), _embedding().l2_distance([1, 0.5, 0]), _embedding().inner_product([1, 0.5, 0])],
+                   _OWNER, NoOperation(), None, None, None))
     vector = "CAST(ARRAY[1.0, 0.5, 0.0] AS VECTOR(3))"
     assert f"COSINE_DISTANCE(t0.embedding, {vector})" in query and f"L2_DISTANCE(t0.embedding, {vector})" in query \
         and f"INNER_PRODUCT(t0.embedding, {vector})" in query

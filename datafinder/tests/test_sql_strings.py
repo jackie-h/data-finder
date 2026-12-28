@@ -2,7 +2,7 @@
 
 import pytest
 
-from datafinder import IntegerAttribute, sql_for_dialect, to_sql
+from datafinder import IntegerAttribute, sql_for_dialect, build_query_specification, query_sql_to_string
 from datafinder.sql_strings import _column_reference, needs_parentheses
 from model.relational import Column, LogicalOperation, LogicalOperator, Table, Table as _OwnerTable
 
@@ -51,7 +51,7 @@ class TestNeedsParentheses:
         and_, or_ = LogicalOperator.AND, LogicalOperator.OR
 
         def where(op):
-            return to_sql(None, None, [attr], table, op).split(" WHERE ")[1]
+            return query_sql_to_string(build_query_specification(None, None, [attr], table, op)).split(" WHERE ")[1]
 
         assert where(self._op(self._op(a, and_, b), and_, self._op(c, and_, d))) == \
             "t0.id = 1 AND t0.id = 2 AND t0.id = 3 AND t0.id = 4"

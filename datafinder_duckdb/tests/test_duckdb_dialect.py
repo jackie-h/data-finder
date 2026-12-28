@@ -12,7 +12,7 @@ import datetime
 import duckdb
 import pytest
 
-from datafinder import to_sql
+from datafinder import build_query_specification, query_sql_to_string
 from datafinder.sql_generator import view_sql_to_string
 from datafinder_duckdb.duckdb_dialect import DuckDBDialect
 from datafinder.typed_attributes import StringAttribute, FloatAttribute
@@ -89,5 +89,5 @@ def test_rendering_is_not_affected_by_selects_run_on_the_same_joins_in_between(c
                 [Alias(m.symbol, "symbol"), Alias(m.account_name, "account_name")])
     first = view_sql_to_string(view)
     # a select over the same shared join nodes leaves its own date on the Account join
-    to_sql(None, datetime.datetime(2021, 6, 1, 12), [m.symbol, m.account_name], m.trades, NoOperation())
+    query_sql_to_string(build_query_specification(None, datetime.datetime(2021, 6, 1, 12), [m.symbol, m.account_name], m.trades, NoOperation()))
     assert view_sql_to_string(view) == first
