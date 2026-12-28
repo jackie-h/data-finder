@@ -282,6 +282,17 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
                                        .and_(constant("Customer X Complaints").regex_fullmatch(".*X.*Compl.*")).and_(_THE_FIRST(f))),
         ),
         TestExpectation(
+            # a date and a datetime have a minimum and a maximum, of their own type, and no sum or average (a database takes none of a date): a leap day, and a
+            # time before 1970
+            name="the_minimum_and_maximum_of_a_date_and_a_datetime_constant",
+            query=lambda f: f.find_all([
+                constant(datetime.date(2024, 2, 29)).min().alias("date_min"),
+                constant(datetime.date(2024, 2, 29)).max().alias("date_max"),
+                constant(datetime.datetime(1969, 12, 31, 23, 59, 59, 250000)).min().alias("datetime_min"),
+                constant(datetime.datetime(1969, 12, 31, 23, 59, 59, 250000)).max().alias("datetime_max"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
             # the largest and the smallest microsecond, one with leading zeros, and a time before 1970 (a count of microseconds since then is negative)
             name="the_microsecond_of_a_datetime_constant",
             query=lambda f: f.find_all([

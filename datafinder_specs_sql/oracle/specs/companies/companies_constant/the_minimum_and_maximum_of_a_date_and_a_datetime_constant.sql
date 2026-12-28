@@ -1,0 +1,1 @@
+SELECT MIN(TRUNC(TO_DATE('2024-02-29', 'YYYY-MM-DD'))) AS "date_min", MAX(TRUNC(TO_DATE('2024-02-29', 'YYYY-MM-DD'))) AS "date_max", MIN(CAST('1969-12-31 23:59:59.250000' AS TIMESTAMP)) AS "datetime_min", MAX(CAST('1969-12-31 23:59:59.250000' AS TIMESTAMP)) AS "datetime_max" FROM "main"."companies" "t0" WHERE "t0"."id" = 1
