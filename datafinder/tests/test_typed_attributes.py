@@ -323,7 +323,7 @@ def test_a_constant_has_aggregates_of_its_kind():
     import datetime
     from datafinder import constant
     from model.relational import (
-        BooleanConstantOperation, DateConstantOperation, DateTimeConstantOperation, DecimalAggregateOperation,
+        BooleanConstantOperation, DateAggregateOperation, DateConstantOperation, DateTimeAggregateOperation, DateTimeConstantOperation, DecimalAggregateOperation,
         DecimalConstantOperation, DoubleAggregateOperation, DoubleConstantOperation, IntegerAggregateOperation,
         IntegerConstantOperation, StringConstantOperation, UntypedAggregateOperation)
     # constant() is typed by its argument
@@ -342,9 +342,15 @@ def test_a_constant_has_aggregates_of_its_kind():
     # a count is an integer, an average a double
     assert isinstance(assert_type(constant(1).count(), IntegerAggregateOperation), IntegerAggregateOperation)
     assert isinstance(assert_type(constant(1).average(), DoubleAggregateOperation), DoubleAggregateOperation)
-    # text, dates and booleans have no typed sum
+    # text and booleans have no typed sum
     assert isinstance(assert_type(constant("x").min(), UntypedAggregateOperation), UntypedAggregateOperation)
-    assert isinstance(constant(datetime.date(2020, 1, 1)).max(), UntypedAggregateOperation)
+    # a date and a datetime have a minimum and a maximum of their own type, as a column has, and no sum or average: a database takes none of a date.
+    # The aggregates are specced on each engine (``the_minimum_and_maximum_of_a_date_and_a_datetime_constant``)
+    assert isinstance(assert_type(constant(datetime.date(2020, 1, 1)).max(), DateAggregateOperation), DateAggregateOperation)
+    assert isinstance(assert_type(constant(datetime.datetime(2020, 1, 1)).min(), DateTimeAggregateOperation), DateTimeAggregateOperation)
+    for value in (constant(datetime.date(2020, 1, 1)), constant(datetime.datetime(2020, 1, 1))):
+        for name in ("sum", "average", "count", "std", "var", "quantile", "percentile"):
+            assert not hasattr(value, name), name
     # a constant's kind is known to arithmetic with it, so the result is typed
     assert isinstance(constant(100.0) * integer.sum(), DoubleArithmeticOperation)
     assert isinstance(constant(2) * integer, IntegerArithmeticOperation)

@@ -8,7 +8,7 @@ from model.relational import StringFunctionOperation
 
 from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, RelationalOperationElement, escape_like, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
     DoubleConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
-    BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, \
+    BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, \
     AggregateOperation, StringAggregateOperation, \
     ScalarFunctionOperation
 
@@ -196,13 +196,11 @@ class IntegerAttribute(NumericAttribute, IntegerValue):
         return IntegerConstantOperation(value)
 
 
-class DateAttribute(Extremes[DateAggregateOperation], Attribute, DateValue):
+class DateAttribute(Attribute, DateValue):
     """A date attribute (YYYY-MM-DD) supporting extract, arithmetic, and diff operations: ``trade_date.year()``, ``trade_date.add_days(n)``,
     ``trade_date.diff_days(other)``. They are those of ``DateFunctions`` (``model.relational``), which describes each."""
 
     _value_kind = "date or datetime"
-
-    _value_aggregate = DateAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
@@ -213,7 +211,7 @@ class DateAttribute(Extremes[DateAggregateOperation], Attribute, DateValue):
         return DateConstantOperation(value)
 
 
-class DateTimeAttribute(Extremes[DateTimeAggregateOperation], Attribute, DateTimeValue):
+class DateTimeAttribute(Attribute, DateTimeValue):
     """A datetime attribute (YYYY-MM-DD HH:MM:SS) supporting extract, arithmetic, and diff operations.
 
     Extends the capabilities of ``DateAttribute`` with hour, minute, and second
@@ -234,8 +232,6 @@ class DateTimeAttribute(Extremes[DateTimeAggregateOperation], Attribute, DateTim
     """
 
     _value_kind = "date or datetime"
-
-    _value_aggregate = DateTimeAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):

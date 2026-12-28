@@ -1,0 +1,1 @@
+SELECT MIN(CAST('2024-02-29' AS Nullable(Date32))) AS "date_min", MAX(CAST('2024-02-29' AS Nullable(Date32))) AS "date_max", MIN(CAST('1969-12-31 23:59:59.250000' AS Nullable(DateTime64(6)))) AS "datetime_min", MAX(CAST('1969-12-31 23:59:59.250000' AS Nullable(DateTime64(6)))) AS "datetime_max" FROM main.companies AS t0 WHERE t0.id = 1

@@ -1,0 +1,11 @@
+{
+  "name": "the_minimum_and_maximum_of_a_date_and_a_datetime_constant",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([constant(date('2024-02-29')).min().alias(\"date_min\"), constant(date('2024-02-29')).max().alias(\"date_max\"), constant(datetime('1969-12-31T23:59:59.250000')).min().alias(\"datetime_min\"), constant(datetime('1969-12-31T23:59:59.250000')).max().alias(\"datetime_max\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"date","value":"2024-02-29"}],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["date_min"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"date","value":"2024-02-29"}],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}},"name":"alias"},"args":["date_max"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"datetime","value":"1969-12-31T23:59:59.250000"}],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["datetime_min"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[{"kind":"datetime","value":"1969-12-31T23:59:59.250000"}],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}},"name":"alias"},"args":["datetime_max"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "the_minimum_and_maximum_of_a_date_and_a_datetime_constant.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no scalar functions"
+  }
+}

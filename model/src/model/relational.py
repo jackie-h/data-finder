@@ -1291,9 +1291,9 @@ class StringPredicates(_Operand):
 
 
 # The bundles of the other types, for what is the same in the classes that give that type. A string is compared for equality and has no order (StringKind);
-# with its functions and aggregates, a constant and a function result have (StringValue). A date and a datetime have their functions and an order
-# (DateValue, DateTimeValue), and an interval has an order and its own smallest and largest (IntervalKind), in every class that gives one. How a class gets
-# its aggregates is its own where it differs: a constant has the untyped ones, and a column or an aggregate its own.
+# with its functions and aggregates, a constant and a function result have (StringValue). A date, a datetime and an interval have an order and their own
+# smallest and largest (DateKind, DateTimeKind, IntervalKind), in every class that gives one, and a date and a datetime their functions too (DateValue,
+# DateTimeValue). They have no sum or average: a database does not take one of a date.
 class StringKind(Equatable[str], StringPredicates):
     pass
 
@@ -1302,11 +1302,19 @@ class StringValue(StringFunctions, StringKind, Aggregates['UntypedAggregateOpera
     pass
 
 
-class DateValue(DateFunctions, Orderable[datetime.date]):
+class DateKind(Orderable[datetime.date], Extremes['DateAggregateOperation']):
     pass
 
 
-class DateTimeValue(DateTimeFunctions, Orderable[datetime.datetime | datetime.date]):
+class DateValue(DateFunctions, DateKind):
+    pass
+
+
+class DateTimeKind(Orderable[datetime.datetime | datetime.date], Extremes['DateTimeAggregateOperation']):
+    pass
+
+
+class DateTimeValue(DateTimeFunctions, DateTimeKind):
     pass
 
 
@@ -1359,7 +1367,7 @@ class StringConstantOperation(ConstantOperation, StringValue):
     def __radd__(self, other):
         return concat(other, self)
 
-class DateConstantOperation(ConstantOperation, DateValue, Aggregates['UntypedAggregateOperation']):
+class DateConstantOperation(ConstantOperation, DateValue):
     value:datetime.date
 
     def __init__(self, value:datetime.date):
@@ -1367,7 +1375,7 @@ class DateConstantOperation(ConstantOperation, DateValue, Aggregates['UntypedAgg
         self.value = value
 
 
-class DateTimeConstantOperation(ConstantOperation, DateTimeValue, Aggregates['UntypedAggregateOperation']):
+class DateTimeConstantOperation(ConstantOperation, DateTimeValue):
     value:datetime.datetime
 
     def __init__(self, value:datetime.datetime):
@@ -1729,7 +1737,7 @@ class BooleanAggregateOperation(AggregateOperation, Equatable[bool]):
     """Whether every row of a group, or any row, holds."""
 
 
-class DateAggregateOperation(AggregateOperation, Orderable[datetime.date], Extremes['DateAggregateOperation']):
+class DateAggregateOperation(AggregateOperation, DateKind):
     """The earliest or latest date of a group."""
 
     _value_kind = "date or datetime"
@@ -1738,7 +1746,7 @@ class DateAggregateOperation(AggregateOperation, Orderable[datetime.date], Extre
         """Text compared with it is read as a date is."""
         return parse_date(text)
 
-class DateTimeAggregateOperation(AggregateOperation, Orderable[datetime.datetime | datetime.date], Extremes['DateTimeAggregateOperation']):
+class DateTimeAggregateOperation(AggregateOperation, DateTimeKind):
     """The earliest or latest datetime of a group."""
 
     _value_kind = "date or datetime"
@@ -2729,9 +2737,9 @@ class UntypedFunctionOperation(ScalarFunctionOperation, Comparable, Aggregates['
     """A scalar function whose result type is not known here, so it is compared with any value."""
 
 
-# the aggregate that gives an expression's own type (the type of its sum, minimum and maximum), for the types that are not a number or an interval: an
-# aggregate of a type is of itself, which its own body cannot say
-DateAggregateOperation._value_aggregate = DateAggregateOperation
-DateTimeAggregateOperation._value_aggregate = DateTimeAggregateOperation
-StringAggregateOperation._value_aggregate = StringAggregateOperation
+# the aggregate that gives an expression's own type (the type of its minimum and maximum), for the bundles that are not a number
+KIND_AGGREGATES[DateKind] = DateAggregateOperation
+KIND_AGGREGATES[DateTimeKind] = DateTimeAggregateOperation
 KIND_AGGREGATES[IntervalKind] = IntervalAggregateOperation
+# a string's own is its aggregate, and not the bundle's: what has StringValue (a constant, a function result) has the untyped ones
+StringAggregateOperation._value_aggregate = StringAggregateOperation
