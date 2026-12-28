@@ -1,31 +1,14 @@
 """The SQL of a query or a view: the query is planned (``sql_planner``: resolved against the tables it reads) and then written (``sql_strings``)."""
-import datetime
-from typing import Sequence
-
 import sqlglot
 import sqlglot.errors
 from sqlglot.dialects.dialect import Dialect
 
 from datafinder.sql_planner import plan_query
-from datafinder.sql_query_builder import _AsColumns, _apply_join_filters, build_as_of_join_condition, build_query_specification, check_view_joins
+from datafinder.sql_query_builder import _AsColumns, _apply_join_filters, build_as_of_join_condition, check_view_joins
 from datafinder.sql_strings import SOURCE_DIALECT, query_to_string, sql_for_dialect
 from datafinder.view_ddl import ViewDdl
 from model.relational import Column, ColumnWithJoin, QuerySpecification
 from model.view import MaterializedView, View
-
-
-def to_sql(business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-           columns: Sequence, table, op,
-           order_by: list | None = None, group_by: list | None = None,
-           limit: int | None = None, validate_sqlglot: bool = True,
-           business_date_to: datetime.date | None = None, distinct: bool = False,
-           offset: int | None = None, having=None,
-           processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-    query = build_query_specification(business_date, processing_datetime, columns, table, op,
-                                  order_by or [], group_by or [], limit,
-                                  business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                                  processing_datetime_to=processing_datetime_to)
-    return query_sql_to_string(query, validate_sqlglot=validate_sqlglot)
 
 
 def query_sql_to_string(query: QuerySpecification, validate_sqlglot: bool = True) -> str:

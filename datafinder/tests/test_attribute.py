@@ -2,7 +2,8 @@
 import pytest
 
 from datafinder import IntegerAttribute, StringAttribute
-from datafinder.sql_generator import to_sql
+from datafinder import build_query_specification
+from datafinder.sql_generator import query_sql_to_string
 from model.relational import Column, NoOperation, SortDirection, Table, TableAlias, WindowFunction
 
 
@@ -15,7 +16,7 @@ _TABLE = Table("accounts", [("ID", "INT"), ("NAME", "VARCHAR")])
 def test_an_attribute_takes_the_relation_that_owns_its_column():
     attribute = StringAttribute("Name", "NAME", "VARCHAR", _TABLE)
     assert attribute.owner() is _TABLE and attribute.column().owner is _TABLE
-    assert to_sql(None, None, [attribute], _TABLE, NoOperation()) == 'SELECT t0.NAME AS "Name" FROM accounts AS t0'
+    assert query_sql_to_string(build_query_specification(None, None, [attribute], _TABLE, NoOperation())) == 'SELECT t0.NAME AS "Name" FROM accounts AS t0'
 
 
 def test_an_attribute_cannot_be_given_a_name_as_its_owner():
@@ -26,8 +27,8 @@ def test_an_attribute_cannot_be_given_a_name_as_its_owner():
 def test_attributes_of_tables_with_the_same_name_share_an_alias():
     # the finders name the table they read with a Table of its own, which is the same relation as the root by its name
     other = Table("accounts", [])
-    sql = to_sql(None, None, [IntegerAttribute("Id", "ID", "INT", _TABLE), StringAttribute("Name", "NAME", "VARCHAR", other)],
-                 _TABLE, NoOperation())
+    sql = query_sql_to_string(build_query_specification(None, None, [IntegerAttribute("Id", "ID", "INT", _TABLE), StringAttribute("Name", "NAME", "VARCHAR", other)],
+                 _TABLE, NoOperation()))
     assert sql == 'SELECT t0.ID AS "Id",t0.NAME AS "Name" FROM accounts AS t0'
 
 
@@ -36,7 +37,7 @@ def test_a_table_is_written_by_its_qualified_name():
     schema = Schema("vt", Database("db"))
     table = Table("trades", [("ID", "INT")], schema)
     attribute = IntegerAttribute("Id", "ID", "INT", table)
-    assert to_sql(None, None, [attribute], table, NoOperation()) == 'SELECT t0.ID AS "Id" FROM vt.trades AS t0'
+    assert query_sql_to_string(build_query_specification(None, None, [attribute], table, NoOperation())) == 'SELECT t0.ID AS "Id" FROM vt.trades AS t0'
 
 
 def test_the_planner_names_each_relation_it_reads_with_a_table_alias():
@@ -51,7 +52,7 @@ def test_the_planner_names_each_relation_it_reads_with_a_table_alias():
 def test_reading_a_column_that_belongs_to_no_relation_is_a_clear_error():
     orphan = Column("ID", "INT")
     with pytest.raises(ValueError, match="Column 'ID' has no owner"):
-        to_sql(None, None, [orphan], _TABLE, NoOperation())
+        query_sql_to_string(build_query_specification(None, None, [orphan], _TABLE, NoOperation()))
 
 
 # --- from test_window_order.py
@@ -95,7 +96,7 @@ _CATEGORY = StringAttribute("Category", "category", "VARCHAR", _TABLE_sort_nulls
 
 
 def _sql(*sorts) -> str:
-    return to_sql(None, None, [_ID_sort_nulls, _CATEGORY], _TABLE_sort_nulls, NoOperation(), order_by=list(sorts))
+    return query_sql_to_string(build_query_specification(None, None, [_ID_sort_nulls, _CATEGORY], _TABLE_sort_nulls, NoOperation(), order_by=list(sorts)))
 
 
 def test_a_missing_value_is_the_smallest_by_default():
@@ -128,8 +129,8 @@ def test_the_sql_says_where_a_missing_value_goes_every_time():
 
 def test_a_column_that_cannot_be_missing_and_an_aggregate_say_it_too():
     assert _sql(_ID_sort_nulls.ascending()).endswith("ORDER BY t0.id ASC NULLS FIRST")
-    assert to_sql(None, None, [_ID_sort_nulls.count()], _TABLE_sort_nulls, NoOperation(), order_by=[_ID_sort_nulls.count().descending()]).endswith("ORDER BY COUNT(t0.id) DESC NULLS LAST")
-    assert to_sql(None, None, [_ID_sort_nulls.sum()], _TABLE_sort_nulls, NoOperation(), order_by=[_ID_sort_nulls.sum().descending()]).endswith("ORDER BY SUM(t0.id) DESC NULLS LAST")
+    assert query_sql_to_string(build_query_specification(None, None, [_ID_sort_nulls.count()], _TABLE_sort_nulls, NoOperation(), order_by=[_ID_sort_nulls.count().descending()])).endswith("ORDER BY COUNT(t0.id) DESC NULLS LAST")
+    assert query_sql_to_string(build_query_specification(None, None, [_ID_sort_nulls.sum()], _TABLE_sort_nulls, NoOperation(), order_by=[_ID_sort_nulls.sum().descending()])).endswith("ORDER BY SUM(t0.id) DESC NULLS LAST")
 
 
 def test_the_direction_is_what_it_was():

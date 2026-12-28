@@ -6,7 +6,9 @@ import types
 import psycopg
 import pytest
 
-from datafinder import Authentication, AwsIamAuthentication, BasicAuthentication, KerberosAuthentication, MappingRuntime, StringAttribute
+from datafinder import (
+    Authentication, AwsIamAuthentication, BasicAuthentication, KerberosAuthentication, MappingRuntime, StringAttribute, build_query_specification,
+)
 from datafinder.session import runner_from
 from datafinder_postgres.postgres_engine import PostgresEngine, connect_for
 from datafinder_postgres.postgres_reader import PostgresCatalogReader
@@ -75,7 +77,7 @@ def test_a_postgresql_url_makes_an_engine_that_has_connected_to_nothing():
 def test_two_queries_use_one_connection_that_is_kept_between_them_and_holds_no_transaction():
     engine, made = _engine()
     for _ in range(2):
-        engine.select(None, None, _COLUMNS, _OWNER, NoOperation(), timeout_ms=5000)  # pyright: ignore[reportArgumentType]
+        engine.select(build_query_specification(None, None, _COLUMNS, _OWNER, NoOperation()), timeout_ms=5000)
     assert len(made) == 1 and not made[0].closed
     assert made[0].rollbacks == 2  # returned to the pool each time, with no transaction left open
     assert made[0].statements[0] == "SET statement_timeout = 5000"

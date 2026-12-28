@@ -24,7 +24,6 @@ from datafinder.runner import (
     convert_inputs_and_select,
     convert_inputs_and_select_for_date_range,
 )
-from datafinder.sql_generator import to_sql
 from datafinder.sql_query_builder import build_query_specification
 from model.milestoning import MilestonedTable, ProcessingTemporalColumns, SingleBusinessDateColumn
 from model.relational import (
@@ -183,8 +182,8 @@ class TestDuckDbTimeout:
         monkeypatch.setattr(DuckDbEngine, 'sql', lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
 
         return DuckDbEngine(duckdb.connect()).select(
-            datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1, 0, 0, 0),
-            [], Table("trades", []), NoOperation(), timeout_ms=1)
+            build_query_specification(datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1, 0, 0, 0), [], Table("trades", []), NoOperation()),
+            timeout_ms=1)
 
     def test_select_itself_does_not_execute_or_raise(self, monkeypatch):
         # No timeout here: select() must not touch the connection, just build the plan.
@@ -394,15 +393,6 @@ def test_group_by_and_having_apply_to_the_rows_a_finder_reads_and_so_come_first(
     assert grouped.to_sql().endswith("GROUP BY t0.NAME HAVING COUNT(*) > 1 LIMIT 2")
     with pytest.raises(ValueError, match="having applies to the rows a finder reads"):
         _rows(_NAME, count_all()).group_by(_NAME).order_by(_NAME.ascending()).having(count_all() > 1)
-
-
-def test_the_arguments_a_runner_is_given_say_the_same_sql_as_the_result_does():
-    union = _rows(_ID).concatenate(_rows(_ID), all=True)
-    taken = union.order_by(union["id"].descending()).limit(3)
-    result = taken.order_by(taken["id"].ascending())
-    q, a = result._query, result._as_of
-    assert to_sql(a.business_date, a.processing_datetime, q.columns, q.table, q.filter, list(q.order_by), list(q.group_by), q.limit) \
-        == result.to_sql()
 
 
 def test_the_dates_a_query_reads_as_of_are_part_of_it_and_a_step_keeps_them():

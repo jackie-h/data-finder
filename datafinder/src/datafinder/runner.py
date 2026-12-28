@@ -3,7 +3,7 @@ from typing import Any, Callable, Literal, Mapping, Sequence, Union, overload
 from sqlglot.dialects.dialect import Dialect
 
 from datafinder import Attribute, DataFrame
-from datafinder.sql_generator import query_sql_to_string, to_sql, view_sql_to_string, view_statements
+from datafinder.sql_generator import query_sql_to_string, view_sql_to_string, view_statements
 from datafinder.sql_strings import sql_for_dialect
 from datafinder.session import NO_SESSION, NoRuntimeError, current_session
 from datafinder.sql_query_builder import (
@@ -545,12 +545,7 @@ class FinderResult(DataFrame):
         return session.runner_for(self._mapping.name if self._mapping is not None else None, stores)
 
     def _execute(self) -> DataFrame:
-        q, a = self._query, self._as_of
-        return self._runner().select(
-            a.business_date, a.processing_datetime, q.columns, q.table, q.filter, list(q.order_by), list(q.group_by), q.limit,
-            self._timeout_ms, business_date_to=a.business_date_to, distinct=q.distinct, offset=q.offset,
-            having=q.having, processing_datetime_to=a.processing_datetime_to,
-        )
+        return self._runner().select(self._query, self._timeout_ms)
 
     def to_view(self, name: str, schema: str) -> 'ViewDefinition':
         """Define a SQL view from this query: ``schema.name``.
@@ -590,12 +585,7 @@ class FinderResult(DataFrame):
 
     def runner_sql(self) -> str:
         """The SQL that the registered runner sends to its database for this query: ``to_sql()`` as that backend spells it."""
-        q, a = self._query, self._as_of
-        return self._runner().sql(
-            a.business_date, a.processing_datetime, q.columns, q.table, q.filter, list(q.order_by), list(q.group_by), q.limit,
-            business_date_to=a.business_date_to, distinct=q.distinct, offset=q.offset, having=q.having,
-            processing_datetime_to=a.processing_datetime_to,
-        )
+        return self._runner().sql(self._query)
 
     def to_pandas(self):
         return self._execute().to_pandas()
@@ -692,16 +682,9 @@ class QueryRunner:
     identify_names: bool = False
     validate_sqlglot: bool = False
 
-    def sql(self, business_date: datetime.date | None, processing_datetime: datetime.datetime | datetime.date | None,
-            columns: Sequence[Attribute], table: Relation, op: Condition,
-            order_by: list[SortOperation] | None = None, group_by: list | None = None,
-            limit: int | None = None, business_date_to: datetime.date | None = None, distinct: bool = False,
-            offset: int | None = None, having=None,
-            processing_datetime_to: datetime.datetime | datetime.date | None = None) -> str:
-        """The SQL that ``select`` sends to the backend, which is its own spelling of the query's SQL."""
-        generic_sql = to_sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, validate_sqlglot=self.validate_sqlglot,
-                             business_date_to=business_date_to, distinct=distinct, offset=offset, having=having,
-                             processing_datetime_to=processing_datetime_to)
+    def sql(self, query: QuerySpecification) -> str:
+        """The SQL that ``select`` sends to the backend, which is its own spelling of the SQL of the query (``query_sql_to_string``)."""
+        generic_sql = query_sql_to_string(query, validate_sqlglot=self.validate_sqlglot)
         assert self.dialect is not None, f"{type(self).__name__} has no dialect"
         return sql_for_dialect(generic_sql, self.dialect, identify=self.identify_names)
 
@@ -709,16 +692,9 @@ class QueryRunner:
         """Run the SQL on the backend and give its rows, as the ``types`` of the query's columns (when it has them), within the time."""
         raise NotImplementedError()
 
-    def select(self, business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Attribute], table: Relation, op: Condition,
-               order_by: list[SortOperation] | None = None, group_by: list | None = None,
-               limit: int | None = None, timeout_ms: int = _DEFAULT_TIMEOUT_MS,
-               business_date_to: datetime.date | None = None, distinct: bool = False,
-               offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
-        query = self.sql(business_date, processing_datetime, columns, table, op, order_by, group_by, limit, business_date_to=business_date_to,
-                         distinct=distinct, offset=offset, having=having, processing_datetime_to=processing_datetime_to)
-        return self.run(query, timeout_ms, column_types(columns))
+    def select(self, query: OrderedQuerySpecification, timeout_ms: int = _DEFAULT_TIMEOUT_MS) -> DataFrame:
+        """The rows of the query, from the SQL that ``sql`` gives for it."""
+        return self.run(self.sql(query), timeout_ms, column_types(query.columns))
 
     def execute_ddl(self, statements: list[str]) -> None:
         """Run the statements, in order, on the backend."""

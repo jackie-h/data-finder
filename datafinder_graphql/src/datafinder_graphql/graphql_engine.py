@@ -1,5 +1,5 @@
 import datetime
-from typing import Any, Sequence
+from typing import Any
 import json
 from dataclasses import dataclass, field
 import urllib.request
@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from datafinder import Attribute, DataFrame, QueryRunner
-from model.relational import Condition
+from model.relational import OrderedQuerySpecification
 from model.graphql_mapping import (
     parse_field_path,
     plain_field_path,
@@ -25,7 +25,6 @@ from model.relational import (
     ColumnWithJoin,
     ComparisonOperation,
     ComparisonOperator,
-    Relation,
     ConstantOperation,
     DateArithmeticOperation,
     DateDiffOperation,
@@ -721,12 +720,13 @@ class GraphQLEngine(QueryRunner):
     def from_url(cls, url: str) -> 'GraphQLEngine':
         return cls()
 
-    def select(self, business_date: datetime.date, processing_datetime: datetime.datetime | datetime.date,
-               columns: Sequence[Any], table: Relation, op: Condition,
-               order_by: list | None = None, group_by: list | None = None, limit: int | None = None,
-               timeout_ms: int = 60_000, business_date_to: datetime.date | None = None,
-               distinct: bool = False, offset: int | None = None, having=None,
-               processing_datetime_to: datetime.datetime | datetime.date | None = None) -> DataFrame:
+    def select(self, query: OrderedQuerySpecification, timeout_ms: int = 60_000) -> DataFrame:
+        # a GraphQL server is asked for the parts of the query: what it reads, how it is filtered and ordered, and the dates it is read as of
+        columns, table, op = list(query.columns), query.table, query.filter
+        order_by, group_by, limit, distinct, offset, having = list(query.order_by), list(query.group_by), query.limit, query.distinct, query.offset, query.having
+        assert query.as_of is not None
+        business_date, processing_datetime = query.as_of.business_date, query.as_of.processing_datetime
+        business_date_to, processing_datetime_to = query.as_of.business_date_to, query.as_of.processing_datetime_to
         if not isinstance(table, GraphQLQuery):
             raise TypeError(f"The GraphQL engine reads a GraphQLQuery, not {type(table).__name__}")
         if processing_datetime_to is not None:

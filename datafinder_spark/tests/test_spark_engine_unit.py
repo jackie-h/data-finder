@@ -4,6 +4,7 @@ import time
 
 import pytest
 
+from datafinder import build_query_specification
 from datafinder_spark.spark_engine import SparkEngine, _arrow_table
 from model.relational import NoOperation, Table
 
@@ -15,7 +16,7 @@ def test_a_query_that_times_out_is_cancelled_on_spark(spark, monkeypatch):
     monkeypatch.setattr(SparkEngine, "sql", lambda *args, **kwargs: "SELECT reflect('java.lang.Thread', 'sleep', 30000L) FROM range(2)")
     started = time.monotonic()
     with pytest.raises(TimeoutError, match="500ms"):
-        SparkEngine(spark).select(datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1), [], _OWNER, NoOperation(), timeout_ms=500)
+        SparkEngine(spark).select(build_query_specification(datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1), [], _OWNER, NoOperation()), timeout_ms=500)
     assert time.monotonic() - started < 20  # not the 30 seconds that the query would take
     assert [tuple(row) for row in spark.sql("SELECT 1").collect()] == [(1,)]  # the session is as it was: the next query is not cancelled
 

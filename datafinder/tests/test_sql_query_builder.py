@@ -2,7 +2,7 @@
 import datetime
 
 
-from datafinder import to_sql
+from datafinder import build_query_specification, query_sql_to_string
 from datafinder.sql_planner import plan_condition
 from datafinder.sql_query_builder import build_milestoning_filter_operation
 from datafinder.sql_strings import to_sql_string
@@ -23,7 +23,7 @@ class TestProcessingDateRendering:
 
     def _sql(self, processing):
         from datafinder.typed_attributes import DateTimeAttribute as DTA
-        return to_sql(None, processing, [DTA("start_at", "in_z", "TIMESTAMP", _OWNER_TRADES)], self._table(), NoOperation())
+        return query_sql_to_string(build_query_specification(None, processing, [DTA("start_at", "in_z", "TIMESTAMP", _OWNER_TRADES)], self._table(), NoOperation()))
 
     def test_date_on_a_joined_milestoned_table(self):
         op = build_milestoning_filter_operation(None, datetime.date(2017, 6, 11), self._table())

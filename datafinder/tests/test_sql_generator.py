@@ -3,7 +3,7 @@ import datetime
 
 import pytest
 
-from datafinder import IntegerAttribute, StringAttribute, to_sql
+from datafinder import IntegerAttribute, StringAttribute, build_query_specification, query_sql_to_string
 from datafinder.sql_generator import view_sql_to_string
 from datafinder.sql_query_builder import build_as_of_join_condition, check_view_joins
 from datafinder.typed_attributes import DoubleAttribute
@@ -122,7 +122,7 @@ class TestChainedFunctions:
     @staticmethod
     def _sql(*columns):
         table = Table("t", [Column("name", "VARCHAR", _OWNER_T), Column("n", "DOUBLE", _OWNER_T)])
-        return to_sql(None, None, list(columns), table, NoOperation())
+        return query_sql_to_string(build_query_specification(None, None, list(columns), table, NoOperation()))
 
     @staticmethod
     def _cols():
@@ -145,7 +145,7 @@ class TestExpressionFilters:
     @staticmethod
     def _where(op):
         table = Table("t", [Column("a", "DOUBLE", _OWNER_T), Column("n", "VARCHAR", _OWNER_T)])
-        return to_sql(None, None, [DoubleAttribute("A", "a", "DOUBLE", _OWNER_T)], table, op).split(" WHERE ")[1]
+        return query_sql_to_string(build_query_specification(None, None, [DoubleAttribute("A", "a", "DOUBLE", _OWNER_T)], table, op)).split(" WHERE ")[1]
 
     @staticmethod
     def _cols():
@@ -167,7 +167,7 @@ class TestAlias:
 
     @staticmethod
     def _select(*columns):
-        return to_sql(None, None, list(columns), Table("t", [Column("a", "INT", _OWNER_T)]), NoOperation())
+        return query_sql_to_string(build_query_specification(None, None, list(columns), Table("t", [Column("a", "INT", _OWNER_T)]), NoOperation()))
 
     def test_aliasing_again_replaces_the_name(self):
         attr = IntegerAttribute("Id", "id", "INT", _OWNER_T)
@@ -225,7 +225,7 @@ class TestOptionalPropertyGuard:
         for optional, guarded in ((True, True), (False, False)):
             node = JoinTreeNodeOperation(join, optional=optional)
             table, age, _ = self._age(optional=False, node=node)
-            assert ("IS NOT NULL AND" in to_sql(None, None, [age], table, age > 30)) is guarded
+            assert ("IS NOT NULL AND" in query_sql_to_string(build_query_specification(None, None, [age], table, age > 30))) is guarded
 
     def test_an_optional_step_anywhere_on_the_way_counts(self):
         first = JoinOperation.on_keys("Boss", Table("boss", []), Column("BOSS_ID", "INT", _OWNER_PERSON), Column("ID", "INT", _OWNER_BOSS), JoinKind.LEFT)
@@ -233,7 +233,7 @@ class TestOptionalPropertyGuard:
         parent = JoinTreeNodeOperation(first, optional=True)
         child = JoinTreeNodeOperation(second, parent, optional=False)
         table, age, _ = self._age(optional=False, node=child)
-        assert "IS NOT NULL AND" in to_sql(None, None, [age], table, age > 30)
+        assert "IS NOT NULL AND" in query_sql_to_string(build_query_specification(None, None, [age], table, age > 30))
 
     @pytest.mark.parametrize("nullable,optional,matches_null", [
         (True, False, True), (True, True, True), (False, False, False), (False, True, False),
@@ -242,7 +242,7 @@ class TestOptionalPropertyGuard:
         """``or col is null`` is written for a required property over a nullable column."""
         table = Table("person", [Column("NAME", "VARCHAR", _OWNER_PERSON)])
         name = StringAttribute("Name", "NAME", "VARCHAR", _OWNER_PERSON, nullable=nullable, optional=optional)
-        sql = to_sql(None, None, [name], table, name.is_not_in(["x"]))
+        sql = query_sql_to_string(build_query_specification(None, None, [name], table, name.is_not_in(["x"])))
         assert ("t0.NAME IS NULL" in sql) is matches_null
 
     @pytest.mark.parametrize("nullable,optional,guarded", [
@@ -252,7 +252,7 @@ class TestOptionalPropertyGuard:
         """An optional property over a NOT NULL column is guarded, but not a required one over a nullable one."""
         table = Table("person", [Column("AGE", "INT", _OWNER_PERSON)])
         age = IntegerAttribute("Age", "AGE", "INT", _OWNER_PERSON, nullable=nullable, optional=optional)
-        assert ("IS NOT NULL AND" in to_sql(None, None, [age], table, age > 30)) is guarded
+        assert ("IS NOT NULL AND" in query_sql_to_string(build_query_specification(None, None, [age], table, age > 30))) is guarded
 
 
 class TestPerNavigationDates:
@@ -287,8 +287,8 @@ class TestPerNavigationDates:
         return IntegerAttribute("Value", "id", "INT", step.join.target, step)
 
     def _sql(self, *attrs, business=None, business_to=None, processing=_QUERY_P):
-        return to_sql(business, processing, list(attrs), Table("parent", [Column("id", "INT", _OWNER_PARENT)]), NoOperation(),
-                      business_date_to=business_to)
+        return query_sql_to_string(build_query_specification(business, processing, list(attrs), Table("parent", [Column("id", "INT", _OWNER_PARENT)]), NoOperation(),
+                      business_date_to=business_to))
 
     def test_a_step_without_dates_uses_the_querys(self):
         child = self._step(self._processing_table("child"))
@@ -427,8 +427,8 @@ class TestProcessingSnapshot:
         join = JoinOperation.on_keys("Child", target, Column("id", "INT", _OWNER_PARENT), Column("fk", "INT", _OWNER_CHILD), JoinKind.LEFT)
         own = datetime.datetime(2024, 1, 5, 9, 0, 0)
         attr = StringAttribute("Child Id", "id", "VARCHAR", _OWNER_CHILD, Node(join, processing_datetime=own))
-        sql = to_sql(None, self._P, [attr], Table("parent", [Column("id", "INT", _OWNER_PARENT)]), NoOperation(),
-                     processing_datetime_to=self._P_TO)
+        sql = query_sql_to_string(build_query_specification(None, self._P, [attr], Table("parent", [Column("id", "INT", _OWNER_PARENT)]), NoOperation(),
+                     processing_datetime_to=self._P_TO))
         assert "t1.taken_at = '2024-01-05 09:00:00'" in sql and ">=" not in sql
 
     def test_a_view_pins_a_joined_snapshot_to_the_root_rows_own_snapshot_time(self):

@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 import pyarrow as pa
-from datafinder import MappingRuntime, Session, StringAttribute
+from datafinder import MappingRuntime, Session, StringAttribute, build_query_specification
 from datafinder_databricks.databricks_engine import DatabricksEngine, DatabricksOutput
 from model.relational import Column, NoOperation, Table, Table as _OwnerTable
 from unittest.mock import MagicMock, patch
@@ -39,7 +39,7 @@ class TestDatabricksEngine:
         mock_connect.return_value.__enter__.return_value = mock_conn
 
         table, attr = _make_table_and_attr()
-        output = DatabricksEngine("host", "path", "token").select(_DATE, _DATE, [attr], table, NoOperation())
+        output = DatabricksEngine("host", "path", "token").select(build_query_specification(_DATE, _DATE, [attr], table, NoOperation()))
         df = output.to_pandas()
         assert list(df["Name"]) == ["Acme"]
         mock_connect.assert_called_once_with(server_hostname="host", http_path="path", access_token="token")
@@ -69,7 +69,7 @@ class TestTimeoutCancelsTheQuery:
         table, attr = _make_table_and_attr()
         with patch("databricks.sql.connect") as connect:
             connect.return_value.__enter__.return_value = conn
-            return DatabricksEngine("host", "path", "token").select(_DATE, _DATE, [attr], table, NoOperation(), timeout_ms=timeout_ms)
+            return DatabricksEngine("host", "path", "token").select(build_query_specification(_DATE, _DATE, [attr], table, NoOperation()), timeout_ms=timeout_ms)
 
     def test_a_query_that_times_out_is_cancelled(self):
         import threading
