@@ -1,40 +1,20 @@
 import datetime
-from typing import TYPE_CHECKING, Callable, Generic, TypeVar, cast
+from typing import Callable, Generic, TypeVar, cast
 
 from datafinder import Attribute
 import decimal
 
-from model.relational import DateFunctions, DateTimeFunctions, N, NumericFunctions, StringFunctions, VectorFunctions
+from model.relational import Aggregates, DateFunctions, DateTimeFunctions, Extremes, N, NumericFunctions, StringFunctions, VectorFunctions
 from model.relational import DecimalFunctionOperation, DoubleFunctionOperation, IntegerFunctionOperation, StringFunctionOperation
 
-from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, _sample, _percentile_operation, _quantile_operation, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
+from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, escape_like, Arithmetic, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
     DoubleConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
     BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, \
-    AggregateOperation, DecimalAggregateOperation, DoubleAggregateOperation, IntegerAggregateOperation, StringAggregateOperation, ColumnWithJoin, \
+    AggregateOperation, DecimalAggregateOperation, DoubleAggregateOperation, IntegerAggregateOperation, StringAggregateOperation, \
     ScalarFunctionOperation
 
 
 A = TypeVar("A", bound=AggregateOperation)
-
-
-class _MinMax(Generic[A]):
-    """The smallest and largest value of a group, for a column that can be ordered but not summed. They are of the
-    column's type: the minimum of a date is a date."""
-
-    if TYPE_CHECKING:  # provided by the class this is mixed into
-        _aggregate_type: Callable[..., A]
-
-        def _column_with_join(self) -> ColumnWithJoin: ...
-
-        def display_name(self) -> str: ...
-
-    def min(self) -> A:
-        """Return the smallest value in the group."""
-        return self._aggregate_type(self._column_with_join(), AggregateOperator.MIN, 'Min ' + self.display_name())
-
-    def max(self) -> A:
-        """Return the largest value in the group."""
-        return self._aggregate_type(self._column_with_join(), AggregateOperator.MAX, 'Max ' + self.display_name())
 
 
 def _temporal_constant(value: datetime.datetime | datetime.date):
@@ -44,7 +24,7 @@ def _temporal_constant(value: datetime.datetime | datetime.date):
     return DateConstantOperation(value)
 
 
-class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attribute, Equatable[str]):
+class StringAttribute(Extremes[StringAggregateOperation], StringFunctions, Attribute, Equatable[str]):
     _value_kind = "text"
     """A string attribute supporting scalar functions and filter operations.
 
@@ -61,7 +41,7 @@ class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attrib
         finder.name() * 3    # repeated 3 times
     """
 
-    _aggregate_type = StringAggregateOperation
+    _value_aggregate = StringAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
@@ -109,12 +89,11 @@ class StringAttribute(_MinMax[StringAggregateOperation], StringFunctions, Attrib
         """Return a suffix match comparison."""
         return ComparisonOperation(self._column_with_join(), ComparisonOperator.LIKE, StringConstantOperation(f"%{escape_like(suffix)}"))
 
-class NumericAttribute(NumericFunctions[N], Attribute, Generic[N, A]):
+class NumericAttribute(NumericFunctions[N], Attribute, Aggregates[A], Generic[N, A]):
     """A numeric attribute supporting aggregate and scalar functions.
 
-    Aggregate functions return an ``AggregateOperation`` for use with
-    ``group_by()``; scalar functions return a ``ScalarFunctionOperation``
-    that can be passed as a column in ``find_all()``.
+    Aggregate functions (those of ``Aggregates``, in ``model.relational``, named for the column: ``Sum Price``) return an ``AggregateOperation``
+    for use with ``group_by()``; scalar functions return a ``ScalarFunctionOperation`` that can be passed as a column in ``find_all()``.
 
     Scalar operations mirror Python's ``math`` module and built-in operators::
 
@@ -133,60 +112,15 @@ class NumericAttribute(NumericFunctions[N], Attribute, Generic[N, A]):
         """Create a numeric attribute."""
         super().__init__(display_name, column_name, column_db_type, owner, parent, embedded, nullable, optional, description)
 
-    if TYPE_CHECKING:  # the aggregate of this type, set by each numeric type
-        _aggregate_type: Callable[..., A]
-
     def _coalesce_type(self) -> Callable[..., ScalarFunctionOperation]:
         return self._number_type
-
-    def sum(self) -> A:
-        """Return the sum of all values in the group."""
-        return self._aggregate_type(self._column_with_join(), AggregateOperator.SUM, 'Sum ' + self.display_name())
-
-    def min(self) -> A:
-        """Return the minimum value in the group."""
-        return self._aggregate_type(self._column_with_join(), AggregateOperator.MIN, 'Min ' + self.display_name())
-
-    def max(self) -> A:
-        """Return the maximum value in the group."""
-        return self._aggregate_type(self._column_with_join(), AggregateOperator.MAX, 'Max ' + self.display_name())
-
-    def average(self) -> DoubleAggregateOperation:
-        """Return the mean of all values in the group."""
-        return DoubleAggregateOperation(self._column_with_join(), AggregateOperator.AVERAGE, 'Average ' + self.display_name())
-
-    def std(self, ddof: int = 1) -> DoubleAggregateOperation:
-        """Return the standard deviation of the values in the group; ``ddof=1`` (the default) is the sample standard
-        deviation and ``ddof=0`` the population one, as in ``Series.std``."""
-        operator = AggregateOperator.STDDEV_SAMP if _sample(ddof) else AggregateOperator.STDDEV_POP
-        return DoubleAggregateOperation(self._column_with_join(), operator, 'Std ' + self.display_name())
-
-    def var(self, ddof: int = 1) -> DoubleAggregateOperation:
-        """Return the variance of the values in the group; ``ddof=1`` (the default) is the sample variance and
-        ``ddof=0`` the population one, as in ``Series.var``."""
-        operator = AggregateOperator.VAR_SAMP if _sample(ddof) else AggregateOperator.VAR_POP
-        return DoubleAggregateOperation(self._column_with_join(), operator, 'Var ' + self.display_name())
-
-    def quantile(self, p: float, method: str = "linear") -> A | DoubleAggregateOperation:
-        """Return ``percentile`` as numpy and pandas name it, with ``method`` as numpy does: ``"linear"`` (the default) interpolates between
-        the two values either side of ``p``, so it is a double, and ``"inverted_cdf"`` is the nearest value that is there, of the type of the
-        attribute. ``quantile(0.5)`` is the median."""
-        return _quantile_operation(self._column_with_join(), p, method, 'Quantile ' + self.display_name(), self._aggregate_type)
-
-    def percentile(self, p: float, ascending: bool = True, continuous: bool = True) -> A | DoubleAggregateOperation:
-        """Return the value that the fraction ``p`` (between 0 and 1) of the group falls below: ``percentile(0.5)`` is the median. It
-        interpolates between the neighbouring values, so it is a double, unless ``continuous=False``, which gives the nearest value that
-        is there, of the type of the attribute. ``ascending=False`` reads the group from the largest value."""
-        return _percentile_operation(self._column_with_join(), p, ascending, continuous, 'Percentile ' + self.display_name(),
-                                     self._aggregate_type)
-
 
 
 class DoubleAttribute(NumericAttribute[DoubleFunctionOperation, DoubleAggregateOperation], Arithmetic[float], Orderable[float]):
     """A floating-point attribute."""
 
     _number_type = DoubleFunctionOperation
-    _aggregate_type = DoubleAggregateOperation
+    _value_aggregate = DoubleAggregateOperation
     _number_kind = float
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
@@ -207,7 +141,7 @@ class DecimalAttribute(NumericAttribute[DecimalFunctionOperation, DecimalAggrega
     """A decimal attribute."""
 
     _number_type = DecimalFunctionOperation
-    _aggregate_type = DecimalAggregateOperation
+    _value_aggregate = DecimalAggregateOperation
     _number_kind = decimal.Decimal
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
@@ -263,7 +197,7 @@ class IntegerAttribute(NumericAttribute[IntegerFunctionOperation, IntegerAggrega
     """An integer attribute."""
 
     _number_type = IntegerFunctionOperation
-    _aggregate_type = IntegerAggregateOperation
+    _value_aggregate = IntegerAggregateOperation
     _number_kind = int
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
@@ -275,13 +209,13 @@ class IntegerAttribute(NumericAttribute[IntegerFunctionOperation, IntegerAggrega
         return IntegerConstantOperation(value)
 
 
-class DateAttribute(_MinMax[DateAggregateOperation], DateFunctions, Attribute, Orderable[datetime.date]):
+class DateAttribute(Extremes[DateAggregateOperation], DateFunctions, Attribute, Orderable[datetime.date]):
     """A date attribute (YYYY-MM-DD) supporting extract, arithmetic, and diff operations: ``trade_date.year()``, ``trade_date.add_days(n)``,
     ``trade_date.diff_days(other)``. They are those of ``DateFunctions`` (``model.relational``), which describes each."""
 
     _value_kind = "date or datetime"
 
-    _aggregate_type = DateAggregateOperation
+    _value_aggregate = DateAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
@@ -292,7 +226,7 @@ class DateAttribute(_MinMax[DateAggregateOperation], DateFunctions, Attribute, O
         return DateConstantOperation(value)
 
 
-class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, Attribute, Orderable[datetime.datetime | datetime.date]):
+class DateTimeAttribute(Extremes[DateTimeAggregateOperation], DateTimeFunctions, Attribute, Orderable[datetime.datetime | datetime.date]):
     """A datetime attribute (YYYY-MM-DD HH:MM:SS) supporting extract, arithmetic, and diff operations.
 
     Extends the capabilities of ``DateAttribute`` with hour, minute, and second
@@ -314,7 +248,7 @@ class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, 
 
     _value_kind = "date or datetime"
 
-    _aggregate_type = DateTimeAggregateOperation
+    _value_aggregate = DateTimeAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
@@ -329,13 +263,13 @@ class DateTimeAttribute(_MinMax[DateTimeAggregateOperation], DateTimeFunctions, 
         return super()._constants([datetime.datetime(v.year, v.month, v.day) if type(v) is datetime.date else v for v in values])
 
 
-class IntervalAttribute(_MinMax[IntervalAggregateOperation], Attribute, Orderable[datetime.timedelta]):
+class IntervalAttribute(Extremes[IntervalAggregateOperation], Attribute, Orderable[datetime.timedelta]):
     """A column that holds a length of time, as the difference of two datetimes is: compared with a ``timedelta`` and ordered,
     and its smallest and largest are intervals."""
 
     _value_kind = "duration"
 
-    _aggregate_type = IntervalAggregateOperation
+    _value_aggregate = IntervalAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):
