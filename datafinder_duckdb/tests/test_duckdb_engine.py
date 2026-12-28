@@ -7,7 +7,9 @@ import pandas as pd
 import pytest
 from numpy.testing import assert_array_equal
 
-from datafinder import BooleanAttribute, DoubleAttribute, IntegerAttribute, MappingRuntime, Session, StringAttribute, only_runner
+from datafinder import (
+    BooleanAttribute, DoubleAttribute, IntegerAttribute, MappingRuntime, Session, StringAttribute, build_query_specification, only_runner,
+)
 from datafinder_duckdb.duckdb_engine import DuckDbEngine
 from datafinder_examples_tests.spec import TestExpectation
 from example import queries
@@ -43,7 +45,7 @@ class TestDuckDbTimeout:
 
         monkeypatch.setattr(DuckDbEngine, 'sql', lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
         return DuckDbEngine(duckdb.connect(':memory:')).select(
-            _BUSINESS_DATE, _PROCESSING_DATETIME, [], Table("t", []), NoOperation(), timeout_ms=1)
+            build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, [], Table("t", []), NoOperation()), timeout_ms=1)
 
     def test_select_itself_does_not_execute_or_raise(self, monkeypatch):
         self._output(monkeypatch)
@@ -82,7 +84,7 @@ class TestDuckDbOutputTypes:
 
     def test_pandas_dtypes_are_nullable_and_correct(self, con):
         table, columns = self._columns()
-        df = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
+        df = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())).to_pandas()
         assert list(df.columns) == ["Name", "Quantity", "Price", "Active"]
         assert str(df["Name"].dtype) == "string[pyarrow]"
         assert str(df["Quantity"].dtype) == "int32[pyarrow]"
@@ -91,7 +93,7 @@ class TestDuckDbOutputTypes:
 
     def test_numpy_cell_types_match_model_types(self, con):
         table, columns = self._columns()
-        row = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_numpy()[0]
+        row = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())).to_numpy()[0]
         name, quantity, price, active = row
         assert isinstance(name, str) and name == "Widget"
         assert isinstance(quantity, (int, np.integer)) and quantity == 10
@@ -100,7 +102,7 @@ class TestDuckDbOutputTypes:
 
     def test_to_numpy_alone_never_builds_a_pandas_dataframe(self, con):
         table, columns = self._columns()
-        output = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
+        output = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()))
         output.to_numpy()
         assert output._DuckDbOutput__arrow is not None
 
@@ -108,7 +110,7 @@ class TestDuckDbOutputTypes:
         import pandas as pd
         con.connection.execute("INSERT INTO widgets VALUES (NULL, NULL, NULL, NULL)")
         table, columns = self._columns()
-        output = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
+        output = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()))
         df = output.to_pandas()
         assert df["Quantity"].iloc[1] is pd.NA
         arr = output.to_numpy()
@@ -257,12 +259,12 @@ class TestDuckDbOutputTypes_duckdb_output_types:
 
     def test_pandas_column_names_match_display_names(self, con):
         table, columns = _columns()
-        df = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
+        df = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())).to_pandas()
         assert list(df.columns) == ["Name", "Quantity", "Price", "Active"]
 
     def test_pandas_dtypes_are_nullable_and_correct(self, con):
         table, columns = _columns()
-        df = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_pandas()
+        df = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())).to_pandas()
         assert str(df["Name"].dtype) == "string[pyarrow]"
         assert str(df["Quantity"].dtype) == "int32[pyarrow]"
         assert str(df["Price"].dtype) == "double[pyarrow]"
@@ -270,7 +272,7 @@ class TestDuckDbOutputTypes_duckdb_output_types:
 
     def test_numpy_cell_types_match_model_types(self, con):
         table, columns = _columns()
-        row = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()).to_numpy()[0]
+        row = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())).to_numpy()[0]
         name, quantity, price, active = row
         assert isinstance(name, str) and name == "Widget"
         assert isinstance(quantity, (int, np.integer)) and quantity == 10
@@ -282,7 +284,7 @@ class TestDuckDbOutputTypes_duckdb_output_types:
         conn.execute("INSERT INTO type_check.widgets VALUES (NULL, NULL, NULL, NULL)")
         conn.close()
         table, columns = _columns()
-        output = con.select(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation())
+        output = con.select(build_query_specification(_BUSINESS_DATE, _PROCESSING_DATETIME, columns, table, NoOperation()))
         df = output.to_pandas()
         assert df["Quantity"].iloc[1] is pd.NA
         arr = output.to_numpy()

@@ -183,8 +183,8 @@ class TestDuckDbTimeout:
         monkeypatch.setattr(DuckDbEngine, 'sql', lambda *a, **kw: "SELECT sum(i) FROM range(1000000000) t(i)")
 
         return DuckDbEngine(duckdb.connect()).select(
-            datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1, 0, 0, 0),
-            [], Table("trades", []), NoOperation(), timeout_ms=1)
+            build_query_specification(datetime.date(2024, 1, 1), datetime.datetime(2024, 1, 1, 0, 0, 0), [], Table("trades", []), NoOperation()),
+            timeout_ms=1)
 
     def test_select_itself_does_not_execute_or_raise(self, monkeypatch):
         # No timeout here: select() must not touch the connection, just build the plan.
