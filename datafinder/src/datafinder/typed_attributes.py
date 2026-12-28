@@ -3,12 +3,12 @@ from typing import Callable, TypeVar, cast
 
 from datafinder import Attribute
 
-from model.relational import number_function_of, DateFunctions, DateTimeFunctions, DecimalValue, DoubleValue, Extremes, IntegerValue, StringFunctions, VectorFunctions
+from model.relational import number_function_of, DateValue, DateTimeValue, IntervalKind, DecimalValue, DoubleValue, Extremes, IntegerValue, StringFunctions, VectorFunctions
 from model.relational import StringFunctionOperation
 
-from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, Orderable, RelationalOperationElement, escape_like, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
+from model.relational import Condition, LogicalOperation, NotOperation, Relation, Equatable, RelationalOperationElement, escape_like, ConcatOperation, ComparisonOperation, concat, StringConstantOperation, ComparisonOperator, \
     DoubleConstantOperation, IntegerConstantOperation, DateConstantOperation, DateTimeConstantOperation, \
-    BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, IntervalAggregateOperation, \
+    BooleanConstantOperation, DecimalConstantOperation, AggregateOperator, DateAggregateOperation, DateTimeAggregateOperation, \
     AggregateOperation, StringAggregateOperation, \
     ScalarFunctionOperation
 
@@ -196,7 +196,7 @@ class IntegerAttribute(NumericAttribute, IntegerValue):
         return IntegerConstantOperation(value)
 
 
-class DateAttribute(Extremes[DateAggregateOperation], DateFunctions, Attribute, Orderable[datetime.date]):
+class DateAttribute(Extremes[DateAggregateOperation], Attribute, DateValue):
     """A date attribute (YYYY-MM-DD) supporting extract, arithmetic, and diff operations: ``trade_date.year()``, ``trade_date.add_days(n)``,
     ``trade_date.diff_days(other)``. They are those of ``DateFunctions`` (``model.relational``), which describes each."""
 
@@ -213,7 +213,7 @@ class DateAttribute(Extremes[DateAggregateOperation], DateFunctions, Attribute, 
         return DateConstantOperation(value)
 
 
-class DateTimeAttribute(Extremes[DateTimeAggregateOperation], DateTimeFunctions, Attribute, Orderable[datetime.datetime | datetime.date]):
+class DateTimeAttribute(Extremes[DateTimeAggregateOperation], Attribute, DateTimeValue):
     """A datetime attribute (YYYY-MM-DD HH:MM:SS) supporting extract, arithmetic, and diff operations.
 
     Extends the capabilities of ``DateAttribute`` with hour, minute, and second
@@ -250,13 +250,11 @@ class DateTimeAttribute(Extremes[DateTimeAggregateOperation], DateTimeFunctions,
         return super()._constants([datetime.datetime(v.year, v.month, v.day) if type(v) is datetime.date else v for v in values])
 
 
-class IntervalAttribute(Extremes[IntervalAggregateOperation], Attribute, Orderable[datetime.timedelta]):
+class IntervalAttribute(Attribute, IntervalKind):
     """A column that holds a length of time, as the difference of two datetimes is: compared with a ``timedelta`` and ordered,
     and its smallest and largest are intervals."""
 
     _value_kind = "duration"
-
-    _value_aggregate = IntervalAggregateOperation
 
     def __init__(self, display_name: str, column_name: str, column_db_type: str, owner: 'Relation', parent=None,
                  embedded: 'Attribute | None' = None, nullable: bool = True, optional: bool = False, description: str | None = None):

@@ -38,8 +38,8 @@ def _element(mixed_in: object) -> 'RelationalOperationElement':
 class _Operand:
     """What the mixins that follow (aggregates, comparisons, arithmetic, text and date functions) need of the expression they are part of:
     it gives an operand, and says its kind of number (``_number_kind``, from the bundle of the kind: ``IntegerValue`` and the others) and, for a type that
-    is not a number, its own aggregate (``_value_aggregate``, set on the class once the aggregates are defined). A number's function result and aggregate
-    are in ``NUMBER_KINDS``."""
+    is not a number, its own aggregate (``_value_aggregate``, set on the class once the aggregates are defined, or the one that its bundle has in
+    ``KIND_AGGREGATES``). A number's function result and aggregate are in ``NUMBER_KINDS``."""
     if TYPE_CHECKING:
         _number_kind: 'type | None'
         _value_aggregate: 'type[AggregateOperation]'
@@ -95,6 +95,9 @@ class NumberKind:
 
 NUMBER_KINDS: 'dict[type, NumberKind]' = {}
 
+# the aggregate of a bundle that is not a number (``IntervalKind``), set below the aggregate classes, as NUMBER_KINDS is
+KIND_AGGREGATES: 'dict[type, type[AggregateOperation]]' = {}
+
 
 def value_aggregate_of(expression: object) -> 'type[AggregateOperation] | None':
     """The aggregate that gives an expression's own type, the type of its sum, minimum and maximum: by its kind of number, else as its class says
@@ -103,7 +106,9 @@ def value_aggregate_of(expression: object) -> 'type[AggregateOperation] | None':
     if explicit is not None:
         return explicit
     number = getattr(expression, '_number_kind', None)
-    return NUMBER_KINDS[number].aggregate if number is not None else None
+    if number is not None:
+        return NUMBER_KINDS[number].aggregate
+    return next((KIND_AGGREGATES[base] for base in type(expression).__mro__ if base in KIND_AGGREGATES), None)
 
 
 def number_function_of(expression: object) -> 'Callable[..., Any]':
@@ -1285,6 +1290,30 @@ class StringPredicates(_Operand):
         return self._like(f"%{escape_like(suffix)}")
 
 
+# The bundles of the other types, for what is the same in the classes that give that type. A string is compared for equality and has no order (StringKind);
+# with its functions and aggregates, a constant and a function result have (StringValue). A date and a datetime have their functions and an order
+# (DateValue, DateTimeValue), and an interval has an order and its own smallest and largest (IntervalKind), in every class that gives one. How a class gets
+# its aggregates is its own where it differs: a constant has the untyped ones, and a column or an aggregate its own.
+class StringKind(Equatable[str], StringPredicates):
+    pass
+
+
+class StringValue(StringFunctions, StringKind, Aggregates['UntypedAggregateOperation']):
+    pass
+
+
+class DateValue(DateFunctions, Orderable[datetime.date]):
+    pass
+
+
+class DateTimeValue(DateTimeFunctions, Orderable[datetime.datetime | datetime.date]):
+    pass
+
+
+class IntervalKind(Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
+    pass
+
+
 class ConstantOperation(RelationalOperationElement, Aliasable, Sortable):
     """A fixed value. A number has aggregates of its own kind (``constant(1).sum()`` is an integer); a text, date or
     boolean has untyped ones. A constant has the functions a column of its type has: ``constant("Hello").length()``,
@@ -1316,8 +1345,7 @@ class DoubleConstantOperation(ConstantOperation, DoubleValue):
             raise ValueError("A number in a query must be finite, not NaN or infinity")
         self.value = value
 
-class StringConstantOperation(ConstantOperation, StringFunctions, StringPredicates, Equatable[str],
-                              Aggregates['UntypedAggregateOperation']):
+class StringConstantOperation(ConstantOperation, StringValue):
     """A text constant, which has the string functions and pattern tests of a text column, and joins with ``+``."""
     value:str
 
@@ -1331,8 +1359,7 @@ class StringConstantOperation(ConstantOperation, StringFunctions, StringPredicat
     def __radd__(self, other):
         return concat(other, self)
 
-class DateConstantOperation(ConstantOperation, DateFunctions, Orderable[datetime.date],
-                            Aggregates['UntypedAggregateOperation']):
+class DateConstantOperation(ConstantOperation, DateValue, Aggregates['UntypedAggregateOperation']):
     value:datetime.date
 
     def __init__(self, value:datetime.date):
@@ -1340,29 +1367,28 @@ class DateConstantOperation(ConstantOperation, DateFunctions, Orderable[datetime
         self.value = value
 
 
-class DateTimeConstantOperation(ConstantOperation, DateTimeFunctions, Orderable[datetime.datetime | datetime.date],
-                                Aggregates['UntypedAggregateOperation']):
+class DateTimeConstantOperation(ConstantOperation, DateTimeValue, Aggregates['UntypedAggregateOperation']):
     value:datetime.datetime
 
     def __init__(self, value:datetime.datetime):
         super().__init__()
         self.value = value
 
-class CurrentDateOperation(ConstantOperation, DateFunctions, Orderable[datetime.date]):
+class CurrentDateOperation(ConstantOperation, DateValue):
     """The date of the day the query runs, as ``today()`` gives it."""
 
     def _function_label(self) -> str:
         return 'Today'
 
 
-class CurrentTimestampOperation(ConstantOperation, DateTimeFunctions, Orderable[datetime.datetime | datetime.date]):
+class CurrentTimestampOperation(ConstantOperation, DateTimeValue):
     """The time the query runs, as ``now()`` gives it."""
 
     def _function_label(self) -> str:
         return 'Now'
 
 
-class IntervalConstantOperation(ConstantOperation, Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
+class IntervalConstantOperation(ConstantOperation, IntervalKind):
     """A fixed length of time, a ``timedelta``."""
     value: datetime.timedelta
 
@@ -1558,7 +1584,7 @@ _ARITHMETIC_RESULTS: 'dict[type | None, type[ArithmeticOperation]]' = {
 }
 
 
-class ConcatOperation(Operation, Equatable[str], Sortable, StringPredicates):
+class ConcatOperation(Operation, StringKind, Sortable):
     """Text joined end to end: ``first + " " + last``. NULL in any part makes the whole NULL, as with SQL's ``||``.
     It is text, so it is compared for equality with text and has no order, as a string column has none."""
     parts: list[RelationalOperationElement]
@@ -1589,7 +1615,7 @@ def concat(left, right) -> ConcatOperation:
 
 
 
-class IntervalOperation(ArithmeticOperation, Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
+class IntervalOperation(ArithmeticOperation, IntervalKind):
     """The time between two datetimes, ``left - right``, as Python's ``datetime - datetime`` is a ``timedelta``: an interval.
     It is ordered as an interval, so it is compared with a ``timedelta`` or another interval, and its minimum and maximum
     are intervals. Only these: an interval is not a number, so it has no arithmetic."""
@@ -1682,7 +1708,7 @@ class DecimalAggregateOperation(AggregateOperation, DecimalKind):
     """The sum, minimum or maximum of a decimal."""
 
 
-class StringAggregateOperation(AggregateOperation, Equatable[str], StringPredicates, StringFunctions, Extremes['StringAggregateOperation']):
+class StringAggregateOperation(AggregateOperation, StringFunctions, StringKind, Extremes['StringAggregateOperation']):
     """Text: the values of a group joined, or the minimum or maximum of text. It has the functions of text, applied to the text of each group:
     ``f.name().join(",").upper()``."""
 
@@ -1721,7 +1747,7 @@ class DateTimeAggregateOperation(AggregateOperation, Orderable[datetime.datetime
         """Text compared with it is read as a datetime is."""
         return parse_datetime(text)
 
-class IntervalAggregateOperation(AggregateOperation, Orderable[datetime.timedelta], Extremes['IntervalAggregateOperation']):
+class IntervalAggregateOperation(AggregateOperation, IntervalKind):
     """The shortest or longest interval of a group."""
 
 
@@ -1931,8 +1957,7 @@ class _Result:
         return _label_of(self)
 
 
-class StringFunctionOperation(_Result, StringFunctions, StringPredicates, Equatable[str], Aggregates[UntypedAggregateOperation],
-                              ScalarFunctionOperation):
+class StringFunctionOperation(_Result, StringValue, ScalarFunctionOperation):
     """A function that gives text, which has the string functions too: ``f.name().upper().length()``. It is compared
     for equality with text, as a string column is, and has no order."""
 
@@ -2704,10 +2729,9 @@ class UntypedFunctionOperation(ScalarFunctionOperation, Comparable, Aggregates['
     """A scalar function whose result type is not known here, so it is compared with any value."""
 
 
-# the aggregate that gives an expression's own type (the type of its sum, minimum and maximum), for the types that are not a number (NUMBER_KINDS)
-IntervalOperation._value_aggregate = IntervalAggregateOperation
+# the aggregate that gives an expression's own type (the type of its sum, minimum and maximum), for the types that are not a number or an interval: an
+# aggregate of a type is of itself, which its own body cannot say
 DateAggregateOperation._value_aggregate = DateAggregateOperation
 DateTimeAggregateOperation._value_aggregate = DateTimeAggregateOperation
-IntervalAggregateOperation._value_aggregate = IntervalAggregateOperation
 StringAggregateOperation._value_aggregate = StringAggregateOperation
-IntervalConstantOperation._value_aggregate = IntervalAggregateOperation
+KIND_AGGREGATES[IntervalKind] = IntervalAggregateOperation
