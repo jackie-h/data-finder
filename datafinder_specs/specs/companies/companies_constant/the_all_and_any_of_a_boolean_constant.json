@@ -1,0 +1,11 @@
+{
+  "name": "the_all_and_any_of_a_boolean_constant",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([constant(True).all().alias(\"true_all\"), constant(True).any().alias(\"true_any\"), constant(False).all().alias(\"false_all\"), constant(False).any().alias(\"false_any\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[true],"kwargs":{}},"name":"all"},"args":[],"kwargs":{}},"name":"alias"},"args":["true_all"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[true],"kwargs":{}},"name":"any"},"args":[],"kwargs":{}},"name":"alias"},"args":["true_any"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[false],"kwargs":{}},"name":"all"},"args":[],"kwargs":{}},"name":"alias"},"args":["false_all"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":[false],"kwargs":{}},"name":"any"},"args":[],"kwargs":{}},"name":"alias"},"args":["false_any"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "the_all_and_any_of_a_boolean_constant.csv",
+  "skip": {
+    "graphql": "The GraphQL finder cannot aggregate an expression"
+  }
+}

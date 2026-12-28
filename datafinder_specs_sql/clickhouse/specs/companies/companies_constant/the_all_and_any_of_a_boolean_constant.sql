@@ -1,0 +1,1 @@
+SELECT COALESCE(minOrNull(TRUE <> 0), TRUE) AS "true_all", COALESCE(maxOrNull(TRUE <> 0), FALSE) AS "true_any", COALESCE(minOrNull(FALSE <> 0), TRUE) AS "false_all", COALESCE(maxOrNull(FALSE <> 0), FALSE) AS "false_any" FROM main.companies AS t0 WHERE t0.id = 1

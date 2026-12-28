@@ -1414,7 +1414,7 @@ class DecimalConstantOperation(ConstantOperation, DecimalValue):
             raise ValueError("A number in a query must be finite, not NaN or infinity")
         self.value = value
 
-class BooleanConstantOperation(ConstantOperation, Equatable[bool], Aggregates['UntypedAggregateOperation']):
+class BooleanConstantOperation(ConstantOperation, Equatable[bool], BooleanAggregates):
     value:bool
 
     def __init__(self, value:bool):

@@ -1,0 +1,1 @@
+SELECT COALESCE(BOOL_AND(TRUE), TRUE) AS "true_all", COALESCE(BOOL_OR(TRUE), FALSE) AS "true_any", COALESCE(BOOL_AND(FALSE), TRUE) AS "false_all", COALESCE(BOOL_OR(FALSE), FALSE) AS "false_any" FROM "main"."companies" AS "t0" WHERE "t0"."id" = 1

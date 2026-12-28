@@ -282,6 +282,16 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
                                        .and_(constant("Customer X Complaints").regex_fullmatch(".*X.*Compl.*")).and_(_THE_FIRST(f))),
         ),
         TestExpectation(
+            # a boolean has all and any, as a condition has, and no sum or average: each of the two values for each
+            name="the_all_and_any_of_a_boolean_constant",
+            query=lambda f: f.find_all([
+                constant(True).all().alias("true_all"),
+                constant(True).any().alias("true_any"),
+                constant(False).all().alias("false_all"),
+                constant(False).any().alias("false_any"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
             # a string has a minimum and a maximum, of its own type, and no sum or average (a database takes none of text): a quote in the text, and the
             # result of a function
             name="the_minimum_and_maximum_of_a_string_constant",
