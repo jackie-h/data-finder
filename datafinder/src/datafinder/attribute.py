@@ -72,6 +72,10 @@ class Attribute(RelationalOperationElement, Aliasable):
         """Return the human-readable display name."""
         return self.__display_name
 
+    def _aggregate_label(self, prefix: str) -> str:
+        """The name of an aggregate of this column: ``Sum Price``. (An expression that is not a column names it ``Sum Expression``.)"""
+        return prefix + ' ' + self.__display_name
+
     def _normalize_window_parts(self, parts):
         if parts is None:
             return []

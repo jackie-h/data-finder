@@ -43,6 +43,10 @@ class _Operand:
 
         def _arithmetic_operand(self) -> 'RelationalOperationElement': ...
 
+    def _aggregate_label(self, prefix: str) -> str:
+        """The name of an aggregate of this expression: ``Sum Expression``. A column names it for itself (``Sum Price``)."""
+        return prefix + ' Expression'
+
 
 def _nulls_first(direction: 'SortDirection', nulls: str | None) -> bool:
     """Whether a missing value comes first. By default a missing value is the smallest value, as in Legend's databases: first when
@@ -89,7 +93,7 @@ class Aggregates(_Operand, Generic[AG]):
     def _aggregate(self, operator: 'AggregateOperator', label: str, kind: 'type[AggregateOperation] | None' = None) -> Any:
         """The aggregate of ``kind``, else of the expression's own type: what the method that asks for it says it gives."""
         value_kind: 'type[AggregateOperation] | None' = kind or getattr(self, '_value_aggregate', None)
-        return (value_kind or UntypedAggregateOperation)(self._arithmetic_operand(), operator, label + ' Expression')
+        return (value_kind or UntypedAggregateOperation)(self._arithmetic_operand(), operator, self._aggregate_label(label))
 
     def sum(self) -> AG:
         return self._aggregate(AggregateOperator.SUM, 'Sum')
@@ -114,17 +118,17 @@ class Aggregates(_Operand, Generic[AG]):
         return self._aggregate(AggregateOperator.VAR_SAMP if _sample(ddof) else AggregateOperator.VAR_POP, 'Var',
                                DoubleAggregateOperation)
 
-    def quantile(self, p: float, method: str = "linear") -> Any:
+    def quantile(self, p: float, method: str = "linear") -> 'AG | DoubleAggregateOperation':
         """``percentile`` as numpy and pandas name it, with ``method`` as numpy does: ``"linear"`` (the default) interpolates between the
         two values either side of ``p``, as ``percentile(p)`` does, and ``"inverted_cdf"`` is the nearest value that is there, as
         ``percentile(p, continuous=False)`` is. ``quantile(0.5)`` is the median."""
-        return _quantile_operation(self._arithmetic_operand(), p, method, 'Quantile Expression', getattr(self, '_value_aggregate', None))
+        return _quantile_operation(self._arithmetic_operand(), p, method, self._aggregate_label('Quantile'), getattr(self, '_value_aggregate', None))
 
-    def percentile(self, p: float, ascending: bool = True, continuous: bool = True) -> Any:
+    def percentile(self, p: float, ascending: bool = True, continuous: bool = True) -> 'AG | DoubleAggregateOperation':
         """The value that the fraction ``p`` (between 0 and 1) of the group falls below: ``percentile(0.5)`` is the median. It interpolates
         between the neighbouring values, unless ``continuous=False``, which gives the nearest value that is there and is of the type of the
         expression. ``ascending=False`` reads the group from the largest value, so ``percentile(0.95, ascending=False)`` is the 5th."""
-        return _percentile_operation(self._arithmetic_operand(), p, ascending, continuous, 'Percentile Expression',
+        return _percentile_operation(self._arithmetic_operand(), p, ascending, continuous, self._aggregate_label('Percentile'),
                                      getattr(self, '_value_aggregate', None))
 
 
@@ -133,10 +137,10 @@ class Extremes(_Operand, Generic[AG]):
     expression's own type: the minimum of an interval is an interval."""
 
     def min(self) -> AG:
-        return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MIN, 'Min Expression')
+        return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MIN, self._aggregate_label('Min'))
 
     def max(self) -> AG:
-        return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MAX, 'Max Expression')
+        return getattr(self, '_value_aggregate')(self._arithmetic_operand(), AggregateOperator.MAX, self._aggregate_label('Max'))
 
 
 def type_name(value) -> str:
