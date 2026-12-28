@@ -1,0 +1,11 @@
+{
+  "name": "the_minimum_and_maximum_of_a_string_constant",
+  "finder": "CompanyFinder",
+  "mapping": "companies_mapping.md",
+  "query_text": "f.find_all([constant(\"O'Brien\").min().alias(\"string_min\"), constant(\"O'Brien\").max().alias(\"string_max\"), constant(\"abc\").upper().min().alias(\"function_min\"), constant(\"abc\").upper().max().alias(\"function_max\")], f.id_().eq(1))",
+  "query": {"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"find_all"},"args":[{"kind":"list","items":[{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["O'Brien"],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["string_min"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["O'Brien"],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}},"name":"alias"},"args":["string_max"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["abc"],"kwargs":{}},"name":"upper"},"args":[],"kwargs":{}},"name":"min"},"args":[],"kwargs":{}},"name":"alias"},"args":["function_min"],"kwargs":{}},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"global","name":"constant"},"args":["abc"],"kwargs":{}},"name":"upper"},"args":[],"kwargs":{}},"name":"max"},"args":[],"kwargs":{}},"name":"alias"},"args":["function_max"],"kwargs":{}}]},{"kind":"call","fn":{"kind":"attr","on":{"kind":"call","fn":{"kind":"attr","on":{"kind":"finder"},"name":"id_"},"args":[],"kwargs":{}},"name":"eq"},"args":[1],"kwargs":{}}],"kwargs":{}},
+  "result": "the_minimum_and_maximum_of_a_string_constant.csv",
+  "skip": {
+    "graphql": "The GraphQL finder has no scalar functions"
+  }
+}

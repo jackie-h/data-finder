@@ -282,6 +282,17 @@ COMPANIES_CONSTANT_SPECS = FinderSpec(
                                        .and_(constant("Customer X Complaints").regex_fullmatch(".*X.*Compl.*")).and_(_THE_FIRST(f))),
         ),
         TestExpectation(
+            # a string has a minimum and a maximum, of its own type, and no sum or average (a database takes none of text): a quote in the text, and the
+            # result of a function
+            name="the_minimum_and_maximum_of_a_string_constant",
+            query=lambda f: f.find_all([
+                constant("O'Brien").min().alias("string_min"),
+                constant("O'Brien").max().alias("string_max"),
+                constant("abc").upper().min().alias("function_min"),
+                constant("abc").upper().max().alias("function_max"),
+            ], _THE_FIRST(f)),
+        ),
+        TestExpectation(
             # a date and a datetime have a minimum and a maximum, of their own type, and no sum or average (a database takes none of a date): a leap day, and a
             # time before 1970
             name="the_minimum_and_maximum_of_a_date_and_a_datetime_constant",

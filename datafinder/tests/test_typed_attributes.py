@@ -325,7 +325,7 @@ def test_a_constant_has_aggregates_of_its_kind():
     from model.relational import (
         BooleanConstantOperation, DateAggregateOperation, DateConstantOperation, DateTimeAggregateOperation, DateTimeConstantOperation, DecimalAggregateOperation,
         DecimalConstantOperation, DoubleAggregateOperation, DoubleConstantOperation, IntegerAggregateOperation,
-        IntegerConstantOperation, StringConstantOperation, UntypedAggregateOperation)
+        IntegerConstantOperation, StringAggregateOperation, StringConstantOperation, UntypedAggregateOperation)
     # constant() is typed by its argument
     assert isinstance(assert_type(constant(1), IntegerConstantOperation), IntegerConstantOperation)
     assert isinstance(assert_type(constant(1.5), DoubleConstantOperation), DoubleConstantOperation)
@@ -342,8 +342,15 @@ def test_a_constant_has_aggregates_of_its_kind():
     # a count is an integer, an average a double
     assert isinstance(assert_type(constant(1).count(), IntegerAggregateOperation), IntegerAggregateOperation)
     assert isinstance(assert_type(constant(1).average(), DoubleAggregateOperation), DoubleAggregateOperation)
-    # text and booleans have no typed sum
-    assert isinstance(assert_type(constant("x").min(), UntypedAggregateOperation), UntypedAggregateOperation)
+    # a string has a minimum and a maximum of its own type, as a column has, and no sum, average or count: a database takes no sum of text
+    # (``the_minimum_and_maximum_of_a_string_constant`` specs the aggregates)
+    assert isinstance(assert_type(constant("x").min(), StringAggregateOperation), StringAggregateOperation)
+    assert isinstance(assert_type(constant("x").upper().max(), StringAggregateOperation), StringAggregateOperation)
+    for value in (constant("x"), constant("x").upper()):
+        for name in ("sum", "average", "count", "std", "var", "quantile", "percentile"):
+            assert not hasattr(value, name), name
+    # a boolean has no typed sum
+    assert isinstance(constant(True).sum(), UntypedAggregateOperation)
     # a date and a datetime have a minimum and a maximum of their own type, as a column has, and no sum or average: a database takes none of a date.
     # The aggregates are specced on each engine (``the_minimum_and_maximum_of_a_date_and_a_datetime_constant``)
     assert isinstance(assert_type(constant(datetime.date(2020, 1, 1)).max(), DateAggregateOperation), DateAggregateOperation)
